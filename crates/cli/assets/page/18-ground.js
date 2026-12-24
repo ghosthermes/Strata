@@ -33,6 +33,10 @@
     document.querySelectorAll("#overlay option[data-ground]").forEach(o => { o.hidden = o.disabled = !LOOP; });
     if (!LOOP) return;
     const g21 = unb64(world.g21), h8 = new Int8Array(unb64(world.h8).buffer), riv = unb64(world.riv), reg = unb64(world.reg8), fert = unb64(world.fert8), lake = unb64(world.lake8), N = W * H;
+    // (item 976) heights come in 120ths of a unit, so land under about twenty metres came as 0, which
+    // the page reads as sea: a realm's border ran out in the water with a drowned strip inside it.
+    // What the engine calls land (every kind after the five waters) stands at least one step up.
+    for (let i = 0; i < N; i++) if (h8[i] <= 0 && g21[i] > 4) h8[i] = 1;
     const region = new Int16Array(N); for (let i = 0; i < N; i++) region[i] = reg[i] - 1;
     world.region = region;
     // the slope for the light: height east less west, south less north (the sea takes none)
@@ -43,14 +47,59 @@
   }
   const gsmooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const gramp = (stops, x) => { x = Math.max(0, Math.min(1, x)) * (stops.length - 1); const k = Math.min(stops.length - 2, Math.floor(x)), a = x - k; return [0, 1, 2].map(c => stops[k][c] + (stops[k + 1][c] - stops[k][c]) * a); };
+  // (item 976) how far a river's tile takes the river's colour: far out the tile is the river; close
+  // in the drawn line is, and a tile washed blue under it read as a square puddle
+  let RTINT = 0.6;
+  // (item 976) Thesis: draw every stream the engine finds. Counter: on an even slope the water
+  // leaves by many small ways side by side, all at one slant, and drawn whole they were a ruled
+  // blue hatching over the woods. Synthesis: as an atlas does, about half of the smallest streams
+  // are lettered in, each from its spring to where it joins (chosen by the spring's tile, so they
+  // never change); a tile's card still names every one. Each tile's bend is a little off its
+  // middle, so a stream wanders where it ran by the ruler.
+  function gstreams() {
+    if (GR.streams) return GR.streams;
+    const N = W * H, on = new Uint8Array(N), fed = new Uint8Array(N), rv = i => GR.riv[i] & 3, to = i => gnb(i, GR.riv[i] >> 2);
+    for (let i = 0; i < N; i++) if (rv(i)) { if (rv(i) > 1) on[i] = 1; fed[to(i)] = 1; }
+    for (let i = 0; i < N; i++) if (rv(i) === 1 && !fed[i] && ghash(i, 31) < 0.45) for (let j = i, k = 0; k < 400 && rv(j) === 1 && !on[j]; k++, j = to(j)) on[j] = 1;
+    return (GR.streams = on);
+  }
+  // ?bench: land of a region that the page would draw as water (none, item 976), and how many of the smallest streams are drawn
+  if (BENCH) BENCH.shore = () => { let wet = 0, all = 0, drawn = 0; const on = gstreams(); for (let i = 0; i < W * H; i++) { if (world.region[i] >= 0 && GR.h8[i] <= 0) wet++; if ((GR.riv[i] & 3) === 1) { all++; drawn += on[i]; } } return { wet, all, drawn }; };
+  const gbend = (i, k) => (ghash(i, k) - 0.5) * 0.62;
+  // (item 975) The sea floor as it is drawn. The generator's shelf ends along its plates, in places
+  // by a ruler: the shallows stopped at a straight wall of dark water. For the drawing alone each
+  // water tile takes its depth from a spot moved a few tiles by a slow noise, then the depths are
+  // evened over their neighbours, so the edge wanders and shelves. Found once a world.
+  function gfloor() {
+    if (GR.floor) return GR.floor;
+    const N = W * H, nc = Math.round(W / 7), cs = W / nc, lat = (a, b, k) => ghash(((a % nc) + nc) % nc + b * nc, k);
+    const nz = (x, y, k) => { const u = x / cs, v = y / cs, a = Math.floor(u), b = Math.floor(v), f = u - a, g = v - b, p = f * f * (3 - 2 * f), q = g * g * (3 - 2 * g); return (lat(a, b, k) * (1 - p) + lat(a + 1, b, k) * p) * (1 - q) + (lat(a, b + 1, k) * (1 - p) + lat(a + 1, b + 1, k) * p) * q - 0.5; };
+    let A = new Float32Array(N), B = new Float32Array(N); const wet = i => GR.h8[i] <= 0, near = coastDist()[0];
+    for (let y = 0; y < H; y++) { const m = 9 * Math.min(1, Math.min(y, H - 1 - y) / 6); for (let x = 0; x < W; x++) {
+      const i = y * W + x; if (!wet(i)) continue;
+      const j = Math.max(0, Math.min(H - 1, Math.round(y + nz(x, y, 43) * m))) * W + ((Math.round(x + nz(x, y, 41) * m) % W) + W) % W;
+      // (the shore keeps its own shallows: the moving comes in over the first tiles out)
+      const f = Math.max(0, Math.min(1, (near[i] - 1) / 4)); A[i] = wet(j) ? GR.h8[i] + (GR.h8[j] - GR.h8[i]) * f : GR.h8[i];
+    } }
+    for (let r = 0; r < 3; r++) {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x; if (!wet(i)) continue; let t = 2 * A[i], n = 2;
+        const add = j => { if (wet(j)) { t += A[j]; n++; } };
+        if (x && x < W - 1 && y && y < H - 1) { add(i + 1); add(i - 1); add(i + W); add(i - W); } else for (let d = 0; d < 4; d++) add(gnb(i, d));
+        B[i] = t / n;
+      }
+      const t = A; A = B; B = t;
+    }
+    return (GR.floor = A);
+  }
   // the colour of one tile, before light
   function gcolour(i) {
-    const b = GR.g21[i], h = GR.h8[i] / 120;
+    const b = GR.g21[i], h = GR.h8[i] > 0 ? GR.h8[i] / 120 : gfloor()[i] / 120;
     if (h <= 0) return b === 2 ? [150, 162, 158] : h > -0.06 ? gramp([[52, 98, 98], [40, 80, 86]], -h / 0.06) : gramp(GSEA, -h / 0.9);
     if (GR.lake[i]) return GR.lake[i] === 2 ? [126, 158, 146] : [58, 104, 112];
     const c = GB[b], hi = gsmooth(0.22, 0.6, h), v = 0.94 + 0.12 * ghash(i, 3), rock = [150, 140, 126];
     let o = [0, 1, 2].map(k => (c[k] + (rock[k] - c[k]) * hi * 0.6) * v);
-    if ((GR.riv[i] & 3) >= 2) o = o.map((x, k) => x * 0.4 + GRIVER[k] * 0.6);
+    if ((GR.riv[i] & 3) >= 2) o = o.map((x, k) => x + (GRIVER[k] - x) * RTINT);
     return o;
   }
   // ---- the ground's modes (M8 slice 2) ----
@@ -262,10 +311,12 @@
       }
     }
   }
-  function gbuild(s, fl, ci, cj) {
+  function gbuild(s, fl, ci, cj) { RTINT = s >= 6 ? 0.16 : s >= 4 ? 0.35 : 0.6; try { return gbuildIn(s, fl, ci, cj); } finally { RTINT = 0.6; } }
+  const seaQ = new Int32Array(64);
+  function gbuildIn(s, fl, ci, cj) {
     const n = Math.ceil(CH / s), x0 = ci * n, y0 = cj * n, nx = Math.min(n, W - x0), ny = Math.min(n, H - y0);
     const can = document.createElement("canvas"); can.width = nx * s; can.height = ny * s;
-    const g = can.getContext("2d"), img = g.createImageData(nx * s, ny * s), D = img.data, pw = nx * s;
+    const g = can.getContext("2d"), img = g.createImageData(nx * s, ny * s), D = img.data, D32 = new Int32Array(D.buffer), pw = nx * s;
     // light from the screen's upper left whichever way the copy stands
     const ML = GMODES[GL].light, lx = (fl ? 1 : -1) * ML, ly = (fl ? 1 : -1) * ML, sub = s >= 4 && GL === "terrain", fine = s >= 6, mm = new Float32Array(16); const pk = new Uint8Array(16), nb = [null, null, null, null, null];
     // (item 689: close in, a tile's sixteen sub-squares are each split in four again, so the marks stay fine as the tile grows)
@@ -308,7 +359,30 @@
         else if (!pick && rim && h2 < 0.16) pick = fy === 0 ? 1 : fy === 7 ? 3 : fx === 7 ? 2 : 4;
         m8[fy * 8 + fx] = m; p8[fy * 8 + fx] = pick;
       }
+      // (item 975: close in, each tile of the sea was one flat square of its depth; the colour now runs from tile to tile in small steps)
+      const deep = s >= 12 && GL === "terrain" && GR.h8[i] <= 0 && b !== 2; let q8 = null;
+      if (deep) {
+        const at = (dx, dy) => { const X = x0 + cx + dx, Y = y0 + cy + dy; if (Y < 0 || Y >= H) return c; const j = Y * W + ((X % W) + W) % W; return GR.h8[j] <= 0 && GR.g21[j] !== 2 ? gcolour(j) : c; };
+        const N9 = []; let far = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const e = dx || dy ? at(dx, dy) : c; N9.push(e); far = Math.max(far, Math.abs(e[1] - c[1])); }
+        if (far > 2.5) q8 = seaQ;   // (the open sea, all one depth, stays one flat fill)
+        if (q8)
+        for (let fy = 0; fy < 8; fy++) for (let fx = 0; fx < 8; fx++) {
+          const u = (fx + 0.5) / 8 - 0.5, v = (fy + 0.5) / 8 - 0.5, sx = u < 0 ? -1 : 1, sy = v < 0 ? -1 : 1, a = Math.abs(u), e = Math.abs(v), p1 = N9[4 + sx], p2 = N9[4 + 3 * sy], p3 = N9[4 + sx + 3 * sy], o = fy * 8 + fx;
+          const w0 = (1 - a) * (1 - e), w1 = a * (1 - e), w2 = (1 - a) * e, w3 = a * e;
+          q8[o] = (c[0] * w0 + p1[0] * w1 + p2[0] * w2 + p3[0] * w3 + 0.5) | ((c[1] * w0 + p1[1] * w1 + p2[1] * w2 + p3[1] * w3 + 0.5) | 0) << 8 | ((c[2] * w0 + p1[2] * w1 + p2[2] * w2 + p3[2] * w3 + 0.5) | 0) << 16 | 255 << 24;
+        }
+      }
       if (marks) { nb[0] = c; for (let d = 0; d < 4; d++) { const j = gnb(i, d); nb[d + 1] = GR.h8[j] > 0 && !GR.lake[j] ? lcolour(j) : c; } }
+      // (water takes no slope and no marks, so it is filled a run at a time and not pixel by pixel)
+      if (!marks && sh === 1) {
+        const v = Math.round(c[0]) | Math.round(c[1]) << 8 | Math.round(c[2]) << 16 | 255 << 24;
+        for (let py = 0; py < s; py++) {
+          const o = (cy * s + py) * pw + cx * s;
+          if (!q8) { D32.fill(v, o, o + s); continue; }
+          const sy8 = ((py * 8 / s) | 0) * 8; let from = 0; for (let fx = 0; fx < 8; fx++) { const to = Math.ceil((fx + 1) * s / 8); D32.fill(q8[sy8 + fx], o + from, o + to); from = to; }
+        }
+        continue;
+      }
       // light in three steps, dithered: the map stays a field of pixels at every zoom
       const up = sh > 1 ? 1.14 : 0.84, th = sh > 1 ? (sh - 1) * 2.2 : (1 - sh) * 2.2;
       for (let py = 0; py < s; py++) {
@@ -327,17 +401,30 @@
     g.putImageData(img, 0, 0);
     // rivers and the coast, as lines
     if (s >= 2) {
-      const coast = new Path2D(), riv = [null, new Path2D(), new Path2D(), new Path2D()], minRiver = s <= 2 ? 2 : 1;
+      const coast = new Path2D(), riv = [null, new Path2D(), new Path2D(), new Path2D()], minRiver = s <= 2 ? 2 : 1, streams = gstreams();
       const edge = (cx, cy, d) => { const a = cx * s, b2 = cy * s; if (d === 0) { coast.moveTo(a, b2); coast.lineTo(a + s, b2); } else if (d === 1) { coast.moveTo(a + s, b2); coast.lineTo(a + s, b2 + s); } else if (d === 2) { coast.moveTo(a, b2 + s); coast.lineTo(a + s, b2 + s); } else { coast.moveTo(a, b2); coast.lineTo(a, b2 + s); } };
       for (let cy = 0; cy < ny; cy++) for (let cx = 0; cx < nx; cx++) {
         const i = (y0 + cy) * W + x0 + cx, land = GR.h8[i] > 0 && !GR.lake[i];
         if (land) for (let d = 0; d < 4; d++) { const j = gnb(i, d); if (!(GR.h8[j] > 0 && !GR.lake[j])) edge(cx, cy, d); }
-        const rv = GL === "plates" ? 0 : GR.riv[i] & 3;
-        if (rv >= minRiver) { const dd = GDIRS[GR.riv[i] >> 2], mx = cx * s + s / 2, my = cy * s + s / 2; riv[rv].moveTo(mx, my); riv[rv].lineTo(mx + dd[0] * s, my + dd[1] * s); }
+      }
+      // (one tile round the square is walked too, so a river that crosses from square to square has no gap at the join)
+      if (GL !== "plates") for (let cy = -1; cy <= ny; cy++) for (let cx = -1; cx <= nx; cx++) {
+        const wy = y0 + cy; if (wy < 0 || wy >= H) continue;
+        const i = wy * W + (((x0 + cx) % W) + W) % W, rv = GR.riv[i] & 3; if (rv < minRiver || !streams[i] || !(GR.h8[i] > 0) || GR.lake[i]) continue;
+        const dv = GR.riv[i] >> 2, dd = GDIRS[dv], j = gnb(i, dv), sea = !(GR.h8[j] > 0) || GR.lake[j], turned = wy + dd[1] < 0 || wy + dd[1] >= H ? -1 : 1;
+        const bx = gbend(i, 33), by = gbend(i, 35), mx = (cx + 0.5 + bx) * s, my = (cy + 0.5 + by) * s;
+        riv[rv].moveTo(mx, my);
+        // (a mouth ends at the shore, where it ran on half a tile into the sea as a tick)
+        if (sea) riv[rv].lineTo((cx + 0.5 + dd[0] * 0.55 + bx * (dd[0] ? 0.3 : 1)) * s, (cy + 0.5 + dd[1] * 0.55 + by * (dd[1] ? 0.3 : 1)) * s);
+        else {
+          const ex = (cx + 0.5 + dd[0] + turned * gbend(j, 33)) * s, ey = (cy + 0.5 + dd[1] + turned * gbend(j, 35)) * s, w = gbend(i, 37) * 0.5;
+          if (s >= 6) riv[rv].quadraticCurveTo((mx + ex) / 2 - (ey - my) * w, (my + ey) / 2 + (ex - mx) * w, ex, ey); else riv[rv].lineTo(ex, ey);
+        }
       }
       g.lineCap = "round"; g.strokeStyle = "rgb(" + GRIVER + ")";
       const rw = Math.max(1, s / 7);
-      for (let k = 1; k <= 3; k++) { g.lineWidth = [0, 1, 1.6, 2.4][k] * rw * (s <= 2 ? 0.8 : 1); g.stroke(riv[k]); }
+      for (let k = 1; k <= 3; k++) { g.globalAlpha = k === 1 ? 0.7 : 1; g.lineWidth = [0, 0.8, 1.7, 2.6][k] * rw * (s <= 2 ? 0.8 : 1); g.stroke(riv[k]); }
+      g.globalAlpha = 1;
       g.lineCap = "butt"; g.strokeStyle = "rgba(20,22,24,0.7)"; g.lineWidth = s >= 6 ? 1.5 : 1; g.stroke(coast);
     }
     return can;
@@ -584,7 +671,7 @@
   // crosses, and steps every light through a few levels; the lantern moves only when the pointer
   // does, the sun only while the clock runs.
   const SEA_FS = `precision mediump float;
-uniform sampler2D uM, uN, uS, uY, uW, uG; uniform vec2 uRes, uOff, uP, uWH; uniform vec3 uPs; uniform float uT, uCell, uDay, uSoft, uPR, uHa, uHd, uSph; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
+uniform sampler2D uM, uN, uS, uY, uW, uG; uniform vec2 uRes, uOff, uP, uWH; uniform vec3 uPs; uniform float uT, uCell, uDay, uSoft, uPR, uHa, uHd, uSph; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk, uK;
 varying vec2 v;
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
@@ -605,6 +692,7 @@ float lay(vec2 b, float t, float d){
   if (mod(b.y, 4.0) < 1.0 && (t - 0.72) * 4.0 > d) k = 1.0;
   return k;
 }
+float ie0(vec2 w){ return vno(w * 0.22 + 7.0) * 0.7 + vno(w * 0.6) * 0.3; }
 void main(){
   vec2 bp = floor(v * uRes), c = bp + 0.5, w = (c - uOff) / uCell, uv = tl(w); vec4 m = texture2D(uM, uv), nt = texture2D(uN, uv);
   // (the dither and the hatching are counted from the land, not the screen, so they ride with the map when the view moves and do not crawl over it)
@@ -617,7 +705,12 @@ void main(){
 #endif
   float pn = clamp(1.0 - length(pv) / uPR, 0.0, 1.0), pl = floor(pn * pn * (3.0 - 2.0 * pn) * 4.0 + d * 0.8) / 4.0;
   float glow = floor(clamp(nt.r * 1.25, 0.0, 1.0) * 5.0 + d * 0.7) / 5.0, lift = 0.0, warm = 0.0;
+  // (item 976: the sheet is read smoothly, so near deep water the reading ran up to half a tile inland
+  // and the surf broke on the woods; whether a spot is water is asked of its own tile)
+  // (the coast's distance is read once here for all three kinds of ground, and only a spot by the shore asks twice)
+  vec4 sl = texture2D(uS, (uv * uWH + 1.0) / (uWH + 2.0));
   bool water = m.r > 0.03;
+  if (water && sl.b < 0.055) water = texture2D(uM, (floor(uv * uWH) + 0.5) / uWH).r > 0.03;
   // the season (seasonBuild): snow and sea ice in red, how far the leaves have turned or the grass dried in green, which of the two in blue, spring's green in alpha
   vec4 se = texture2D(uY, uv); float snow = se.r > 0.04 && se.r < 0.97 ? se.r + (vno(w * 2.3) - 0.5) * 0.4 + (vno(w * 0.6 + 3.7) - 0.5) * 0.5 + (d - 0.5) * 0.22 : se.r, foam = 0.0;
   // The weather (item 685): the engine's systems, their thickness a tile from wxBuild, drawn as
@@ -640,6 +733,8 @@ void main(){
     float dep = clamp((m.r - 0.03) * 1.6, 0.0, 1.0);
     vec2 d1 = vec2(0.94, 0.34), d2 = vec2(-0.37, 0.93), d3 = vec2(0.71, -0.71), gr, ws = w;
     float a1, a2, a3, near = smoothstep(6.0, 14.0, uCell);
+    // (item 975: far out a wave is narrower than two blocks and beat against the dither in rows; each train fades as it nears that)
+    float k1 = uK.x, k2 = uK.y, k3 = uK.z;
 #ifdef SPH
     // Item 860 (Raven, 23 Dec, of the globe: "the ocean wave texture seems to tile with the authagraph instead of the
     // globe meridians"). The swell was counted across the flat map, which lies on the sphere in folded faces, so on a
@@ -650,7 +745,7 @@ void main(){
       vec3 P = texture2D(uG, (uv * uWH + 1.0) / (uWH + 2.0)).xyz, ea = vec3(0.0, -P.z, P.y) * inversesqrt(P.y * P.y + P.z * P.z + 1e-4), no = cross(P * uSph, ea);
       vec3 D1 = vec3(0.80, 0.29, 0.52), D2 = vec3(-0.31, 0.78, -0.54), D3 = vec3(0.42, -0.56, -0.71);
       a1 = dot(P, D1) * 1.9 - uT * 0.9; a2 = dot(P, D2) * 3.1 - uT * 1.3 + 1.7; a3 = dot(P, D3) * 5.3 - uT * 2.1 + 4.1;
-      vec3 G = D1 * cos(a1) * 0.9 + D2 * cos(a2) * 0.55 + D3 * cos(a3) * 0.3;
+      vec3 G = D1 * cos(a1) * 0.9 * k1 + D2 * cos(a2) * 0.55 * k2 + D3 * cos(a3) * 0.3 * k3;
       if (near > 0.0) { vec3 D4 = vec3(0.27, 0.53, -0.80), D5 = vec3(-0.80, 0.27, 0.53); G += (D4 * cos(dot(P, D4) * 13.0 - uT * 2.7 + 2.0) * 0.5 + D5 * cos(dot(P, D5) * 21.0 - uT * 3.3) * 0.35) * near; }
       gr = vec2(dot(G, ea), -dot(G, no));
       ws = vec2(dot(P, vec3(0.58, 0.58, 0.58)), dot(P, vec3(-0.71, 0.71, 0.0)));
@@ -658,7 +753,7 @@ void main(){
 #endif
     {
       a1 = dot(w, d1) * 1.9 - uT * 0.9; a2 = dot(w, d2) * 3.1 - uT * 1.3 + 1.7; a3 = dot(w, d3) * 5.3 - uT * 2.1 + 4.1;
-      gr = d1 * cos(a1) * 0.9 + d2 * cos(a2) * 0.55 + d3 * cos(a3) * 0.3;
+      gr = d1 * cos(a1) * 0.9 * k1 + d2 * cos(a2) * 0.55 * k2 + d3 * cos(a3) * 0.3 * k3;
       // (item 689: close in, the swell alone left the water in large soft shapes; a finer chop rides on it there)
       if (near > 0.0) { vec2 d4 = vec2(0.5, 0.87), d5 = vec2(-0.87, 0.5); gr += (d4 * cos(dot(w, d4) * 13.0 - uT * 2.7 + 2.0) * 0.5 + d5 * cos(dot(w, d5) * 21.0 - uT * 3.3) * 0.35) * near; }
     }
@@ -667,27 +762,30 @@ void main(){
     float band = floor(dep * 3.0 + d * 0.9) / 3.0;   // deep water in three stepped bands, dithered at their edges
     float lit = (dot(n, L) - 0.7) * 6.0, sp2 = pow(max(0.0, dot(reflect(-L, n), vec3(0.0, 0.0, 1.0))), 40.0);
     float lv = floor(clamp(lit * 0.5 + 0.5, 0.0, 1.0) * 3.0 + d) / 3.0;
-    float f = (0.8 + 0.42 * lv) * (1.0 - 0.18 * dep);
-    o = f < 1.0 ? vec4(uShade, min(0.9, 1.0 - f + 0.2 * band)) : band > 0.5 ? vec4(mix(uSwell, uShade, 0.55), 0.12 + 0.1 * band) : vec4(uSwell, (f - 1.0) * 0.9 * (0.5 + 0.5 * day));
+    // (item 975: over deep water the lit faces were a pale wash and the rest near black, with nothing
+    // between, so by day the open sea was a camouflage of blots. The deep now holds one tone with the
+    // swell a shade either side of it, and only the crests in full light are paler.)
+    float lq = mix(lv, 0.5, 0.3 * band), f = (0.8 + 0.42 * lq) * (1.0 - 0.18 * dep), sa = 1.0 - f + 0.2 * band;
+    o = sa > 0.0 ? vec4(uShade, min(0.9, sa)) : vec4(uSwell, -sa * 0.9 * (0.5 + 0.5 * day));
+    if (band > 0.5 && lit * 0.5 + d * 0.4 > 1.05) o = vec4(mix(uSwell, uShade, 0.5), 0.2);
     if (sp2 * day + d * 0.25 > 0.62) o = vec4(uGlint, 0.6 * day);
-    float sh = 1.0 - smoothstep(0.02, 0.07, dep), fm = sin(dep * 40.0 - uT * 1.6 + vno(w * 2.0) * 3.0);
-    if (sh > 0.05 && fm + d * 0.6 > 1.15 - sh * 0.5) { foam = 0.35 + 0.35 * sh; o = vec4(uGlint, foam * (0.4 + 0.6 * day)); }
+    float sh = 1.0 - smoothstep(0.02, 0.07, dep);
+    if (sh > 0.05 && sin(dep * 40.0 - uT * 1.6 + vno(w * 2.0) * 3.0) + d * 0.6 > 1.15 - sh * 0.5) { foam = 0.35 + 0.35 * sh; o = vec4(uGlint, foam * (0.4 + 0.6 * day)); }
     // (item 687, from the plate before a game: lines standing off the coast at widening gaps, each
     // fainter, broken by the dither; they are the map's, so they hold still while the swell moves)
-    vec4 sl = texture2D(uS, uv);   // (read once for the coast lines and the floes: it pays for the sphere's texture, item 860)
     float cd = sl.b * 255.0 / 24.0, cl = min(min(abs(cd - 1.1), abs(cd - 2.1) * 1.3), abs(cd - 3.5) * 1.8);
     if (cd > 0.3 && cl < 0.55 / uCell + 0.05 && d > 0.15 && foam == 0.0) o = over(vec4(uGlint, (0.44 - 0.09 * cd) * (0.35 + 0.65 * day)), o);
     // (item 747: the deep is hatched darker, layer on layer, the lines the map's own so they hold still)
     float zf = smoothstep(2.0, 4.0, uCell);
     if (foam == 0.0 && zf > 0.0 && lay(ba, dep * 1.15 - 0.2, d) > 0.5) o = over(vec4(uShade, 0.3 * uHa * zf), o);
     // (item 749) floes drifted off the edge of the pack, thinning to open water within two tiles
-    float ie = (sl.a * 255.0 - 128.0) / 24.0;
+    float ie = (sl.a * 255.0 - 128.0) / 24.0; ie += ie > -5.0 ? (vno(w * 0.3 + 7.0) - 0.6) * 3.0 : 0.0;
     if (ie > -2.6 && vno(w * 1.3) * 0.55 + vno(w * 3.7 + 5.0) * 0.45 + d * 0.1 < 0.5 + 0.17 * ie) { o = vec4(mix(vec3(0.74, 0.8, 0.85), vec3(0.88, 0.91, 0.93), step(0.5, vno(w * 5.0) + d * 0.3)), 0.88); foam = 0.0; }
     // winter's ice on the water, ragged at its edge
     if (snow > 0.5) { o = vec4(0.86, 0.9, 0.92, 0.78); foam = 0.0; }
     // dusk lies warm on the swells that face it; the dark comes over all of it
     // (item 749: far out, where a tile is a pixel or two, the warm band read as a brown stain across the sea; it fades there)
-    if (nt.b > 0.02 && lv > 0.5) o = over(vec4(uDusk, 0.3 * nt.b * (0.2 + 0.8 * smoothstep(2.5, 7.0, uCell))), o);
+    if (nt.b > 0.02 && lv > 0.5) o = over(vec4(uDusk, 0.17 * nt.b * (0.2 + 0.8 * smoothstep(2.5, 7.0, uCell))), o);
     o = over(wl, o);
     o = over(vec4(0.024, 0.039, 0.102, dark * 0.62 * uSoft * (1.0 - 0.45 * pl)), o);
     if (dark > 0.05 && zf > 0.0 && lay(ba + 2.0, dark * (1.0 - 0.6 * pl), d) > 0.5) o = over(vec4(0.012, 0.02, 0.06, 0.34 * uHa * zf * uSoft), o);
@@ -703,7 +801,7 @@ void main(){
     // (no dither on land: a lone dot a few blocks apart reads as a grid)
     float amt = ((s > 0.5 ? -0.16 : 0.0) + (b > 0.5 ? 0.07 : 0.0)) * day;
     // the slope of the land (seaSlope, smoothed over its neighbours) and how it faces the sun
-    vec2 gd = (texture2D(uS, uv).rg - 0.5) * (odd > 0.5 ? -0.5 : 0.5);
+    vec2 gd = (sl.rg - 0.5) * (odd > 0.5 ? -0.5 : 0.5);
     vec3 n = normalize(vec3(-gd * 30.0, 1.0));
     float hs = (dot(n, uL) - uL.z) * (1.0 + 1.5 * nt.b);
     amt += floor(clamp(hs * 0.7, -0.3, 0.2) * 12.0 + d) / 12.0 * (0.3 + 0.7 * (1.0 - dark));   // (in fine dithered steps: two hard steps drew ovals on gentle ground up close)
@@ -744,8 +842,10 @@ void main(){
     // (item 749) the sea ice was one flat grey sheet with a hard rim, a lens on the far map.
     // Now its edge breaks into floes with dark leads of open water between, and the pack
     // behind it is drifted in bands, with pressure ridges and the odd lead far in.
-    float ie = (texture2D(uS, uv).a * 255.0 - 128.0) / 24.0, flo = vno(w * 1.3) * 0.55 + vno(w * 3.7 + 5.0) * 0.45;
-    float bn = vno(w * vec2(0.3, 0.7) + 2.0) * 0.75 + flo * 0.25;
+    // (item 975: from far off it was still a grey lens, so its rim now goes in and out by several
+    // tiles, and wide fields of old white ice and thin blue lie across it)
+    float ie = (sl.a * 255.0 - 128.0) / 24.0 + (ie0(w) - 0.62) * 7.0, flo = vno(w * 1.3) * 0.55 + vno(w * 3.7 + 5.0) * 0.45;
+    float bn = vno(w * vec2(0.3, 0.7) + 2.0) * 0.45 + flo * 0.2 + vno(w * vec2(0.07, 0.12) + 5.0) * 0.35;
     o = vec4(0.0);
     if (bn + d * 0.22 > 0.64) o = vec4(0.93, 0.95, 0.96, 0.5); else if (bn + d * 0.22 < 0.4) o = vec4(0.5, 0.6, 0.7, 0.3);
     if (uCell > 2.0 && d > 0.2 && abs(vno(w * 0.9 + 11.0) - 0.5) < 0.016) o = over(vec4(0.36, 0.46, 0.58, 0.55 * smoothstep(2.0, 4.0, uCell)), o);
@@ -788,7 +888,7 @@ void main(){
     if (SEA_GL.matKey === GR) return SEA_GL.mat;
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), im = x.createImageData(W, H), D = im.data;
     for (let i = 0; i < W * H; i++) {
-      const h = GR.h8[i], lk = GR.lake[i] > 0, b = GR.g21[i], o = i * 4, water = h <= 0 || lk;
+      const h = GR.h8[i] > 0 ? GR.h8[i] : gfloor()[i], lk = GR.lake[i] > 0, b = GR.g21[i], o = i * 4, water = h <= 0 || lk;
       D[o] = water ? (lk ? 20 : Math.min(255, 12 + Math.round(-h * 2.2))) : 0; D[o + 1] = water ? 0 : Math.min(255, 1 + h * 2);
       D[o + 2] = b === 2 || b === 5 ? 255 : 0; D[o + 3] = 255;
     }
@@ -799,7 +899,9 @@ void main(){
   // shaded as one body and not tile by tile; the sea counts as flat at 0
   function seaSlope() {
     const N = W * H, hAt = (x, y) => { if (y < 0) { y = -y - 1; x = W - 1 - x; } else if (y >= H) { y = 2 * H - 1 - y; x = W / 2 - 1 - x; } const i = y * W + ((x % W) + W) % W; return GR.lake[i] ? 0 : Math.max(0, GR.h8[i]); };
-    const sx = new Float32Array(N), sy = new Float32Array(N), out = new Uint8Array(4 * N), sea = coastDist()[0];
+    const sx = new Float32Array(N), sy = new Float32Array(N), out = new Uint8Array(4 * N); let sea = coastDist()[0];
+    // (item 975: the distances are counted in whole steps and diagonals, which left level shelves where a coast line ended in a pad; evened twice, the lines run on)
+    for (let r = 0; r < 2; r++) { const t = Float32Array.from(sea); for (let i = W; i < N - W; i++) { const x = i % W; if (sea[i] > 0 && sea[i] < 90) t[i] = (4 * sea[i] + sea[i - W] + sea[i + W] + sea[x ? i - 1 : i + W - 1] + sea[x < W - 1 ? i + 1 : i - W + 1]) / 8; } sea = t; }
     // (item 749) how far each water tile stands inside the sea ice, or off its edge, for the floes at its rim
     const icy = i => GR.g21[i] === 2 && (GR.h8[i] <= 0 || GR.lake[i] > 0), iceIn = plateDist(i => !icy(i)), iceOut = plateDist(icy);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; sx[i] = (hAt(x + 1, y) - hAt(x - 1, y)) / 2; sy[i] = (hAt(x, y + 1) - hAt(x, y - 1)) / 2; }
@@ -807,6 +909,17 @@ void main(){
       let ax = 0, ay = 0, n = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy; if (yy < 0 || yy >= H) continue; const j = yy * W + (x + dx + W) % W, wgt = dx || dy ? 1 : 2; ax += sx[j] * wgt; ay += sy[j] * wgt; n += wgt; }
       const o = 4 * (y * W + x); out[o] = Math.max(1, Math.min(255, 128 + 4 * ax / n)); out[o + 1] = Math.max(1, Math.min(255, 128 + 4 * ay / n)); out[o + 2] = Math.min(255, Math.round(24 * sea[y * W + x])); { const i = y * W + x; out[o + 3] = Math.max(0, Math.min(255, Math.round(128 + 24 * (icy(i) ? iceIn[i] - 0.5 : 0.5 - iceOut[i])))); }
+    }
+    return out;
+  }
+  // (item 975) with a tile's margin all round, read from the copy beyond the edge: where two copies of
+  // the world meet the smooth reading stopped at its last tile, and a coast line was cut there. The
+  // copy over a pole stands turned round, so its slopes run the other way.
+  function seaEdged(px) {
+    const S = new Uint32Array(px.buffer), out = new Uint8Array(4 * (W + 2) * (H + 2)), O = new Uint32Array(out.buffer), w = W + 2;
+    for (let y = 0; y < H; y++) { O.set(S.subarray(y * W, y * W + W), (y + 1) * w + 1); O[(y + 1) * w] = S[gnb(y * W, 3)]; O[(y + 1) * w + W + 1] = S[gnb(y * W + W - 1, 1)]; }
+    for (let x = 0; x < w; x++) for (const [row, y, d] of [[0, 0, 0], [H + 1, H - 1, 2]]) {
+      const o = 4 * (row * w + x); O[row * w + x] = S[gnb(y * W + (x - 1 + W) % W, d)]; out[o] = Math.min(255, 256 - out[o]); out[o + 1] = Math.min(255, 256 - out[o + 1]);
     }
     return out;
   }
@@ -850,7 +963,7 @@ void main(){
     const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P); if (lightSize(mw, mh) && tm) tm.sized++;
     const t1 = tm ? performance.now() : 0;
     if (S.sentMat !== GR) { S.sentMat = GR; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seaMat()); }
-    if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaSlope()); }
+    if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W + 2, H + 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaEdged(seaSlope())); }
     const ys = seasonLayer();
     if (S.sentYear !== ys.built || S.sentYearOf !== GR) { S.sentYear = ys.built; S.sentYearOf = GR; gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, S.tx[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, ys.px); }
     const sky = skyLayer(), sk = sky ? WX.built : -1;
@@ -886,6 +999,7 @@ void main(){
     const c3 = n => hex(C(n)).map(v => v / 255), mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), fgc = c3("fg");
     gl.uniform3fv(u("uSwell"), mx(c3("blue"), fgc, 0.25)); gl.uniform3fv(u("uGlint"), fgc); gl.uniform3fv(u("uShade"), c3("deep"));
     gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDay"), sun ? 0.5 : 1); gl.uniform1f(u("uSoft"), VIEW.soft ? 0.5 : 1); gl.uniform1f(u("uHa"), HATCH.a); gl.uniform1f(u("uHd"), HATCH.d);
+    { const c = cw * dpr / P; gl.uniform3f(u("uK"), gsmooth(0.9, 2.4, c), gsmooth(1.4, 3.6, c), gsmooth(2.4, 6, c)); }   // (item 975: far out a wave is narrower than two blocks and beat against the dither in rows; each train fades as it nears that)
     gl.uniform3fv(u("uLamp"), mx(c3("yellow"), c3("orange"), 0.4)); gl.uniform3fv(u("uDusk"), mx(c3("orange"), c3("red"), 0.25));
     // the lantern: where the pointer stands over the map, in the pass's blocks (far off when it is not over it)
     const lp = lanternAt(); gl.uniform3fv(u("uPs"), lp && lp[2] || [0, 0, 0]); gl.uniform2f(u("uP"), lp ? lp[0] * dpr / P : -1e5, lp ? lp[1] * dpr / P : -1e5); gl.uniform1f(u("uPR"), LANTERN.r * dpr / P);
@@ -949,7 +1063,7 @@ void main(){
   for (int k = 0; k < 4; k++) {
     vec2 o = vec2(mod(float(k), 2.0), floor(float(k) / 2.0)), uv = tl(i0 + o); float wt = (o.x > 0.5 ? f.x : 1.0 - f.x) * (o.y > 0.5 ? f.y : 1.0 - f.y), sg = odd > 0.5 ? -1.0 : 1.0;
     vec4 r = texture2D(uR, uv), m = texture2D(uM, uv), b = texture2D(uB, uv);
-    sd += wt * (r.b * 255.0 - 128.0) / 16.0; ht += wt * m.g; ice += wt * m.b; sl += wt * (texture2D(uS, uv).rg - 0.5) * sg;
+    sd += wt * (r.b * 255.0 - 128.0) / 16.0; ht += wt * m.g; ice += wt * m.b; sl += wt * (texture2D(uS, (uv * uWH + 1.0) / (uWH + 2.0)).rg - 0.5) * sg;
     if (same(r.r, own.r)) { vp += wt; ed += wt * r.a * 255.0 / 32.0; if (same(r.g, own.g)) vr += wt; }
     if (m.r < 0.03) { lw += wt; base += wt * b.rgb; }
   }
@@ -1123,7 +1237,7 @@ void main(){
     const PB = Math.max(1, Math.round(2 * dpr)), pw = Math.ceil(shc.width / PB), ph = Math.ceil(shc.height / PB);
     lightSize(pw, ph);
     if (S.sentMat !== GR) { S.sentMat = GR; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seaMat()); }
-    if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaSlope()); }
+    if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W + 2, H + 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaEdged(seaSlope())); }
     plateTex();
     gl.useProgram(PLATE.prog);
     const u = uniformsOf(gl, PLATE.prog), c3 = n => hex(C(n)).map(x => x / 255), mx = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
@@ -1140,7 +1254,7 @@ void main(){
   function plateRivers(ctx) {
     if (!GR.plateRiv) {
       GR.plateRiv = [null, new Path2D(), new Path2D(), new Path2D()];
-      for (let i = 0; i < W * H; i++) { const rv = GR.riv[i] & 3; if (!rv || GR.h8[i] <= 0 || GR.lake[i]) continue; const dd = GDIRS[GR.riv[i] >> 2], x = i % W + 0.5, y = ((i / W) | 0) + 0.5; GR.plateRiv[rv].moveTo(x, y); GR.plateRiv[rv].lineTo(x + dd[0], y + dd[1]); }
+      for (let i = 0; i < W * H; i++) { const rv = GR.riv[i] & 3; if (!rv || !gstreams()[i] || GR.h8[i] <= 0 || GR.lake[i]) continue; const dd = GDIRS[GR.riv[i] >> 2], x = i % W + 0.5, y = ((i / W) | 0) + 0.5; GR.plateRiv[rv].moveTo(x, y); GR.plateRiv[rv].lineTo(x + dd[0], y + dd[1]); }
     }
     const c = hex(C("blue")), d = hex(C("deep")), f = hex(C("fg")), m = i => Math.round(c[i] * 0.62 + d[i] * 0.2 + f[i] * 0.18);
     ctx.save(); ctx.scale(cw, chh); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "rgb(" + m(0) + "," + m(1) + "," + m(2) + ")";

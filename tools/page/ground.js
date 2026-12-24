@@ -74,6 +74,10 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.evaluate(() => strataPanel.open('region')); await p.waitForTimeout(400);
   const box3 = await p.$$eval('#pane-region h3', hs => { const h = hs.find(x => x.textContent.startsWith('The ground')); return h ? [...h.parentElement.querySelectorAll('.stats > div')].map(d => d.innerText.replace(/\s+/g, ' ')) : null; });
   ok(!!box3 && box3.length === 7 && /^\d+ room for farms$/.test(box3[0]) && /^×\d\.\d\d harvest$/.test(box3[3]) && /^-?\d+ °C coldest month$/.test(box3[6]), 'a region\'s overview shows its ground' + (box3 ? ` (${box3.join('; ')})` : ''));
+  // item 976: no land of a region is drawn as water, and only some of the smallest streams are drawn
+  const shore = await p.evaluate(() => STRATA_BENCH.shore());
+  ok(shore.wet === 0, `every tile of a region is drawn as land or lake (${shore.wet} as sea)`);
+  ok(shore.drawn > 0.2 * shore.all && shore.drawn < 0.9 * shore.all, `a share of the smallest streams is drawn (${shore.drawn} of ${shore.all} tiles)`);
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   process.exit(failed ? 1 : 0);

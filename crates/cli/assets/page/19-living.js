@@ -865,7 +865,7 @@
   function livingWarm() {
     if (!GR || !world || !LOOP || WARM.of === GR) return;
     const of = WARM.of = GR; WARM.step = 0;
-    const steps = [() => nightPos(), () => wxCells(), () => townSites(), () => wayFind()];
+    const steps = [() => nightPos(), () => wxCells(), () => townSites(), () => wayFind(), () => gstreams()];
     const next = () => { if (GR !== of || WARM.step >= steps.length) return; try { steps[WARM.step++](); WARM.n++; } catch (e) { return; } warmIdle(next); };
     warmIdle(next);
   }
@@ -1020,7 +1020,8 @@
       g.strokeStyle = "rgba(40,36,32,0.6)"; g.lineWidth = px(Math.max(3.4, dev / 4)); g.stroke(road);
       g.strokeStyle = "rgba(214,198,164,1)"; g.lineWidth = px(Math.max(2, dev / 7)); g.stroke(road);
       g.strokeStyle = "rgba(29,32,33,0.95)"; g.lineWidth = px(Math.max(2, dev / 6)); g.stroke(rail);
-      g.setLineDash([px(1), px(Math.max(2, dev / 4))]); g.strokeStyle = "rgba(146,131,116,1)"; g.lineWidth = px(Math.max(3, dev / 3.5)); g.stroke(rail); g.setLineDash([]);
+      // (item 976: with round ends each sleeper came out a ball and the line a string of beads)
+      g.lineCap = "butt"; g.setLineDash([px(Math.max(1, dev / 18)), px(Math.max(2, dev / 7))]); g.strokeStyle = "rgba(146,131,116,1)"; g.lineWidth = px(Math.max(3, dev / 4)); g.stroke(rail); g.setLineDash([]);
     }
     g.restore();
   }

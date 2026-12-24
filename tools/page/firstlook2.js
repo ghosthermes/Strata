@@ -67,13 +67,15 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.keyboard.press('Escape'); await p.mouse.move(640, 500);
   check('the map-mode button names the mode in force', /Mode of production/.test(await p.$eval('#modebtn', x => x.textContent)), null);
   await p.click('#modebtn');
-  const menu = await p.$$eval('#modemenu [data-mode]', xs => xs.map(x => [x.dataset.mode, !!x.querySelector('.sw'), x.querySelector('small').textContent.length, getComputedStyle(x.querySelector('.sw')).backgroundImage + getComputedStyle(x.querySelector('.sw')).backgroundColor]));
-  check('its menu lists every mode with a swatch and a line on what it shows (' + menu.length + ')', menu.length >= 13 && menu.every(m => m[1] && m[2] > 5) && new Set(menu.map(m => m[3])).size >= menu.length - 2, menu);
+  const menu = await p.$$eval('#modemenu [data-mode]', xs => xs.map(x => [x.dataset.mode, !!x.querySelector('.sw'), (x.querySelector('small') || { textContent: '' }).textContent.length, getComputedStyle(x.querySelector('.sw')).backgroundImage + getComputedStyle(x.querySelector('.sw')).backgroundColor]));
+  // (item 886: only the views a name does not explain keep a line)
+  const said = menu.filter(m => m[2] > 5).length;
+  check('its menu lists every mode with a swatch, and a line on the few that need one (' + menu.length + ', ' + said + ' with a line)', menu.length >= 13 && menu.every(m => m[1]) && said >= 4 && said < menu.length && new Set(menu.map(m => m[3])).size >= menu.length - 2, menu);
   const cols = await p.$$eval('#modemenu .col h4', xs => xs.map(x => x.textContent));
   check('in two named columns (' + cols.join(', ') + ')', cols.length === 2, cols);
   await p.click('#modemenu [data-mode="hunger"]');
   const after = await p.evaluate(() => [document.querySelector('#overlay').value, document.querySelector('#modemenu').hidden, document.querySelector('#modebtn').textContent, document.querySelector('#key').textContent]);
-  check('picking a mode sets the map, shuts the menu and renames the button', after[0] === 'hunger' && after[1] && /Want/.test(after[2]) && /in want/.test(after[3]), after);
+  check('picking a mode sets the map, shuts the menu and renames the button', after[0] === 'hunger' && after[1] && /Want/.test(after[2]) && /destitute/.test(after[3]), after);
   await p.click('#modebtn'); await p.keyboard.press('Escape');
   check('Escape shuts the menu', await p.$eval('#modemenu', x => x.hidden), null);
   await p.selectOption('#overlay', 'mode');
