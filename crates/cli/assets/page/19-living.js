@@ -826,25 +826,43 @@
   const WAY = { trees: null, links: null, roadKey: "", roads: null, order: null, fieldKey: "", fields: null, pats: null, marks: null, shops: null, shopKey: "", sprites: new Map(), icons: new Map() };
   function wayReset() { Object.assign(WAY, { idle: 0, trees: null, links: null, roadKey: "", roads: null, order: null, fieldKey: "", fields: null, pats: null, marks: null, shops: null, shopKey: "" }); WAY.sprites.clear(); }
   // the cheapest way over land, round the lakes, dearer up a slope and across a great river
-  let WD = null, WP = null, WS = null, wStamp = 0;
+  // (item 980: a search is an object that can be left and taken up again, so a long one can be made in short turns; its
+  // book is the three tables below, and a search left half made keeps a book of its own)
+  let WBOOK = null;
+  const wayBook = () => ({ D: new Float64Array(W * H), P: new Int32Array(W * H), S: new Int32Array(W * H), stamp: 0 });   // (in float64: a cost rounded to float32 on the way in compared unequal on the way out, and the search churned)
   const wayCost = (i, j, diag) => (diag ? 1.41 : 1) * (1 + 10 * Math.abs(GR.h8[j] - GR.h8[i]) / 120 + 2 * Math.max(0, GR.h8[j] / 120 - 0.3)) + ((GR.riv[j] & 3) >= 2 ? 0.8 : 0);
-  function wayTree(src, ok, stop, cost = wayCost) {
-    const N = W * H; if (!WD) { WD = new Float64Array(N); WP = new Int32Array(N); WS = new Int32Array(N); }   // (in float64: a cost rounded to float32 on the way in compared unequal on the way out, and the search churned)
-    const st = ++wStamp, hc = [0], hi = [src]; WD[src] = 0; WP[src] = -1; WS[src] = st;
-    const push = (c, i) => { let k = hc.length; hc.push(c); hi.push(i); while (k > 0) { const p = (k - 1) >> 1; if (hc[p] <= hc[k]) break; [hc[p], hc[k]] = [hc[k], hc[p]]; [hi[p], hi[k]] = [hi[k], hi[p]]; k = p; } };
-    const pop = () => { const c = hc[0], i = hi[0], lc = hc.pop(), li = hi.pop(); if (hc.length) { hc[0] = lc; hi[0] = li; let k = 0; for (;;) { const a = 2 * k + 1, b = a + 1; let m = k; if (a < hc.length && hc[a] < hc[m]) m = a; if (b < hc.length && hc[b] < hc[m]) m = b; if (m === k) break; [hc[m], hc[k]] = [hc[k], hc[m]]; [hi[m], hi[k]] = [hi[k], hi[m]]; k = m; } } return [c, i]; };
-    while (hc.length) {
-      const [d, i] = pop(); if (d > WD[i]) continue; if (i === stop) break;
-      for (let k = 0; k < 8; k++) {
-        const j = gnb(i, k); if (!ok(j)) continue;
-        const nd = d + cost(i, j, k >= 4);
-        if (WS[j] !== st || nd < WD[j]) { WS[j] = st; WD[j] = nd; WP[j] = i; push(nd, j); }
+  function wayOpen(book, src, ok, stop, cost) {
+    const st = ++book.stamp; book.D[src] = 0; book.P[src] = -1; book.S[src] = st;
+    return { book, st, ok, stop, cost, hc: [0], hi: [src] };
+  }
+  // carries a search on for about `ms`, or to its end if none is given; true when it is done
+  function wayRun(w, ms) {
+    const { ok, stop, cost, hc, hi, st } = w, { D, P, S } = w.book, till = ms ? performance.now() + ms : 0;
+    for (let n = 1; hc.length; n++) {
+      if (till && !(n & 127) && performance.now() > till) return false;
+      // the cheapest tile off the heap
+      const d = hc[0], i = hi[0], lc = hc.pop(), li = hi.pop(), len = hc.length;
+      if (len) { let k = 0; for (;;) { const a = 2 * k + 1, b = a + 1; let m = k, c = lc; if (a < len && hc[a] < c) { m = a; c = hc[a]; } if (b < len && hc[b] < c) m = b; if (m === k) break; hc[k] = hc[m]; hi[k] = hi[m]; k = m; } hc[k] = lc; hi[k] = li; }
+      if (d > D[i]) continue; if (i === stop) break;
+      for (let q = 0; q < 8; q++) {
+        const j = gnb(i, q); if (!ok(j)) continue;
+        const nd = d + cost(i, j, q >= 4);
+        if (S[j] !== st || nd < D[j]) {
+          S[j] = st; D[j] = nd; P[j] = i;
+          let k = hc.length; hc.push(nd); hi.push(j);
+          while (k > 0) { const p = (k - 1) >> 1; if (hc[p] <= nd) break; hc[k] = hc[p]; hi[k] = hi[p]; k = p; }
+          hc[k] = nd; hi[k] = j;
+        }
       }
     }
-    return st;
+    return true;
+  }
+  function wayTree(src, ok, stop, cost = wayCost) {
+    if (!WBOOK || WBOOK.D.length !== W * H) WBOOK = wayBook();
+    const w = wayOpen(WBOOK, src, ok, stop, cost); wayRun(w); return w;
   }
   // the way back from a tile to the tree's root, or null if the tree never reached it
-  function wayBack(st, from) { if (WS[from] !== st) return null; const out = []; for (let i = from, n = 0; i >= 0 && n < 4000; i = WP[i], n++) out.push(i); return Int32Array.from(out); }
+  function wayBack(w, from) { const { S, P } = w.book; if (S[from] !== w.st) return null; const out = []; for (let i = from, n = 0; i >= 0 && n < 4000; i = P[i], n++) out.push(i); return Int32Array.from(out); }
   const landOf = (j, a, b) => GR.h8[j] > 0 && !GR.lake[j] && (world.region[j] === a || world.region[j] === b);
   // found once a world: each region's ways from its places to its seat, and from each seat to the
   // seats of the regions beside it
@@ -1199,8 +1217,15 @@
   // each good's colour, from the pack's palette: grain's gold, fuel's soot, ore's iron, cloth,
   // tools, arms, luxuries, data
   const GOOD_INK = ["yellow", "gray", "blue", "aqua", "orange", "red", "purple", "green"];
-  const TRADE = { key: "", j: null, t: 0, g: 0, at: [], land: null, sea: new Map(), seaIdle: 0, cars: null, carsKey: "", drawn: 0 };
-  function tradeReset() { Object.assign(TRADE, { key: "", j: null, land: null, cars: null, carsKey: "", seaIdle: 0 }); TRADE.sea.clear(); }
+  const TRADE = { key: "", j: null, t: 0, g: 0, at: [], land: null, sea: new Map(), seaIdle: 0, seaBook: null, turns: 0, cars: null, carsKey: "", drawn: 0 };
+  // (?bench: the sea ways found so far in short turns, how many are still wanted, and how many of
+  // those found differ from the same search made in one go)
+  if (BENCH) BENCH.seaWays = check => {
+    const say = w => w && [...w.xs].join() + "|" + [...w.ys].join(), book = check ? wayBook() : null; let off = 0;
+    if (check) for (const [k, way] of TRADE.sea) { const a = Math.floor(k / 1000), b = k % 1000, w = seaOpen(book, a, b); wayRun(w); if (say(seaPath(w, b)) !== say(way)) off++; }
+    return { found: TRADE.sea.size, sailed: [...TRADE.sea.values()].filter(Boolean).length, left: TRADE.j ? TRADE.j.l.filter(l => l[2] && !TRADE.sea.has(l[0] * 1000 + l[1])).length : -1, turns: TRADE.turns, off };
+  };
+  function tradeReset() { Object.assign(TRADE, { key: "", j: null, land: null, cars: null, carsKey: "", seaIdle: 0, seaBook: null }); TRADE.sea.clear(); }
   // the engine's last market, read again only when a week has passed
   function tradePull() {
     if (!F) return null;
@@ -1229,29 +1254,41 @@
   }
   // the ways between seats by land (found with the roads), and by sea, found when first wanted:
   // the cheapest way from seat to seat over the region's own land and the open sea
+  const seaWet = j => GR.h8[j] <= 0 && !GR.lake[j];
+  function seaOpen(book, a, b) {
+    const sites = townSites(), cost = (i, j, diag) => (diag ? 1.41 : 1) * (seaWet(j) ? 0.5 : wayCost(i, j, false));
+    return wayOpen(book, sites[a][0], q => seaWet(q) || landOf(q, a, b), sites[b][0], cost);
+  }
+  // a ship sails from shore to shore: the legs over land to the seats are left to the carts
+  function seaPath(w, b) {
+    const p = wayBack(w, townSites()[b][0]); let k0 = -1, k1 = -1;
+    if (p) for (let k = 0; k < p.length; k++) if (seaWet(p[k])) { if (k0 < 0) k0 = k; k1 = k; }
+    return k1 - k0 >= 2 ? carPath(p.slice(Math.max(0, k0 - 1), k1 + 2)) : null;
+  }
   function seaWays(j) {
     const want = j.l.filter(l => l[2] && !TRADE.sea.has(l[0] * 1000 + l[1]));
     TRADE.seaJ = j;
     if (!want.length || TRADE.seaIdle) return;
-    TRADE.seaIdle = 1;
-    (window.requestIdleCallback || setTimeout)(() => {
-      TRADE.seaIdle = 0; if (!GR || !started) return;
-      const sites = townSites(), wet = j => GR.h8[j] <= 0 && !GR.lake[j];
-      const cost = (i, j, diag) => (diag ? 1.41 : 1) * (wet(j) ? 0.5 : wayCost(i, j, false));
-      // (item 933; Ghosthermes' self-moving run of 23 Dec: one frame of 1933 ms just after a game opened, and the browser
-      // named an idle task for it. Every sea way then wanted was found in this one task, each a search over the world's
-      // waters, and the page stood still for all of them together. One way is found a task now, and the next in the
-      // next idle task: the same ways, found in the same order.)
-      for (const [a, b] of want.slice(0, 1)) {
-        const st = wayTree(sites[a][0], q => wet(q) || landOf(q, a, b), sites[b][0], cost), p = wayBack(st, sites[b][0]);
-        // a ship sails from shore to shore: the legs over land to the seats are left to the carts
-        let k0 = -1, k1 = -1; if (p) for (let k = 0; k < p.length; k++) if (wet(p[k])) { if (k0 < 0) k0 = k; k1 = k; }
-        TRADE.sea.set(a * 1000 + b, k1 - k0 >= 2 ? carPath(p.slice(Math.max(0, k0 - 1), k1 + 2)) : null);
-      }
-      // (the ships set out when the last of the ways is found, as they did; until then the next is found in the next idle task)
-      if (want.length > 1 && TRADE.seaJ) setTimeout(() => { if (TRADE.seaJ) seaWays(TRADE.seaJ); }, 150); else TRADE.cars = null;   // (a breath between two searches, so the frames between them are drawn)
-    });
+    // (items 933 and 980. All the ways wanted were found in one idle task, and one frame just after a game opened took
+    // 1933 ms; then one way a task, each still a search over the world's waters of 60 to 120 ms, two or three times that
+    // on a slow machine, and a game's first half minute held one every quarter second. Now a search is carried on for
+    // SEA_TURN ms at a time and left where it stands. The same ways, found in the same order.)
+    const run = TRADE.seaIdle = { of: GR }, [a, b] = want[0];
+    const soon = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 30);
+    let w = null;
+    const turn = () => {
+      if (TRADE.seaIdle !== run) return;
+      if (GR !== run.of || !started) { TRADE.seaIdle = 0; TRADE.seaBook = null; return; }
+      if (!w) w = seaOpen(TRADE.seaBook || (TRADE.seaBook = wayBook()), a, b);
+      TRADE.turns++; if (!wayRun(w, SEA_TURN)) { soon(turn); return; }
+      TRADE.sea.set(a * 1000 + b, seaPath(w, b));
+      TRADE.seaIdle = 0;
+      // (the ships set out when the last of the ways is found; until then the next search follows at once)
+      if (want.length > 1 && TRADE.seaJ) seaWays(TRADE.seaJ); else { TRADE.cars = null; TRADE.seaBook = null; }
+    };
+    soon(turn);
   }
+  const SEA_TURN = 5;   // ms
   // the caravans of this week: [way, good, forward, phase, kind, tiles a second, lane] (kind: 0
   // cart, 1 train, 2 ship)
   function tradeCars() {
@@ -1795,7 +1832,7 @@
   var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1, corona: 2 };
   try { Object.assign(VIEW, JSON.parse(localStorage.getItem("strata-view") || "{}")); } catch (e) {}
   function viewApply() {
-    const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis);
+    const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis); snug();
     document.body.classList.toggle("dense", !!VIEW.dense); document.body.classList.toggle("calm", !!VIEW.calm);
     try { localStorage.setItem("strata-view", JSON.stringify(VIEW)); } catch (e) {}
   }

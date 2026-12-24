@@ -5,7 +5,7 @@
 // Checks, in play at 1280, 1366, 1600 and 1920 wide: no page is wider than its panel; every figure
 // in the top bar is in sight; the want and unrest bars are tall enough to read; the page's two
 // window buttons stand together at its head's end; a gauge's figure stands on its name's line; a
-// tall button's light comes once.
+// tall button's light comes once; and with the largest text nothing is wider than its place.
 const path = require('path');
 const { chromium } = require('playwright');
 const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?bench&turbo#world=1015&era=80';
@@ -40,6 +40,16 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     check(w + ': the page\'s two window buttons stand together at its end', r.gap >= 0 && r.gap < 20 && r.end < 20, r);
     check(w + ': a gauge\'s figure stands on its name\'s line', !r.adrift.length, r.adrift);
   }
+  // (item 969) the largest text of the View card, on the narrowest screen and on a common one
+  for (const w of [1280, 1600]) {
+    await p.setViewportSize({ width: w, height: Math.round(w * 9 / 16) });
+    await p.evaluate(() => { document.getElementById('frame').style.setProperty('--uis', 1.3); window.dispatchEvent(new Event('resize')); }); await p.waitForTimeout(300);
+    const wide = await p.evaluate(() => ['market', 'war', 'overview', 'build'].filter(s => { strataPanel.open('realm', s); const e = document.getElementById('pane-realm'); return e.scrollWidth > e.clientWidth + 1; }));
+    check(w + ', largest text: no page is wider than its panel', !wide.length, wide);
+    const cut = await p.evaluate(() => { strataPanel.open('realm', 'laws'); const tk = document.getElementById('ticker'), end = tk.getBoundingClientRect().right; return [...[...document.querySelectorAll('#paneltabs button')].filter(e => e.scrollWidth > e.clientWidth + 1), ...[...tk.querySelectorAll('.res')].filter(e => e.getBoundingClientRect().right > end + 1)].map(e => e.dataset.fig || e.textContent); });
+    check(w + ', largest text: the pages of politics and the top bar are read whole', !cut.length, cut);
+  }
+  await p.evaluate(() => { document.getElementById('frame').style.setProperty('--uis', 1); window.dispatchEvent(new Event('resize')); });
   await p.evaluate(() => strataPanel.close()); await p.click('#menubtn'); await p.waitForTimeout(200);
   const light = await p.$eval('#m-main', e => getComputedStyle(e).backgroundSize);
   check('a tall button\'s light comes once', /^100% 100%/.test(light), light);
