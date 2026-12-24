@@ -428,8 +428,9 @@
     // weather's ground, the waves and the night where the light pass does not lay them); while
     // all of that stands, the sheet is left as it is, nothing is laid and nothing sent. The light
     // pass still paints, since the sun has moved.
-    const sameKey = plate ? null : sheetKey(bw, bh, dpr);
-    if (sameKey && sameKey === GSAME.key && !gLate) {
+    // (item 893: on a projected map the card lays the ground from the squares it keeps, 36-squares.js)
+    const card = !plate && squaresOn(), sameKey = plate ? null : sheetKey(bw, bh, dpr) + (card ? "|card" : ""); if (!card) SQ.plan = null;
+    if (sameKey && !GSAME.off && sameKey === GSAME.key && !gLate) {
       GSAME.kept++;
       if (GSAME.lit) seaPaint(); if (SEA_GL.cv) SEA_GL.cv.style.display = GSAME.lit ? "" : "none";
       return;
@@ -437,7 +438,7 @@
     GSAME.key = sameKey; GSAME.laid++;
     if (pjOn()) { PJ.dirty |= 1; pjStamp(0); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
-    g.fillStyle = "#1d2021"; g.fillRect(0, 0, shc.width, shc.height);
+    if (!card) { g.fillStyle = "#1d2021"; g.fillRect(0, 0, shc.width, shc.height); }
     if (plate) { plateSoon(); SEA_GL.cv.style.display = ""; return; }
     const want = cw * dpr, s = LADDER.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a, 1), n = Math.ceil(CH / s), k = want / s;
     const ncx = Math.ceil(W / n), ncy = Math.ceil(H / n), t0 = performance.now();
@@ -446,7 +447,8 @@
     const budget = pjOn() && PJ.pend ? 14 : 6;
     const tiles = started ? gtint() : null, base = gbase(), night = nightLayer(), wx = started ? weatherLayer() : null, cps = copies(bw, bh);
     const lit = GL === "terrain" && SL[0] && seaGL(); GSAME.lit = !!lit;
-    for (const [tx, ty, fl] of cps) {
+    if (card) late = squaresPlan(shc.width, shc.height, want, s, n, k, cps, dpr, budget);
+    else for (const [tx, ty, fl] of cps) {
       const X = tx * dpr, Y = ty * dpr, ww = W * cw * dpr, hh = H * chh * dpr;
       if (fl) g.setTransform(-k, 0, 0, -k, X + ww, Y + hh); else g.setTransform(k, 0, 0, k, X, Y);
       for (let cj = 0; cj < ncy; cj++) for (let ci = 0; ci < ncx; ci++) {
@@ -483,7 +485,7 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     // the lit ground over the drawn one (item 455), or the drawn one alone
     if (lit) seaPaint(); if (SEA_GL.cv) SEA_GL.cv.style.display = lit ? "" : "none";
-    gLate = late; CHUNKS_MAX = Math.max(CHUNKS_MIN, Math.min(480, Math.ceil(need * 1.25)));
+    gLate = late; if (!card) CHUNKS_MAX = Math.max(CHUNKS_MIN, Math.min(480, Math.ceil(need * 1.25)));
     if (late && !gPending) gPending = requestAnimationFrame(() => { gPending = 0; groundDraw(); if (PJ && !gLate && !viewDue) pjReady(); });
   }
   // the borders of every region, in tile units, kept until the realms change: a realm's border
@@ -774,6 +776,7 @@ void main(){
     const size = a => { const px = a[a.length - 1]; return (px.width || 0) * (px.height || 0) * 4; };
     gl.texImage2D = function () { const a = arguments; add(a.length > 6 ? (a[8] == null ? 0 : a[8].byteLength !== undefined ? a[8].byteLength : a[3] * a[4] * 4) : size(a)); return tex.apply(gl, a); };
     gl.texSubImage2D = function () { const a = arguments; add(a.length > 7 ? a[4] * a[5] * 4 : size(a)); return sub.apply(gl, a); };
+    if (gl.texSubImage3D) { const s3 = gl.texSubImage3D; gl.texSubImage3D = function () { const a = arguments; add(a[5] * a[6] * a[7] * 4); return s3.apply(gl, a); }; }
     gl.bufferData = function (t, d) { add(d && d.byteLength || 0); return buf.apply(gl, arguments); };
     gl.bufferSubData = function (t, o, d, so, n) { add(n ? n * d.BYTES_PER_ELEMENT : d.byteLength); return bsub.apply(gl, arguments); };
     return gl;
@@ -879,7 +882,7 @@ void main(){
   // still, painted once, and stays on the canvas.
   // (the switch covers every layer moved by the second phase: tools/page/compare.js draws both ways)
   const OLDMAP = { all: /[?&]oldmap\b/.test(location.search) };
-  if (BENCH) BENCH.oldMap = v => { OLDMAP.all = !!v; sparkStill = ""; if (pjOn()) { PJ.dirty |= 31; mapSoon(); } };
+  if (BENCH) BENCH.oldMap = v => { OLDMAP.all = !!v; sparkStill = ""; GSAME.key = null; if (pjOn()) { PJ.dirty |= 31; mapSoon(); } };
   function lightHome() {
     const G = PJ && PJ.on && PJ.gl; if (!G || OLDMAP.all || G.light === null) return null;
     if (!G.light) try { G.light = Object.assign(lightMake(G.gl, 11, true), { fb: G.gl.createFramebuffer(), tw: 0, th: 0 }); } catch (e) { G.light = null; console.warn("light on its own canvas:", e.message); }

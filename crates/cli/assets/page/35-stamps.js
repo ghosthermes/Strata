@@ -57,12 +57,12 @@ void main() { o = vB.z < 0.5 ? vK : texelFetch(uA, ivec2(clamp(floor(vT), vB.xy,
       const gl = G.gl, sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
       const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, STAMP_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, STAMP_FS)); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-      const was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), vao = gl.createVertexArray(), cb = gl.createBuffer(), buf = gl.createBuffer(), at = n => gl.getAttribLocation(pr, n);
+      const vao = gl.createVertexArray(), cb = gl.createBuffer(), buf = gl.createBuffer(), at = n => gl.getAttribLocation(pr, n);
       gl.bindVertexArray(vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(at("aC")); gl.vertexAttribPointer(at("aC"), 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       for (const [n, c, t, norm, off] of [["aXY", 2, gl.FLOAT, false, 0], ["aR", 4, gl.SHORT, false, 8], ["aT", 4, gl.UNSIGNED_SHORT, false, 16], ["aK", 4, gl.UNSIGNED_BYTE, true, 24], ["aF", 4, gl.UNSIGNED_BYTE, false, 28]]) { const l = at(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, c, t, norm, STAMP_BYTES, off); gl.vertexAttribDivisor(l, 1); }
-      gl.bindVertexArray(was);
+      gl.bindVertexArray(null);
       const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE17); gl.bindTexture(gl.TEXTURE_2D, tex); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, STAMP_SHEET, STAMP_SHEET, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       G.stamp = { gl, pr, vao, buf, tex, u: uniformsOf(gl, pr), sent: -1, room: 0 };
@@ -171,7 +171,7 @@ void main() { o = vB.z < 0.5 ? vK : texelFetch(uA, ivec2(clamp(floor(vT), vB.xy,
   // the list stamped over the projection's picture, which has just been drawn
   function stampPaint() {
     const G = PJ.gl.stamp, L = PJ.gl.light; if (!G || !L || !STAMP.n || !stampsOn() || L.sentSph !== GR || (PJ.hold & 8)) return;
-    const gl = G.gl, u = G.u, was = gl.getParameter(gl.VERTEX_ARRAY_BINDING), dpr = window.devicePixelRatio || 1;
+    const gl = G.gl, u = G.u, dpr = window.devicePixelRatio || 1;
     gl.bindVertexArray(G.vao);
     if (G.sent !== STAMP.at) {
       G.sent = STAMP.at; gl.bindBuffer(gl.ARRAY_BUFFER, G.buf); if (STAMP.room !== G.room) { G.room = STAMP.room; gl.bufferData(gl.ARRAY_BUFFER, G.room * STAMP_BYTES, gl.DYNAMIC_DRAW); }
@@ -183,7 +183,7 @@ void main() { o = vB.z < 0.5 ? vK : texelFetch(uA, ivec2(clamp(floor(vT), vB.xy,
     // (a flat projection wider than the world shows its two ends twice over)
     const ends = PJ.mode && PJ.sw > 2 * Math.PI * PJ.S - 80 ? [-1, 0, 1] : [0];
     for (const t of ends) { gl.uniform1f(u("uTurn"), t); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, STAMP.n); }
-    gl.disable(gl.BLEND); gl.bindVertexArray(was); STAMP.drawn++;
+    gl.disable(gl.BLEND); gl.bindVertexArray(null); STAMP.drawn++;
   }
   if (BENCH) BENCH.stamps = () => ({ on: stampsOn(), n: STAMP.n, lists: STAMP.at, drawn: STAMP.drawn, pictures: STAMP.slots.size, sheet: [STAMP.sx, STAMP.sy], bytes: STAMP.n * STAMP_BYTES });
   // (?bench: how far the card's reading between tiles stands from the exact place, in tiles: the worst, and the share over a tenth)

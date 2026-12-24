@@ -950,7 +950,7 @@
       let e = x + 1; while (e < W && cls[y * W + e] === c) e++;
       P[c - 1].rect(x, y, e - x, 1); x = e;
     }
-    WAY.fieldKey = key; WAY.fieldCount = count;
+    WAY.fieldKey = key; WAY.fieldCount = count; WAY.fieldCls = cls;
     return (WAY.fields = P);
   }
   // the six field patterns, four pixels a tile: strips (two ways), enclosures, small plots, one
@@ -964,7 +964,7 @@
     WAY.pats = FIELD_INK.flatMap(ink => shade.map((f, k) => {
       const c = document.createElement("canvas"); c.width = c.height = 4; const cx = c.getContext("2d"), im = cx.createImageData(4, 4);
       for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const m = 1 + 1.8 * (f(x, y) - 1), o = 4 * (y * 4 + x); im.data[o] = ink[0] * m; im.data[o + 1] = ink[1] * m; im.data[o + 2] = ink[2] * m; im.data[o + 3] = k === 4 ? Math.round(ink[3] * 0.53) : ink[3]; }
-      cx.putImageData(im, 0, 0);
+      cx.putImageData(im, 0, 0); (WAY.patPics = WAY.patPics || []).push(c);
       const p = g.createPattern(c, "repeat"); p.setTransform(new DOMMatrix().scale(0.25)); return p;
     }));
     return WAY.pats;
@@ -1013,16 +1013,18 @@
     g.save(); g.scale(s, s);
     const pats = fieldPats(g), fields = fieldPaths();
     if (SL[1]) for (let c = 0; c < 30; c++) { g.fillStyle = pats[c]; g.fill(fields[c]); }
-    if (cw >= ROADS_NEAR && SL[2]) {
-      const [track, road, rail] = wayPaths(), px = v => v / dev;
-      g.lineCap = "round"; g.lineJoin = "round";
-      g.setLineDash([px(Math.max(2, dev / 6)), px(Math.max(2.5, dev / 5))]); g.strokeStyle = "rgba(226,208,166,0.8)"; g.lineWidth = px(Math.max(1.3, dev / 14)); g.stroke(track); g.setLineDash([]);
-      g.strokeStyle = "rgba(40,36,32,0.6)"; g.lineWidth = px(Math.max(3.4, dev / 4)); g.stroke(road);
-      g.strokeStyle = "rgba(214,198,164,1)"; g.lineWidth = px(Math.max(2, dev / 7)); g.stroke(road);
-      g.strokeStyle = "rgba(29,32,33,0.95)"; g.lineWidth = px(Math.max(2, dev / 6)); g.stroke(rail);
-      g.setLineDash([px(1), px(Math.max(2, dev / 4))]); g.strokeStyle = "rgba(146,131,116,1)"; g.lineWidth = px(Math.max(3, dev / 3.5)); g.stroke(rail); g.setLineDash([]);
-    }
+    if (cw >= ROADS_NEAR && SL[2]) livingRoads(g, dev);
     g.restore();
+  }
+  // (the roads alone, in tiles, `dev` device pixels each: also what 36-squares.js sends the card)
+  function livingRoads(g, dev) {
+    const [track, road, rail] = wayPaths(), px = v => v / dev;
+    g.lineCap = "round"; g.lineJoin = "round";
+    g.setLineDash([px(Math.max(2, dev / 6)), px(Math.max(2.5, dev / 5))]); g.strokeStyle = "rgba(226,208,166,0.8)"; g.lineWidth = px(Math.max(1.3, dev / 14)); g.stroke(track); g.setLineDash([]);
+    g.strokeStyle = "rgba(40,36,32,0.6)"; g.lineWidth = px(Math.max(3.4, dev / 4)); g.stroke(road);
+    g.strokeStyle = "rgba(214,198,164,1)"; g.lineWidth = px(Math.max(2, dev / 7)); g.stroke(road);
+    g.strokeStyle = "rgba(29,32,33,0.95)"; g.lineWidth = px(Math.max(2, dev / 6)); g.stroke(rail);
+    g.setLineDash([px(1), px(Math.max(2, dev / 4))]); g.strokeStyle = "rgba(146,131,116,1)"; g.lineWidth = px(Math.max(3, dev / 3.5)); g.stroke(rail); g.setLineDash([]);
   }
   // Item 450 (Raven's QA note, 6 Dec 10:56 AM PT): "the icons on map shouldn't have soft drop
   // shadows, and the standard view for icons should be isometric". Thesis: a flat picture with a
