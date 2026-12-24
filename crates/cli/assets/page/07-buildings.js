@@ -60,7 +60,7 @@
   }
   // who works how: what has been built decides the relation people work under
   const JOBS_NOTE = [
-    "Under the lords, built-up trades other than farming are towns, and towns are traders: they grow in number and in what they take from the land. Lords have never liked rich traders.",
+    "Under the lords, built-up trades other than farming are towns, and towns are traders: they grow in number and in what they take from the land. Rich traders owe the lords less.",
     "Under capital, a trade moved into buildings is a trade whose masters and smallholders have become hands: fewer work on their own account, more live by a wage or wait for one. Where the estates of the old order still hold buildings and are paid rent for them, some of those who own are landlords: they dwindle as the estates' plant wears out and capital's replaces it.",
     "Under the councils, plant needs offices: the cadre grows with what it has to run, and a larger cadre is a step toward a caste.",
     "Under the Directorate, plant needs offices: the cadre grows with what it has to run."];

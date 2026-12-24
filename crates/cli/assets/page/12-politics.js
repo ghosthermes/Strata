@@ -330,9 +330,9 @@
         "<small>" + rich("Grew out of " + why + ".") + "</small>" +
         (from >= 0 ? "<small>" + rich("It followed the example of " + world.regions[from].name + ".") + "</small>" : "") +
         (zealot ? '<small style="color:var(--purple)">' + rich("Its leader holds to " + (ck >= 0 ? creedName(ck) : creed) + ". No post or pension will move that, and if you give the cause what it asks it will take up the next grievance here.") + "</small>" : "") +
-        (adv ? '<small style="color:var(--aqua)">' + rich("Its leader is out for himself. He will take this to a rising whatever it began as, and move on to the next angry district when it is spent. He can be bought.") + "</small>" : "") +
+        (adv ? '<small style="color:var(--aqua)">' + rich("Its leader is after power: will take this to a rising whatever it began as, and move on to the next angry district when it is spent. Can be bought.") + "</small>" : "") +
         (backer ? '<small style="color:var(--red)">' + rich("Paid for from abroad by the " + backer + ". It grows faster for it.") + "</small>" : "") +
-        (wantsLaw ? "<small>" + rich(tabled ? "Its bill is on the table. While it stands the cause climbs no further, and lends the bill its weight. If the bill falls or is withdrawn it climbs again." : "This one grew out of what you built, and it wants a law, not a favour. Put its bill on the table and it waits and pushes the bill along. On strike, it empties your buildings here.") + "</small>" : "") +
+        (wantsLaw ? "<small>" + rich(tabled ? "Its bill is on the table. While it stands the cause climbs no further, and lends the bill its weight. If the bill falls or is withdrawn it climbs again." : "This one grew out of what you built, and it wants a law. Put its bill on the table and it waits and pushes the bill along. On strike, it empties your buildings here.") + "</small>" : "") +
         causeAnswers([id, kind, reg, leader, cls, face, law, buy, buyOdds, repOdds, rung, repCost], s) + "</div>";
     }
   }
