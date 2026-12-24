@@ -65,9 +65,9 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const pack0 = await p.$eval('.packs', x => [...x.parentElement.querySelectorAll('[data-pack]')].find(b => b.getAttribute('aria-pressed') === 'true').dataset.pack);
   await p.click('#th-back'); await p.waitForSelector('#set-view');
   check('Theme goes back to Settings', !!(await p.$('#set-view')), 0);
-  await p.click('#set-view'); await p.waitForSelector('[data-vw="uis"]'); await p.click('[data-vw="uis"][data-v="1.15"]'); await p.waitForTimeout(150);
+  await p.click('#set-view'); await p.waitForSelector('#vw-uis'); await p.focus('#vw-uis'); for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150);
   check('View sets the text size with no world made', (await p.evaluate(() => document.getElementById('frame').style.getPropertyValue('--uis'))) === '1.15', 0);
-  await p.click('[data-vw="uis"][data-v="1"]'); await p.waitForTimeout(100); await p.click('#vw-back'); await p.waitForSelector('#set-sound');
+  await p.click('#vw-uis0'); await p.waitForTimeout(100); await p.click('#vw-back'); await p.waitForSelector('#set-sound');
   await p.click('#set-sound'); await p.waitForSelector('#snd-on'); await p.click('#snd-back'); await p.waitForSelector('#set-sound');
   check('View and Sound go back to Settings', !!(await p.$('#set-sound')), 0);
   await p.click('#set-back'); await p.waitForSelector('#continue');

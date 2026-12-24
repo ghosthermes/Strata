@@ -37,9 +37,17 @@ const check = (n, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ?
   await p.evaluate(() => STRATA_BENCH.projSet('globe')); await p.waitForTimeout(3000);
   const globe = await lit('proj'); await p.evaluate(() => letGo()); await back(3);
   check('the globe is drawn again, with the clock stopped', same(globe, await lit('proj')), [globe, await lit('proj')]);
+  // (items 892 to 894: the ground's squares, the towns, marks and movers and the borders are held by the card, and must be sent to the new one)
+  await p.evaluate(() => { const S = STRATA_BENCH; S.skyStill(true); S.corona(0); S.look(S.seatTile(), 9); }); await p.waitForTimeout(1000);
+  // (a slow machine draws a new view over many frames: wait until nothing is owed)
+  const rested = async () => { for (let k = 0, n = 0; k < 200 && n < 3; k++) { n = await p.evaluate(() => STRATA_BENCH.idle()) ? n + 1 : 0; await p.waitForTimeout(200); } }; await rested();
+  await p.evaluate(() => { window.pic = () => { const c = document.getElementById('proj'), o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const x = o.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); return x.getImageData(0, 0, o.width, o.height).data; }; window.was = pic(); letGo(); });
+  await back(4); await rested();
+  const near = await p.evaluate(() => { const z = pic(); let n = 0; for (let i = 0; i < z.length; i += 4) if (Math.max(Math.abs(z[i] - was[i]), Math.abs(z[i + 1] - was[i + 1]), Math.abs(z[i + 2] - was[i + 2])) > 12) n++; return [n, z.length / 4, STRATA_BENCH.stamps(1).n, STRATA_BENCH.squares().on]; });
+  check('close in, the ground, towns, marks and borders are the picture they were', near[0] < near[1] / 100 && near[2] > 0 && near[3], near);
   check('each surface stands on the page once', await p.evaluate(() => document.querySelectorAll('#proj').length === 1 && document.querySelectorAll('#glground').length === 1));
 
-  await p.evaluate(() => { window.refuse = true; letGo(); }); await back(4);
+  await p.evaluate(() => { window.refuse = true; letGo(); }); await back(5);
   const plain = await p.evaluate(() => ({ on: STRATA_BENCH.proj().on, proj: document.querySelectorAll('#proj').length })), ground = await lit('shade');
   check('a card that never answers leaves the flat map standing', !plain.on && plain.proj === 0 && ground > 300, [plain, ground]);
   const y = await p.$eval('#year', e => e.textContent); await p.evaluate(() => { document.getElementById('card').hidden = true; __strata.month(); });

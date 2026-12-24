@@ -145,7 +145,7 @@
     const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0)); for (const i of realm) HELD.set.add(i);
     // (a realm's name changes its first word with its order: "Fiefs Ouva", then "Combine Ouva")
     const me = F.seat && !F.seat.over && F.pn[F.seat.polity] ? F.pn[F.seat.polity].replace(/^\S+ (?=\S)/, "") : "";
-    return e => realm.has(e[1]) || (e[2] === 19 && (e[1] < 0 || HELD.set.has(e[1]))) || ((e[2] === 20 || e[2] === 21) && !!me && e[3].includes(me));
+    return e => realm.has(e[1]) || (e[2] === 19 && (e[1] < 0 || HELD.set.has(e[1]))) || ((e[2] === 20 || e[2] === 21 || e[2] === 24) && !!me && e[3].includes(me));
   }
   function renderLegends() {
     const mine = mineLine(), keep = e => lfilter === "all" || (lfilter === "sel" ? e[1] === sel : mine(e) || e[2] === 15);
@@ -425,7 +425,7 @@
     }
     if (key === "line") cap += '<div class="muted">' + rich(F.seat.lineHelp) + "</div>";
     // the realm's people counted by class (item 459), uppermost first
-    if (key === "people count" && (F.cls || []).length) cap += cfRows(F.cls.slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]).map(c => cfClass(c[0], c[1], { hungry: c[2] < 1 ? c[1] : 0 })), { cls: "small", room: 16 });
+    if (key === "people count" && (F.cls || []).length) { const unit = peopleUnit(F.cls.reduce((a, c) => a + c[1], 0)); cap += cfRows(F.cls.slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]).map(c => cfClass(c[0], c[1], { hungry: c[2] < 1 ? c[1] : 0 })), { cls: "small", unit }) + cfKey(unit); }
     return '<div class="tiptrend"><canvas class="chart tipchart" data-k="' + esc(key) + '" aria-label="' + esc(key + " over time") + '"></canvas>' + cap + "</div>";
   }
   function drawTrend(c) {
@@ -462,15 +462,18 @@
     if (shown) { x.setLineDash([5, 4]); x.strokeStyle = C("yellow"); x.lineWidth = 1; x.beginPath(); x.moveTo(pl, py(nextAim)); x.lineTo(w - pr, py(nextAim)); x.stroke(); x.setLineDash([]); x.fillStyle = C("yellow"); x.textAlign = "right"; x.fillText("aim " + Math.round(nextAim).toLocaleString(), w - pr - 3, py(nextAim) + (py(nextAim) < 16 ? 11 : -3)); }
   }
   // the top bar's people as a counted row (items 459 and 456): a dozen figures at most, each
-  // class in its tone and mark, uppermost first; the unit is in the row's label for a reader
+  // class in its tone and mark, uppermost first. The cell's tooltip
+  // says what the marks mean, on the same unit (item 1094)
+  const peopleUnit = pop => cfUnit(pop, 12);
   function peopleRow(pop) {
     if (!(pop > 0)) return "";
-    const unit = cfUnit(pop, 12), cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]);
+    const unit = peopleUnit(pop), cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]);
     const rows = cs.length ? cs.map(c => cfRow(c[1], unit, Object.assign(cfClass(c[0], c[1], { hungry: c[2] < 1 ? c[1] : 0 }), { scale: 1 }))) : [cfRow(pop, unit, { scale: 1 })];
-    return '<span class="cfticker" title="' + esc(cfUnitWords(unit)) + '">' + rows.join("") + "</span>";
+    return '<span class="cfticker">' + rows.join("") + "</span>";
   }
-  function renderTicker() {
-    if (!F || !F.seat) return;
+  // (item 1090) drawn a second time when the row is too full for whole figures
+  function renderTicker() { if (!F || !F.seat) return; drawTicker(); if (fitTicker()) { drawTicker(); fitTicker(); } }
+  function drawTicker() {
     const now = realmTotals();
     // (the year's card and the play log set a year's opening against the next year's opening, a
     // whole year apart: the last reading of the old year against the first of the new is one
@@ -495,7 +498,7 @@
       const jv = key === "hunger" ? now.hunger : key === "unrest" ? now.unrest : null, j = jv == null ? null : juiceOf("top:" + key, jv, S("instab-" + key), false);
       return '<div class="res' + (ICONS[key] ? " ico" : "") + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (key ? ' data-fig="' + key + '"' : "") + (j ? j.attrs : "") + ">" + (j ? j.canvas : "") + (ICONS[key] ? '<span class="k ik">' + iconTT(key, label) + "</span>" : '<span class="k">' + (key ? tt(key, label) : esc(label)) + "</span>") + '<span class="v">' + val + "</span>" + dh + (sp ? '<span class="tr">' + sp + "</span>" : "") + (j ? '<div class="bar"><i style="width:' + Math.min(100, Math.max(0, jv * 100)) + "%;background-color:" + S("instab-" + key) + '"></i></div>' : "") + "</div>";
     };
-    const n0 = x => narrow && Math.abs(x) >= 10000 ? (x / 1000).toFixed(1) + "k" : Math.round(x).toLocaleString(), pc = x => Math.round(x * 100) + "%", pp = x => Math.round(x * 100) + " pt";
+    const n0 = x => narrow && Math.abs(x) >= 10000 ? (x / 1000).toFixed(1) + "k" : tickFig(x), pc = x => Math.round(x * 100) + "%", pp = x => Math.round(x * 100) + " pt";
     const dn = x => narrow && Math.abs(x) >= 1000 ? (x / 1000).toFixed(1) + "k" : n0(x);
     mendHTML($("ticker"),
       (started ? "" : '<div class="res whose"><span class="k">You picked</span><span class="v">' + esc(F.pn[s.polity]) + "</span></div>") +
@@ -511,9 +514,24 @@
       cell("unrest", "Unrest", pc(now.unrest), p ? now.unrest - p.unrest : null, false, pp, spark(trendOf(2), false, true, "Unrest")) +
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
       (F.wars.some(w => w.mine) ? '<div class="res ico"><span class="k ik" style="color:var(--conflict-t)">' + iconTT("war", "At war") + '</span><span class="v" style="color:var(--perf-down-t)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : "")));
-    // a realm with long figures can outgrow the one-row bar on a narrow frame: the cells then sit
-    // closer, and if that is not enough their lines are cut short and then go (item 960), so no figure is cut off at the bar's end
-    { const tk = $("ticker"); tk.classList.remove("tight", "tighter", "tightest"); for (const c of ["tight", "tighter", "tightest"]) if (tk.scrollWidth > tk.clientWidth + 1) tk.classList.add(c); }
+  }
+  // a realm with long figures can outgrow the one-row bar on a narrow frame: the cells then sit
+  // closer, and if that is not enough their lines are cut short and then go (item 960), and last
+  // the figures themselves are shortened, 12,486,627 to 12.49M (item 1090), so none is cut off at
+  // the bar's end. Shortened figures stay so until the room changes, or they would change back
+  // and forth with every month. Fitted again when the window or the size of the text changes.
+  let tickShort = "";
+  const tickRoom = () => $("top").clientWidth + ":" + VIEW.uis + ":" + (F.seat ? F.seat.region : "");
+  // a whole figure as the bar writes it now; a figure that rolls (28-juice.js) is written the same way
+  const tickFig = x => tickShort !== tickRoom() || Math.abs(x) < 10000 ? Math.round(x).toLocaleString() : Math.abs(x) >= 1e6 ? (x / 1e6).toFixed(2) + "M" : (x / 1000).toFixed(1) + "k";
+  function fitTicker() {
+    const tk = $("ticker"), over = () => tk.scrollWidth > tk.clientWidth + 1 || (tk.lastElementChild && tk.lastElementChild.getBoundingClientRect().right > tk.getBoundingClientRect().right + 0.5);
+    tk.classList.remove("tight", "tighter", "tightest"); tk.style.removeProperty("--tkz");
+    for (const c of ["tight", "tighter", "tightest"]) if (over()) tk.classList.add(c);
+    if (started && over() && tickShort !== tickRoom()) { tickShort = tickRoom(); return true; }
+    // a world's worth of everything on a small screen at the largest text: the row is set smaller
+    for (let k = 0.95; started && over() && k > 0.59; k -= 0.05) tk.style.setProperty("--tkz", k.toFixed(2));
+    return false;
   }
   // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
   const SUBS_DEF = {
@@ -776,7 +794,7 @@
     if (wars.length) groups.push(["war", "War", wars.length, wars.map(w => { const them = (w.mine > 0 ? w.b : w.a)[0], f = Math.round(w.score * w.mine * 100); const wl = w.sup ? [w.sup[0][0], w.sup[1][0]] : null; return row("war", "war", F.pn[them], (f > 0 ? "+" : "") + f, f >= 0 ? "perf-up" : "perf-down") + (wl ? '<span class="pinwill" title="' + esc("Will to fight: yours " + wl[0] + ", theirs " + wl[1]) + '"><i style="width:' + wl[0] / 2 + '%"></i><u style="width:' + wl[1] / 2 + '%"></u></span>' : ""); })]);
     if (s.bill) { const l = s.laws.find(x => x[0] === s.bill.law); if (l) groups.push(["laws", "Bill", 1, [row("laws", "laws", l[1], (s.bill.progress < 0 ? "−" : "") + Math.abs(Math.round(Math.min(1, s.bill.progress) * 100)) + "%" + (billCourse(s.bill).now < 0 ? " ↓" : ""))]]); }
     const sites = (F.build && F.build.sites) || [];
-    // (item 966) orders of one building in one region share a row: five farms read "×5", with the furthest one's months
+    // (item 1090) orders of one building in one region share a row: five farms read "×5", with the furthest one's months
     if (sites.length) {
       const same = new Map(); for (const x of sites) { const k = x[0] + ":" + x[1], g = same.get(k); if (g) g.n++; else same.set(k, { x, n: 1 }); }
       const rows = [...same.values()];

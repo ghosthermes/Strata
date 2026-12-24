@@ -375,6 +375,13 @@ copied, the lever is moved in the copy, and the copy is run five years on with n
 changed. The copy rolls its own dice, the same for every setting asked about in one year, so the
 settings compare fairly and the forecast is one way things could go, not what will happen.
 
+On a machine with four cores or more the forecasts are run by **helper engines**
+(`page/14-helpers.js`): two or three whole copies of the same engine, each on a core of its own
+and each given a copy of the live engine's memory. A helper answers as the page's own engine
+would, to the last digit, and nothing a forecast works out reaches the game. Continue uses one
+too: the kept game's choices are played again beside the page, and the result is checked against
+the save's checksum. Where a browser refuses workers, all of it runs on the page.
+
 ## What the player can do
 
 | Thing | Where | Rule |

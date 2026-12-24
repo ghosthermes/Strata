@@ -6,6 +6,8 @@
 // in the top bar is in sight; the want and unrest bars are tall enough to read; the page's two
 // window buttons stand together at its head's end; a gauge's figure stands on its name's line; a
 // tall button's light comes once; and with the largest text nothing is wider than its place.
+// Item 1090: from 1280 to 3840 wide, at every text size, with a new realm's figures and with a
+// great empire's at war, nothing in the top bar is cut off, overlaps, or leaves its line.
 const path = require('path');
 const { chromium } = require('playwright');
 const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?bench&turbo#world=1015&era=80';
@@ -43,13 +45,56 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   // (item 969) the largest text of the View card, on the narrowest screen and on a common one
   for (const w of [1280, 1600]) {
     await p.setViewportSize({ width: w, height: Math.round(w * 9 / 16) });
-    await p.evaluate(() => { document.getElementById('frame').style.setProperty('--uis', 1.3); window.dispatchEvent(new Event('resize')); }); await p.waitForTimeout(300);
+    await p.evaluate(() => { __strata.uiSize(1.3); }); await p.waitForTimeout(300);
     const wide = await p.evaluate(() => ['market', 'war', 'overview', 'build'].filter(s => { strataPanel.open('realm', s); const e = document.getElementById('pane-realm'); return e.scrollWidth > e.clientWidth + 1; }));
     check(w + ', largest text: no page is wider than its panel', !wide.length, wide);
     const cut = await p.evaluate(() => { strataPanel.open('realm', 'laws'); const tk = document.getElementById('ticker'), end = tk.getBoundingClientRect().right; return [...[...document.querySelectorAll('#paneltabs button')].filter(e => e.scrollWidth > e.clientWidth + 1), ...[...tk.querySelectorAll('.res')].filter(e => e.getBoundingClientRect().right > end + 1)].map(e => e.dataset.fig || e.textContent); });
     check(w + ', largest text: the pages of politics and the top bar are read whole', !cut.length, cut);
   }
-  await p.evaluate(() => { document.getElementById('frame').style.setProperty('--uis', 1); window.dispatchEvent(new Event('resize')); });
+  // (item 1091) the interface size slider: from its largest the way back can be seen and pressed, and
+  // no page is wider than its panel at either end
+  for (const w of [1280, 1600, 1920, 2560, 3840]) {
+    await p.setViewportSize({ width: w, height: Math.round(w * 9 / 16) }); await p.waitForTimeout(250);
+    const got = [];
+    for (const end of ['End', 'Home']) {
+      await p.evaluate(() => strataPanel.close()); await p.click('#menubtn'); await p.click('#m-view'); await p.focus('#vw-uis'); await p.keyboard.press(end); await p.waitForTimeout(300);
+      const at = await p.evaluate(() => { const r = document.getElementById('vw-uis0').getBoundingClientRect(), c = document.getElementById('card'), s = c.querySelector(':scope > div'); return { size: document.getElementById('frame').style.getPropertyValue('--uis'), said: document.querySelector('#vw-uis + output').textContent, seen: r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, wide: s.scrollWidth - s.clientWidth }; });
+      if (Math.round(at.size * 100) + '%' !== at.said || !at.seen || at.wide > 1) got.push([end, at]);
+      await p.evaluate(() => { document.getElementById('card').hidden = true; });
+      const wide = await p.evaluate(() => ['overview', 'build', 'budget', 'market', 'causes', 'classes', 'laws', 'hegemony', 'war'].filter(s => { strataPanel.open('realm', s); const e = document.getElementById('pane-realm'); return e.scrollWidth > e.clientWidth + 1; }));
+      if (wide.length) got.push([end, at.size, wide]);
+      await p.evaluate(() => strataPanel.close()); await p.click('#menubtn', { timeout: 5000 }); await p.click('#m-view', { timeout: 5000 }); await p.click('#vw-uis0', { timeout: 5000 }); await p.waitForTimeout(200);
+      if (await p.evaluate(() => document.getElementById('frame').style.getPropertyValue('--uis')) !== '1') got.push([end, 'Reset does not put it back']);
+      await p.evaluate(() => { document.getElementById('card').hidden = true; });
+    }
+    check(w + ': the interface size goes to both its ends and back', !got.length, got);
+  }
+  // (item 1090, Ghosthermes at 1920 wide: "some top bar graphics start to get weird, cut off,
+  // overlapping") the whole top bar on every width and text size, small figures and then great ones
+  await p.evaluate(() => { __strata.uiSize(1); strataPanel.close(); });
+  for (const great of [false, true]) {
+    if (great) await p.evaluate(() => __strata.topGreat());
+    for (const w of [1280, 1600, 1920, 2560, 3840]) {
+      await p.setViewportSize({ width: w, height: Math.round(w * 9 / 16) });
+      const bad = [];
+      for (const u of [0.8, 0.9, 1, 1.15, 1.3, 2]) {
+        await p.evaluate(u => __strata.uiSize(u), u); await p.waitForTimeout(700);
+        const got = await p.evaluate(() => {
+          const box = e => e.getBoundingClientRect(), T = box(document.getElementById('top')), tk = document.getElementById('ticker'), end = box(tk).right, out = [];
+          for (const c of tk.querySelectorAll('.res')) {
+            const name = c.dataset.fig || 'war', parts = [...c.children].filter(e => e.tagName !== 'CANVAS' && box(e).height > 0 && box(e).width > 0);
+            if (box(c).right > end + 1) out.push(name + ' is cut off at the end');
+            for (const e of parts) if (box(e).bottom > T.bottom - 1.5 || box(e).top < T.top - 0.5) out.push(name + ' ' + e.className + ' leaves the bar');
+            parts.forEach((e, i) => parts.slice(i + 1).forEach(f => { const a = box(e), d = box(f); if (Math.min(a.right, d.right) - Math.max(a.left, d.left) > 1 && Math.min(a.bottom, d.bottom) - Math.max(a.top, d.top) > 2) out.push(name + ' ' + e.className + ' over ' + f.className); }));
+          }
+          return out;
+        });
+        if (got.length) bad.push([u, got]);
+      }
+      check(w + (great ? ', a great empire at war' : '') + ': the top bar is whole at every text size', !bad.length, bad);
+    }
+  }
+  await p.evaluate(() => __strata.uiSize(1)); await p.setViewportSize({ width: 1600, height: 900 }); await p.waitForTimeout(300);
   await p.evaluate(() => strataPanel.close()); await p.click('#menubtn'); await p.waitForTimeout(200);
   const light = await p.$eval('#m-main', e => getComputedStyle(e).backgroundSize);
   check('a tall button\'s light comes once', /^100% 100%/.test(light), light);

@@ -15,7 +15,7 @@ run() {
   echo "$r  $name  ($(( ($(date +%s) - start) / 60 )) min, out/gate/$name.log)"
 }
 rustup target add wasm32-unknown-unknown > /dev/null 2>&1
-run page 'cargo build --release -p strata-web --target wasm32-unknown-unknown && cargo run --release --bin strata -- game && node tools/page/dupes.js && node tools/page/smoke.js && node tools/page/pacing.js && node tools/page/ledger.js && { [ ! -f tools/page/rate.js ] || node tools/page/rate.js; }'
+run page 'cargo build --release -p strata-web --target wasm32-unknown-unknown && cargo run --release --bin strata -- game && node tools/page/dupes.js && node tools/page/boundary.js && node tools/page/smoke.js && node tools/page/pacing.js && node tools/page/ledger.js && node tools/page/helpers.js && { [ ! -f tools/page/rate.js ] || node tools/page/rate.js; }'
 run same-engine 'tools/same-engine.sh'
 if [ "$1" != quick ]; then
   run test 'cargo test --release --workspace -- --skip every_option_bites'

@@ -3292,7 +3292,8 @@ impl Sim {
                         "Year {}: Ringed by the {}, the assemblies of {} voted an arms levy on everything made, and the border was shut against them.",
                         year, self.polities[q].name, self.regions[i].name
                     );
-                    self.event(year, Some(i), EventKind::War, text, vec![]);
+                    // (item 1002: not a war, and it was told and stopped the clock as one)
+                    self.event(year, Some(i), EventKind::Ringed, text, vec![]);
                 }
             }
         }

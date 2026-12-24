@@ -120,8 +120,9 @@ button[aria-pressed=true] { background: var(--line2); border-color: var(--yellow
 .mapbox { position: relative; min-height: 0; background: var(--deep); overflow: hidden; }
 #shade, #glground { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 #glground { pointer-events: none; }
-#sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
-#map { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; display: block; }
+#sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; image-rendering: pixelated; }
+#map { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; display: block; image-rendering: pixelated; }
+#mapnames { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } #mapnames[hidden] { display: none; }
 body.zoomed #map { touch-action: none; } body.panning #map { cursor: grabbing; }
 #mapzoom { position: absolute; right: 0.4em; bottom: 0.4em; z-index: 3; display: flex; flex-direction: column; gap: 2px; }
 #mapzoom button { width: 1.7em; height: 1.7em; padding: 0; font-weight: 600; font-size: 0.9em; line-height: 1; color: var(--fg); background: #000b; border: 1px solid var(--line2); cursor: pointer; }
@@ -1621,8 +1622,9 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
   body.snugger.panelfull:not(.choosing) .side > .panelhead > b { flex: none; } body.snugger.panelfull:not(.choosing) .side > .panelhead { gap: 0.4em; }
   body.snugger:not(.choosing) .maptools { width: calc(100% - 13.5em); }
   body.snugger:not(.panelfull):not(.choosing) .side .subtabs button { font-size: 0.8em; }
-  body.snugger:not(.choosing) .top > .ticker.tightest .res { padding: 0 0.15em; font-size: 0.86em; } body.snugger:not(.choosing) .top > .ticker.tightest .res .v { font-size: 0.88em; }
   body.snugger:is(.panelfull, .polpage):not(.choosing) .paneltabs button { flex: 1 0 max-content; }
+
+  body.snugger:not(.choosing) .top > .ticker.tightest .res { padding: 0 0.15em; }
   body.snugger:not(.choosing) .top:has(.ticker.tightest) > button:not(.brand) { padding-left: 0.3em; padding-right: 0.3em; font-size: 0.8em; }
 }
 
@@ -1654,6 +1656,9 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
 .figwin.ratewin .live em { display: block; margin: 0; } .figwin.ratewin .live > div span { line-height: 1.25; }
 .figwin.ratewin .live { grid-template-columns: repeat(3, minmax(0, 1fr)); } .figwin.ratewin .rate6 > div > .rbadge { letter-spacing: -0.02em; padding: 0.15em 0.2em; }
 .figwin .rate6h, .figwin.ratewin .rate6 > div { grid-template-columns: 6.8em minmax(11em, 1fr) 10em 8em; }
+
+/* a setting on a slider: its name, the slider, what it stands at, and the way back (items 1091 and 1092) */
+.row.vslide { align-items: center; flex-wrap: nowrap; } .row.vslide input[type=range] { flex: 1 1 0; width: 0; min-width: 5em; } .row.vslide > .muted { flex: none; width: 9em; } .row.vslide output { flex: none; width: 8em; } .row.vslide [hidden] { display: none; }
 /* what comes in and what goes out, good by good (items 525 and 529) */
 #card > .figwin.flowwin { width: min(52em, 94vw); max-width: none; }
 .flowwin .flscroll { overflow-x: auto; } .flowwin table.goods.flows { font-size: 0.85em; } .flowwin table.goods .fig { color: var(--yellow-t); }
@@ -1667,3 +1672,23 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
 /* (as tall for a good with one line as for one with eight: the table never moves under the pointer) */
 .flowwin .flgood { min-height: 15.5em; }
 .side .flopen { margin: 0.2em 0 0.4em; }
+
+/* The top bar on every screen (item 1090; Ghosthermes, 24 Dec, at 1920 wide: "some top bar graphics start
+   to get weird, cut off, overlapping"). The bar is 3.3 letters tall whatever the text size, but the
+   lines and the people under and beside the figures were drawn in fixed pixels, so with smaller text
+   three rows no longer fitted and the want and unrest bars went over the edge. Every row now has its
+   height in letters, the same in every cell: 1.3 for the figure, 0.85 for its change and line, 0.55
+   for a bar. That is 2.7 of the 3.3. */
+@media (min-width: 900px) and (orientation: landscape) {
+  body:not(.choosing) .top > .ticker .res { zoom: var(--tkz, 1); }
+  body:not(.choosing) .top > .ticker .res.ico { grid-template-rows: 1.3em 0.85em; }
+  body:not(.choosing) .top > .ticker .res.ico.juicy { grid-template-rows: 1.25em 0.85em 0.55em; }
+  body:not(.choosing) .top > .ticker .res.ico > .v { align-self: center; line-height: 0.92; }
+  body:not(.choosing) .top > .ticker .res.ico > .d { line-height: 1; }
+  body:not(.choosing) .top > .ticker .res.ico > .tr { box-sizing: border-box; height: 0.8em; padding: 1px 2px; }
+  body:not(.choosing) .top > .ticker .res.ico > .tr .spark { width: auto; height: 100%; aspect-ratio: 34 / 11; }
+  body:not(.choosing) .top > .ticker.tighter .res.ico > .tr .spark { width: 1.4em; }
+  body:not(.choosing) .top > .ticker .res.ico.juicy > .bar { box-sizing: border-box; height: 0.55em; margin-top: 0; align-self: end; }
+  body:not(.choosing) .top > .ticker .cfticker { box-sizing: border-box; height: 0.82em; margin: 0; padding: 1px 4px; align-items: center; }
+  body:not(.choosing) .top > .ticker .cfticker svg.cf { width: auto; height: 100%; }
+}

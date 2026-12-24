@@ -14,7 +14,9 @@ const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
   let failed = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) failed++; };
   await p.goto(PAGE + '?bench#world=1015&era=80'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.click('#begin'); await p.waitForTimeout(600);
   const B = (f, a) => p.evaluate(f, a);
-  await B(() => { const S = window.STRATA_BENCH; S.projSet('globe'); S.skyStill(true); S.corona(0); S.projWait(0); });
+  // (item 890: the light no longer uses this canvas on a projected map. It does behind the switch, and where the
+  // card cannot make the pass in the projection's context, so the canvas is held to its rule there)
+  await B(() => { const S = window.STRATA_BENCH; S.oldMap(true); S.projSet('globe'); S.skyStill(true); S.corona(0); S.projWait(0); });
   await p.waitForTimeout(1500);
   const shot = () => B(() => { const c = document.getElementById('proj'), t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const x = t.getContext('2d'); x.drawImage(c, 0, 0); const d = x.getImageData(0, 0, t.width, t.height).data; let h = 2166136261, lit = 0; for (let i = 0; i < d.length; i++) { h ^= d[i]; h = Math.imul(h, 16777619); if (i % 4 === 0 && d[i] > 40) lit++; } return { h: h >>> 0, lit }; });
   // (a new box is drawn over several frames, slowly where there is no graphics card: wait until the screen has stood the same for a second)

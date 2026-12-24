@@ -27,7 +27,7 @@
   const POL_COL = ["#fabd2f", "#83a598", "#fb4934", "#d3869b", "#8ec07c", "#fe8019", "#b8bb26", "#458588", "#b16286", "#689d6a", "#d65d0e", "#cc241d", "#98971a", "#d79921"];
   // (item 978) the peoples' inks, the first ones as far apart as they come: taken by threes from the list above, two neighbours were both orange
   const CUL_COL = [1, 0, 3, 4, 2, 7, 5, 8, 6, 9, 11, 12, 10, 13].map(k => POL_COL[k]), culCol = c => CUL_COL[c % CUL_COL.length];
-  const KCLASS = k => k === 11 || k === 14 ? "k-trans" : k === 10 || k === 20 ? "k-crisis" : k === 19 ? "k-dec" : k === 15 ? "k-epoch" : "";
+  const KCLASS = k => k === 11 || k === 14 ? "k-trans" : k === 10 || k === 20 || k === 24 ? "k-crisis" : k === 19 ? "k-dec" : k === 15 ? "k-epoch" : "";
 
   let W, H, world, F = null, sel = -1, events = [], openEv = new Set(), figures = [], overlay = "realm", tab = "realm", lfilter = "realm";
   // (item 463, Raven 9 Dec: the bionic button barely did anything; hidden until the accessibility
