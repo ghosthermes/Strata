@@ -1429,7 +1429,7 @@ svg.ic { filter: var(--mark-drop); }
 /* (item 853) the frame meter: a note's surface, held at the map's lower left, for reading and not for pressing */
 #meter { position: absolute; left: 0.6em; bottom: 2.6em; z-index: 31; width: auto; max-width: 96%; cursor: default; transition: none; pointer-events: auto; font-family: var(--font-data); font-size: 0.74em; line-height: 1.35; }
 #meter pre { margin: 0; white-space: pre; font: inherit; }
-#meter .row { margin-top: 0.3em; display: flex; gap: 0.4em; align-items: center; }
+#meter .row { margin-top: 0.3em; display: flex; gap: 0.4em; align-items: center; flex-wrap: wrap; } #meter .row button { white-space: nowrap; flex: none; }
 #meter textarea { display: block; width: 100%; min-width: 34em; height: 7em; font: inherit; background: var(--well, #0003); color: inherit; border: 1px solid var(--line2); }
 
 /* One mark for politics on the rail (item 881): beside the map, the four pages are a row of tabs

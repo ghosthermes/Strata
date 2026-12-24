@@ -216,6 +216,7 @@
   // Lay the play map's own view (vx, vy, zoom, cw, ox, oy and the box PB) under the projection.
   // A centre or zoom set from outside (a seat taken, a realm framed, a region tapped in the
   // viewer) is taken as the projection's new centre and scale first.
+  const PJ_ZOOM = [0.5, 2];   // (item 932: how far the screen's scale may run from its box's before a new box is cut mid-zoom)
   const PJ_STEP = 16, PJ_ROOM = 0.15, PJ_ROOMY = 0.6, PJ_FREE = 2600, PJ_LEAD = 0.35, PJ_REST = 14;
   let PJ_WAIT = 1500;
   function pjView() {
@@ -259,12 +260,18 @@
     // whole: pjPaint, PJ.show. When the turning rests the box is cut close again, so a tick of the
     // clock draws no more than it must.)
     const panned = PJ.panned, tight = PJ.cut; PJ.panned = PJ.cut = 0;
-    let kept = !tight && !!K && K.S === PJ.S && K.mode === PJ.mode && K.sw === PJ.sw && K.sh === PJ.sh && K.dpr === dpr && v0 >= K.x0 && w0 >= K.y0 && v1 <= K.x1 && w1 <= K.y1;
+    // (item 932: a zoom stays in its box while the screen's world lies inside it and the scale is within PJ_ZOOM of the
+    // box's own. Each notch of the wheel cut a new box, drew every layer again and remade seven surfaces: on Ghosthermes'
+    // card a hold of a tenth to four tenths of a second a notch. The card reads the same plane larger or smaller meanwhile,
+    // and the box is cut once, to the pixel, when the zoom rests.)
+    const sameS = !!K && (K.S === PJ.S || (!PJ.exact && PJ.S >= K.S * PJ_ZOOM[0] && PJ.S <= K.S * PJ_ZOOM[1]));
+    let kept = !tight && !!K && sameS && K.mode === PJ.mode && K.sw === PJ.sw && K.sh === PJ.sh && K.dpr === dpr && v0 >= K.x0 && w0 >= K.y0 && v1 <= K.x1 && w1 <= K.y1;
     if (kept && panned && !PJ.pend && (!K.roomy || v0 - K.lx < K.x0 || w0 - K.ly < K.y0 || v1 + K.lx > K.x1 || w1 + K.ly > K.y1)) kept = false;
     const roomy = !tight && !!panned && !!K;
     PJ.cell = Math.max(1 / PJ_STEP, Math.floor(Math.max(0.5, PJ.S * a) * PJ_STEP) / PJ_STEP);   // (a tile's pixels where the projection is true to scale: markCell)
     let cwP;
-    if (kept) { x0 = K.x0; y0 = K.y0; x1 = K.x1; y1 = K.y1; cwP = K.cw; }
+    let pw = 0, ph = 0;
+    if (kept) { x0 = K.x0; y0 = K.y0; x1 = K.x1; y1 = K.y1; cwP = K.cw; pw = K.pw || 0; ph = K.ph || 0; }
     else {
       cwP = Math.max(0.5, PJ.S * a * stretch * (PJ.capK || 1));
       // (room to spare: up to PJ_ROOM of the span on each side, and never so much that the plane must be drawn coarser to fit)
@@ -275,6 +282,8 @@
       // the plane's pixels a tile: as fine as the screen needs at the centre, held so PB fits a texture
       cwP = Math.min(cwP, cap / (x1 - x0), cap / (y1 - y0));
       cwP = Math.max(1 / PJ_STEP, Math.floor(cwP * PJ_STEP) / PJ_STEP);
+      // (item 932: how often the plane takes a new size in pixels is counted, for the meter)
+      { const dw = Math.round(Math.ceil((x1 - x0) * cwP) * dpr), dh = Math.round(Math.ceil((y1 - y0) * cwP) * dpr); if (dw !== PJ.devW || dh !== PJ.devH) PJ.sizes = (PJ.sizes || 0) + 1; PJ.devW = dw; PJ.devH = dh; }
     }
     zoom = cwP / cw0; cw = cwP; chh = cw;
     vx = (x0 + x1) / 2; vy = (y0 + y1) / 2;
@@ -286,10 +295,10 @@
       if (PJ.show) { PJ.show.dx -= vx - bx; PJ.show.dy -= vy - by; }
       seen[0] += vx - bx; seen[2] += vx - bx; seen[1] += vy - by; seen[3] += vy - by;
       PJ.shift = PJ.shift || [0, 0]; PJ.shift[0] -= vx - bx; PJ.shift[1] -= vy - by;   // (where the first plane's corner now lies)
-      PJ.keep = { x0: x0 + vx - bx, y0: y0 + vy - by, x1: x1 + vx - bx, y1: y1 + vy - by, cw: cwP, S: PJ.S, mode: PJ.mode, sw: PJ.sw, sh: PJ.sh, dpr, roomy, lx: PJ.lead[0], ly: PJ.lead[1] };
+      PJ.keep = { x0: x0 + vx - bx, y0: y0 + vy - by, x1: x1 + vx - bx, y1: y1 + vy - by, cw: cwP, pw, ph, S: PJ.S, mode: PJ.mode, sw: PJ.sw, sh: PJ.sh, dpr, roomy, lx: PJ.lead[0], ly: PJ.lead[1] };
     }
     PJ.kept = kept; PJ.seen = seen;
-    PJ.pbw = Math.ceil((x1 - x0) * cw); PJ.pbh = Math.ceil((y1 - y0) * cw);
+    PJ.pbw = pw || Math.ceil((x1 - x0) * cw); PJ.pbh = ph || Math.ceil((y1 - y0) * cw);
     mapBW = PJ.pbw; mapBH = PJ.pbh;
     ox = mapBW / 2 - vx * cw; oy = mapBH / 2 - vy * chh;
     const mw = Math.round(mapBW * dpr), mh = Math.round(mapBH * dpr);
@@ -329,7 +338,8 @@
     PJ.pend = 0; PJ.dirty = 31;
   }
   function pjZoom(f, px, py) {
-    const S0 = PJ.S; PJ.S *= f; pjClamp(); if (PJ.S === S0 || px == null || PJ.mode === 0) return;
+    const S0 = PJ.S; PJ.S *= f; pjClamp(); if (PJ.S !== S0 && !PJ.exact) PJ.panned = 1;   // (a zoom is a move: its box is cut with room, and close again at rest)
+    if (PJ.S === S0 || px == null || PJ.mode === 0) return;
     // (on a flat projection the spot under the pointer stays under it)
     const X = (px - PJ.sw / 2), Y = (PJ.sh / 2 - py);
     PJ.lon0 += X / S0 - X / PJ.S;
@@ -1011,7 +1021,7 @@ void main() {
     else if (!want && pjOn()) pjSet("");
     if (pjOn()) skyLive();
     // (the turning has rested: the layers are drawn for the new angle, item 843, in a box cut close again if the turn's was a roomy one)
-    if (pjOn() && PJ.rest && --PJ.rest === 0) { if (PJ.keep && PJ.keep.roomy) { PJ.cut = 1; reView(); } else mapSoon(); }
+    if (pjOn() && PJ.rest && --PJ.rest === 0) { if (PJ.keep && (PJ.keep.roomy || PJ.keep.S !== PJ.S)) { PJ.cut = 1; reView(); } else mapSoon(); }
     if (pjOn() && PJ.pend && performance.now() - PJ.pend > PJ_WAIT) pjReady(performance.now() - PJ.boxAt > Math.min(PJ_WAIT, 400));   // (a box that will not come whole is shown as it stands)
     // (while a new box is drawn the old one is read at the new angle and scale; where it no longer holds all the
     // screen shows, as after a zoom outward, the picture is left as it stands for the frame or two the new one takes)
@@ -1040,8 +1050,9 @@ void main() {
     return true;
   }
   if (BENCH) BENCH.projWait = ms => { PJ_WAIT = ms; };
-  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, off: (PJ.off || [0, 0, 0, 0]).slice(), pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
+  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, off: (PJ.off || [0, 0, 0, 0]).slice(), pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, sizes: PJ.sizes || 0, exact: !!PJ.exact, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
   if (BENCH) BENCH.sky = () => { skyBuild(); const c = document.createElement("canvas"); c.width = SKY.w; c.height = SKY.h; const o = new Uint8ClampedArray(SKY.w * SKY.h * 4), [f, bd, ll, nn] = SKY.px; for (let i = 0; i < o.length; i++) o[i] = (i & 3) === 3 ? 255 : Math.max(Math.min(255, f[i] + bd[i]), ll[i], nn[i]); c.getContext("2d").putImageData(new ImageData(o, SKY.w, SKY.h), 0, 0); return c.toDataURL(); };
+  if (BENCH) BENCH.projExact = v => { PJ.exact = !!v; PJ.devW = PJ.devH = 0; };
   if (BENCH) BENCH.projSet = n => { VIEW.proj = n; return pjSet(n); };
   // a tile's centre on the screen (CSS pixels in the box), or null
   if (BENCH) BENCH.projAt = i => { if (!pjOn()) return null; const p = pjToSphere((i % W + 0.5) / W * 2, (((i / W) | 0) + 0.5) / H * PJ_HT); return pjLLScreen(Math.atan2(p[2], p[1]), Math.asin(p[0])); };
