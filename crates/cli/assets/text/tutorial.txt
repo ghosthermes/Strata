@@ -6,7 +6,7 @@
 [clock]
 voice = Engine
 title = The clock
-text = The world holds still until you run the clock. You can pull levers and give orders first. They take hold as the days pass.
+text = The world holds still until you run the clock. You can pull levers and give orders first. They come into force as the days pass.
 text = ▶ or Space: run and stop
 text = 1 to 5: speed
 
@@ -25,10 +25,10 @@ text = You chose this region on the map. Its page shows who lives there, what st
 [pages]
 voice = Engine
 title = Pages
-text = A mark on a page's name says what waits there.
-text = !: wants an answer
-text = A number: causes waiting
-text = •: a bill is open
+text = Each mark on the left edge opens a page. Politics holds four: press it again for the next. A sign on a mark says what waits there.
+text = !: trouble, or a question
+text = A number: movements
+text = •: a bill on the table
 
 [lever]
 voice = Engine
@@ -80,4 +80,4 @@ text = This is the chronicle of the world, year by year. The three buttons narro
 [build]
 voice = Engine
 title = Building
-text = A building takes its cost from the treasury each month until it stands. Its site shows on the map while it rises.
+text = A building takes its cost from the treasury each month until it stands. How far it has come shows here and on the Build page.

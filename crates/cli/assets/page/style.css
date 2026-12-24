@@ -67,7 +67,7 @@ body { background: #0f1011; color: var(--fg); margin: 0; overflow: hidden; displ
 .top { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.9em; padding: 0.45em 0.8em; border-bottom: 1px solid var(--line2); font-size: 0.85em; }
 .brand { font-size: 2em; line-height: 0.9; color: var(--orange); letter-spacing: 0.06em; }
 .year { font-size: 1.9em; color: var(--yellow); line-height: 1; min-width: 3.6em; }
-.year { white-space: nowrap; } .year i { display: inline-block; width: 0.42em; text-align: center; font-style: normal; } .year .mm { display: inline-block; width: 1.25em; }
+.year { white-space: nowrap; } .year i { display: inline-block; width: 0.42em; text-align: center; font-style: normal; } .year .mm { display: inline-block; min-width: 1.5em; }   /* (1.25em cut the month short against the clock: item 971) */
 .tre { color: var(--dim); }
 .tre b { color: var(--yellow); font-weight: 600; }
 .sp { flex: 1; }

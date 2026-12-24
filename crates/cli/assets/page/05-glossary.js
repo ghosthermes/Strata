@@ -9,7 +9,10 @@
   // each order's own entry (item 481), by the engine's number for it: put on the chips and the map's key
   const MODE_TT = ["order-tributary", "order-capitalist", "order-communal", "the directorate", "order-collapsed"];
   const TERMS = Object.keys(G).filter(k => !NOAUTO.includes(k)).concat(Object.keys(ALIAS).filter(a => !NOAUTO.includes(a) && !["principal", "strip", "mode", "your line"].includes(a))).sort((a, b) => b.length - a.length);
-  const TERM_RE = new RegExp("\\b(" + TERMS.map(t => t.replace(/[-]/g, "\\-")).join("|") + ")\\b", "gi");
+  // (item 970: "take" is the realm's income only where it is a noun. "They take hold as the days
+  // pass", in the first box a new player reads, opened "Who hands over the take".)
+  const TERM_ONLY = { take: "(?<=(?:\\bthe|\\byour|['\u2019]s|\\beasier) )take" };
+  const TERM_RE = new RegExp("\\b(" + TERMS.map(t => TERM_ONLY[t] || t.replace(/[-]/g, "\\-")).join("|") + ")\\b", "gi");
   const keyOf = w => { const l = w.toLowerCase(); return G[l] ? l : ALIAS[l]; };
   const tt = (key, label) => '<span class="tt" data-t="' + key + '" tabindex="0">' + bionic(label) + "</span>";
   // THE FIGURE RULE (Raven, 6 Dec 2026, 5:48 PM PT: "a consistent distinction between flavor text
@@ -135,6 +138,7 @@
   function tipHint(level) { if (level > 0 || tipsSeen >= TIP_HINTS) return false; tipsSeen++; try { localStorage.setItem("strata-tips", tipsSeen); } catch (e) {} return true; }
   function openTip(el, lockNow, anchor) {
     const key = el.dataset.t, g = G[key]; if (!g) return;
+    if (!(anchor || el).getClientRects().length) return;   // (item 971: its card shut while the tip was waiting to open; it came up at the screen's corner)
     const parent = el.closest(".tip"), deep = parent ? +parent.dataset.level + 1 : 0;
     if (tips[deep] && tips[deep].dataset.key === key) return;
     closeFrom(deep);
@@ -251,7 +255,7 @@
     const at = document.elementFromPoint(e.clientX, e.clientY);
     if (at && fr0.contains(at)) at.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", clientX: e.clientX, clientY: e.clientY }));
   }, { passive: true });
-  new MutationObserver(() => { if ($("card").hidden) shutXY = ptrXY; }).observe($("card"), { attributes: true, attributeFilter: ["hidden"] });
+  new MutationObserver(() => { if (!$("card").hidden) return; shutXY = ptrXY; if (tips.some(d => d && d._trigger && !d._trigger.getClientRects().length)) closeFrom(0); }).observe($("card"), { attributes: true, attributeFilter: ["hidden"] });
   fr0.addEventListener("pointerover", e => {
     if (e.pointerType !== "mouse" || Date.now() - lastTouch < 700) return;
     if (shutXY) { if (Math.hypot(shutXY[0] - e.clientX, shutXY[1] - e.clientY) < 3) return; shutXY = null; }
