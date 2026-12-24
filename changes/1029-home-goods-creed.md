@@ -1,1 +1,0 @@
-- The Home Goods movement no longer asks for Protectionism under the words "Every gate open and every thing for sale". (1029)

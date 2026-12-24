@@ -1,8 +1,0 @@
-### A load that stops partway says why (item 902)
-
-Raven, 23 Dec, on the preview: "trying to continue my save from just now bounced me back to the main menu on load". She tried again and it opened. The preview page had been refreshed to a newer build a minute before, which fits a page swapped in the middle of the load. Saving on one preview build (49f3299) and continuing on the next (41f1b99), and on the same build, opened exactly on two worlds each, with no error. Players of the released build are not exposed to that.
-
-- **The one silent way back to the menu is closed.** If anything threw partway through a load, the loading plate lifted on the title menu with nothing said. Now the menu comes back with the reason on it, no half-opened game is left to be autosaved, and the kept save is untouched. Test `tools/page/loadfault.js`.
-- **Old saves under the credit Update: the card, as built.** `tools/page/savefigures.js` had been failing on main since the Update's rules merged (PR 40): it still asked saves from 0.147 and 0.151 to replay exactly. All eleven old saves kept from the playtest (0.145 to 0.154) now stop on the card that says the save came back changed. That is a change of rules, which no sheet of figures cures, and it is what the older build beside this one is for (723). The test now holds that each old save stops on the card, offers the version that made it first, and stays kept; and it reads the sheet as written from `balance.txt` rather than from a number typed into the test.
-- For the release: a player with a 0.147 save gets their game back as it was only if the package carries `legacy/0.155.html` with the `OLDER` stamp.
-- Page only.
