@@ -1732,6 +1732,26 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 )
             })
         );
+        // (item 458, the core strip: each region's five triangles as the engine holds them, read only.
+        // [tension by layer, the principal layer, which side leads (1 = the ruled), the outlook by layer,
+        // the principal among the layers that can break an order: tension times determination, the
+        // engine's own weights]; the layers run metabolism, forces and relations, surplus, class power,
+        // consciousness)
+        let _ = write!(
+            o,
+            "\"tri\":{},",
+            list(sim.regions.iter(), |r| format!(
+                "[{},{},{},{},{}]",
+                list(r.tri.tension.iter(), |x| num(*x, 2)),
+                r.tri.principal,
+                list(r.tri.ruled_lead.iter(), |x| (if *x { "1" } else { "0" }).to_string()),
+                list(r.tri.outlook.iter(), |x| num(*x, 2)),
+                (0..5usize)
+                    .filter(|&k| strata_sim::triangles::ANTAGONISTIC[k])
+                    .max_by(|&a, &b| (r.tri.tension[a] * strata_sim::triangles::DETERMINATION[a]).partial_cmp(&(r.tri.tension[b] * strata_sim::triangles::DETERMINATION[b])).unwrap_or(std::cmp::Ordering::Equal))
+                    .unwrap_or(1)
+            ))
+        );
         let me = sim.player_polity();
         // the bills on each realm's table, for the debates at its seat (item 63): [seat region,
         // how far it has come (-0.5 defeated .. 1 enacted), how far it moves in a year with the
