@@ -945,7 +945,11 @@
     const dpr = window.devicePixelRatio || 1, bw = mapBW, bh = mapBH;
     if (!borderCells) borders();
     if (!SL[4]) { sparks = []; bursts = []; }
-    const fighting = SL[4] && (F.wars.length || bursts.length), cars = tradeFlowOn() || tradeCarsOn() || picketsOn() || debatesOn() || floatsOn() || walkersOn();
+    // (item 859: a war with no battle bursting and no spark alight draws nothing here since the
+    // standing smoke went (item 532), yet while any war stood in the world the layer was painted,
+    // and on a projected map sent to the card, twenty times a second, paused or not. It is the
+    // bursts that keep it moving. With reduced motion the fronts' steady pixels are drawn as before.)
+    const fighting = SL[4] && (bursts.length || (still && F.wars.length)), cars = tradeFlowOn() || tradeCarsOn() || picketsOn() || debatesOn() || floatsOn() || walkersOn();
     // the caravans alone, paused and with the view where it was, are left as they were drawn: an
     // open page holds still, and its canvas need not be painted again
     // (item 843: the same holds with no caravan at all. An empty layer was painted, and on a projected
