@@ -189,7 +189,28 @@
   // Thesis: one pair of copies is the works' own effect on the same dice. Counter: over ten years
   // the dice compound, and one pair can show a farm bringing hunger. Synthesis: three pairs on
   // three throws, averaged, the box filling as each comes in (about half a second a pair).
-  const WFORE_YEARS = 10, WFORE_ROLLS = 3, WF = { cache: new Map(), want: null, job: null };
+  const WFORE_YEARS = 10, WFORE_ROLLS = 3, WF = { cache: new Map(), want: null, job: null, run: null };
+  // ---------- a forecast is run in short turns (item 862) ----------
+  // Raven's frame meter, 23 Dec 2026, at speed 5 on the globe: the middle frame took 16.8 ms and
+  // the game still drew 18 frames a second, with stalls to 350 ms that no timed part owned.
+  // Thesis: a forecast is worked out "between frames", a roll at a time, so the page never waits.
+  // Counter: one roll is five years of days in one call (ten years twice for a works), 100 to
+  // 240 ms measured, and a page of levers asks for more than a hundred rolls back to back, begun
+  // again every third year while the clock runs: with Budget, Build, Movements or Classes open
+  // the page was held a quarter of the time. Synthesis: the engine keeps the copy between calls
+  // (`fore_begin`, `fore_run`, `fore_end`), and each turn here runs it a few days and stops at
+  // FORE_TURN milliseconds: longer with the clock stopped, shortest at speeds 4 and 5, where the
+  // beat needs the frame. Same copy, same dice, same days: the answer is the one call's answer.
+  const FORE_DAYS = 3, FORE_TURN = [12, 8, 4], FORE_GAP = [0, 4, 10], FORE_STAT = { turns: 0, longest: 0, rolls: 0 };
+  const foreHow = () => !timer ? 0 : speed >= 4 ? 2 : 1;
+  const foreGap = () => FORE_GAP[foreHow()];
+  // one turn of the forecast in `slot`: 1 more to run, 0 done, -1 nothing there
+  function foreTurn(slot) {
+    const t = performance.now(), lim = FORE_TURN[foreHow()]; let more;
+    do more = RAW.fore_run(slot, FORE_DAYS); while (more > 0 && performance.now() - t < lim);
+    const d = performance.now() - t; FORE_STAT.turns++; if (d > FORE_STAT.longest) FORE_STAT.longest = d; if (more === 0) FORE_STAT.rolls++;
+    return more;
+  }
   function wforeKey(g, i, m) { return [seed, F.y, F.mo, g, i, m].join("|"); }
   const wforeDone = k => { const c = WF.cache.get(k); return c && (c.dead || c.rolls.length >= WFORE_ROLLS); };
   // the mean of the copies, field by field (null where any copy has none)
@@ -199,9 +220,15 @@
     wforeShow();
     if (WF.job || wforeDone(WF.want.key)) return;
     WF.job = setTimeout(function work() {
-      WF.job = null; const w = WF.want; if (!w || wforeDone(w.key)) { wforeShow(); return; }
+      WF.job = null; const w = WF.want; if (!w || wforeDone(w.key)) { WF.run = null; wforeShow(); return; }
       let c = WF.cache.get(w.key); if (!c) { c = { rolls: [], dead: false }; WF.cache.set(w.key, c); if (WF.cache.size > 64) WF.cache.delete(WF.cache.keys().next().value); }
-      let d = null; try { RAW.forecast_works(w.g, w.i, w.m, WFORE_YEARS, c.rolls.length); d = read(); } catch (e) { d = null; }
+      // (item 862) a pair of copies is begun once and run a few days a turn, so no turn holds the page
+      let d = null;
+      try {
+        if (!WF.run || WF.run.key !== w.key || WF.run.roll !== c.rolls.length) WF.run = RAW.fore_works_begin(w.g, w.i, w.m, WFORE_YEARS, c.rolls.length) < 0 ? null : { key: w.key, roll: c.rolls.length };
+        if (WF.run) { if (foreTurn(1) > 0) { WF.job = setTimeout(work, foreGap()); return; } RAW.fore_end(1); d = read(); }
+      } catch (e) { d = null; }
+      WF.run = null;
       if (!d || !d.with || !d.base) c.dead = true; else c.rolls.push(d);
       wforeShow();
       if (!wforeDone(w.key)) WF.job = setTimeout(work, 30);
@@ -238,6 +265,13 @@
   }
   // ?bench: the raw forecast, for tools/page/works.js
   if (BENCH) window.__strata.forecast = (g, i, m) => { RAW.forecast_works(g, i, m, WFORE_YEARS, 0); return read(); };
+  // ?bench, for tools/page/forecast.js: a forecast run whole and the same one run in steps of
+  // `days`, as the engine wrote each; and what the turns have cost
+  if (BENCH) { window.__strata.foreBoth = (kind, a, days) => {
+    const out = () => JSON.stringify(read()), step = slot => { let n = 0; while (RAW.fore_run(slot, days) > 0) n++; RAW.fore_end(slot); return n; };
+    if (kind === "lever") { RAW.forecast(a[0], a[1], a[2], 1, a[3]); const whole = out(); RAW.fore_begin(a[0], a[1], a[2], a[3]); const n = step(0); return { whole, steps: out(), n }; }
+    RAW.forecast_works(a[0], a[1], a[2], a[3], a[4]); const whole = out(); if (RAW.fore_works_begin(a[0], a[1], a[2], a[3], a[4]) < 0) return { whole, steps: "null", n: 0 }; const n = step(1); return { whole, steps: out(), n };
+  }; window.__strata.foreStat = zero => { const s = Object.assign({ job: !!foreJob, left: foreJob ? foreJob.todo.length : 0, kept: !!fore.data, keptY: fore.y }, FORE_STAT); if (zero) FORE_STAT.turns = FORE_STAT.longest = FORE_STAT.rolls = 0; return s; }; }
   // (a pane drawn again keeps the forecast last asked for)
   const wforeBox = () => '<div class="wfore" data-wfore>' + wforeHTML() + "</div>";
   document.addEventListener("mouseover", e => { const t = e.target.closest && e.target.closest("[data-order],[data-method]"); if (t) wforeFrom(t); });
