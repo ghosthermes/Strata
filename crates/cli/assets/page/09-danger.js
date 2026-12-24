@@ -3,8 +3,8 @@
     ["hunger", 0.40, "Want is spreading", t => Math.round(t.hunger * 100) + "% of your working people are living on less than counts as enough here. People in want turn angry within a few years.", /land \+|tribute −|wages \+|relief|ration|grain/i, "Ease what you take, or clear more land."],
     ["unrest", 0.45, "The streets are angry", t => "Unrest stands at " + Math.round(t.unrest * 100) + "%. An angry people organise, and an organised people can overturn you.", /unrest −/i, "Give something back, or lower the lever that takes the most."],
     ["overhang", 0.6, "The warehouses are filling", t => "Unsold goods stand at " + Math.round(t.overhang * 100) + "% of what the market can bear. Wages held down cannot buy back what the works turn out. Once the pile and the idle hands stand at their limit two years running, a crash clears it: mass layoffs, wrecked tools and anger.", /wages \+/i, "Ease wage pressure and the pile drains a few points a year. Hold it and the crash comes."],
-    ["losing", 0.5, "The war is being lost", t => "Your front is breaking. If it breaks, the enemy occupies a region and holds it until the peace.", /army \+|militia \+/i, "Make peace in the War tab while terms are still on offer."],
-    ["spent", 0.8, "Your will to fight is nearly spent", t => "It stands at " + Math.round((1 - t.spent) * 100) + " of 100. At zero your realm gives in" + (t.spentLast ? ", and with one region left that is the end of it: the realm is annexed." : " and the war ends without your word. If they declared it, you give what they named. If you declared it, you lose a province."), /unrest −/i, "Make peace in the War tab while the terms are still yours to choose."],
+    ["losing", 0.5, "The war is being lost", t => "Your front is breaking. If it breaks, the enemy occupies a region and holds it until the peace." + (t.alone ? " It is the only one you hold." : ""), /army \+|militia \+/i, "Make peace in the War tab while terms are still on offer."],
+    ["spent", 0.8, "Your will to fight is nearly spent", t => "It stands at " + Math.round((1 - t.spent) * 100) + " of 100. " + (t.spentFront ? "At zero your realm gives in as soon as the front is lost" : "At zero your realm gives in") + (t.spentLast ? ", and with one region left that is the end of it: the realm is annexed." : " and the war ends without your word. If they declared it, you give what they named. If you declared it, you lose a province."), /unrest −/i, "Make peace in the War tab while the terms are still yours to choose."],
     // (playtest fault 668: a realm whose building orders borrowed to the limit defaulted when its take fell, with only a chronicle line. Victoria 3 warns as the credit limit nears)
     ["debt", 0.7, "The realm is close to default", t => "You owe " + Math.round(t.owed).toLocaleString() + " of the " + Math.round(t.limit).toLocaleString() + " the lenders allow. Past that the realm defaults: the creditors take its works and credit is shut for years. The limit follows your yearly take, so it falls when the take falls.", /tribute \+|taxes \+|treasury \+/i, "Strike building orders you cannot pay for, or raise what you take."],
     ["strain", 2.5, "The order is under strain", t => "Strain in your worst region is " + t.strain.toFixed(2) + ". Stored pressure like this breaks suddenly, as strikes, revolts or a crisis.", /unrest −|clarity −|organisation −/i, "Cool the pressure now, while you still choose how."],
@@ -13,9 +13,17 @@
   function dangerNow() {
     const t = realmTotals(); t.strain = Math.max(0, ...F.r.filter(r => r[14]).map(r => r[13])); t.overhang = Math.max(0, F.seat.overhang || 0);
     { const cr = F.seat.credit; t.owed = Math.max(0, -F.seat.treasury); t.limit = cr ? cr[1] : 0; t.debt = cr && cr[1] > 0 && !(cr[2] > 0) ? t.owed / cr[1] : 0; }
-    t.losing = Math.max(0, ...F.wars.filter(w => w.mine).map(w => -w.score * w.mine));
-    t.spent = Math.max(0, ...F.wars.filter(w => w.mine && w.fold[0][0] >= 0).map(w => 1 - w.sup[0][0] / 100));
-    t.spentLast = F.wars.some(w => w.mine && w.fold[0][0] >= 0 && w.fold[0][1] && (w.mine > 0 || (w.goal || 1) & 33));
+    // (a realm of one region that can lose it is warned by its will alone: until the front goes the
+    // engine names no province to give, and by then the end came within weeks, untold. Playtest, 24 Dec)
+    const alone = F.r.filter(r => r[1] === F.seat.polity).length <= 1, atRisk = w => w.mine && (w.fold[0][0] >= 0 || alone && (w.mine > 0 || (w.goal || 1) & 33));
+    // (item 1027: the war score is four tenths of the lines until land is taken, so it never reached the
+    // half this warning waits for before a realm of one region had lost the one it stood on. There the
+    // worst of its own lines is the figure: at the end of it the enemy walks in)
+    t.losing = Math.max(0, ...F.wars.filter(w => w.mine).map(w => alone ? Math.max(0, ...(w.lines || []).filter(l => l[w.mine > 0 ? 0 : 1] === F.seat.polity).map(l => -l[2] * w.mine)) : -w.score * w.mine));
+    t.alone = alone;
+    t.spent = Math.max(0, ...F.wars.filter(atRisk).map(w => 1 - w.sup[0][0] / 100));
+    t.spentLast = alone && F.wars.some(atRisk);
+    t.spentFront = F.wars.some(w => atRisk(w) && w.fold[0][0] < 0 && !(w.mine < 0 && (w.goal || 1) & 32));
     const hit = [];
     for (const d of DANGER) {
       const v = t[d[0]], a = alarm[d[0]] || (alarm[d[0]] = { on: false, y: -99 });
@@ -28,7 +36,7 @@
   }
   function dangerCard(hit, t) {
     const s = F.seat, re = new RegExp(hit.map(d => d[4].source).join("|"), "i");
-    let h = '<div class="danger"><h3>Paused · year ' + F.y + " · " + esc(F.pn[s.polity]) + "</h3>";
+    let h = '<div class="danger"><h3>Year ' + F.y + " · " + esc(F.pn[s.polity]) + "</h3>";
     for (const d of hit) h += "<h2>" + esc(d[2]) + "</h2>" + (d[0] === "losing" || d[0] === "spent" ? runupHTML(Object.keys(threads).filter(k => /^war:/.test(k) && F.wars.some(w => w.mine && (w.a.concat(w.b)).includes(+k.slice(4)))), -1) : "") + "<div>" + rich(d[3](t)) + ' <span class="muted">' + rich(d[5]) + "</span></div>";
     h += "<h3>What you can do</h3>";
     if (s.pending && s.pending.answer < 0) h += dilHTML(s.pending, true);
@@ -73,7 +81,7 @@
   }
   function risingCard(c) {
     const [id, kind, reg, name, leader, rung, str, g, line, why, want, buy] = c;
-    let h = '<div class="danger"><h3>Paused · year ' + (F.mo ? F.y + 1 : F.y) + " · " + esc(world.regions[reg].name) + "</h3>" + wcStrike(c, "cause:" + kind + "/" + reg + "|" + F.y) + "<h2>" + esc(name) + " has risen</h2>" + whoHTML(c[17], "leads it.") + runupHTML(["cause:" + kind + "/" + reg], reg) + "<div>" + rich("It grew out of " + why + ". It wants " + want + ". A rising drives unrest up every month and teaches people to organise; after about a year it burns out and starts again from a petition, angrier.") + "</div>";
+    let h = '<div class="danger"><h3>Year ' + (F.mo ? F.y + 1 : F.y) + " · " + esc(world.regions[reg].name) + "</h3>" + wcStrike(c, "cause:" + kind + "/" + reg + "|" + F.y) + "<h2>" + esc(name) + " has risen</h2>" + whoHTML(c[17], "leads it.") + runupHTML(["cause:" + kind + "/" + reg], reg) + "<div>" + rich("It grew out of " + why + ". It wants " + want + ". A rising drives unrest up every month and teaches people to organise; after about a year it burns out and starts again from a petition, angrier.") + "</div>";
     h += '<div class="row beginrow"><button id="tocause" aria-pressed="true">Answer it</button><button id="goon2">Carry on</button></div>';
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't pause for risings again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
@@ -92,10 +100,12 @@
     const decs = s.decisions;
     const wars = Object.keys(threads).filter(k => /^war:/.test(k) && threads[k].y === F.y);
     const who = e[4] && e[4].length ? figures[e[4][0]] : null, foe = e[2] === 20 ? wars.find(k => e[3].includes(F.pn[+k.slice(4)])) || wars[0] : null;
-    let h = '<div><h3>Paused · year ' + e[0] + " · " + esc(g.name) + "</h3>" + (e[2] === 11 ? wcOverturn(reg, "overturn:" + reg + "|" + e[0]) : "") + "<h2>" + title + "</h2>" + whoHTML(who, e[2] === 20 ? "commands the war." : "is at the head of it.") + runupHTML(foe ? [foe] : ["strain:" + reg], foe ? -1 : reg) + "<div>" + rich(strip(e[3])) + "</div>";
+    let h = '<div><h3>Year ' + e[0] + " · " + esc(g.name) + "</h3>" + (e[2] === 11 ? wcOverturn(reg, "overturn:" + reg + "|" + e[0]) : "") + "<h2>" + title + "</h2>" + whoHTML(who, e[2] === 20 ? "commands the war." : "is at the head of it.") + runupHTML(foe ? [foe] : ["strain:" + reg], foe ? -1 : reg, strip(e[3])) + "<div>" + rich(strip(e[3])) + "</div>";
     lookBack(foe || "strain:" + reg, reg, gave ? "the war ended" : ringed(e) ? "the ring closed" : e[2] === 20 ? "the war began" : title.toLowerCase());
-    if (F.sel && !gave) h += '<div class="readout">' + rich("Why: " + F.sel.readout) + "</div>";
+    const war = foe && !ringed(e) && !gave;   // (a war is answered on its own page: wages and enclosures do not send an army home)
+    if (F.sel && !gave && !war) h += '<div class="readout">' + rich("Why: " + F.sel.readout) + "</div>";
     if (gave) h += '<div class="muted">' + rich("The war is over. The truce lasts ten years where a side gave in, five where both armies went home. A will to fight that reaches zero ends a war this way: the War page shows the figure and what wears it down.") + '</div><div class="row"><button id="tolev">Open the War page</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
+    else if (war) h += '<div class="row beginrow"><button id="tolev" aria-pressed="true">Open the War page</button><button id="goon2">Carry on</button></div>';
     else {
     h += "<h3>What you can do</h3>";
     if (s.pending) h += dilHTML(s.pending, true);
@@ -106,7 +116,7 @@
     }
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't pause for this kind of news again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
-    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = gave ? "war" : leverHome(F.seat.levers[0][0]); showTab("realm"); };
+    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = gave || war ? "war" : leverHome(F.seat.levers[0][0]); showTab("realm"); };
     $("goon2").onclick = () => { $("card").hidden = true; play(); };
     for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { newsMute[e[2]] = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
   }

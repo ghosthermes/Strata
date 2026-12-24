@@ -120,7 +120,10 @@
     const tile = (label, v) => "<div><small>" + label + '</small><b class="fig">' + v + "</b></div>";
     const tiles = pools.map((v, k) => k > 0 && (v >= 0.5 || put[k] >= 0.5) ? tile(esc(OWNER_NAMES[k]) + (k === 1 ? " holds" : " hold"), Math.round(v)) + tile("put in last year", Math.round(put[k])) : "").join("") + tile("levels raised", raised || 0);
     const eaten = !sites.length && pools.some((v, k) => k > 0 && v >= 0.5 && v >= 4.9 * put[k]);
-    return '<div><h3>' + tt("pools", "The owners' building") + qm("The owners' building", POOLS_HELP) + "</h3>" +
+    // (item 1025: councils and a Directorate have no owners' pool. What stands there is what former owners
+    // left half built, or raised before the order changed, so it is named for that)
+    const none = F.seat && (F.seat.mode === 2 || F.seat.mode === 3), head = none ? "Begun by former owners" : "The owners' building";
+    return '<div><h3>' + tt("pools", head) + qm(head, POOLS_HELP) + "</h3>" +
       '<div class="stats tiles">' + tiles + "</div>" +
       (eaten ? '<div class="rbadges"><span class="rbadge" style="--c:var(--orange)" title="' + esc("Nothing here is short enough to build for.") + '">pool full: what they put by is eaten</span></div>' : "") +
       (sites.length ? '<div class="works">' + sites.map(([i, g, o, done, months]) => '<div class="work"><div class="wh wrap"><span>' + (typeof worksPlate === "function" ? worksPlate(world.buildings[g][0]) + " " : "") + "<b>" + esc(world.buildings[g][0]) + "</b> in " + esc(world.regions[i].name) + "</span><small>" + done.toFixed(1) + " of " + months + " months · " + esc(OWNER_NAMES[o]) + "'s</small></div><div class=\"gbar\" style=\"width:100%\"><i style=\"width:" + Math.round(done / months * 100) + '%;background:var(--aqua)"></i></div></div>').join("") + "</div>" : "") + "</div>";
@@ -324,7 +327,7 @@
       const [name, months, cost] = world.works[k];
       return '<div class="work"><div class="wh wrap"><span><b>' + esc(name) + '</b> in <button class="linkish" data-goto="' + i + '" data-gosub="works">' + esc(world.regions[i].name) + "</button></span><small>" + (halted ? "halted at " : "") + Math.floor(done) + " of " + months + " months · " + cost + ' a month · a work</small><span><button data-halt="' + k + '" data-at="' + i + '">' + (halted ? "Resume" : "Halt") + '</button></span></div><div class="gbar" style="width:100%"><i style="width:' + Math.round(done / months * 100) + "%;background:var(--" + (halted ? "gray" : "yellow") + ')"></i></div></div>';
     }).join("") + "</div>";
-    if (b.raised && b.raised[1] >= 0) h += '<div class="muted">' + esc("Last finished: " + world.buildings[b.raised[2]][0] + " in " + world.regions[b.raised[1]].name + ". " + b.raised[0] + " levels raised under this seat.") + "</div>";
+    if (b.raised && b.raised[1] >= 0) h += '<div class="muted">' + esc("Last finished: " + world.buildings[b.raised[2]][0] + " in " + world.regions[b.raised[1]].name + ". " + b.raised[0] + (b.raised[0] === 1 ? " level" : " levels") + " raised under this seat.") + "</div>";
     h += "</div>";
     // Victoria 3's buildings list became a yard and a section (item 464): a tile for each
     // building, drawn as the map draws it, taller by its levels; the building picked opens in
