@@ -138,6 +138,12 @@ await p.evaluate(()=>STRATA_BENCH.projSet(''));
  for(let i=0;i<8;i++){await p.keyboard.down('d');await p.mouse.wheel(0,i%2?300:-300);await p.waitForTimeout(500);await p.keyboard.up('d')}await p.waitForTimeout(2500);
  const g=await p.evaluate(()=>STRATA_BENCH.proj());
  ok(g.boxes-g0.boxes>=8&&g.off.every(n=>n===0),'globe in a running game: no frame is placed by one box while a layer holds another ('+(g.boxes-g0.boxes)+' boxes, off '+g.off.join(',')+')');
+ // item 885 (Raven, 23 Dec: "the wasd panning speed (at least for globe mode) is too fast at maximum zoom out, and appropriate
+ // and the more zoomed in levels"): far out the keys' pace follows the globe's size, close in it is the box's as before
+ {const far=await p.evaluate(()=>{document.querySelector('#mapzoom [data-z="0"]').click();return [STRATA_BENCH.panPace(),STRATA_BENCH.proj().S]});
+  for(let i=0;i<14;i++){await p.mouse.wheel(0,-300);await p.waitForTimeout(80)}await p.waitForTimeout(500);
+  const near=await p.evaluate(()=>[STRATA_BENCH.panPace(),STRATA_BENCH.proj().S]);
+  ok(far[0]/far[1]>1.2&&far[0]/far[1]<1.3&&near[0]>2*far[0]&&near[0]/near[1]<1,'held keys turn the globe calmly far out ('+(far[0]/far[1]*57.3).toFixed(0)+' degrees a second) and move it a box in about a second close in ('+near[0].toFixed(0)+' px a second)')}
  await p.close()}
 ok(!errs.length,'no page errors '+errs.join(';'));
 await b.close();process.exit(bad?1:0)})();
