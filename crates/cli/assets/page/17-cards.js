@@ -135,10 +135,10 @@
     // (item 723) a game this build set aside because it could not replay it, where the build that can rides beside this one
     const older = OLDER && !OLD ? keptAt(OLD_KEY) : null;
     const when = last && last.at ? new Date(last.at) : null, stamp = when && !isNaN(when) ? when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
-    const date = last ? (last.rough ? "about Y " + last.y : "Y " + last.y + " · " + String(last.d || 1).padStart(2, "0") + " " + (MONTH_NAMES[last.mo] || "")) : "";
+    const date = last ? (last.rough ? "about Y " + last.y : !Number.isFinite(last.y) ? yearOf(last) : "Y " + last.y + " · " + String(last.d || 1).padStart(2, "0") + " " + (MONTH_NAMES[last.mo] || "")) : "";
     c.innerHTML = '<div><h2>Strata</h2>' +
       '<div class="decs">' +
-      (last ? '<button id="continue" aria-pressed="true"><span>Continue</span><span class="badges">' + (last.realm ? badge(last.realm, MODE_INK[last.mode] || "gray") : "") + badge(date) + (last.v && last.v !== VERSION ? badge("v" + last.v, "orange", "Made on an earlier build: it loads, and history is replayed under this one's rules") : "") + "</span><small>" + esc((last.auto ? "kept at the month's end" : "saved as " + last.name) + (stamp ? ", " + stamp : "")) + "</small></button>" : "") +
+      (last ? '<button id="continue" aria-pressed="true"><span>Continue</span><span class="badges">' + (last.realm ? badge(last.realm, MODE_INK[last.mode] || "gray") : "") + badge(date) + (last.v && last.v !== VERSION ? badge("v" + last.v, "orange", "Made on an earlier build: it loads, and history is replayed under this one's rules") : "") + "</span><small>" + esc((last.auto ? "kept on this device" : "saved as " + (last.name || "a game")) + (stamp ? ", " + stamp : "")) + "</small></button>" : "") +
       '<button id="newgame" title="A new world, its history run to the year you arrive."><span>New game</span></button>' +
       '<button id="loadgame" title="' + (slots ? slots + (slots === 1 ? " game" : " games") + " kept by name, or paste a save code." : "Paste a save code.") + '"><span>Load game</span>' + (slots ? "<small>" + slots + (slots === 1 ? " save" : " saves") + "</small>" : "") + "</button>" +
       (older ? '<button id="oldgame"><span>An older game</span><span class="badges">' + (older.realm ? badge(older.realm, MODE_INK[older.mode] || "gray") : "") + (older.y ? badge("Y " + older.y) : "") + "</span><small>opens in version " + esc(OLDER.v) + ", under the rules it was played on</small></button>" : "") +
@@ -146,7 +146,7 @@
       (led.length ? '<button id="reigns" title="Every reign played on this device, and the world each was in."><span>Your reigns</span><span class="badges">' + badge(led.length + (led.length === 1 ? " reign" : " reigns")) + badge("best legacy " + signed(Math.max(...led.map(x => x.legacy)))) + "</span></button>" : "") +
       '<button id="titleset" title="Theme, view, sound and tutorials."><span>Settings</span></button>' +
       '<button id="titleabout" title="What is in this version, and how it was made."><span>About</span><small>version ' + VERSION + "</small></button></div>" +
-      '<div class="muted" id="titlemsg"></div>' +
+      '<div class="muted" id="titlemsg">' + (last && last.skipped ? "The game last kept on this device is damaged and cannot be read. Continue opens the newest save that can." : "") + '</div>' +
       '<a class="support" id="titlesupport" href="' + SUPPORT_URL + '" target="_blank" rel="noopener" title="Opens the game\'s own page in a new tab. Nothing is sent from here.">Support Strata</a></div>';
     if (last) $("continue").onclick = () => loadSlowly("Loading your game", last.code, last, m => {
       if (!blank) { if (m) toast(rich(m), "warn"); }
@@ -198,11 +198,13 @@
       const b = e.target.closest("[data-reigngo]"); if (!b) return;
       const x = L[+b.closest(".slot").dataset.reign]; if (!x) return;
       seed = x.seed; era = x.era;
-      slowly("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", () => {
-        const first = !world; boot(-1, x.gen >= 1 && x.gen <= RAW.gen() ? x.gen : undefined);
+      // (item 993: on the figures as they are now, not those of an old save opened before it)
+      const gen = x.gen >= 1 && x.gen <= RAW.gen() ? x.gen : RAW.gen();
+      slowlyOn("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", null, () => {
+        const first = !world; boot(-1, gen);
         if (x.seat >= 0 && F.r[x.seat] && F.r[x.seat][1] >= 0) { sel = x.seat; reseat(sel); }
         if (first) fit(); startCard(); render();
-      });
+      }, { seed, era, gen });
     };
   }
   function startCard() {
@@ -279,8 +281,9 @@
     if (tl) { tl.onclick = e => toggleLeg(e, again); tl.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, again)) e.preventDefault(); }; }
     // (item 266: what is already brewing at the start is read before the first frame, so the
     // Overview opens whole instead of growing a block on the first day)
-    $("begin").onclick = () => { feedThreads([]); started = true; madeRest(); $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); eraKept = era; save(); plogStart("new"); };
-    $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
+    $("begin").onclick = () => { feedThreads([]); started = true; madeRest(); $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); claimSave(); eraKept = era; save(); plogStart("new"); };
+    $("reseed").onclick = () => { const typed = Math.min(1e9, Math.max(1, Math.floor(+$("seed").value) || 1));   // (a whole number up to a thousand million: what a world's link can carry)
+      seed = typed !== seed ? typed : rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
     $("loadbtn").onclick = saveCard;
     $("aboutbtn").onclick = aboutCard;
@@ -333,8 +336,9 @@
     const id = timer, now = performance.now(), dt = Math.min(200, now - tickAt); tickAt = now;
     dayDue += dt * DAYS / SPEEDS[speed - 1];
     const n = Math.min(DAYS, Math.floor(dayDue)); dayDue -= n;
-    if (n > 0) stepYear(n);
-    if (timer === id) timer = setTimeout(tick, FRAME);   // not paused or restarted by what just happened
+    // (item 994: a fault in drawing one page is still reported, but it does not take the clock with it)
+    try { if (n > 0) stepYear(n); }
+    finally { if (timer === id) timer = setTimeout(tick, FRAME); }   // not paused or restarted by what just happened
   }
   const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; let speed = 3;
   // the date now: the day about to be lived, of the year after the last one closed

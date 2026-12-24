@@ -39,7 +39,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const win = p.locator('.figwin.ratewin');
   ok(await win.count() === 1, 'a tap on capital\'s line opens the window');
   const head = await win.locator('h2').innerText();
-  ok(/Rate of profit/.test(head) && /in 100 a year/.test(head), `it leads with the rate (${head.replace(/\s+/g, ' ')})`);
+  ok(/Rate of profit/.test(head) && /\d% a year/.test(head), `it leads with the rate (${head.replace(/\s+/g, ' ')})`);
   ok(await win.locator('.rate6 > div').count() === 6, 'six rows, one for each countertendency');
   const figs = await win.locator('.rate6 > div b').allInnerTexts();
   ok(figs.every(t => /\d|no plant/.test(t)), `each row carries its figure (${figs.join(' | ')})`);

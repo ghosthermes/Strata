@@ -97,9 +97,13 @@
     return out.sort((a, b) => b.can - a.can || b.score - a.score);
   }
   // ----- openings acted on: kept by game on this device, answered a year later -----
+  // (item 994) The peace table's demands are buttons marked data-deal as well, and each one pressed was
+  // written down here as a trade in a good that does not exist: the Market page then stopped with an
+  // error, and a year on the clock with it. Only an opening is an opening, and what is on the device is read again so.
+  const wmDealSound = d => !!d && ["buy", "sell", "make"].includes(d.kind) && d.g >= 0 && d.g < world.goods.length && Number.isFinite(d.p0) && (!d.done || Number.isFinite(d.p1));
   function wmDeals() {
     const k = wmGame();
-    if (WMK.dealsKey !== k) { WMK.dealsKey = k; WMK.deals = []; try { const d = JSON.parse(localStorage.getItem("strata-deals") || "null"); if (d && d.k === k && Array.isArray(d.v)) WMK.deals = d.v; } catch (e) {} }
+    if (WMK.dealsKey !== k) { WMK.dealsKey = k; WMK.deals = []; try { const d = JSON.parse(localStorage.getItem("strata-deals") || "null"); if (d && d.k === k && Array.isArray(d.v)) WMK.deals = d.v.filter(wmDealSound); } catch (e) {} }
     return WMK.deals;
   }
   const wmDealsKeep = () => { try { localStorage.setItem("strata-deals", JSON.stringify({ k: WMK.dealsKey, v: WMK.deals })); } catch (e) {} };
@@ -109,6 +113,7 @@
     const b = e.target.closest && e.target.closest("[data-deal]"); if (!b || !F || !F.seat || F.seat.over) return;
     const R = wmRead(); if (!R) return;
     const [kind, g, q] = b.dataset.deal.split(","), d = { kind, g: +g, q: +q, at: wmMonth(), y: F.y, p0: R.mine[2][+g], pq0: +b.dataset.pq || 0, door0: +b.dataset.door || 0 };
+    if (!wmDealSound(d)) return;
     const deals = wmDeals(); if (deals.some(o => !o.done && o.kind === d.kind && o.g === d.g && o.q === d.q)) return;
     d.f0 = Math.max(0, wmFlow(R, d)); deals.push(d); if (deals.length > 12) deals.shift(); wmDealsKeep();
   }, true);
@@ -162,7 +167,7 @@
     const pw = j.w[g][0], pm = s.market[g][2], d = pw > 0 ? (pm - pw) / pw : 0;
     return '<td class="num wmw ' + (d >= WM_GAP ? "bad" : d <= -WM_GAP ? "good" : "dim") + '" title="' + esc(d >= WM_GAP ? "dearer here than in the world" : d <= -WM_GAP ? "cheaper here than in the world" : "near the world's price") + '">' + pw.toFixed(2) + "</td>";
   }
-  const WM_DOOR = { war: ["at war", "red"], mine: ["your embargo", "orange"], law: ["your trade law", "yellow"], custom: ["custom's tolls", "yellow"], theirs: ["their door", "gray"], hand: ["the world pays more", "aqua"] };
+  const WM_DOOR = { war: ["at war", "red"], mine: ["your embargo", "orange"], law: ["your trade law", "yellow"], custom: ["custom's tolls", "yellow"], theirs: ["held on their side", "gray"], hand: ["the world pays more", "aqua"] };
   function wmOpeningRow(o, s) {
     const [w, col] = WM_DOOR[o.who], deal = ' data-deal="' + o.kind + "," + o.g + "," + o.q + '" data-pq="' + o.pq.toFixed(3) + '" data-door="' + o.door + '"';
     const act = o.who === "mine" ? '<button data-border="' + o.q + ',3"' + deal + ">Lift embargo</button>"
@@ -175,20 +180,20 @@
   function wmDealRow(d) {
     const head = wmGlyph(d.g) + "<span>" + esc(world.goods[d.g]) + (d.kind === "buy" ? " from " : d.kind === "sell" ? " to " : " ") + (d.q >= 0 ? wmName(d.q) : "") + "</span>";
     if (!d.done) return '<div class="wmrow acted">' + head + '<span class="wmp">' + wmFig(d.p0.toFixed(2)) + ' <small class="dim">when taken, year ' + d.y + "</small></span>" + wmBadge("answers in " + Math.max(1, 12 - (wmMonth() - d.at)) + " mo", "gray") + "</div>";
-    if (d.shut) return '<div class="wmrow acted">' + head + '<span class="wmp"></span>' + wmBadge("door still shut", "orange") + "</div>";
+    if (d.shut) return '<div class="wmrow acted">' + head + '<span class="wmp"></span>' + wmBadge("border still shut", "orange") + "</div>";
     const better = d.kind === "buy" ? d.p1 < d.p0 - 0.005 : d.p1 > d.p0 + 0.005;
-    return '<div class="wmrow acted">' + head + '<span class="wmp">' + wmFig(d.p0.toFixed(2)) + " → " + wmFig(d.p1.toFixed(2)) + "</span>" + wmBadge(fmtK(d.f0) + " → " + fmtK(d.f1) + " a month", d.f1 > d.f0 + 0.5 ? "green" : "gray") + wmBadge(better ? "paid" : "no gain", better ? "green" : "orange") + "</div>";
+    return '<div class="wmrow acted">' + head + '<span class="wmp">' + wmFig(d.p0.toFixed(2)) + " → " + wmFig(d.p1.toFixed(2)) + "</span>" + wmBadge(fmtK(d.f0) + " → " + fmtK(d.f1) + " a month", d.f1 > d.f0 + 0.5 ? "green" : "gray") + wmBadge(better ? "paid off" : "no gain", better ? "green" : "orange") + "</div>";
   }
   // places gained or lost since the year turned
   const wmMoved = x => { const was = WMK.ranksKey === wmGame() && WMK.ranks ? WMK.ranks[x.g] : 0, d = was && x.place ? was - x.place : 0; return d > 0 ? ' <span class="good">▲' + d + "</span>" : d < 0 ? ' <span class="bad">▼' + -d + "</span>" : ""; };
-  const WM_HELP = "Read from the last market; nothing here moves the world by itself. World is every realm's price of a good, weighed by what each asks for. An opening is a good at least 15 in 100 dearer on one side of a border that is not open: the button is the choice of yours that bears on it, and a year after you take one it answers here with the price and what crosses. Standing is your share of all the world makes of a good, climbed by three rungs: first among the realms on your borders, among the first ten of the world, among the first three. Hours sets the labour in what you send out against the labour in what comes back: under 100, more work leaves than returns.";
+  const WM_HELP = "Read from the last market. An opening is a good at least 15% dearer on one side of a border that is not open, or one you make that the world pays 15% more for. Where the choice is yours the row has a button, and a year later it shows what came of it. Standing is your share of all the world makes of a good, on three rungs: first on your borders, in the world's first ten, in its first three. Hours back per 100 sets the labour in what you bring in against the labour in what you send out: under 100, more work leaves than returns.";
   function worldMarketHTML(s) {
     if (!s || s.over || !world.goods) return "";
     const R = wmRead(); if (!R) return "";
     const rungs = R.stand.map(wmRung), tops = rungs.filter(r => r === 3).length, tens = rungs.filter(r => r >= 2).length, nears = R.stand.filter(x => x.nb).length;
     const tile = (label, v, cls) => "<div><small>" + label + "</small><b" + (cls ? ' class="' + cls + '"' : "") + ">" + v + "</b></div>";
     let h = '<div class="wmk" data-tut="worldmarket"><h3>' + tt("world market", "The world market") + qm("The world market", WM_HELP) + "</h3>" +
-      '<div class="stats tiles four">' + tile("sent out a month", fmtK(R.sent)) + tile("brought in", fmtK(R.got)) + tile("hours back per 100", R.hours == null ? "·" : Math.round(R.hours), R.hours == null ? "" : R.hours < 90 ? "bad" : R.hours > 110 ? "good" : "") + tile("first near · ten · three", nears + " · " + tens + " · " + tops) + "</div>";
+      '<div class="stats tiles four">' + tile("sent out a month", fmtK(R.sent)) + tile("brought in", fmtK(R.got)) + tile("hours back per 100", R.hours == null ? "·" : Math.round(R.hours), R.hours == null ? "" : R.hours < 90 ? "bad" : R.hours > 110 ? "good" : "") + tile("first on borders · in ten · in three", nears + " · " + tens + " · " + tops) + "</div>";
     const ops = wmOpenings(s, R), deals = wmDeals().slice().reverse(), taken = o => deals.some(d => !d.done && d.kind === o.kind && d.g === o.g && d.q === o.q);
     const open = ops.filter(o => !taken(o)), shown = open.filter(o => o.can).slice(0, 3).concat(open.filter(o => !o.can).slice(0, 2)).slice(0, 4);
     h += '<div class="lh2"><span>Openings</span><b>' + (ops.length ? ops.filter(o => o.can).length + " yours to take · " + ops.length + " in all" : "none") + "</b></div>" + shown.map(o => wmOpeningRow(o, s)).join("") + deals.slice(0, 4).map(wmDealRow).join("");
@@ -203,7 +208,7 @@
     const leanRow = d => '<div class="wmrow">' + wmGlyph(d.g) + "<span>" + wmName(d.q) + "</span>" + wmBadge(pct(d.share) + " of its " + esc(world.goods[d.g].toLowerCase()), d.share >= WM_LEAN ? "green" : "gray") + '<small class="dim">' + fmtK(d.q0) + " a month from you</small></div>";
     const hot = R.dep.filter(d => d.share >= WM_LEAN).length;
     h += '<details class="rread" data-dk="wmdep"><summary><span>Who feeds whom · you lean on ' + R.dep.length + (hot ? " (" + hot + " heavily)" : "") + " · " + R.lean.length + " lean on you</span></summary><div>" +
-      (R.dep.length ? R.dep.map(depRow).join("") : '<small class="dim">Nothing you use comes from abroad in any weight.</small>') +
+      (R.dep.length ? R.dep.map(depRow).join("") : '<small class="dim">Imports cover under a tenth of every good you use.</small>') +
       (R.lean.length ? '<div class="lh2"><span>They lean on you</span></div>' + R.lean.slice(0, 8).map(leanRow).join("") : "") + "</div></details>";
     return h + "</div>";
   }
