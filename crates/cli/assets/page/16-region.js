@@ -162,6 +162,69 @@
   // redraw, take the block under the pointer (with the pointer elsewhere, the first block in
   // view) and where it stands on screen; after it, scroll the page so that it stands there
   // still. A block is found again by its kind and its steady words, not by its figures.
+  // ---------- a page redrawn keeps what did not change (item 850) ----------
+  // Thesis: a page is written whole from the frame, so it can never show a stale figure. Counter
+  // (Raven, 23 Dec 2026: "My main concern now is performance optimization"; measured at the top
+  // speed, the page and the top row being thrown away and built again five times a second cost
+  // five times what the engine did, most of it the browser styling and laying out thousands of
+  // elements that came back the same). Synthesis: the page is still written whole, but into a
+  // spare sheet; `mend` then walks the standing page beside it and changes only what differs, a
+  // figure's text, a bar's width, a row that came or went. What comes out is the page the string
+  // describes, element for element; what did not change is never touched, so the browser has
+  // nothing to style, lay out or paint for it, a flowing bar keeps its stride and a tooltip its
+  // anchor.
+  // Kept as they stand: a gauge's own canvas and the marks it leaves on its host (`.jug`, the
+  // `jug-` classes: the gauges put them there after the page is written and take them away
+  // themselves), and the size a drawer gave a canvas.
+  const MEND = { n: 0, kept: 0, changed: 0, same: 0, unseen: 0 };
+  const mendOurs = n => n.nodeType === 1 && (n.classList.contains("jug") || n.classList.contains("jug-shine"));
+  function mendAttrs(o, n) {
+    const cv = o.tagName === "CANVAS";
+    for (let i = o.attributes.length - 1; i >= 0; i--) { const a = o.attributes[i].name; if (!n.hasAttribute(a) && !(cv && (a === "width" || a === "height"))) { if (a === "class") { const keep = [...o.classList].filter(c => c.startsWith("jug-")); if (keep.length) { if (o.className !== keep.join(" ")) o.className = keep.join(" "); continue; } } o.removeAttribute(a); } }
+    for (let i = 0; i < n.attributes.length; i++) {
+      const a = n.attributes[i]; let v = a.value;
+      if (a.name === "class") { for (const c of o.classList) if (c.startsWith("jug-") && !n.classList.contains(c)) v += " " + c; }
+      if (o.getAttribute(a.name) !== v) o.setAttribute(a.name, v);
+    }
+    if (o.tagName === "INPUT" || o.tagName === "SELECT" || o.tagName === "TEXTAREA") { if (n.hasAttribute("value") && o.value !== n.value) o.value = n.value; if (o.checked !== undefined && o.checked !== n.hasAttribute("checked")) o.checked = n.hasAttribute("checked"); }
+  }
+  // (`first` and `stop` bound a run of `old`'s children when only that run is being written)
+  function mend(old, neu, first, stop) {
+    let o = first === undefined ? old.firstChild : first, n = neu.firstChild; stop = stop || null;
+    while (n) {
+      const next = n.nextSibling;
+      while (o !== stop && mendOurs(o)) o = o.nextSibling;
+      if (o === stop) { old.insertBefore(n, stop); MEND.changed++; }
+      else if (o.isEqualNode(n)) { o = o.nextSibling; MEND.kept++; }
+      else if (o.nodeType === 1 && n.nodeType === 1 && o.tagName === n.tagName && o.namespaceURI === n.namespaceURI && o.id === n.id) { mendAttrs(o, n); mend(o, n); o = o.nextSibling; }
+      else if (o.nodeType === 3 && n.nodeType === 3) { o.data = n.data; o = o.nextSibling; MEND.changed++; }
+      else { old.insertBefore(n, o); MEND.changed++; }
+      n = next;
+    }
+    while (o !== stop) { const next = o.nextSibling; if (!mendOurs(o)) { old.removeChild(o); MEND.changed++; } o = next; }
+  }
+  const MEND_SHEET = document.createElement("template");
+  // the page `el` comes to read as `html`; `dress` (the inner tabs) is done on the spare sheet first
+  function mendHTML(el, html, dress) {
+    MEND.n++;
+    MEND_SHEET.innerHTML = html;
+    if (dress) dress(MEND_SHEET.content);
+    if (MEND.off || !el.firstChild) { el.textContent = ""; el.appendChild(MEND_SHEET.content); } else mend(el, MEND_SHEET.content);
+    MEND_SHEET.innerHTML = "";
+  }
+  // ?bench: the page as mended against the same page written whole (tools/page/mend.js)
+  if (BENCH) BENCH.mendCheck = () => {
+    const read = () => ["pane-realm", "ticker"].map(id => { const c = $(id).cloneNode(true); c.querySelectorAll(".jug, .jug-shine").forEach(e => e.remove()); c.querySelectorAll("canvas").forEach(e => { e.removeAttribute("width"); e.removeAttribute("height"); }); c.querySelectorAll("[class]").forEach(e => { [...e.classList].forEach(k => { if (k.startsWith("jug-")) e.classList.remove(k); }); if (!e.getAttribute("class")) e.removeAttribute("class"); });
+      // (what the clock of the wall moves between two writings: a flowing bar's place in its stride, a figure mid-roll)
+      c.querySelectorAll("[style]").forEach(e => e.setAttribute("style", e.getAttribute("style").replace(/--del:[^;]*/, ""))); if (id === "ticker") c.querySelectorAll(".res > .v").forEach(e => { e.textContent = ""; e.removeAttribute("style"); });
+      // (a mended element may hold the same attributes in another order)
+      c.querySelectorAll("*").forEach(e => { const at = [...e.attributes].map(x => [x.name, x.value]).sort((x, y) => x[0] < y[0] ? -1 : 1); for (const [k] of at) e.removeAttribute(k); for (const [k, v] of at) e.setAttribute(k, v); });
+      return c.innerHTML; });
+    render(); const a = read(); MEND.off = true; render(); const b = read(); MEND.off = false; render(); const c = read();
+    const diff = (x, y) => { if (x === y) return null; let i = 0; while (i < x.length && x[i] === y[i]) i++; return [x.slice(Math.max(0, i - 80), i + 80), y.slice(Math.max(0, i - 80), i + 80)]; };
+    return { pane: diff(a[0], b[0]), top: diff(a[1], b[1]), paneBack: diff(c[0], b[0]), topBack: diff(c[1], b[1]) };
+  };
+  if (BENCH) { BENCH.mend = () => ({ n: MEND.n, kept: MEND.kept, changed: MEND.changed, same: MEND.same, unseen: MEND.unseen, off: !!MEND.off }); BENCH.mendOff = v => { MEND.off = !!v; }; }
   let ptrAt = null, holdOff = false;
   document.addEventListener("pointermove", e => { ptrAt = e.pointerType === "touch" ? null : [e.clientX, e.clientY]; }, { passive: true });
   const shown = el => el.getClientRects().length > 0;
@@ -220,6 +283,7 @@
     document.body.classList.toggle("choosing", !started);
     $("year").innerHTML = dateLabel();
     if (pressing()) { renderDue = true; drawMap(); return; }
+    if (timer) beatDrew = performance.now();
     if (timer && speed >= 5 && performance.now() - fullAt < 200) {
       mapSoon();
       if (!fullLater) fullLater = setTimeout(() => { fullLater = 0; render(); }, 200);
@@ -232,7 +296,9 @@
       renderTicker();
       renderAlerts();
       if (F.seat) $("who").innerHTML = '<span class="chip" style="background:' + MODE_COL[F.seat.mode] + '">' + rulerTT(F.seat.ruler) + "</span>";
-      drawMap();
+      // (item 851: with the clock running the map is drawn at the next frame, not inside the beat, so the
+      // beat's own work and the map's fall on two frames and neither is held as long; paused, at once)
+      if (timer) mapSoon(); else drawMap();
       if (tab === "realm") renderRealm(); else if (tab === "region") renderRegion(); else renderLegends();
     });
     if (started) renderTick();
@@ -409,7 +475,7 @@
     };
     const n0 = x => narrow && Math.abs(x) >= 10000 ? (x / 1000).toFixed(1) + "k" : Math.round(x).toLocaleString(), pc = x => Math.round(x * 100) + "%", pp = x => Math.round(x * 100) + " pt";
     const dn = x => narrow && Math.abs(x) >= 1000 ? (x / 1000).toFixed(1) + "k" : n0(x);
-    $("ticker").innerHTML =
+    mendHTML($("ticker"),
       (started ? "" : '<div class="res whose"><span class="k">You picked</span><span class="v">' + esc(F.pn[s.polity]) + "</span></div>") +
       cell("treasury", "Treasury", n0(now.treasury), p ? now.treasury - p.treasury : null, true, dn, spark((trend() || { t: [] }).t, true, false, "Treasury")) +
       cell("line", s.line, n0(now.line), p ? now.line - p.line : null, true, dn, spark(s.series.slice(-11).map(x => x[1]), true, false, s.line)) +
@@ -422,7 +488,7 @@
       cell("hunger", "Want", pc(now.hunger), p ? now.hunger - p.hunger : null, false, pp, spark(trendOf(6), false, true, "Want")) +
       cell("unrest", "Unrest", pc(now.unrest), p ? now.unrest - p.unrest : null, false, pp, spark(trendOf(2), false, true, "Unrest")) +
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
-      (F.wars.some(w => w.mine) ? '<div class="res ico"><span class="k ik" style="color:var(--conflict)">' + iconTT("war", "At war") + '</span><span class="v" style="color:var(--perf-down)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : ""));
+      (F.wars.some(w => w.mine) ? '<div class="res ico"><span class="k ik" style="color:var(--conflict)">' + iconTT("war", "At war") + '</span><span class="v" style="color:var(--perf-down)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : "")));
     // a realm with long figures can outgrow the one-row bar on a narrow frame: the cells then sit
     // closer, so no figure is cut off at the bar's end
     { const tk = $("ticker"); tk.classList.remove("tight"); if (tk.scrollWidth > tk.clientWidth + 1) tk.classList.add("tight"); }
@@ -448,8 +514,13 @@
   // What the player has unfolded stays unfolded when the month turns and the panel is redrawn.
   const openDet = new Set(), detKey = d => { if (d.dataset.dk) return d.dataset.dk; const x = d.querySelector("summary span"); return x ? x.textContent : ""; };
   document.addEventListener("toggle", e => { const d = e.target; if (d.tagName !== "DETAILS" || d.dataset.restoring) return; if (d.open) openDet.add(detKey(d)); else openDet.delete(detKey(d)); }, true);
-  function subtabs(p, key) {
-    for (const d of p.querySelectorAll("details")) if (openDet.has(detKey(d))) { d.dataset.restoring = "1"; d.open = true; setTimeout(() => delete d.dataset.restoring, 0); }
+  // (`p` is the page, or the spare sheet a page is written on before it is mended, item 850; `pane` is
+  // then the page that stands. On the sheet a fold is opened by its attribute alone: the mark that
+  // tells the listener "this was not the player" would be copied onto the standing fold and never
+  // lifted, and a fold opened off the page tells the listener only what it already holds.)
+  function subtabs(p, key, pane) {
+    pane = pane || p;
+    for (const d of p.querySelectorAll("details")) if (openDet.has(detKey(d))) { if (pane !== p) { d.setAttribute("open", ""); continue; } d.dataset.restoring = "1"; d.open = true; setTimeout(() => delete d.dataset.restoring, 0); }
     const defs = SUBS_DEF[key], kids = [...p.children];
     kids.forEach(k => { const h = k.querySelector(":scope > h3"), t = h ? h.textContent.trim().toLowerCase() : ""; const d = defs.find(d => d[2] && d[2].test(t)); k.dataset.sub = d ? d[0] : "overview"; });
     const have = new Set(kids.map(k => k.dataset.sub));
@@ -459,10 +530,60 @@
     bar.innerHTML = defs.filter(d => have.has(d[0])).map(d => { const b = subBadge(key, d[0]); return '<button data-sub="' + d[0] + '" aria-pressed="' + (d[0] === subSel[key]) + '">' + d[1] + (b ? '<i class="' + (b === "!" ? "hot" : "") + '">' + b + "</i>" : "") + "</button>"; }).join("");
     p.prepend(bar);
     // (read when the frame is laid out anyway: read here, it made the page lay out every render)
-    const on = bar.querySelector('[aria-pressed="true"]'); if (on) requestAnimationFrame(() => { if (bar.isConnected && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - 24); });
+    if (bar.querySelector('[aria-pressed="true"]')) requestAnimationFrame(() => { const live = pane.querySelector(":scope > nav.subtabs"), on = live && live.querySelector('[aria-pressed="true"]'); if (on && live.scrollWidth > live.clientWidth) live.scrollLeft = Math.max(0, on.offsetLeft - 24); });
     // a block marked data-always heads every page of its tab (whose region this is)
     kids.forEach(k => k.hidden = !k.dataset.always && k.dataset.sub !== subSel[key]);
-    bar.onclick = e => { const b = e.target.closest("[data-sub]"); if (!b) return; subSel[key] = b.dataset.sub; p.scrollTop = 0; holdOff = true; render(); };
+    bar.onclick = e => { const b = e.target.closest("[data-sub]"); if (!b) return; subSel[key] = b.dataset.sub; pane.scrollTop = 0; holdOff = true; render(); };
+  }
+  // ---------- a page written part by part (item 850) ----------
+  // Thesis: a tab is one long page, written whole, and its inner tabs only hide what is not asked
+  // for; nothing then can be out of step. Counter: the realm's page is nine inner pages, and at
+  // the top speed all nine were written, read by the browser and thrown away five times a second
+  // to show one. Synthesis: the page comes as its parts, each written only when asked. A part
+  // whose words came out the same as last time is left standing unread. And while the clock runs
+  // fast, a part that stands wholly on inner pages not open is not written at all, for a second at
+  // most (`PANE_WHOLE_MS`): the page is written whole again each second, at any pause, at speeds
+  // 1 to 3, and the moment another inner page is opened. Which part stands on which inner page is
+  // learned from the last whole writing, never assumed; a part that wrote nothing last time is
+  // always asked again, so a question or a war arrives at once.
+  const PANE_WHOLE_MS = 1000, PANES = new WeakMap();
+  const subOf = (k, defs) => { const h = k.querySelector(":scope > h3"), t = h ? h.textContent.trim().toLowerCase() : ""; const d = defs.find(d => d[2] && d[2].test(t)); return d ? d[0] : "overview"; };
+  const subBarHTML = (key, have) => SUBS_DEF[key].filter(d => have.has(d[0])).map(d => { const b = subBadge(key, d[0]); return '<button data-sub="' + d[0] + '" aria-pressed="' + (d[0] === subSel[key]) + '">' + d[1] + (b ? '<i class="' + (b === "!" ? "hot" : "") + '">' + b + "</i>" : "") + "</button>"; }).join("");
+  function paneParts(p, key, parts) {
+    MEND.n++;
+    const defs = SUBS_DEF[key], body = n => !(n.nodeType === 1 && (n.tagName === "NAV" && n.classList.contains("subtabs") || mendOurs(n)));
+    let P = PANES.get(p), bar = p.firstElementChild && p.firstElementChild.matches("nav.subtabs") ? p.firstElementChild : null;
+    // (anything else that wrote the page since, an empty realm's line or a fallen one's, starts it afresh)
+    const sound = !MEND.off && !!P && !!bar && P.w === world && P.cnt.length === parts.length && [...p.childNodes].filter(body).length === P.cnt.reduce((a, b) => a + b, 0);
+    if (!sound) {
+      p.textContent = ""; bar = document.createElement("nav"); bar.className = "subtabs"; p.appendChild(bar);
+      bar.onclick = e => { const b = e.target.closest("[data-sub]"); if (!b) return; subSel[key] = b.dataset.sub; p.scrollTop = 0; holdOff = true; render(); };
+      P = { w: world, strs: [], cnt: parts.map(() => 0), subs: [], always: [], at: 0, sub: null, have: new Set(["overview"]) }; PANES.set(p, P);
+    }
+    const now = performance.now(), fast = sound && !!timer && speed >= 4 && now - P.at < PANE_WHOLE_MS && P.sub === subSel[key];
+    const skip = (n, c) => { while (c > 0 && n) { if (body(n)) c--; n = n.nextSibling; } return n; };
+    let node = bar.nextSibling;
+    for (let k = 0; k < parts.length; k++) {
+      if (fast && P.subs[k] && P.subs[k].size && !P.subs[k].has(subSel[key]) && !P.always[k]) { node = skip(node, P.cnt[k]); MEND.unseen++; continue; }
+      const str = parts[k]() || "";
+      if (str === P.strs[k]) { node = skip(node, P.cnt[k]); MEND.same++; continue; }
+      MEND_SHEET.innerHTML = str;
+      const fresh = MEND_SHEET.content, subs = new Set(); let always = false;
+      for (const c of [...fresh.childNodes]) { if (c.nodeType !== 1) { if (c.nodeType !== 3 || !c.data.trim()) fresh.removeChild(c); continue; } c.dataset.sub = subOf(c, defs); subs.add(c.dataset.sub); if (c.dataset.always) always = true; }
+      for (const d of fresh.querySelectorAll("details")) if (openDet.has(detKey(d))) d.setAttribute("open", "");
+      const n = fresh.childNodes.length, stop = skip(node, P.cnt[k]);
+      mend(p, fresh, node, stop);
+      P.strs[k] = str; P.cnt[k] = n; P.subs[k] = subs; P.always[k] = always; node = stop;
+    }
+    if (!fast) {
+      P.have = new Set(["overview"]); for (const set of P.subs) if (set) for (const x of set) P.have.add(x);
+      if (key === "realm") railHave = P.have;
+      if (!P.have.has(subSel[key])) subSel[key] = "overview";
+      P.at = now; P.sub = subSel[key];
+    }
+    const bh = subBarHTML(key, P.have);
+    if (P.bar !== bh || !bar.firstChild) { P.bar = bh; mendHTML(bar, bh); MEND.n--; const on = bar.querySelector('[aria-pressed="true"]'); if (on) requestAnimationFrame(() => { if (bar.isConnected && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - 24); }); }
+    for (let c = bar.nextElementSibling; c; c = c.nextElementSibling) { const h = !c.dataset.always && c.dataset.sub !== subSel[key]; if (c.hidden !== h) c.hidden = h; }
   }
   $("tick").addEventListener("click", e => { if (started && !e.target.closest(".tt")) showTab("legends"); });
   $("who").addEventListener("click", () => { if (!started) return; if (F.seat && F.seat.mode === 2 && !F.seat.over) { councilsCard(); return; } subSel.realm = "overview"; showTab("realm"); });

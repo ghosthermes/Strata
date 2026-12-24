@@ -135,7 +135,7 @@
     const now = performance.now(), dt = nightAt ? now - nightAt : 0; nightAt = now;
     if (!timer || !nightOn() || !F || document.hidden) return;
     NIGHT.phase = (NIGHT.phase + dt / (dayMin * 60000)) % 1;
-    nightBuild(); mapSoon();
+    nightBuild(); mapWithBeat();
   }, 400);
   // ?bench: the night's cost and where the sun stands, for tools/page/night.js
   if (BENCH) BENCH.nightTo = ph => { nightPos(); NIGHT.phase = ph; nightBuild(); drawMap(); };
@@ -166,15 +166,18 @@
     const s = SEASON.s, dir = m => { const a = 2 * Math.PI * m / 12; return s[0] * Math.cos(a) + s[1] * Math.sin(a); };
     // how far the north stands toward its warmest month (mid July), its spring, its dry late summer and its autumn
     const warm = dir(6.5), spring = dir(4), dry = dir(7.8), fall = dir(9.7), up = x => Math.max(0, x) ** 1.5;
+    // (item 852: a tile is north or south and nothing between, so each of the three takes two values
+    // over the whole world; they were worked out again, a power each, for every tile of the land)
+    const upFall = [up(-fall), up(fall)], upDry = [up(-dry), up(dry)], upSpring = [up(-spring), up(spring)];
     for (let i = 0, o = 0; i < N; i++, o += 4) {
       const north = P[3 * i] >= 0 ? 1 : -1, a = amp[i], t = tm[i] + a * warm * north, b = GR.g21[i], land = GR.h8[i] > 0, some = Math.min(1, a / 8);
       let sn = 0, tint = 0, kind = 0, fresh = 0;
       if (land && !GR.lake[i]) {
         // snow where the month's mean is under a degree or two, thin where little falls
         sn = Math.max(0, Math.min(1, (1.5 - t) / 5)) * Math.min(1, 0.35 + rain[i] / 400);
-        const lf = (SEASON_LEAF[b] || 0) * up(fall * north), st = (SEASON_STRAW[b] || 0) * up(dry * north);
+        const h = north > 0 ? 1 : 0, lf = (SEASON_LEAF[b] || 0) * upFall[h], st = (SEASON_STRAW[b] || 0) * upDry[h];
         if (lf >= st) { tint = lf * some; kind = 1; } else tint = st * some;
-        fresh = (SEASON_FRESH[b] || 0) * up(spring * north) * some;
+        fresh = (SEASON_FRESH[b] || 0) * upSpring[h] * some;
       } else sn = Math.max(0, Math.min(1, (-2.5 - t) / 5));
       D[o] = 255 * sn; D[o + 1] = 255 * Math.min(1, tint); D[o + 2] = 255 * kind; D[o + 3] = 255 * Math.min(1, fresh);
     }
@@ -324,7 +327,7 @@
     if (!timer || !wxOnNow() || !F || document.hidden) return;
     wxPull(); if (!WX.j) return;
     if (speed >= WX_FAST && WX.key.startsWith(WX.at + "|" + (cw < NIGHT_DITHER) + "|false")) return;
-    wxBuild(); mapSoon();
+    wxBuild(); mapWithBeat();
   }, 150);
   // what the weather has cost a region's harvest in its year, and what it does to its roads and
   // its quays this week, for the ground box of the region's page; nothing when it has cost little
@@ -546,7 +549,12 @@
     const shops = works ? shopsNow() : null, fwd = FLIP ? -1 : 1;
     const u = livUnit(), p = Math.max(1, Math.round(u / 2)), pl = Math.max(1, p - 1), lane = Math.max(2, Math.round(TOWN_LANE * u)), row = Math.round(TOWN_ROW * u), gap = Math.max(1, lane >> 1);
     const key = [near, works, FLIP, u, cw, chh, WAY.shopKey, works ? F.lv.map(l => l ? l[1] + "." + l[2] : "").join(",") : ""].join("|");
-    if (LIV.lay && LIV.lay.F === F && LIV.lay.key === key) return LIV.lay;
+    // (item 851: the plan was kept for one reading of the world only, and the world is read again at
+    // every beat, so every town was laid out again five times a second at the top speed. It is kept
+    // now for as long as what it is laid out from stands: the works ordered, the towns with their
+    // houses and orders, and each region's order.)
+    const sig = (F.wk || []).map(w => w[0] + ":" + w[1]).join(",") + "|" + LIV.towns.map(t => t.join(":")).join(",") + "|" + F.r.map(r => r ? r[0] : "-").join("");
+    if (LIV.lay && LIV.lay.w === world && LIV.lay.sig === sig && LIV.lay.key === key) { LIV.lay.F = F; LIV.kept = (LIV.kept || 0) + 1; return LIV.lay; }
     const S = sheetNew(), at = i => [fwd * (i % W + 0.5) * cw, fwd * (((i / W) | 0) + 0.5) * chh];
     let passed = 0;   // places left empty because the ground was another's
     const take = (X, Y) => (x, y, g) => { const R = groundAt(X + x, Y + y, g); if (!sheetFree(S, R, gap)) { passed++; return false; } sheetTake(S, R); return true; };
@@ -585,7 +593,8 @@
       else pics.push({ q: ["house"], g: hg });
       const [X, Y] = at(i); towns[n] = townPlan(pics, lane, row, u, take(X, Y));
     }
-    return (LIV.lay = { F, key, towns, land, signs, spx, taken: S.n, passed });
+    LIV.laid = (LIV.laid || 0) + 1;
+    return (LIV.lay = { F, w: world, sig, key, towns, land, signs, spx, taken: S.n, passed });
   }
   // everything built is queued here and drawn in one pass, back to front (livingWorks ends it)
   const builtPut = (key, cx, cy, pad, draw, what) => LIV.queue.push([key, LIV.queue.length, cx, cy, pad, draw, what]);
@@ -944,7 +953,7 @@
     }
     g.fillStyle = "rgba(168,206,198,0.5)"; g.fill(crest);
   }
-  setInterval(() => { if (timer && F && LOOP && !document.hidden && GL === "terrain") { WAVE.step++; mapSoon(); } }, 700);
+  setInterval(() => { if (timer && F && LOOP && !document.hidden && GL === "terrain") { WAVE.step++; mapWithBeat(); } }, 700);
   if (BENCH) BENCH.waves = () => WAVE.step;
 
   function livingGround(g, s, k) {
