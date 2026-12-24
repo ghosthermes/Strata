@@ -20,9 +20,9 @@ text = Four seats to rule from: lords, capital, a Directorate, the councils. Eac
 voice = Engine
 text = Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.
 
-[new 0.156]
+[new 0.200]
 voice = Engine
-text = New in 0.156, the Wuliuan Update: banks, credit and the bank run, a discount rate, the pace of work, the rate of profit and its six countertendencies, cartels and trusts, the gap inside each class, five council questions, a living soundtrack, a world market board, light and seasons on a new ground, and a globe that holds still.
+text = New in 0.200, the Wuliuan Update: banks, credit and the bank run, a discount rate, the pace of work, the rate of profit and its six countertendencies, cartels and trusts, the gap inside each class, five council questions, a living soundtrack, a world market board, light and seasons on a new ground, and a globe that holds still.
 
 [new 0.155]
 voice = Engine

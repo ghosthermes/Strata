@@ -93,6 +93,10 @@ not 1.0, unless it actually fulfills 1.0 goals completely"):
   comes 0.100.0, then 0.101.0, and so on, for as long as it takes.
 - 1.0.0 is used only when the 1.0 goals are met in full. Running out of two-digit minors is
   not a reason.
+- A named Update takes the next hundred (Raven, 24 December 2026: "this wuliuan update is huge
+  and the versioning should reflect it"): Wuliuan is 0.200.0, the next named Update 0.300.0,
+  and so on. Releases between two Updates count up from there (0.201.0, 0.201.1). Fortunian,
+  the launch, was 0.147.0, before this rule.
 - Anything that reads a version splits it on the dots and compares the parts as numbers
   (`"0.100.0"` is newer than `"0.99.0"`). Today only the save loader reads one
   (`page/02-saves.js`, `String(d.v).split(".").map(Number)`); it already does this.

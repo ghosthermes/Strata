@@ -3,7 +3,7 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
-## 0.156.0 "Wuliuan"
+## 0.200.0 "Wuliuan"
 
 The second named Update, after Fortunian (0.147.0). Wuliuan brings capital's own machinery: banks and their laws, credit and the bank run, a discount rate under a central bank, the pace of work, the rate of profit and its six countertendencies, the concentration of capital into cartels and trusts, and the gap inside each class. Around it: five new council questions, pages that read at a glance, a living soundtrack, a world market board, a new ground generator, light, seasons and weather on the map, a globe that holds still as it turns, and a faster page with a frame meter.
 

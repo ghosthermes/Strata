@@ -20,7 +20,10 @@ grep -qF "VERSION = \"$ver\"" "$page" || { echo "docs/index.html is not build $v
 grep -q 'claude.use) return' "$page" || { echo "play log is not guarded"; exit 1; }
 # one call out is allowed and no other: the play log's POST to its receiver (item 533), made only
 # where the page is played on itch.io and the player has not turned it off
-if grep -oE 'fetch\([A-Za-z_]*' "$page" | grep -qv '^fetch(PLOG_URL$'; then echo "page reaches the network outside the play log"; exit 1; fi
+# (item 808) and one read: the instrument sets' summed hours from the same receiver, once a day,
+# only where the play log may send (PL.net, logs on and answered)
+if grep -oE 'fetch\([A-Za-z_]*' "$page" | grep -qvE '^fetch\((PLOG_URL|KIT_SUMS)$'; then echo "page reaches the network outside the play log"; exit 1; fi
+if grep -q 'fetch(KIT_SUMS' "$page"; then grep -q 'if (!PL.net || !plogOn || !plogPick) return;' "$page" || { echo "the sets' read is not held to the play log's yes on itch.io"; exit 1; }; fi
 if grep -q 'fetch(PLOG_URL' "$page"; then grep -q 'itch\\.(zone|io)' "$page" || { echo "play log is not held to itch.io"; exit 1; }; fi
 if grep -qE 'src="https?:' "$page"; then echo "page reaches the network"; exit 1; fi
 # a stylesheet or font asked for by href, @import or url() reaches the network too, and the store page
