@@ -90,6 +90,14 @@
       for (const sc of e.scripts || []) { h.script += sc.duration; if (sc.duration >= 5) { const name = (sc.sourceFunctionName || sc.invoker || sc.invokerType || "script").slice(0, 28); h.by[name] = (h.by[name] || 0) + sc.duration; } }
     }
   }
+  // (item 906; Raven, 23 Dec: "could be that its because i'm playing it in the claude app?") where
+  // the page runs, so two reports can be told apart: the browser's own name for itself, whether the
+  // page stands inside another page's frame, and how many processor threads the machine offers
+  function mtWhere() {
+    const ua = navigator.userAgent || "", app = /Electron\/[\d.]+/.exec(ua), names = ["Claude", "Edg", "OPR", "Firefox", "Chrome", "Safari"].map(n => new RegExp(n + "\\/[\\d.]+").exec(ua)).filter(Boolean).map(m => m[0]);
+    let framed = false; try { framed = window.top !== window; } catch (e) { framed = true; }
+    return "runs in: " + ((app ? [app[0]] : []).concat(names).slice(0, 3).join(" ") || "unknown") + (framed ? " · inside a frame" : " · its own page") + " · " + (navigator.hardwareConcurrency || "?") + " threads";
+  }
   function mtCard() {
     let card = "unknown"; try { const c = document.createElement("canvas").getContext("webgl"), x = c && c.getExtension("WEBGL_debug_renderer_info"); if (x) card = c.getParameter(x.UNMASKED_RENDERER_WEBGL); } catch (e) {}
     return card;
@@ -98,7 +106,7 @@
     const S = mtSum(MT.secs), dpr = window.devicePixelRatio || 1;
     return ["Strata " + VERSION + " frame meter, last " + MT.secs.length + " s",
       "window " + innerWidth + "x" + innerHeight + " @" + dpr + " · map " + Math.round(mapBW) + "x" + Math.round(mapBH) + " · tile " + (+cw).toFixed(1) + " px · view " + (VIEW.proj || "own") + " · speed " + speed + (timer ? " running" : " paused") + (F ? " · year " + (F.y + 1) : ""),
-      "card: " + (MT.card || (MT.card = mtCard())), mtLine(S), mtRows(S)].join("\n");
+      "card: " + (MT.card || (MT.card = mtCard())), mtWhere(), mtLine(S), mtRows(S)].join("\n");
   }
   function mtFrame(now) {
     if (!MT.on) { MT.raf = 0; return; }
