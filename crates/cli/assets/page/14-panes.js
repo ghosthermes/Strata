@@ -419,7 +419,7 @@
     // (item 985: tools a head half as many again was enough to be called plenty, so lords who left a
     // quarter of their people dead and two in five hungry were "remembered as the Years of Plenty")
     const lean = b[3] >= 0.3 && b[3] > a[3] || b[1] < a[1] * 0.8 && b[0] >= a[0];
-    // (item 1031: a realm annexed after a lost war, and one overturned with two in five in unrest, were
+    // (item 1031: a realm annexed after a lost war, and one overturned with unrest at 40%, were
     // both "remembered as the Quiet Years")
     const fallen = F.seat && F.seat.over && F.seat.reigns[F.seat.reigns.length - 1] === r;
     const name = fallen ? "the Fallen" : wars >= 2 && b[0] > a[0] ? "the Conqueror" : wars >= 2 ? "the Warlike" : built >= 5 ? "the Builder" : laws >= 3 ? "the Lawgiver" : b[3] >= 0.5 ? "the Hungry Years" : lean ? "the Lean Years" : b[2] > a[2] * 1.5 && b[3] < 0.3 ? "the Years of Plenty" : years < 10 ? "the Brief" : b[0] < a[0] ? "the Shrinking" : b[4] >= 0.4 ? "the Restless Years" : years >= 40 ? "the Long Peace" : "the Quiet Years";

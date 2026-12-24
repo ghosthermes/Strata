@@ -122,7 +122,7 @@
     const eaten = !sites.length && pools.some((v, k) => k > 0 && v >= 0.5 && v >= 4.9 * put[k]);
     // (item 1025: councils and a Directorate have no owners' pool. What stands there is what former owners
     // left half built, or raised before the order changed, so it is named for that)
-    const none = F.seat && (F.seat.mode === 2 || F.seat.mode === 3), head = none ? "Begun by former owners" : "The owners' building";
+    const none = F.seat && (F.seat.mode === 2 || F.seat.mode === 3), head = none ? "Left by former owners" : "The owners' building";
     return '<div><h3>' + tt("pools", head) + qm(head, POOLS_HELP) + "</h3>" +
       '<div class="stats tiles">' + tiles + "</div>" +
       (eaten ? '<div class="rbadges"><span class="rbadge" style="--c:var(--orange)" title="' + esc("Their pool is full and nothing here is short enough to build for: what they put by now is eaten.") + '">pool full: what they put by is eaten</span></div>' : "") +
