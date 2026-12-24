@@ -1817,7 +1817,7 @@
   var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1, corona: 2 };
   try { Object.assign(VIEW, JSON.parse(localStorage.getItem("strata-view") || "{}")); } catch (e) {}
   function viewApply() {
-    const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis);
+    const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis); snug();
     document.body.classList.toggle("dense", !!VIEW.dense); document.body.classList.toggle("calm", !!VIEW.calm);
     try { localStorage.setItem("strata-view", JSON.stringify(VIEW)); } catch (e) {}
   }
