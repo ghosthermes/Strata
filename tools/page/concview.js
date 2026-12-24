@@ -43,7 +43,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   for (const z of [1, 4, 12]) {
     await p.evaluate(z => STRATA_BENCH.look(STRATA_BENCH.seatTile(), z), z); await p.waitForTimeout(600);
     const g = await p.evaluate(() => STRATA_BENCH.stain());
-    ok(g && Math.abs(g.grain - 2) < 0.01 && g.part > 0, `at zoom ${z} the stain is laid in grains of two pixels (${g && g.grain.toFixed(2)}, over ${g && (100 * g.part).toFixed(1)}% of the sheet)`);
+    ok(g && Math.abs(g.grain - 2) < 0.01 && g.part > 0, `at zoom ${z} the stain is laid in grains of two pixels (${g && g.grain.toFixed(2)}, over ${g && (100 * g.part).toFixed(1)}% of the sheets)`);
   }
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();

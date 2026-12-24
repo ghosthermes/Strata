@@ -677,8 +677,8 @@
     stainSheets.unshift(sh);
     const q = g * cw / sh.cw; ctx.imageSmoothingEnabled = false; ctx.drawImage(sh.cv, sh.x * q, sh.y * q, sh.nx * q, sh.ny * q);
   }
-  // ?bench, for tools/page/concview.js: the grain on the screen in CSS pixels, and how much of the sheet it covers
-  if (BENCH) BENCH.stain = () => { const q = stainSheets[0]; if (!q) return null; const d = q.cv.getContext("2d").getImageData(0, 0, q.nx, q.ny).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return { grain: q.D / (window.devicePixelRatio || 1) * cw / q.cw, part: n / (q.nx * q.ny) }; };
+  // ?bench, for tools/page/concview.js: the grain on the screen in CSS pixels, and how much of the sheets it covers
+  if (BENCH) BENCH.stain = () => { const now = stainSheets.filter(q => q.cw === cw); let n = 0, all = 0; for (const q of now) { const d = q.cv.getContext("2d").getImageData(0, 0, q.nx, q.ny).data; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; all += q.nx * q.ny; } return now.length ? { grain: now[0].D / (window.devicePixelRatio || 1), part: n / all } : null; };
   function drawWire(ctx, colOf, weightOf, tag, holes, rayOf = colOf, wash = false) {
     if (!(cw > 0)) return;
     if (!chartGeo) chartBuild();
