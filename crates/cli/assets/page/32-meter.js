@@ -18,7 +18,7 @@
   const MT = { tour: null, tourOut: "", beats: 0, skip: 0, tr: null, tryOut: "", depth: 0, fr: [0, 0, 0, 0, 0, 0], top: 0, frSent: 0, frBox: 0, obs: null,
     on: false, el: null, raf: 0, last: 0, secAt: 0, frames: [], secs: [], cur: null, sent0: null, t0: 0 };
   const MT_KINDS = ["beat", "page", "map", "movers", "light", "globe"], MT_KEEP = 30;
-  const mtNew = () => ({ f: [], k: MT_KINDS.map(() => [0, 0, 0]), sent: [0, 0, 0, 0], card: [[0, 0, 0], [0, 0, 0]], slow: { n: 0, ms: 0, k: [0, 0, 0, 0, 0, 0], top: 0, sent: 0, box: 0 }, held: { n: 0, ms: 0, script: 0, lay: 0, by: {} } });   // per kind: calls, ms, the longest
+  const mtNew = () => ({ f: [], k: MT_KINDS.map(() => [0, 0, 0]), sent: [0, 0, 0, 0], mb: 0, lit: 0, card: [[0, 0, 0], [0, 0, 0]], slow: { n: 0, ms: 0, k: [0, 0, 0, 0, 0, 0], top: 0, sent: 0, box: 0 }, held: { n: 0, ms: 0, script: 0, lay: 0, by: {} } });   // per kind: calls, ms, the longest
   function mtTime(kind, f) { return function () { if (!MT.on) return f.apply(this, arguments); if (!kind) MT.beats++; const t = performance.now(); MT.depth++; try { return f.apply(this, arguments); } finally { const d = performance.now() - t, k = MT.cur.k[kind]; MT.depth--; MT.fr[kind] += d; if (!MT.depth) MT.top += d; if (d > 0.05) { k[0]++; k[1] += d; if (d > k[2]) k[2] = d; } } }; }
   // (item 858) Raven, 23 Dec, of a whole globe filling a 1920 by 1080 window: "performance is still
   // pretty rough but it is better", while every timed kind of script was small. What the page asks
@@ -54,10 +54,10 @@
       }
     }
   }
-  function mtCardTime(i, f) { return function () { if (!MT.on) return f.apply(this, arguments); let c = null; try { c = mtCardBegin(i); } catch (e) { c = null; } try { return f.apply(this, arguments); } finally { if (c) try { mtCardEnd(c); } catch (e) { c.open = null; } } }; }
+  function mtCardTime(i, f) { return function () { if (!MT.on) return f.apply(this, arguments); let c = null; try { c = i && arguments[0] !== SEA_GL ? null : mtCardBegin(i); } catch (e) { c = null; } try { return f.apply(this, arguments); } finally { if (c) try { mtCardEnd(c); } catch (e) { c.open = null; } } }; }
   const mtCardRows = S => { const told = [0, 1].map(i => mtCards[i] && mtCards[i].ext); if (!told[0] && !told[1]) return mtCards[0] || mtCards[1] ? "\n(this browser does not tell the card's own time)" : "";
     return "\nthe card's own time: " + MT_CARD.map((name, i) => told[i] ? name + " " + S.card[i][1].toFixed(0) + " ms/s · " + S.card[i][0].toFixed(0) + "/s · each " + S.card[i][2].toFixed(1) + " · longest " + S.card[i][3].toFixed(0) : "").filter(Boolean).join("; "); };
-  seaPaint = mtCardTime(1, seaPaint); pjPaint = mtCardTime(0, pjPaint);
+  lightPass = mtCardTime(1, lightPass); pjPaint = mtCardTime(0, pjPaint);   // (item 890: on a projected map the light is painted inside the projection, and its time on the card is in the globe's)
   // (item 931) Raven, 24 Dec, with two reports from the globe: "globe mode gets the worst performance for sure",
   // "i wonder if its vestigial code?" In both, most of each slow frame was time no script and no draw call
   // owned: the page waiting on the browser's own handling of the plane's layers. Thesis: the cost is the big
@@ -132,7 +132,7 @@
   }
   const mtSkip = (bit, f, keep) => function () { if (MT.skip & bit) { if (keep) requestAnimationFrame(keep()); return; } return f.apply(this, arguments); };
   drawMap = mtSkip(4, drawMap); seaPaint = mtSkip(2, seaPaint); sparkFrame = mtSkip(8, sparkFrame, () => sparkFrame);
-  stepYear = mtTime(0, stepYear); render = mtTime(1, render); drawMap = mtTime(2, drawMap); sparkFrame = mtTime(3, sparkFrame); seaPaint = mtTime(4, seaPaint); pjPaint = mtTime(5, pjPaint);
+  stepYear = mtTime(0, stepYear); render = mtTime(1, render); drawMap = mtTime(2, drawMap); sparkFrame = mtTime(3, sparkFrame); lightPass = mtTime(4, lightPass); pjPaint = mtTime(5, pjPaint);
   const mtQ = (a, q) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))] : 0;
   function mtSum(secs) {
     const f = [].concat(...secs.map(s => s.f)).sort((a, b) => a - b), n = secs.length || 1;
@@ -141,10 +141,11 @@
     const slow = { n: 0, ms: 0, k: [0, 0, 0, 0, 0, 0], top: 0, sent: 0, box: 0 }, held = { n: 0, ms: 0, script: 0, lay: 0, by: {} };
     for (const s of secs) { for (const q of ["n", "ms", "top", "sent", "box"]) slow[q] += s.slow[q] / n; s.slow.k.forEach((v, i) => slow.k[i] += v / n); for (const q of ["n", "ms", "script", "lay"]) held[q] += s.held[q] / n; for (const q in s.held.by) held.by[q] = (held.by[q] || 0) + s.held.by[q] / n; }
     const card = [0, 1].map(i => { let c = 0, ms = 0, mx = 0; for (const s of secs) { c += s.card[i][0]; ms += s.card[i][1]; mx = Math.max(mx, s.card[i][2]); } return [c / n, ms / n, c ? ms / c : 0, mx]; });
-    return { card, slowIn: slow, held, fps: f.length / n, p50: mtQ(f, 0.5), p95: mtQ(f, 0.95), worst: f.length ? f[f.length - 1] : 0, slow: f.filter(x => x > 34).length / n, k, sent };
+    const mb = secs.reduce((a, s) => a + s.mb, 0) / n, lit = secs.reduce((a, s) => a + s.lit, 0) / n;
+    return { mb, lit, card, slowIn: slow, held, fps: f.length / n, p50: mtQ(f, 0.5), p95: mtQ(f, 0.95), worst: f.length ? f[f.length - 1] : 0, slow: f.filter(x => x > 34).length / n, k, sent };
   }
   const mtLine = S => "frames " + S.fps.toFixed(0) + "/s · mid " + S.p50.toFixed(1) + " ms · 19 in 20 under " + S.p95.toFixed(1) + " · worst " + S.worst.toFixed(0) + " · over 34 ms: " + S.slow.toFixed(1) + "/s";
-  const mtRows = S => MT_KINDS.map((name, i) => S.k[i][0] ? name.padEnd(7) + S.k[i][1].toFixed(0).padStart(4) + " ms/s · " + S.k[i][0].toFixed(0).padStart(3) + "/s · each " + S.k[i][2].toFixed(1) + " · longest " + S.k[i][3].toFixed(0) : "").filter(Boolean).join("\n") + (S.sent.some(v => v > 0) ? "\nsent to the card /s: shade " + S.sent[0].toFixed(0) + ", light " + S.sent[1].toFixed(0) + ", map " + S.sent[2].toFixed(0) + ", movers " + S.sent[3].toFixed(0) : "") + mtCardRows(S) + mtSlow(S) + mtLight();
+  const mtRows = S => MT_KINDS.map((name, i) => S.k[i][0] ? name.padEnd(7) + S.k[i][1].toFixed(0).padStart(4) + " ms/s · " + S.k[i][0].toFixed(0).padStart(3) + "/s · each " + S.k[i][2].toFixed(1) + " · longest " + S.k[i][3].toFixed(0) : "").filter(Boolean).join("\n") + (S.sent.some(v => v > 0) ? "\nsent to the card /s: shade " + S.sent[0].toFixed(0) + ", light " + S.sent[1].toFixed(0) + ", map " + S.sent[2].toFixed(0) + ", movers " + S.sent[3].toFixed(0) : "") + (S.lit ? "\nlight painted on the card itself " + S.lit.toFixed(0) + "/s" : "") + "\nsent to the card: " + (S.mb < 10 ? S.mb.toFixed(2) : S.mb.toFixed(0)) + " MB/s" + mtCardRows(S) + mtSlow(S) + mtLight();
   // (item 857) the light pass in its three parts, over the whole time the meter has been on
   const mtLight = () => { const t = seaTm; if (!t || !t.n) return ""; const row = i => t.max[i].toFixed(0) + " (" + t.long[i] + " over 30 ms, " + (t.ms[i] / t.n).toFixed(1) + " each)";
     return "\nlight's parts in " + t.n + " passes, the longest: new size " + row(0) + " in " + t.sized + " new sizes · sheets sent " + row(1) + " · drawing " + row(2); };
@@ -179,7 +180,7 @@
   function mtReport() {
     const S = mtSum(MT.secs), dpr = window.devicePixelRatio || 1;
     return ["Strata " + VERSION + " frame meter, last " + MT.secs.length + " s",
-      "window " + innerWidth + "x" + innerHeight + " @" + dpr + " · map " + Math.round(mapBW) + "x" + Math.round(mapBH) + " · tile " + (+cw).toFixed(1) + " px · view " + (VIEW.proj || "own") + " · speed " + speed + (timer ? " running" : " paused") + (F ? " · year " + (F.y + 1) : ""),
+      "window " + innerWidth + "x" + innerHeight + " @" + dpr + " · map " + Math.round(mapBW) + "x" + Math.round(mapBH) + " · tile " + (+cw).toFixed(1) + " px · view " + (VIEW.proj || "own") + (sharpK() > 1 ? " at " + resPct(sharpK()) + " resolution" : "") + (OLDMAP.all ? ", old drawing" : "") + " · speed " + speed + (timer ? " running" : " paused") + (F ? " · year " + (F.y + 1) : ""),
       "card: " + (MT.card || (MT.card = mtCard())), mtWhere(), mtLine(S), mtRows(S)].join("\n") + MT.tourOut + MT.tryOut;
   }
   function mtFrame(now) {
@@ -196,6 +197,7 @@
     if (now - MT.secAt < 1000) return;
     // a second is closed: what the projection sent in it, then the box reads it
     const sent = PJ && PJ.sent ? PJ.sent.slice() : [0, 0, 0, 0]; MT.cur.sent = sent.map((v, i) => v - (MT.sent0 ? MT.sent0[i] : v)); MT.sent0 = sent;
+    { const by = CARD_SENT.of[0] + CARD_SENT.of[1], lit = PJ && PJ.gl && PJ.gl.light ? PJ.gl.light.n || 0 : 0; MT.cur.mb = MT.card0 == null ? 0 : (by - MT.card0) / 1048576; MT.cur.lit = MT.lit0 == null ? 0 : lit - MT.lit0; MT.card0 = by; MT.lit0 = lit; }
     MT.cur.f.sort((a, b) => a - b); MT.secs.push(MT.cur); if (MT.secs.length > MT_KEEP) MT.secs.shift();
     const S = mtSum([MT.cur]); MT.cur = mtNew(); MT.secAt = now;
     if (MT.el && !MT.tr && !MT.tour && !MT.el.querySelector("textarea")) MT.el.querySelector("pre").textContent = mtLine(S) + "\n" + mtRows(S);
@@ -205,7 +207,7 @@
     if (!MT.on) { mtTryStop(); mtTourStop(); if (MT.el) { MT.el.remove(); MT.el = null; } if (MT.obs) { MT.obs.disconnect(); MT.obs = null; } seaTm = null; return; }
     if (!MT.obs) try { if ((PerformanceObserver.supportedEntryTypes || []).includes("long-animation-frame")) { MT.obs = new PerformanceObserver(mtHeld); MT.obs.observe({ type: "long-animation-frame" }); } } catch (e) { MT.obs = null; }
     seaTm = { n: 0, sized: 0, ms: [0, 0, 0], max: [0, 0, 0], long: [0, 0, 0] };
-    MT.cur = mtNew(); MT.secs = []; MT.last = 0; MT.secAt = performance.now(); MT.sent0 = null;
+    MT.cur = mtNew(); MT.secs = []; MT.last = 0; MT.secAt = performance.now(); MT.sent0 = null; MT.card0 = MT.lit0 = null;
     if (!MT.el) {
       const el = MT.el = document.createElement("div"); el.id = "meter"; el.className = "toast";
       el.innerHTML = '<pre>Measuring.</pre><div class="row"><button type="button" data-mt="copy">Copy the report</button><button type="button" data-mt="off">Turn off</button></div><div class="row"><button type="button" data-mt="try" title="On a globe or another projection: holds back one part of the map at a time, about a minute in all, and adds the frames each way to the report.">Try the globe\'s parts</button><button type="button" data-mt="tour" title="On a globe or another projection: turns and zooms the map by itself for about half a minute, comes back, and adds the frames of each leg to the report.">Move the globe by itself</button></div>';

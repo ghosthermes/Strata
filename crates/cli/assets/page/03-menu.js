@@ -35,7 +35,7 @@
       '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
       '<button id="m-main"><span>Main menu</span><small>this game stays under Continue until a new one has run a month</small></button>' +
       '<button id="m-theme"><span>Theme</span></button>' +
-      '<button id="m-view"><span>View</span><small>globe or flat map, text size, layout, motion</small></button>' +
+      '<button id="m-view"><span>View</span><small>globe or flat map, interface size, layout, motion</small></button>' +
       '<button id="m-sound"><span>Sound</span></button>' +
       '<button id="m-log"><span>Copy my play log</span><small>a code of this game to paste in a comment</small></button>' +
       '<button id="m-about"><span>About</span></button>' +
