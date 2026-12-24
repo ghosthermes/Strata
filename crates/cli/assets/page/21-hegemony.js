@@ -22,12 +22,12 @@
   const hegCol = h => h >= 0.6 ? "green" : h >= ORGANIC_H ? "yellow" : "red";
   const ORGANIC_H = 0.35;
   // the map's Hegemony view: each seat stained in the colour of the order its ruled read
-  // toward, as strongly as they withhold consent; red where the old cannot rule and the new
+  // toward, as strongly as they withhold consent; orange where the old cannot rule and the new
   // cannot be born
   function hegStain(r) {
     const h = hegAll()[r];
     if (!h || h[1] === null) return [C("faint"), 0.06];
-    if (h[4]) return [C("red"), 0.95];
+    if (h[4]) return [C("orange"), 0.95];   // (item 978: red is the communal order's here)
     return [h[6] !== null ? MODE_COL[h[6]] : MODE_COL[F.r[r][0]], Math.min(1, 0.06 + 1.1 * (1 - h[0]))];
   }
   function hegemonyHTML(r) {

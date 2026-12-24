@@ -111,8 +111,8 @@
         const lines = BOOK.map((h, i) => [h, B[k][i] || 0]).filter(r => Math.abs(r[1]) >= 0.5).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 7);
         makes = rows(lines.map(([h, v]) => [esc(h), sg(v), v > 0 ? "good" : "bad"]).concat([["in all", sg(B[k].reduce((a, x) => a + x, 0)), B[k].reduce((a, x) => a + x, 0) >= 0 ? "good" : "bad"]]));
         const sitesB = (F.build && F.build.sites) || [], toBuild = sitesB.reduce((a, [, gg, done, months]) => a + world.buildings[gg][3] * Math.max(0, months - done), 0);
-        const hand = s.hand && world.handK ? s.hand.reduce((a, [l], gg) => a + handYear(gg, l, s), 0) : 0, next = s.treasury + (B[0][0] || 0) + hand - toBuild;
-        whereT = "What is promised"; where = rows([["the realm's take, if next year is like the last", sg(B[0][0] || 0), "good"]].concat(Math.abs(hand) > 0.5 ? [["levies and subsidies on goods, a year", sg(hand), hand > 0 ? "good" : "bad"]] : [], toBuild > 0.5 ? [[esc(sitesB.length + (sitesB.length === 1 ? " building" : " buildings") + " on order, to finish"), sg(-toBuild), "bad"]] : [], [["a year from now, about", n0(next), next < 0 ? "bad" : ""]]));
+        const hand = s.hand && world.handK ? s.hand.reduce((a, [l], gg) => a + handYear(gg, l, s), 0) : 0, left = s.treasury + (B[0][0] || 0) + hand - toBuild, claim = hoardClaim(left, s), next = left - claim;
+        whereT = "What is promised"; where = rows([["the realm's take, if next year is like the last", sg(B[0][0] || 0), "good"]].concat(Math.abs(hand) > 0.5 ? [["levies and subsidies on goods, a year", sg(hand), hand > 0 ? "good" : "bad"]] : [], toBuild > 0.5 ? [[esc(sitesB.length + (sitesB.length === 1 ? " building" : " buildings") + " on order, to finish"), sg(-toBuild), "bad"]] : [], claim > 0.5 ? [["claimed from the hoard", sg(-claim), "bad"]] : [], [["a year from now, about", n0(next), next < 0 ? "bad" : ""]]));
         if (next < 0) sit.push('<b style="color:var(--red-t)">' + esc("At this pace the treasury runs dry within the year. Sites stand idle and subsidies stop when it does.") + "</b>");
       }
       const cr = s.credit;
@@ -543,6 +543,13 @@
   }
   // The books: what came in, what went out, and what is already promised.
   const BOOK_IN = [0, 10, 1, 2, 7], BOOK_OUT = [3, 4, 5, 6, 8, 9];
+  // (Item 1022: what those around the seat will claim of a hoard when the year closes, by the
+  // engine's own rule in seat_day. The forecast left it out, and promised a rich realm hundreds
+  // more than it could have.)
+  function hoardClaim(t, s) {
+    const over = t - (world.hoard || 300);
+    return s.mode === 0 || over <= 0 ? 0 : over * Math.min(0.5, (1 + over / (world.deep || 1200)) / 12);
+  }
   function budgetHTML(s) {
     const B = F.book; if (!B) return "";
     const f = x => Math.abs(x) < 0.5 ? '<td class="muted">·</td>' : '<td class="' + (x > 0 ? "good" : "bad") + '">' + (x > 0 ? "+" : "−") + Math.round(Math.abs(x)) + "</td>";
@@ -555,7 +562,7 @@
     const none = B[0].every(x => Math.abs(x) < 0.5);
     // (item 974: with no full year in the books there is no take to reckon by, and today's treasury
     // stood here as if it were the forecast: no answer is given until there is one)
-    const ahead = s.treasury + year - toBuild, dry = !none && ahead < 0;
+    const left = s.treasury + year - toBuild, claim = hoardClaim(left, s), ahead = left - claim, dry = !none && ahead < 0;
     let h = '<div class="book"><h3>' + tt("budget", "The books") + '</h3><div class="stats tiles four"><div><small>the treasury holds</small><b class="fig">' + Math.round(s.treasury).toLocaleString() + '</b></div><div><small>came in last year</small><b class="fig' + (none ? "" : " good") + '">' + (none ? "·" : Math.round(sum(0, BOOK_IN)).toLocaleString()) + '</b></div><div><small>went out last year</small><b class="fig' + (none || -sum(0, BOOK_OUT) < 0.5 ? "" : " bad") + '">' + (none ? "·" : Math.round(Math.abs(sum(0, BOOK_OUT))).toLocaleString()) + '</b></div><div><small>a year from now, about</small><b class="fig' + (dry ? " bad" : "") + '">' + (none ? "·" : Math.round(ahead).toLocaleString()) + "</b></div></div>" + (none ? '<small class="muted">' + esc("No full year is in the books yet: the realm's take is entered when the year turns.") + "</small>" : "");   // (item 554: the opening sentence as four tiles)
     // (a slot the juice thread fills with the treasury's glass when Effects is on; empty, it takes no room)
     h += '<div class="jglass" data-glass="treasury" data-v="' + Math.round(s.treasury) + '" data-cap="' + hoard + '"></div>';
@@ -565,6 +572,7 @@
       (lev > 0.5 ? "<tr><td>" + rich("levies on goods, over a year at today's prices") + "</td>" + f(lev) + "</tr>" : "") +
       (hand - lev < -0.5 ? "<tr><td>" + rich("subsidies, over a year at today's prices") + "</td>" + f(hand - lev) + "</tr>" : "") +
       (toBuild > 0.5 ? "<tr><td>" + esc(sites.length + (sites.length === 1 ? " building" : " buildings") + " on order, to finish") + "</td>" + f(-toBuild) + "</tr>" : "") +
+      (claim > 0.5 ? "<tr><td>" + rich("claimed from the hoard") + "</td>" + f(-claim) + "</tr>" : "") +
       '<tr class="tot"><td>a year from now, about</td><td>' + (none ? "·" : Math.round(ahead)) + "</td></tr></table>";
     h += '<div class="muted" style="margin-top:0.4em">' + (dry ? '<b style="color:var(--red-t)">' + esc("At this pace the treasury runs dry within the year.") + "</b> " + esc("Sites stand idle and subsidies stop when it does.") + " " : "") + rich((s.mode !== 0 && s.treasury > hoard ? "You hold more than " + hoard + ": a share of the excess is claimed every year by those around the seat. " : "") + "Levies and subsidies are set good by good on the Market page; buildings are ordered from a region's Buildings page.") + "</div>";
     return h + "</div>" + ownersDrewHTML(s);
