@@ -1,6 +1,6 @@
 # 978: the map views and their keys
 
-- Night and lamps are no longer laid over warmth, rain, rock and the other ground views, where a
+- Night, lamps and storms are no longer laid over warmth, rain, rock and the other ground views, where a
   dark half of the world read as a figure.
 - Causes: the land's soreness is one quiet ink, so a tributary land no longer looks like a petition.
 - Hegemony: the key names whose reading each colour is, and an organic crisis is orange in the

@@ -221,7 +221,8 @@
   // does to harvests, roads and quays is the engine's and is not touched.
   const WX_PACE = 0.9, WX_FADE = 0.7;
   const WXG = 24;      // cells a side of the grid the sphere's tiles are sorted into
-  const wxOnNow = () => LOOP && wxOn && !!GR;
+  // (item 978: over the height, the warmth or the rock a storm's flecks read as one more figure of the view, so it is shown over the land itself alone)
+  const wxOnNow = () => LOOP && wxOn && !!GR && GL === "terrain";
   function wxReset() { WX.ej = null; WX.sky = null; WX.skyOn = false; WX.nsky = 0; Object.assign(WX, { at: -2, j: null, cv: null, img: null, cells: null, cellAt: null, painted: null, np: 0, built: 0, key: "" }); }
   // the engine's week, read again only when it has moved on
   function wxPull() {

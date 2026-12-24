@@ -7,3 +7,5 @@
 - Borders cut across single corners of the land's grid, so they run as lines and not as stairs.
 - On the realm views small islands keep their own outline (they were diamonds), joins are clean,
   and a border that crosses the map's edge no longer breaks there.
+- The line round your land is cut the same way along the water. On the globe it had read as a
+  saw's edge.

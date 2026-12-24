@@ -607,7 +607,7 @@
     for (let k = 0; k < E.length; k += 4) { const d = dirOf(E[k], E[k + 1], E[k + 2], E[k + 3]); at[E[k + 1] * VW + E[k]] |= d; at[E[k + 3] * VW + E[k + 2]] |= d === 1 ? 4 : d === 2 ? 8 : d === 4 ? 1 : 2; }
     const dry = (x, y) => { for (let q = 0; q < 4; q++) { const yy = y - (q >> 1); if (yy < 0 || yy >= H) return false; const i = yy * W + (((x - (q & 1)) % W) + W) % W; if (GR.h8[i] <= 0 || GR.lake[i]) return false; } return true; };
     // a lone corner: two ways out, at right angles
-    const turn = (x, y) => { const m = at[y * VW + x]; return (m === 3 || m === 6 || m === 12 || m === 9) && dry(x, y); };
+    const turn = (x, y) => { const m = at[y * VW + x]; return (m === 3 || m === 6 || m === 12 || m === 9) && (joined || dry(x, y)); };
     const seg = (x1, y1, x2, y2) => { if (dashes) { const qx = (x2 - x1) / 4, qy = (y2 - y1) / 4; x1 += qx; y1 += qy; x2 -= qx; y2 -= qy; } if (joined) { S.push([x1, y1, x2, y2]); return; } p.moveTo(x1, y1); p.lineTo(x2, y2); }, S = [];
     for (let k = 0; k < E.length; k += 4) {
       let [x1, y1, x2, y2] = [E[k], E[k + 1], E[k + 2], E[k + 3]]; const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, a = turn(x1, y1), b = turn(x2, y2);
@@ -624,7 +624,8 @@
     }
     return p;
   }
-  // the outline of the lands `inside` picks, along the water too
+  // the outline of the lands `inside` picks, along the water too (there its corners are cut as well:
+  // on the globe, where the tiles lie aslant, a stair of a line round your land read as a saw's edge)
   function goutline(inside) {
     const E = [];
     for (let i = 0; i < W * H; i++) {
