@@ -1018,7 +1018,7 @@ text = Wages under the value of labour power: pay falls short of a worker's keep
 text = Cheaper constant capital: better methods make plant itself cheaper, so the same profit is counted against less capital.
 text = Relative overpopulation: hands thrown out of work hold wages down.
 text = Trade and capital abroad: imports cheapen plant and the worker's keep, and plant built abroad can earn a higher rate.
-text = Capital that settles for interest: it takes less than the average rate and stays out of the levelling of profits, so the general rate stands higher.
+text = Capital that settles for interest: it takes less than the average rate and stays out of the levelling of profits, so the general rate stands higher. The interest comes out of what the works keep, so the rate shown here falls.
 
 [profit of enterprise]
 voice = Engine
