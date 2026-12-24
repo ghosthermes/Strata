@@ -247,7 +247,8 @@ const TEXT = /*TEXT*/null;
   } catch (e) { BAL_NAMES = []; }
   {
     const m = /[#&]balance=([^&]*)/.exec(String(location.hash || ""));
-    if (m) for (const kv of decodeURIComponent(m[1]).split(",")) {
+    let asked = ""; try { asked = m ? decodeURIComponent(m[1]) : ""; } catch (e) {}   // (a link cut short is no reason not to start)
+    for (const kv of asked.split(",")) {
       const [k, v] = kv.split(":");
       if (BAL_NAMES.includes(k) && v !== "" && isFinite(+v)) BALANCE_TRIED[k] = +v;
     }

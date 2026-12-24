@@ -161,8 +161,9 @@
     if (F.mo === 0) {
       for (const a of afterDue.filter(a => F.y >= a.y)) {
         const r = F.r[a.reg], nm = world.regions[a.reg].name;
+        const went = (x, z) => pct(x) === pct(z) ? " held at " + pct(z) : " went from " + pct(x) + " to " + pct(z);
         const txt = AFTER + " years after " + a.what + ": " + (r && r[14]
-          ? "unrest in " + nm + " went from " + pct(a.unrest) + " to " + pct(r[4]) + ", want from " + pct(a.hunger) + " to " + pct(r[15]) + ". " + (r[4] - a.unrest >= 0.05 ? "It has not settled." : r[4] - a.unrest <= -0.05 ? "It has calmed." : "Little has changed.")
+          ? "unrest in " + nm + went(a.unrest, r[4]) + ", want" + went(a.hunger, r[15]) + ". " + (r[4] - a.unrest >= 0.05 ? "It has not settled." : r[4] - a.unrest <= -0.05 ? "It has calmed." : "Little has changed.")
           // (841) a province of the realm under another order is still the realm's, and can still rise against it
           : r && r[1] === s.polity ? nm + " is still in your realm, under another order. Your laws do not run there."
           : nm + " is no longer yours.");
@@ -305,7 +306,7 @@
     // a war that ends breaks a rest, but is never the third stop of one year: then it comes as a letter that opens the card
     if (warEnd && pauseOn && !(story.sy === F.y && story.sn >= 2) && mayStop("warend", warEnd.w.name, true)) { pause(); render(); warEndCard(warEnd); return; }
     if (warEnd) warLetter(warEnd);
-    if (F.build && raisedWas >= 0 && F.build.raised[0] > raisedWas && F.build.raised[1] >= 0) toast("<b>" + esc(world.buildings[F.build.raised[2]][0]) + "</b> finished in " + esc(world.regions[F.build.raised[1]].name) + ": room for " + world.plantK[0] + " more hands.", "ok");
+    if (F.build && raisedWas >= 0 && F.build.raised[0] > raisedWas && F.build.raised[1] >= 0) toast("<b>" + esc(world.buildings[F.build.raised[2]][0]) + "</b> finished in " + esc(world.regions[F.build.raised[1]].name) + ": room for " + (/^(Fuel works|Mine)$/.test(world.buildings[F.build.raised[2]][0]) ? world.plantK[5] : world.plantK[0]) + " more hands.", "ok");
     if (F.seat && F.seat.aims && aimsWas >= 0) { const A = F.seat.aims, n = A.got.filter(g => g >= 0).length; if (n > aimsWas) toast('<span class="bh" style="color:var(--yellow-t)">An aim reached</span>' + esc(F.seat.line + " at " + Math.round(A.at[n - 1]).toLocaleString() + ". History will call this " + A.names[n - 1] + ". +" + A.worth.slice(aimsWas, n).reduce((a, b) => a + b, 0) + " to your legacy."), "legend", "yellow"); }
     // A letter from the other camp is a question with a day on it: it is written into the war's
     // thread, and the clock stops for it unless the player has turned stops off.
@@ -360,7 +361,7 @@
       // question stopped the clock and a run went past four stops a decade. A lesser question
       // stops it only when the storyteller owes no rest; in a rest it waits at the edge and may lapse.)
       if (timer && (12 - F.mo) * SPEEDS[speed - 1] / 1000 < DIL_MIN_S && mayStop("dilemma", F.seat.pending.title)) { pause(); render(); dilemmaCard(); return; }
-      shownDil = F.y + F.seat.pending.title; toast("<b>A question for you:</b> " + esc(F.seat.pending.title) + '. <span class="muted">It waits on the right edge, under the clock, any month this year.</span>', "warn");
+      shownDil = F.y + F.seat.pending.title; toast("<b>A question for you:</b> " + esc(F.seat.pending.title) + '. <span class="muted">It waits under the clock until the year ends.</span>', "warn");
     }
     if (F.y >= 400) pause();
     render();
@@ -391,11 +392,13 @@
     }
   }
   // ---------- dilemmas and crises: a pause always comes with something to do ----------
-  const BAD_UP = new Set(["unrest", "clarity", "organisation", "cadre privilege", "war weariness"]);
+  const BAD_UP = new Set(["unrest", "clarity", "organisation", "cadre privilege", "war weariness", "bread prices"]);
+  // (item 1032: dearer bread, idle hands and a split among the rulers were painted as gains)
+  const BAD_DOWN = new Set(["wages", "land", "people", "tools", "the front", "the bill", "rulers' unity", "hands at work", "militia"]);
   function fxHTML(list) {
     return '<span class="fx">' + list.map(f => {
       const m = f.match(/^(.*) ([+−])(.*)$/); if (!m) return '<span class="decree">' + esc(f) + "</span>";
-      const k = keyOf(m[1]), up = m[2] === "+", bad = BAD_UP.has(m[1]) ? up : !up && ["wages", "land", "people", "tools", "the front", "the bill"].includes(m[1]) ? true : false;
+      const k = keyOf(m[1]), up = m[2] === "+", bad = BAD_UP.has(m[1]) ? up : !up && BAD_DOWN.has(m[1]);
       return '<span class="' + (bad ? "up" : "down") + '">' + (k ? tt(k, m[1]) : esc(m[1])) + " " + m[2] + m[3] + "</span>";
     }).join("") + "</span>";
   }

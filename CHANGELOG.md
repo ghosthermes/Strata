@@ -824,6 +824,68 @@ The comfort pass went round every window with the Tab key.
 - At the Largest text size the Market page no longer runs under the map's edge.
 - The list of map views and the laws on the Hegemony page show their whole words, where they were cut short with dots.
 
+**950: a tooltip tells the whole of its entry**
+
+Under "more", a tooltip showed the second paragraph of its glossary entry and nothing after it. Any
+entry of three paragraphs or more had words nobody could read, among them war goals, the peace
+table, debt, war and infamy. "More" now holds every paragraph after the first.
+
+- `openTip` in `page/05-glossary.js`. Test `tools/page/moretext.js`.
+
+**951: the words new in Wuliuan, tightened**
+
+Ghosthermes, 24 Dec: "polish, polish, polish". Words on the page only.
+
+- New on hover: Rate of profit, Countertendencies (one line for each of the six), Profit of
+  enterprise and Company law.
+- The banks, the bank run, debt, the cartel, the Discount rate, the Pace of work, the gap inside a
+  class, the world market and Want are shorter, with one bank law or one answer to a paragraph. The
+  bank run's entry now says how long lending stops after each answer, as the engine has it.
+- Concentration of capital says what it strictly measures: centralisation, capitals already formed
+  drawn into fewer hands.
+- The rate of profit window reads in % and says plainly what its floor and its pace are.
+- The Esc menu's rows lose the lines that only repeated their names, as the title menu's did (887).
+- Set right: Construction said two sites at a time whatever the realm's size (571 changed that);
+  Hegemony said it was only shown (it has acted since 0.127); Treasury gave a year's income as the
+  limit under every bank law; three entries named the build they came with.
+- Second read done. Rule that decided: lead with badges and figures, and no fluff.
+
+**952: said once**
+
+A question's window no longer says twice how long it can wait. The strip on its head says it; under the options stands only what happens if you give no answer. A class of rulers reads "mostly die-hard", and a look back says a figure "held at 100%" where it did not move.
+
+**954: long tooltips open on their first point**
+
+Some forty glossary entries and nine "?" notes opened as one long paragraph. So did the longest notes the page writes itself. Each now shows what the thing is, and keeps the rest under "more", a paragraph to a point. The War page's note on the will to fight was the longest, at 290 words in one block.
+
+**955: what the page says is so**
+
+Every tooltip and page note was read against the engine, and some fifty claims had gone stale. Among them:
+
+- Works behind a tariff or a shut border turn out 20% more. The page said 12%.
+- A side declared on that gives in gives what the war was for. The page said a province.
+- A peace that takes a province takes every other region the winner's armies hold.
+- Orders are carried out the next day. Two cards said when the year turns.
+- The share under arms follows the call-up you set. The page always said 3 in 100.
+- The war's bill is the treasury's only where you borrow for it.
+- The Open Gates movement's answer, repealing the trade law, costs 40 and has to pass. The button said free.
+
+**Odd world numbers, a cut link, and the menu's word on keeping (item 993, second part)**
+
+- **A world number typed as 3.7, or past a thousand million, made a world whose link could not be opened again**: the link opened another world at random. The number is now a whole one from 1 to 1,000,000,000, as the link reads it.
+- A link with its last part cut short in the middle of an escaped letter left the loading plate up for good. The page now starts without that part.
+- The menu no longer says the game is kept every month while the browser is refusing to keep it.
+- Page only. Test `tools/page/keeps.js`.
+
+**The Market page's opening buttons work (item 994, second part)**
+
+The same mix-up ran the other way. Every button on an opening ("Aid it", "Lift embargo", and the law's own name) was taken for a demand at the peace table before its own work was reached, so the press did nothing but write the opening down as taken.
+
+- **Each opening's button does what it says.** The peace table's buttons now carry a mark of their own (`data-demand`).
+- **A drive or a post the treasury can no longer pay for is greyed out at once.** After an order on the hegemony page the figures there were those from before it, so the next button stood open and did nothing.
+- One animation no longer raises a script error when a realm falls in the moment before its treasury figure rolls.
+- Page only. Test `tools/page/dealbutton.js`.
+
 ### Pacing and balance
 
 **A great question always stops the clock; a lesser one cannot lapse unseen (item 561; playtest faults 673, 674)**

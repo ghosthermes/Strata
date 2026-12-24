@@ -168,7 +168,7 @@
   function wcMill(reg, key) {
     const r = F.r[reg]; if (!r || r[0] !== 0 || !(r[8] > 0)) return "";
     const lord = Math.max(0, Math.min(16, Math.round(r[8] * 16)));
-    return woodcut("mill", { lord, pigment: wcInk("blue", "red", "orange"), say: "The lords already take " + pct(r[8]) + " of what is earned here: " + (lord === 0 ? "less than one sack in sixteen" : lord + (lord === 1 ? " sack" : " sacks") + " in sixteen") + ". The mill would keep one sack in sixteen of what the villages grind." },
+    return woodcut("mill", { lord, pigment: wcInk("blue", "red", "orange"), say: "The lords already take " + pct(r[8]) + " of what is earned here: " + (lord === 0 ? "less than one sack in sixteen" : "about " + lord + (lord === 1 ? " sack" : " sacks") + " in sixteen") + ". The mill would keep one sack in sixteen of what the villages grind." },
       key, "The lord's mill on the stream near " + world.regions[reg].name + ": of sixteen sacks at its door, " + (lord === 0 ? "none is" : lord === 1 ? "one is" : lord + " are") + " the lords'");
   }
   // the plan on its hoarding: the realm's line over its last years
