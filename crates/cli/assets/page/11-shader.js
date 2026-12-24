@@ -300,13 +300,17 @@
     else if (z === 0) { zoom = 1; vx = W / 2; vy = H / 2; reView(); } else zoomBy(z > 0 ? 1.5 : 1 / 1.5);
   });
   // WASD and the arrows pan while held, at a pace set by the box, not by the zoom
+  // (on the globe far out the box is much wider than the globe, and that pace spun it: there the
+  // pace is set by the globe's own size, 1.4 of its radius to the box's one, whichever is less: item 885)
   const held = new Set(), PAN_KEYS = { w: [0, 1], a: [1, 0], s: [0, -1], d: [-1, 0], arrowup: [0, 1], arrowleft: [1, 0], arrowdown: [0, -1], arrowright: [-1, 0] };
   let panLast = 0;
+  const panPace = () => 0.9 * (pjOn() ? Math.min(Math.max(PJ.sw, PJ.sh), PJ.mode === 0 ? 1.4 * PJ.S : Infinity) : Math.max(mapBW, mapBH));
+  if (BENCH) BENCH.panPace = () => panPace();
   function panLoop(t) {
     if (!held.size) { panLast = 0; return; }
     const dt = panLast ? Math.min(0.05, (t - panLast) / 1000) : 0.016; panLast = t;
     let dx = 0, dy = 0; held.forEach(k => { dx += PAN_KEYS[k][0]; dy += PAN_KEYS[k][1]; });
-    const v = 0.9 * (pjOn() ? Math.max(PJ.sw, PJ.sh) : Math.max(mapBW, mapBH)) * dt;
+    const v = panPace() * dt;
     if (dx || dy) panBy(dx * v, dy * v);
     requestAnimationFrame(panLoop);
   }
