@@ -184,7 +184,7 @@
   function waitLook() { const w = $("waiting"); if (!w) return; w.hidden = !(waitingDil() && $("card").hidden); if (!w.hidden) { const left = 12 - F.mo; w.textContent = "Decide: " + F.seat.pending.title + (blockingDil() ? "" : " · " + left + " mo left"); w.classList.toggle("urgent", F.seat.pending.major || left <= 3); } }
   new MutationObserver(() => {
     const c = $("card"), box = c.firstElementChild;
-    if (!c.hidden && box && !c.classList.contains("start") && !box.querySelector(".xclose")) {
+    if (!c.hidden && box && !c.classList.contains("start") && !box.querySelector(".xclose") && !box.classList.contains("drift")) {
       const x = document.createElement("button"); x.className = "xclose"; x.textContent = "×"; x.title = "Close"; x.setAttribute("aria-label", "Close");
       x.onclick = () => { if (started) c.hidden = true; else startCard(); }; box.prepend(x);
       evDress(c, box);
@@ -209,6 +209,6 @@
   document.addEventListener("click", e => { const wr = e.target.closest("[data-war]"); if (wr && !wr.disabled && X.declare_war(+wr.dataset.war)) { closeFrom(0); toast("War declared on the <b>" + esc(F.pn[+wr.dataset.war]) + "</b>.", "ok"); pull(); subSel.realm = "war"; showTab("realm"); render(); } });
   document.addEventListener("click", e => { const ab = e.target.closest("[data-act]"); if (ab && !ab.disabled) { if (X.act(+ab.dataset.act, sel)) { toast("<b>" + esc(world.acts[+ab.dataset.act][0]) + "</b> in " + esc(world.regions[sel].name) + ": " + esc(world.acts[+ab.dataset.act][3]), "ok"); pull(); render(); } return; } });
   document.addEventListener("click", e => { const b = e.target.closest("[data-stand]"); if (!b || !F.seat || !F.seat.pending) return; X.stand_for(+b.dataset.stand); F.seat.pending.stand = +b.dataset.stand; for (const x of document.querySelectorAll("[data-stand]")) x.setAttribute("aria-pressed", x.dataset.stand === b.dataset.stand); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("card").hidden && !$("card").classList.contains("start") && !$("card").querySelector("#plog-yes, #plog-no")) { if (started) $("card").hidden = true; else startCard(); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("card").hidden && !$("card").classList.contains("start") && !$("card").querySelector("#plog-yes, #plog-no, .drift")) { if (started) $("card").hidden = true; else startCard(); } });
   function flash(e) { $("tick").innerHTML = '<span class="y">Y ' + e[0] + '</span>' + rich("Paused: " + strip(e[3])); }
 

@@ -517,7 +517,8 @@
     // on a phone the banners sit over the map and must not reach down over the tabs; when there
     // are too many, the oldest goes, unless it is the one being read
     const most = matchMedia("(orientation: portrait)").matches ? 2 : 3, box = $("toasts");
-    while (box.children.length > most) ([...box.children].find(c => c._held == null) || box.firstChild).remove();
+    while (box.children.length > most) ([...box.children].find(c => c._held == null && !c._pin) || box.firstChild).remove();
+    return t;
   }
   // A popup on a clock holds while the mouse is on it (Raven, 4 Dec 2026, 3:38 PM PT: "the year
   // end card popup doesnt persist if moused over"), as Victoria 3's toasts do. Thesis: a card
