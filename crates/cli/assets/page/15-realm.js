@@ -263,7 +263,7 @@
       (() => { const t = readFeeding(s, avg(15), avg(4), avg(6), avg(7)); return t ? '<div class="reading">' + rich(t) + "</div>" : ""; })() +
       (F.calm >= 6 && !(F.reeling > 0) ? '<div class="muted">' + rich(F.calm + " years of " + "long calm" + ". Claimants gather, and more is asked of you.") + "</div>" : "") + "</div>";
     // the box takes the colour of whatever is worst, in the theme's own hue for it
-    meterJuice = false; if (meterTop) h = h.replace('<div class="feeding">', () => '<div class="feeding" style="--acc:' + meterTop[1] + '">');
+    meterJuice = false; if (meterTop) h = h.replace('<div class="feeding">', () => '<div class="feeding" style="--acc:' + meterTop[1] + ";--acc-t:" + wordInk(meterTop[1]) + '">');
     return h; });
     // Each lever sits on the page of the thing it moves (Victoria 3 keeps wages with the
     // buildings and taxes with the budget). Thesis: one Levers tab is easy to find. Counter-case
