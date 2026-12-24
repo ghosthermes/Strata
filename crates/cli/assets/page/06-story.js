@@ -58,7 +58,7 @@
     $("card").hidden = false; $("card").classList.add("start");
     $("card").innerHTML = '<div class="making"><h2>' + esc(what) + "</h2><div class=\"muted\">" + rich("History is being run from the Severance to the year you arrive. This takes a few seconds.") + "</div></div>";
     // (item 720) a new world is made on the sheet as written, whatever the last game loaded ran on
-    requestAnimationFrame(() => setTimeout(() => worldOn(null).catch(() => {}).then(then), 0));
+    requestAnimationFrame(() => setTimeout(() => worldOn(null).then(() => null, e => e || new Error("engine")).then(e => { if (!(e && engineFailed(null, e))) then(); }), 0));
   }
   function pull() {
     X.frame_json(sel);

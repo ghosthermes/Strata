@@ -23,6 +23,10 @@ different numbers). The engine's answers must not move by a bit, so nothing in i
 - Where the host refuses a worker, the world is made on the page as before. `?nomake` in the
   address turns the whole change off, `?noahead` only the making ahead.
 
+- An engine that cannot be started for the work asked of it is no longer passed over. A load
+  says so on the menu it was asked from and leaves the save kept; a new world shows the engine's
+  own card. Before, the work ran on whatever engine was there.
+
 Sameness. The engine is untouched, so the pinned table and the same-engine check cannot move.
 What is new is the copy, and `tools/page/premake.js` proves it on the built page: a world made
 beside the page has the checksum and the realms of the same world made with `?nomake`, at years

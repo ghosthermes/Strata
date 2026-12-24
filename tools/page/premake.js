@@ -93,6 +93,16 @@ const watch = p => p.addInitScript(() => { window.__lt = []; try { new Performan
   await H.waitForFunction(() => window.STRATA_BENCH.boot.length >= 2 && !!document.getElementById('begin'), null, { timeout: 120000 }); await H.waitForTimeout(500);
   const h = await H.evaluate(() => ({ boots: window.STRATA_BENCH.boot.map(x => x.era), busy: window.STRATA_BENCH.made.busy, playing: document.getElementById('play').getAttribute('aria-pressed') }));
   check('during the wait the page takes nothing in, and one world is made', during.busy === 1 && h.busy === 0 && h.boots.join() === '80,0', { during, h });
+  // --- an engine that cannot be started for a save's figures: the menu says so, the save is kept ---
+  const old = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'old-saves', 's147-cap80.json'), 'utf8')).code;
+  const E = await open('?turbo&bench', WORLD);
+  await E.evaluate(c => localStorage.setItem('strata-save', c), old);
+  await E.goto('about:blank'); await E.goto(FILE + '?turbo&bench'); await E.waitForSelector('#continue', { timeout: 120000 });
+  await E.evaluate(() => { WebAssembly.instantiate = () => Promise.reject(new Error('refused here')); });
+  await E.click('#continue'); await E.waitForFunction(() => document.getElementById('loading').hidden && (document.getElementById('titlemsg') || {}).textContent, null, { timeout: 120000 }).catch(() => {});
+  const ef = await E.evaluate(c => ({ msg: (document.getElementById('titlemsg') || {}).textContent || '', title: document.getElementById('card').classList.contains('title'), kept: localStorage.getItem('strata-save') === c, world: !!(window.__strata && window.__strata.frame()) }), old);
+  check('an engine that cannot start for a save is said on the title menu, and nothing is opened', ef.title && /could not be started/.test(ef.msg) && /refused here/.test(ef.msg) && !ef.world, ef);
+  check('and the save is still kept as it was', ef.kept, ef);
   check('no page errors', errs.length === 0, errs.slice(0, 3));
   await b.close();
   console.log(failed ? 'premake: ' + failed + ' FAILED' : 'premake: all pass');

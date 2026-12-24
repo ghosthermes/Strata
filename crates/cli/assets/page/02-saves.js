@@ -150,7 +150,9 @@
   function loadSlowly(what, code, kept, done) {
     const d = openCode(code);
     if (typeof d === "string") { done(d); return; }   // (refused before any engine is started for it)
-    slowlyOn(what, REPLAY_NOTE, sheetOf(d), () => done(loadCode(code, false, kept)), { seed: d.seed, era: d.era | 0, gen: d.g >= 1 && d.g <= RAW.gen() ? d.g : RAW.gen(), back: true });
+    slowlyOn(what, REPLAY_NOTE, sheetOf(d), () => done(loadCode(code, false, kept)), { seed: d.seed, era: d.era | 0, gen: d.g >= 1 && d.g <= RAW.gen() ? d.g : RAW.gen(), back: true,
+      // (item 865) no engine could be started on this save's figures: nothing was opened or changed
+      fail: e => done("The engine could not be started for this save, so it was not opened. It is still kept. (" + String((e && e.message) || e).slice(0, 120) + ")") });
   }
   function loadCode(code, noBack, kept) {
     const d = openCode(code);

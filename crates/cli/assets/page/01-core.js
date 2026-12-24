@@ -139,7 +139,23 @@ const TEXT = /*TEXT*/null;
   // (item 720) the same, with the engine first set to the balance figures the work needs: those
   // a save was made on (sheet), or the sheet as written for a new world (null)
   // (item 865) and holding the world the work is about to boot (spec, or the page's seed and era), made beside the page
-  const slowlyOn = (what, note, sheet, work, spec) => { try { if (typeof pause === "function") pause(); } catch (_) {} loading(what, note); painted().then(() => worldOn(sheet, spec)).catch(() => {}).then(() => { try { work(); } finally { loading(null); } }); };
+  // (item 865) An engine that cannot be started for this work must not be passed over in silence:
+  // the work would then run on whatever engine was there, on other figures. A caller that can
+  // say so itself gives spec.fail (a load does: the save stays kept and the menu says why); for
+  // the rest the engine's own card says it, unless the engine in place is already the right one.
+  const engineFailed = (sheet, e) => {
+    if (triesKey(triesFor(sheet)) === triesKey(ENG.tries)) return false;
+    const c = $("card"); c.hidden = false; c.classList.remove("title");
+    c.innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String((e && e.message) || e).replace(/[<>&]/g, "") + '</div></div>';
+    return true;
+  };
+  const slowlyOn = (what, note, sheet, work, spec) => {
+    try { if (typeof pause === "function") pause(); } catch (_) {}
+    loading(what, note);
+    painted().then(() => worldOn(sheet, spec)).then(() => null, e => e || new Error("engine")).then(e => {
+      try { if (e && spec && spec.fail) spec.fail(e); else if (!(e && engineFailed(sheet, e))) work(); } finally { loading(null); }
+    });
+  };
   await painted();
   const bytes = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
   // (item 720) the engine is compiled once and can be started afresh: its balance sheet is read
