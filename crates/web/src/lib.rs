@@ -118,6 +118,8 @@ thread_local! {
     /// still choosing who to play (`reseat`), and let go at the first day played.
     static UNSEATED: RefCell<Option<(Sim, i32, u32, Past)>> = const { RefCell::new(None) };
     static OUT: RefCell<String> = const { RefCell::new(String::new()) };
+    /// Forecasts under way: a lever's in slot 0, a works' in slot 1 (`Fore`).
+    static FORE: RefCell<[Option<Fore>; 2]> = const { RefCell::new([None, None]) };
 }
 
 fn put(s: String) -> *const u8 {
@@ -329,44 +331,209 @@ pub extern "C" fn forecast(k: u32, v: f64, years: u32, rolls: u32, first: u32) -
         let (mut line, mut unrest, mut held, mut fell) = (0.0, 0.0, 0u32, 0u32);
         // (`first` lets the page ask for one roll at a time, so a slow phone is never held long)
         for roll in first..first + rolls.max(1) {
-            let mut sim = game.sim.clone();
-            sim.set_lever(k as usize, v);
-            sim.reroll(game.year as u64 * 16 + roll as u64);
-            let reigns = sim.seat.as_ref().map(|s| s.reigns.len()).unwrap_or(0);
-            let (mut year, mut month, mut day) = (game.year, game.month, game.day);
-            let mut gone = false;
-            for _ in 0..years as usize * strata_sim::goods::MONTHS * strata_sim::goods::DAYS {
-                sim.day(year + 1, month, day);
-                day += 1;
-                if day == strata_sim::goods::DAYS {
-                    day = 0;
-                    month += 1;
-                }
-                if month == strata_sim::goods::MONTHS {
-                    month = 0;
-                    year += 1;
-                }
-                if day != 0 {
-                    continue;
-                }
-                if sim.seat.as_ref().map(|s| s.over || s.reigns.len() > reigns).unwrap_or(true) {
-                    gone = true;
-                    break;
+            let mut f = fore_lever(game, k, v, years, roll);
+            fore_days(&mut f, usize::MAX);
+            match lever_stands(&f) {
+                None => fell += 1,
+                Some((l, u)) => {
+                    line += l;
+                    unrest += u;
+                    held += 1;
                 }
             }
-            if gone {
-                fell += 1;
-                continue;
-            }
-            let realm = sim.realm();
-            let pop: f64 = realm.iter().map(|&i| sim.regions[i].pop).sum::<f64>().max(1.0);
-            line += sim.seat.as_ref().and_then(|s| s.line.last().map(|p| p.1)).unwrap_or(0.0);
-            unrest += realm.iter().map(|&i| sim.regions[i].unrest * sim.regions[i].pop).sum::<f64>() / pop;
-            held += 1;
         }
         let n = held.max(1) as f64;
         put(format!("{{\"line\":{},\"unrest\":{},\"fell\":{},\"rolls\":{}}}", num(line / n, 2), num(unrest / n, 3), fell, rolls.max(1)))
     })
+}
+
+/// A forecast under way (item 862). Thesis: a forecast is one call, a copy of the game run years
+/// on, so its answer is one moment of the game. Counter: five years of days in one call held the
+/// page for a fifth of a second, a hundred times over for one page of levers, and ten years
+/// twice over for a works. Synthesis: the copy is kept here between calls and run on a few days
+/// at a time (`fore_run`), from the same copy, the same dice and the same days, so the answer is
+/// the one call's answer to the last digit; `forecast` and `forecast_works` are now these same
+/// steps run without a rest.
+struct Fore {
+    sim: Sim,
+    /// The date the copy was taken, and the days each run lasts.
+    start: (i32, usize, usize),
+    span: usize,
+    year: i32,
+    month: usize,
+    day: usize,
+    /// Days still to run of the run now under way.
+    left: usize,
+    kind: ForeKind,
+}
+
+enum ForeKind {
+    /// A lever's setting: `reigns` as the copy was taken, `gone` once the realm fell or the reign ended.
+    Lever { reigns: usize, gone: bool },
+    /// A works: the copy without the order waits its turn (`base`), on the same dice.
+    Works { i: usize, years: u32, now: String, with: Option<String>, base: Option<Sim> },
+}
+
+fn fore_lever(game: &Game, k: u32, v: f64, years: u32, roll: u32) -> Fore {
+    let mut sim = game.sim.clone();
+    sim.set_lever(k as usize, v);
+    sim.reroll(game.year as u64 * 16 + roll as u64);
+    let reigns = sim.seat.as_ref().map(|s| s.reigns.len()).unwrap_or(0);
+    let span = years as usize * strata_sim::goods::MONTHS * strata_sim::goods::DAYS;
+    Fore { sim, start: (game.year, game.month, game.day), span, year: game.year, month: game.month, day: game.day, left: span, kind: ForeKind::Lever { reigns, gone: false } }
+}
+
+fn fore_works(game: &Game, g: u32, i: usize, m: i32, years: u32, roll: u32) -> Option<Fore> {
+    if i >= game.sim.regions.len() {
+        return None;
+    }
+    let copy = |change: bool| -> Option<Sim> {
+        let mut sim = game.sim.clone();
+        if change {
+            if m >= 0 {
+                // one building's method, or (g past the goods) every building's
+                for k in 0..strata_sim::goods::N {
+                    if (g as usize) >= strata_sim::goods::N || k == g as usize {
+                        sim.set_method(k, m);
+                    }
+                }
+            } else {
+                if !sim.order_building(g as usize, i) {
+                    return None;
+                }
+                let last = sim.seat.as_ref().map(|s| s.sites.len()).unwrap_or(1).saturating_sub(1);
+                sim.hurry_site(last);
+            }
+        }
+        sim.reroll(game.year as u64 * 16 + 7 + roll as u64);
+        Some(sim)
+    };
+    let sim = copy(true)?;
+    let base = copy(false);
+    let span = years as usize * strata_sim::goods::MONTHS * strata_sim::goods::DAYS;
+    let kind = ForeKind::Works { i, years, now: works_snapshot(&game.sim, i), with: None, base };
+    Some(Fore { sim, start: (game.year, game.month, game.day), span, year: game.year, month: game.month, day: game.day, left: span, kind })
+}
+
+/// Run a forecast's copy on by at most `days`. Returns the days still to run (0: it is done).
+fn fore_days(f: &mut Fore, mut days: usize) -> usize {
+    loop {
+        while days > 0 && f.left > 0 {
+            f.sim.day(f.year + 1, f.month, f.day);
+            days -= 1;
+            f.left -= 1;
+            f.day += 1;
+            if f.day == strata_sim::goods::DAYS {
+                f.day = 0;
+                f.month += 1;
+            }
+            if f.month == strata_sim::goods::MONTHS {
+                f.month = 0;
+                f.year += 1;
+            }
+            if let ForeKind::Lever { reigns, gone } = &mut f.kind {
+                if f.day == 0 && f.sim.seat.as_ref().map(|s| s.over || s.reigns.len() > *reigns).unwrap_or(true) {
+                    *gone = true;
+                    f.left = 0;
+                }
+            }
+        }
+        if f.left > 0 {
+            return f.left;
+        }
+        // the copy with the order has run: the copy without it runs the same days
+        match &mut f.kind {
+            ForeKind::Works { i, with, base, .. } if with.is_none() => {
+                *with = Some(works_snapshot(&f.sim, *i));
+                let Some(b) = base.take() else { return 0 };
+                f.sim = b;
+                (f.year, f.month, f.day) = f.start;
+                f.left = f.span;
+            }
+            _ => return 0,
+        }
+    }
+}
+
+/// Where a lever's copy stands at its end (its line and its unrest), or `None` if the realm fell.
+fn lever_stands(f: &Fore) -> Option<(f64, f64)> {
+    if let ForeKind::Lever { gone: true, .. } = f.kind {
+        return None;
+    }
+    let sim = &f.sim;
+    let realm = sim.realm();
+    let pop: f64 = realm.iter().map(|&i| sim.regions[i].pop).sum::<f64>().max(1.0);
+    let line = sim.seat.as_ref().and_then(|s| s.line.last().map(|p| p.1)).unwrap_or(0.0);
+    Some((line, realm.iter().map(|&i| sim.regions[i].unrest * sim.regions[i].pop).sum::<f64>() / pop))
+}
+
+/// A finished forecast's answer, as `forecast` (one roll) and `forecast_works` give it.
+fn fore_answer(f: &Fore) -> String {
+    match &f.kind {
+        ForeKind::Lever { .. } => match lever_stands(f) {
+            None => format!("{{\"line\":{},\"unrest\":{},\"fell\":1,\"rolls\":1}}", num(0.0, 2), num(0.0, 3)),
+            Some((l, u)) => format!("{{\"line\":{},\"unrest\":{},\"fell\":0,\"rolls\":1}}", num(l, 2), num(u, 3)),
+        },
+        ForeKind::Works { i, years, now, with, base } => {
+            // (the last copy to run is the one without the order, unless it could not be made)
+            let (with, base) = match with {
+                Some(w) if base.is_none() => (w.clone(), works_snapshot(&f.sim, *i)),
+                Some(w) => (w.clone(), "null".into()),
+                None => (works_snapshot(&f.sim, *i), "null".into()),
+            };
+            format!("{{\"now\":{},\"base\":{},\"with\":{},\"years\":{}}}", now, base, with, years)
+        }
+    }
+}
+
+/// Begin one roll of a lever's forecast in slot 0, as `forecast(k, v, years, 1, roll)` would
+/// run it. Returns the days to run, or -1 with no game.
+#[no_mangle]
+pub extern "C" fn fore_begin(k: u32, v: f64, years: u32, roll: u32) -> i32 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return -1 };
+        let f = fore_lever(game, k, v, years, roll);
+        let left = f.left as i32;
+        FORE.with(|s| s.borrow_mut()[0] = Some(f));
+        left
+    })
+}
+
+/// Begin one roll of a works forecast in slot 1, as `forecast_works` would run it. Returns the
+/// days to run, or -1 if there is nothing to forecast (no game, or the order cannot be given).
+#[no_mangle]
+pub extern "C" fn fore_works_begin(g: u32, i: u32, m: i32, years: u32, roll: u32) -> i32 {
+    GAME.with(|gm| {
+        let gm = gm.borrow();
+        let Some(f) = gm.as_ref().and_then(|game| fore_works(game, g, i as usize, m, years, roll)) else {
+            FORE.with(|s| s.borrow_mut()[1] = None);
+            return -1;
+        };
+        let left = (f.left * 2) as i32;
+        FORE.with(|s| s.borrow_mut()[1] = Some(f));
+        left
+    })
+}
+
+/// Run the forecast in `slot` on by at most `days`. Returns 1 while there is more to run,
+/// 0 when it is done, -1 if the slot is empty.
+#[no_mangle]
+pub extern "C" fn fore_run(slot: u32, days: u32) -> i32 {
+    FORE.with(|s| match s.borrow_mut().get_mut(slot as usize).and_then(|f| f.as_mut()) {
+        Some(f) => (fore_days(f, days as usize) > 0) as i32,
+        None => -1,
+    })
+}
+
+/// The answer of the finished forecast in `slot`, which is then let go; `null` if it is not done.
+#[no_mangle]
+pub extern "C" fn fore_end(slot: u32) -> *const u8 {
+    let f = FORE.with(|s| s.borrow_mut().get_mut(slot as usize).and_then(|f| f.take()));
+    match f {
+        Some(f) if f.left == 0 && !matches!(f.kind, ForeKind::Works { with: None, .. }) => put(fore_answer(&f)),
+        _ => put("null".into()),
+    }
 }
 
 /// Where region `i` stands, for the works forecast (item 477): the housed hands of each trade,
@@ -404,48 +571,9 @@ fn works_snapshot(sim: &Sim, i: usize) -> String {
 pub extern "C" fn forecast_works(g: u32, i: u32, m: i32, years: u32, roll: u32) -> *const u8 {
     GAME.with(|gm| {
         let gm = gm.borrow();
-        let Some(game) = gm.as_ref() else { return put("null".into()) };
-        let i = i as usize;
-        if i >= game.sim.regions.len() {
-            return put("null".into());
-        }
-        let run = |change: bool| -> Option<String> {
-            let mut sim = game.sim.clone();
-            if change {
-                if m >= 0 {
-                    // one building's method, or (g past the goods) every building's
-                    for k in 0..strata_sim::goods::N {
-                        if (g as usize) >= strata_sim::goods::N || k == g as usize {
-                            sim.set_method(k, m);
-                        }
-                    }
-                } else {
-                    if !sim.order_building(g as usize, i) {
-                        return None;
-                    }
-                    let last = sim.seat.as_ref().map(|s| s.sites.len()).unwrap_or(1).saturating_sub(1);
-                    sim.hurry_site(last);
-                }
-            }
-            sim.reroll(game.year as u64 * 16 + 7 + roll as u64);
-            let (mut year, mut month, mut day) = (game.year, game.month, game.day);
-            for _ in 0..years as usize * strata_sim::goods::MONTHS * strata_sim::goods::DAYS {
-                sim.day(year + 1, month, day);
-                day += 1;
-                if day == strata_sim::goods::DAYS {
-                    day = 0;
-                    month += 1;
-                }
-                if month == strata_sim::goods::MONTHS {
-                    month = 0;
-                    year += 1;
-                }
-            }
-            Some(works_snapshot(&sim, i))
-        };
-        let Some(with) = run(true) else { return put("null".into()) };
-        let base = run(false).unwrap_or_else(|| "null".into());
-        put(format!("{{\"now\":{},\"base\":{},\"with\":{},\"years\":{}}}", works_snapshot(&game.sim, i), base, with, years))
+        let Some(mut f) = gm.as_ref().and_then(|game| fore_works(game, g, i as usize, m, years, roll)) else { return put("null".into()) };
+        fore_days(&mut f, usize::MAX);
+        put(fore_answer(&f))
     })
 }
 

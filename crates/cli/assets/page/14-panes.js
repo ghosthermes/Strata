@@ -471,12 +471,15 @@
       (bare ? "" : '<div class="row"><button data-ev="strain:' + ri + '">What can be done</button></div>') + "</div></div>";
   }
   // ---------- lever forecast: each setting tried on copies of the game ----------
-  // Worked out a setting at a time between frames, so the page never waits on it.
+  // Worked out a setting at a time, each roll in short turns between frames (item 862, `foreTurn`),
+  // so the page never waits on it.
   const FORE_YEARS = 5, FORE_ROLLS = 3; let fore = { key: "", data: null, y: 0 }, foreJob = null;
   function forecasts(s) {
     // asked again when the year turns or a lever moves; with the clock running, an answer is kept for three years
     const key = [seed, s.region, s.mode, s.levers.map(l => l[3]).join(",")].join("|");
-    if (fore.key === key && fore.data && (F.y === fore.y || (timer && F.y - fore.y < 3 && F.y >= fore.y))) return fore.data;
+    // (item 862: at speeds 4 and 5 a year passes in less time than its forecasts take, so the answer
+    // held stands until the clock slows or stops, and is then asked again)
+    if (fore.key === key && fore.data && (F.y === fore.y || (timer && F.y >= fore.y && (speed >= 4 || F.y - fore.y < 3)))) return fore.data;
     if (foreJob && foreJob.key === key && (foreJob.y === F.y || timer)) return foreJob.data;   // (a running clock does not restart a job in flight)
     // (playtest fault 676: with the clock running each lever's "as now" was rolled on a different day,
     // so two strips on one page read line 1807 and line 1748. Nothing is changed in that run, so it is
@@ -487,15 +490,23 @@
     const job = foreJob = { key, y: F.y, data: s.levers.map(() => [null, null, null, null, null]), todo, acc: {} };
     const work = () => {
       if (foreJob !== job) return;
-      const next = job.todo.shift();
+      // (a works forecast under the pointer goes first: one copy of the game runs at a time)
+      if (WF.job) { setTimeout(work, 60); return; }
+      const next = job.todo[0];
       if (!next) { fore = { key, data: job.data, y: job.y }; foreJob = null; if (tab === "realm" && LEVER_PAGES.has(subSel.realm)) renderRealm(); return; }
       try {
-        RAW.forecast(next[0], next[2], FORE_YEARS, 1, next[3]);
-        const one = read(), id = next[0] + ":" + next[1], a = job.acc[id] || (job.acc[id] = { line: 0, unrest: 0, fell: 0, held: 0 });
-        if (one.fell) a.fell++; else { a.line += one.line; a.unrest += one.unrest; a.held++; }
-        if (next[3] === FORE_ROLLS - 1) { const n = Math.max(1, a.held); job.data[next[0]][next[1]] = { line: a.line / n, unrest: a.unrest / n, fell: a.fell, rolls: FORE_ROLLS }; if (next[0] === 0 && next[1] === curs[0]) curs.forEach((c, k) => { if (k > 0) job.data[k][c] = job.data[0][curs[0]]; }); }
+        // (item 862) the roll is begun once, then run a few days a turn; a turn that finds its copy gone begins the roll again
+        if (job.at !== next) { RAW.fore_begin(next[0], next[2], FORE_YEARS, next[3]); job.at = next; }
+        const more = foreTurn(0);
+        if (more < 0) job.at = null;
+        if (more === 0) {
+          RAW.fore_end(0); job.todo.shift(); job.at = null;
+          const one = read(), id = next[0] + ":" + next[1], a = job.acc[id] || (job.acc[id] = { line: 0, unrest: 0, fell: 0, held: 0 });
+          if (one.fell) a.fell++; else { a.line += one.line; a.unrest += one.unrest; a.held++; }
+          if (next[3] === FORE_ROLLS - 1) { const n = Math.max(1, a.held); job.data[next[0]][next[1]] = { line: a.line / n, unrest: a.unrest / n, fell: a.fell, rolls: FORE_ROLLS }; if (next[0] === 0 && next[1] === curs[0]) curs.forEach((c, k) => { if (k > 0) job.data[k][c] = job.data[0][curs[0]]; }); }
+        }
       } catch (e) { foreJob = null; return; }
-      setTimeout(work, 8);
+      setTimeout(work, foreGap());
     };
     setTimeout(work, 0);
     return job.data;
@@ -565,7 +576,7 @@
   function splot(col, v, calm) {
     const b = Math.max(0, Math.min(10, Math.round(v * 10))), key = theme + col + b + (calm ? "c" : "");
     if (splots.has(key)) return splots.get(key);
-    const Wd = 60, Hd = 18, c = document.createElement("canvas"); c.width = Wd; c.height = Hd; const g = c.getContext("2d");
+    const Wd = 60, Hd = 18, c = document.createElement("canvas"); c.width = Wd; c.height = Hd; const g = c.getContext("2d", READ);   // (item 864: read back below, so kept in memory)
     const R = 7 + b * 2.8, red = C("red");
     for (let y = 0; y < Hd; y++) for (let x = 0; x < Wd; x++) {
       // it spills from where the bar's fill ends, thinning upward so the words stay clear

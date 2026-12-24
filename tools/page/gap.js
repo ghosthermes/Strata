@@ -14,7 +14,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
   await p.click('#begin'); await p.waitForTimeout(800);
   await p.evaluate(() => { const t = document.querySelector('#tut-off, [data-tut-off]'); if (t) t.click(); });
   await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(250);
-  const sub = await p.$('[data-rail="realm:classes"]'); if (sub) await sub.click(); await p.waitForTimeout(500);
+  await p.evaluate(() => strataPanel.open('realm', 'classes')); await p.waitForTimeout(500);
   const cls = await p.evaluate(() => window.__strata.frame().cls);
   ok(cls.length >= 2 && cls.every(c => Array.isArray(c[9]) && c[9].length === 3), `the frame gives each of ${cls.length} classes its three tenths`);
   ok(cls.every(c => c[9][0] <= c[9][1] + 1e-9 && c[9][1] <= c[9][2] + 1e-9), 'poorest tenth, middle and richest tenth stand in order');

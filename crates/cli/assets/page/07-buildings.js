@@ -137,12 +137,21 @@
   // pictures take room, and no figure from the old line may be lost. Synthesis: a dense yard of
   // small tiles shows every works on one screen; the full figures move into one section window
   // for the works picked, each in a place of its own.
-  const YARD = { pick: -1 }, SHOP = { pick: 0 }, PIX = new Map();
+  const YARD = { pick: -1 }, SHOP = { pick: 0 }, PIX = new Map(), PIX_KEEP = 2000;   // (the oldest picture is let go past PIX_KEEP: the counted figures make a new one for every count)
   // a work (granary, road...) as the map draws it: its sign as a block (item 450)
   function workImg(k, p, sc) { const c = workSprite(k, 5, true, p); return imgOf(pixOf("ws|" + k + "|" + p + "|" + theme, () => c), sc, c.width, world.works[k][0]); }
   // the shop's list picks a work (the yard's own clicks are read with the pane's)
   $("pane-realm").addEventListener("click", e => { const sp = e.target.closest("[data-shop]"); if (sp) { SHOP.pick = +sp.dataset.shop; renderRealm(); } });
-  const pixOf = (key, make) => { const k = key + "|" + C("fg") + C("dim") + C("red"); let u = PIX.get(k); if (!u) { u = make().toDataURL(); PIX.set(k, u); } return u; };
+  // (item 864) A small picture drawn here is read straight back as an image address. On a
+  // machine with a graphics card the browser draws a canvas on the card, and reading it back
+  // waits on the card: Raven's meter, 23 Dec, named the region page at 214 ms where the same page
+  // takes 9 ms with no card, and the Build page's first writing at 473 ms: a newly opened region
+  // asks for up to sixteen such pictures and a new game's first page for forty.
+  // READ tells the browser the canvas will be read, so it is drawn in memory. The pictures
+  // are whole pixels set one by one, so they come out the same either way. (The sprites the map
+  // draws are made the same way in `isoPic`, since the pages read those back too.)
+  const READ = { willReadFrequently: true };
+  const pixOf = (key, make) => { const k = key + "|" + C("fg") + C("dim") + C("red"); let u = PIX.get(k); if (!u) { u = make().toDataURL(); PIX.set(k, u); if (PIX.size > PIX_KEEP) PIX.delete(PIX.keys().next().value); } return u; };
   const imgOf = (u, sc, w, alt) => '<img class="pix" src="' + u + '" style="width:' + (w * sc) + 'px" alt="' + esc(alt || "") + '">';
   // a works as the map draws it, taller by its levels
   function worksImg(g, mode, lv, p, sc) { const c = worksPic(g, p, mode, lv); return imgOf(pixOf("w|" + g + "|" + mode + "|" + p + "|" + c.height, () => c), sc, c.width, world.buildings[g][0]); }
@@ -150,7 +159,7 @@
   function risingImg(g, mode, done, months, sc) {
     const pic = worksPic(g, 3, mode, 1), H = pic.height, h = Math.round(H * Math.min(1, done / Math.max(1, months)));
     return imgOf(pixOf("r|" + g + "|" + mode + "|" + h, () => {
-      const c = document.createElement("canvas"); c.width = pic.width; c.height = H; const x = c.getContext("2d");
+      const c = document.createElement("canvas"); c.width = pic.width; c.height = H; const x = c.getContext("2d", READ);
       x.globalAlpha = 0.16; x.drawImage(pic, 0, 0); x.globalAlpha = 1; x.drawImage(pic, 0, H - h, pic.width, h, 0, H - h, pic.width, h);
       if (h < H) { x.fillStyle = C("dim"); for (let X = 2; X < c.width; X += 6) x.fillRect(X, H - h, 1, 1); }
       return c;
@@ -161,7 +170,7 @@
   function marksImg(g, short, sc) {
     const miss = Math.round(10 * Math.max(0, Math.min(1, short)));
     return imgOf(pixOf("m|" + g + "|" + miss, () => {
-      const c = document.createElement("canvas"); c.width = 70; c.height = 5; const x = c.getContext("2d"), m = MARK[g];
+      const c = document.createElement("canvas"); c.width = 70; c.height = 5; const x = c.getContext("2d", READ), m = MARK[g];
       for (let k = 0; k < 10; k++) { const hollow = k >= 10 - miss; x.fillStyle = hollow ? C("red") : C("dim");
         for (let r = 0; r < 5; r++) for (let q = 0; q < 5; q++) if (m[r][q] === "X") { const edge = r === 0 || q === 0 || r === 4 || q === 4 || m[r - 1][q] !== "X" || m[r + 1][q] !== "X" || m[r][q - 1] !== "X" || m[r][q + 1] !== "X"; if (!hollow || edge) x.fillRect(k * 7 + q, r, 1, 1); } }
       return c;
@@ -175,7 +184,7 @@
   function figsImg(n, lit, unit, sc) {
     const f = n / unit, full = Math.max(1, Math.ceil(f - 1e-9)), on = Math.round(lit / unit);
     return imgOf(pixOf("f|" + full + "|" + on + "|" + Math.round(7 * (f - Math.floor(f))), () => {
-      const c = document.createElement("canvas"); c.width = full * 9; c.height = 14; const x = c.getContext("2d");
+      const c = document.createElement("canvas"); c.width = full * 9; c.height = 14; const x = c.getContext("2d", READ);
       for (let k = 0; k < full; k++) { x.fillStyle = k < on ? C("fg") : C("dim"); const cut = k === Math.floor(f) ? Math.round(7 * (f - Math.floor(f))) : 7;
         FIG.forEach((r, y) => { for (let q = 0; q < cut; q++) if (r[q] === "X") x.fillRect(k * 9 + 1 + q, y, 1, 1); }); }
       return c;
@@ -189,7 +198,28 @@
   // Thesis: one pair of copies is the works' own effect on the same dice. Counter: over ten years
   // the dice compound, and one pair can show a farm bringing hunger. Synthesis: three pairs on
   // three throws, averaged, the box filling as each comes in (about half a second a pair).
-  const WFORE_YEARS = 10, WFORE_ROLLS = 3, WF = { cache: new Map(), want: null, job: null };
+  const WFORE_YEARS = 10, WFORE_ROLLS = 3, WF = { cache: new Map(), want: null, job: null, run: null };
+  // ---------- a forecast is run in short turns (item 862) ----------
+  // Raven's frame meter, 23 Dec 2026, at speed 5 on the globe: the middle frame took 16.8 ms and
+  // the game still drew 18 frames a second, with stalls to 350 ms that no timed part owned.
+  // Thesis: a forecast is worked out "between frames", a roll at a time, so the page never waits.
+  // Counter: one roll is five years of days in one call (ten years twice for a works), 100 to
+  // 240 ms measured, and a page of levers asks for more than a hundred rolls back to back, begun
+  // again every third year while the clock runs: with Budget, Build, Movements or Classes open
+  // the page was held a quarter of the time. Synthesis: the engine keeps the copy between calls
+  // (`fore_begin`, `fore_run`, `fore_end`), and each turn here runs it a few days and stops at
+  // FORE_TURN milliseconds: longer with the clock stopped, shortest at speeds 4 and 5, where the
+  // beat needs the frame. Same copy, same dice, same days: the answer is the one call's answer.
+  const FORE_DAYS = 3, FORE_TURN = [12, 8, 4], FORE_GAP = [0, 4, 10], FORE_STAT = { turns: 0, longest: 0, rolls: 0 };
+  const foreHow = () => !timer ? 0 : speed >= 4 ? 2 : 1;
+  const foreGap = () => FORE_GAP[foreHow()];
+  // one turn of the forecast in `slot`: 1 more to run, 0 done, -1 nothing there
+  function foreTurn(slot) {
+    const t = performance.now(), lim = FORE_TURN[foreHow()]; let more;
+    do more = RAW.fore_run(slot, FORE_DAYS); while (more > 0 && performance.now() - t < lim);
+    const d = performance.now() - t; FORE_STAT.turns++; if (d > FORE_STAT.longest) FORE_STAT.longest = d; if (more === 0) FORE_STAT.rolls++;
+    return more;
+  }
   function wforeKey(g, i, m) { return [seed, F.y, F.mo, g, i, m].join("|"); }
   const wforeDone = k => { const c = WF.cache.get(k); return c && (c.dead || c.rolls.length >= WFORE_ROLLS); };
   // the mean of the copies, field by field (null where any copy has none)
@@ -199,9 +229,15 @@
     wforeShow();
     if (WF.job || wforeDone(WF.want.key)) return;
     WF.job = setTimeout(function work() {
-      WF.job = null; const w = WF.want; if (!w || wforeDone(w.key)) { wforeShow(); return; }
+      WF.job = null; const w = WF.want; if (!w || wforeDone(w.key)) { WF.run = null; wforeShow(); return; }
       let c = WF.cache.get(w.key); if (!c) { c = { rolls: [], dead: false }; WF.cache.set(w.key, c); if (WF.cache.size > 64) WF.cache.delete(WF.cache.keys().next().value); }
-      let d = null; try { RAW.forecast_works(w.g, w.i, w.m, WFORE_YEARS, c.rolls.length); d = read(); } catch (e) { d = null; }
+      // (item 862) a pair of copies is begun once and run a few days a turn, so no turn holds the page
+      let d = null;
+      try {
+        if (!WF.run || WF.run.key !== w.key || WF.run.roll !== c.rolls.length) WF.run = RAW.fore_works_begin(w.g, w.i, w.m, WFORE_YEARS, c.rolls.length) < 0 ? null : { key: w.key, roll: c.rolls.length };
+        if (WF.run) { if (foreTurn(1) > 0) { WF.job = setTimeout(work, foreGap()); return; } RAW.fore_end(1); d = read(); }
+      } catch (e) { d = null; }
+      WF.run = null;
       if (!d || !d.with || !d.base) c.dead = true; else c.rolls.push(d);
       wforeShow();
       if (!wforeDone(w.key)) WF.job = setTimeout(work, 30);
@@ -238,6 +274,13 @@
   }
   // ?bench: the raw forecast, for tools/page/works.js
   if (BENCH) window.__strata.forecast = (g, i, m) => { RAW.forecast_works(g, i, m, WFORE_YEARS, 0); return read(); };
+  // ?bench, for tools/page/forecast.js: a forecast run whole and the same one run in steps of
+  // `days`, as the engine wrote each; and what the turns have cost
+  if (BENCH) { window.__strata.foreBoth = (kind, a, days) => {
+    const out = () => JSON.stringify(read()), step = slot => { let n = 0; while (RAW.fore_run(slot, days) > 0) n++; RAW.fore_end(slot); return n; };
+    if (kind === "lever") { RAW.forecast(a[0], a[1], a[2], 1, a[3]); const whole = out(); RAW.fore_begin(a[0], a[1], a[2], a[3]); const n = step(0); return { whole, steps: out(), n }; }
+    RAW.forecast_works(a[0], a[1], a[2], a[3], a[4]); const whole = out(); if (RAW.fore_works_begin(a[0], a[1], a[2], a[3], a[4]) < 0) return { whole, steps: "null", n: 0 }; const n = step(1); return { whole, steps: out(), n };
+  }; window.__strata.foreStat = zero => { const s = Object.assign({ job: !!foreJob, left: foreJob ? foreJob.todo.length : 0, kept: !!fore.data, keptY: fore.y }, FORE_STAT); if (zero) FORE_STAT.turns = FORE_STAT.longest = FORE_STAT.rolls = 0; return s; }; }
   // (a pane drawn again keeps the forecast last asked for)
   const wforeBox = () => '<div class="wfore" data-wfore>' + wforeHTML() + "</div>";
   document.addEventListener("mouseover", e => { const t = e.target.closest && e.target.closest("[data-order],[data-method]"); if (t) wforeFrom(t); });

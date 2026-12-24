@@ -145,7 +145,11 @@ Shipping an Update:
 3. Draw a new itch cover from the game's own code, 630x500 (itch's minimum is 315x250), and new
    store shots (`tools/promo/shots.js`). Raven, 17 December 2026: "for every Update, create a new
    itch.io icon for the game". The cover saves under `promo/release/<version>/`.
-4. Push to itch (`.github/workflows/itch.yml`, or by hand while Actions minutes are out) and post
+4. Lay the Update's bed behind the title menu (item 868): add one entry to the end of `UPDATES`
+   in `crates/cli/assets/page/33-rock.js` with the stage's name, the first version that carries
+   it, the fossil whose first appearance begins the stage (the ICS lists each stage's marker),
+   a few words on what it is, and its drawing in pixel rows. Run `node tools/page/rock.js`.
+5. Push to itch (`.github/workflows/itch.yml`, or by hand while Actions minutes are out) and post
    a devlog titled with the Update's name.
 
 ## When an item is done
