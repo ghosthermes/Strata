@@ -1119,6 +1119,8 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
   body:not(.choosing) #toasts { left: auto; right: 2.9em; top: auto; bottom: 5.2em; align-content: end;
     /* (item 1046: at the Largest text the year's closing card lay over the first letters of the news) */
     width: max(12em, min(30%, 20em, 100% - var(--railw) - var(--panelw) - 23.6em)); }
+  /* (on a small screen at the Largest text there is no room for both beside an open page: the year's card goes first, and the news is kept on the Legends page) */
+  body.snugger:not(.panelshut):not(.choosing):has(#lvup:not([hidden])) #toasts { visibility: hidden; }
 }
 @media (orientation: landscape) { body:not(.choosing) :is(.timebox, .maptools, .outliner) { will-change: transform; } }
 /* ---------- the tutorial (item 547): a small slip beside the part of the screen it explains, and a line round that part. Both hold still.
