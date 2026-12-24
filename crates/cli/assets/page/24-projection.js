@@ -689,12 +689,12 @@ void main() {
     for (let i = 0; i <= PJ_NA; i++) D[PJ_NA * (PJ_NT + 1) + i] = tb.m[i];
     gl.activeTexture(gl.TEXTURE4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, PJ_NT + 1, PJ_NA + 1, 0, gl.RED, gl.FLOAT, D);
     for (let k = 0; k < 4; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
-    gl.useProgram(pA); const uA = n => gl.getUniformLocation(pA, n);
+    gl.useProgram(pA); const uA = uniformsOf(gl, pA);
     gl.uniform1i(uA("tTab"), 4);
     gl.uniform3fv(uA("uTV[0]"), PJ_TV.flat()); gl.uniform1iv(uA("uMiss[0]"), PJ_MISS);
     gl.uniformMatrix3fv(uA("uMinv[0]"), false, PJ_MINV.flatMap(M => M.flat())); gl.uniform2fv(uA("uPV[0]"), PJ_FACES.flatMap(F2 => F2.pv.flat()));
     gl.uniform1f(uA("uHT"), PJ_HT);
-    gl.useProgram(pB); const uB = n => gl.getUniformLocation(pB, n);
+    gl.useProgram(pB); const uB = uniformsOf(gl, pB);
     ["tShade", "tSea", "tMap", "tSpark"].forEach((n, k) => gl.uniform1i(uB(n), k)); gl.uniform1i(uB("tUV"), 5); ["tSky", "tSkyB", "tSkyL", "tSkyN"].forEach((n, k) => gl.uniform1i(uB(n), 6 + k)); gl.uniform1i(uB("tAe"), 10);
     const fb = gl.createFramebuffer();
     map.parentNode.insertBefore(cv, $("sparks").nextSibling);
