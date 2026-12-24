@@ -21,7 +21,8 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 });
     await p.click('#begin'); await p.waitForTimeout(400);
     await p.evaluate(() => { for (let i = 0; i < 14; i++) window.__strata.month(); });
-    await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+    // (Esc with nothing open brings up the menu, item 882: pressed only while a card is)
+    for (let i = 0; i < 4 && await p.evaluate(() => !document.getElementById('card').hidden); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(120); }
     const wire = await p.evaluate(() => { const f = window.__strata.frame(); return { n: f.r.length, tri: f.tri }; });
     check('the page receives five tensions, a principal, five leads, five outlooks and a breaking pick for every region', wire.tri && wire.tri.length === wire.n && wire.tri.every(x => x[0].length === 5 && x[2].length === 5 && x[3].length === 5 && x[1] >= 0 && x[1] < 5 && x[4] >= 1 && x[4] <= 3 && x[0].every(v => v >= 0 && v <= 1.5)), wire.tri && wire.tri[0]);
     const strip = () => p.evaluate(() => { const c = document.getElementById('core'), s = document.getElementById('side').getBoundingClientRect(), r = c.getBoundingClientRect(); return { shown: !c.hidden && r.width > 0, cored: document.body.classList.contains('cored'), x: r.left - s.left, w: r.width, h: r.height, sh: s.height, bands: [...c.children].map(x => ({ k: +x.dataset.core, cls: x.className, y: x.getBoundingClientRect().top, name: x.dataset.tiphead || x.getAttribute('aria-label') })), html: c.innerHTML }; });

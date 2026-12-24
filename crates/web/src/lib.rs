@@ -202,19 +202,47 @@ pub extern "C" fn new_game_gen(seed: u32, seat: i32, start: i32, gen: u32) {
     if start < PAST_YEARS as i32 {
         keep(&mut past, 0, &sim);
     }
-    for y in 1..=start {
-        sim.step(y);
-        note(&mut past, &sim);
-        past.last = sample9(&sim);
-        if y > start - PAST_YEARS as i32 {
-            keep(&mut past, y, &sim);
-        }
-    }
+    run_years(&mut sim, &mut past, 0, start);
     // History up to the start does not depend on who will sit where: keep it, so that choosing
     // another realm is a copy and a seat, not the whole history again (Raven's QA note of
     // 5 Dec 6:36 PM PT: picking a realm froze the page for about ten seconds).
     UNSEATED.with(|u| *u.borrow_mut() = Some((sim.clone(), start, map, past.clone())));
     seat_game(sim, seat, start, map, past);
+}
+
+/// The years after `from`, up to and including `to`, of a world nobody is seated in, with the
+/// page's record of them (`Past`) kept as they run.
+fn run_years(sim: &mut Sim, past: &mut Past, from: i32, to: i32) {
+    for y in from + 1..=to {
+        sim.step(y);
+        note(past, sim);
+        past.last = sample9(sim);
+        if y > to - PAST_YEARS as i32 {
+            keep(past, y, sim);
+        }
+    }
+}
+
+/// Run the unseated world just made on to year `start`, and offer it as a new game there: 1 if
+/// done, 0 if there is no unseated world or it already stands past that year, when the caller
+/// makes the world whole (item 867, approved by Ghosthermes 2026-12-23). Thesis: a later start
+/// is a new game, so it is made from the Severance. Counter: nothing before the seat depends on
+/// the year of arrival, so year 160 passes through year 80 exactly as it stood, and making it
+/// again pays for the ground and eighty years a second time. Synthesis: the same yearly step,
+/// on the same state, from where the world stands. The game that results is the one
+/// `new_game_gen` makes at that start, bit for bit (`run_on_is_the_same_world`).
+#[no_mangle]
+pub extern "C" fn run_on(start: i32) -> i32 {
+    if !UNSEATED.with(|u| u.borrow().as_ref().is_some_and(|w| w.1 <= start)) {
+        return 0;
+    }
+    // (as in `new_game_gen`, the old game goes first, so two worlds are held and never three)
+    GAME.with(|g| *g.borrow_mut() = None);
+    let Some((mut sim, from, map, mut past)) = UNSEATED.with(|u| u.borrow_mut().take()) else { return 0 };
+    run_years(&mut sim, &mut past, from, start);
+    UNSEATED.with(|u| *u.borrow_mut() = Some((sim.clone(), start, map, past.clone())));
+    seat_game(sim, -1, start, map, past);
+    1
 }
 
 /// Choose another seat in the world just made, without making it again: 1 if done, 0 if there
@@ -2527,6 +2555,80 @@ mod tests {
         let s = OUT.with(|o| o.borrow().clone());
         assert!(s.contains("\"seat\"") && s.contains("\"sel\""));
         assert!(s.ends_with('}'));
+    }
+
+    /// All the page can read of a game: the checksum, the map's print, and its world, frame,
+    /// trends and legends as sent.
+    fn told() -> Vec<String> {
+        let out = || OUT.with(|o| o.borrow().clone());
+        let mut v = vec![format!("{:08x} {:08x}", checksum(), map_print())];
+        world_json();
+        v.push(out());
+        frame_json(0);
+        v.push(out());
+        trend_json();
+        v.push(out());
+        for k in 0..40 {
+            legend_json(k);
+            v.push(out());
+        }
+        v
+    }
+
+    /// Item 867: a world run on from an earlier start is the world made at the later one, in
+    /// every word the page is sent, then after another seat is taken and a season played.
+    fn run_on_is_the_same_world(seed: u32, stops: [i32; 3]) {
+        let mut whole = Vec::new();
+        for at in &stops[1..] {
+            new_game_at(seed, -1, *at);
+            let first = told();
+            assert_eq!(reseat(9), 1);
+            (0..90).for_each(|_| {
+                step();
+            });
+            whole.push((first, told()));
+        }
+        new_game_at(seed, -1, stops[0]);
+        for (at, (first, later)) in stops[1..].iter().zip(&whole) {
+            assert_eq!(run_on(*at), 1, "world {seed} to {at}");
+            assert!(told() == *first, "world {seed} differs at year {at}");
+            // (played in a copy of the wait: the seat is taken for good at the first day, so
+            // the next hop starts from a world made again)
+            assert_eq!(reseat(9), 1);
+            (0..90).for_each(|_| {
+                step();
+            });
+            assert!(told() == *later, "world {seed} differs a season after year {at}");
+            assert_eq!(run_on(*at + 1), 0, "a world being played is not run on");
+            new_game_at(seed, -1, stops[0]);
+        }
+        // both hops in a row, as the start card makes its eras
+        for (at, (first, _)) in stops[1..].iter().zip(&whole) {
+            assert_eq!(run_on(*at), 1);
+            assert!(told() == *first, "world {seed} differs at year {at}, run on twice");
+        }
+        assert_eq!(run_on(stops[2] - 1), 0, "a world is not run back");
+    }
+
+    // (a world a test, so they run side by side: the game is kept per thread)
+    #[test]
+    fn run_on_through_the_start_cards_eras() {
+        run_on_is_the_same_world(1015, [0, 80, 160]);
+    }
+
+    #[test]
+    fn run_on_to_the_last_era() {
+        run_on_is_the_same_world(7, [80, 160, 240]);
+    }
+
+    #[test]
+    fn run_on_a_hop_shorter_than_the_trends() {
+        run_on_is_the_same_world(6963, [0, 5, 80]);
+    }
+
+    #[test]
+    fn run_on_no_years_at_all() {
+        run_on_is_the_same_world(42, [77, 80, 80]);
     }
 }
 
