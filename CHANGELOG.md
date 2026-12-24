@@ -293,6 +293,16 @@ Ghosthermes, 22 Dec: "add some flavor and flair for my communist fans, across th
 - A question may now be raised by `lead`: how far the working people of a council realm on the border out-live the realm's own. Read only; nothing else in the engine changes.
 - In the bite check the ten new options move an outcome by 15 to 37%. The text passed the voice scanner and a second review.
 
+**The congress woodcut is cut again, finer (item 940)**
+
+Ghosthermes, 24 Dec, of the congress cut: "this woodcut looks bad btw. I think the woodcuts could be done in way better graceful pixel art dither and cross hatching and more", and "a lot of the woodcuts can use rework if you can step up the quality".
+
+- **The congress** is seen from the back benches: tall windows on the left, their light falling across the wall, the councils' banner over the cadre's table, and the floor of the hall kept clear for you. It still counts twenty heads between the benches and the table, and hands still go up only where the assemblies would carry a crisis. No raised hand hides a head.
+- **Why it shimmered.** The old block was 240 dots wide and stretched to the card, 1.8 times on a common one, so its rows came out uneven. The new block is 420 by 180 and shown a dot a pixel, on a dark mount where the card is wider.
+- **New tools for the rest** in `page/23-woodblock.js`: rulings in thirteen directions and pitches that thicken with the tone and cross in the dark, ordered dither, light and shadow on every edge, and people with coats, caps, scarves and hands. A picture is still cut once and kept.
+
+Page only. The other eight scenes keep the old cut until each is redrawn.
+
 ### Pages and windows
 
 - The Realm page lists the realm's provinces, each with its order, its people and whether your laws and levers run there. They run only where your own order rules, and a province held under another order was outside them with no page saying so. Badges lead with the count ("laws and levers run in 1 of 2") and the share of the people outside. First slice of tiers of government (item 545); the page reads what the engine already did, and no figure moves.
@@ -620,6 +630,62 @@ Raven, 23 Dec, of "The contradictions you are feeding" on Realm: "oh i thought t
 - **Layout.** A name and its figure share a line (the figure drops under the name, whole, where the column is narrow), the bar sits under them, taller than before (about 15 px), and the link ("what makes it", "Classes") is a small foot under the bar. Nothing lands on anything else.
 - Six more rows of `GA_PLACES` (`feed-want`, `feed-unrest`, `feed-strain`, `feed-clarity`, `feed-organisation`, `feed-rest`), each removable alone. Drawn one cell to a pixel with a hard step between tones (Raven, of the first pass at 2 px cells: "the resolution of the bar animations could be improved, right now they're hard to make out"); a bar at rest is not painted again, and a liquid reads its streaks from a strip worked out once. Measured on the Realm page with the clock running: about 0.8 ms of frame work before, 0.8 to 0.9 ms after (grains and gauges together).
 - Show only; the engine is not touched. Test `tools/page/gauges.js` (eleven new checks).
+
+**Every window's layout, second pass (items 960 to 966)**
+
+- The want and unrest bars in the top bar are tall enough to read. On a narrow screen long figures shorten the trend lines beside them, and no figure is lost off the end of the bar.
+- The Market page stands inside its panel at 1280 and 1366 wide, where its right edge was cut off. The leading realm in each good is named in full.
+- The region's seven pages are one row of tabs. A page's two window buttons stand together at the end of its head.
+- The rate of profit tiles put each figure beside its own name. View and Sound line up their names, buttons and sliders.
+- A doctrine's laws have bars of one length, with the figure and the steps on the same line.
+- A question that waits is told in full under the clock, and movements there keep the place in their names.
+- Tall buttons no longer show bands behind their words, and a card's cross no longer covers the "?" beside it.
+- Across your borders, a creed's words are said once.
+
+**The tutorial, fitted to the new rail (item 970)**
+
+- The Pages box says what the rail does: each mark opens a page, and Politics holds four. It stands at the rail's foot, where it had covered the page's tabs.
+- The Building box points at the Construction list under the clock, where the order now stands. It had ringed the whole map and covered the Build page's close button.
+- The Legends box comes when the legends are opened from the rail. It had never shown there.
+- A box keeps off the clock, the lists under it, the rail and a page's head where there is room beside its part. A lever scrolled half out of its page is ringed only where it shows.
+- Esc shuts the open box and nothing else. The next Esc shuts the page.
+- "Got it" on the Map views box leaves the menu of views open.
+- The word "take" opens the realm's take only where it means the income. "They take hold" in the first box had opened it.
+
+**Two slips on the first screen (item 971)**
+
+- A tooltip whose card had just been shut could open at the screen's top left corner and stay there, over the realm's name and first figures. It no longer opens.
+- The month in the date is not cut short by the clock beside it.
+
+**Your realm's own legends (item 972)**
+
+- "Your realm" in the Legends shows lines from regions you rule, laws and works of regions you ruled earlier in the sitting, and wars that name your realm. It had also shown every other ruler's roads, laws and wars. Those are under Everywhere.
+- The line at the foot of the screen puts your realm's news first by the same rule.
+
+**985 to 988: faults from the playtest of 24 December**
+
+Found playing main from year 1 across five orders in one country, a Directorate from year 160 and
+a first game with the tutorial on. Page only.
+
+- 985, a reign's end. Lords who lost a quarter of their people with two in five in want were
+  "remembered as the Years of Plenty", because tools a head had risen by half. Plenty now needs want
+  under 30%, and a reign that left want higher at 30% or more, or lost a fifth of its people on
+  the same land, is "the Lean Years". Capital no longer goes on "with a new line: capital".
+  A collapsed reign is the warband's, not "No one"'s. Carry on stays in sight at the foot of the
+  card, here and on a rising's. "The pressure has eased" is not told in the year the order fell.
+- 985, a law's row on the Hegemony page headed its box with everything in the row run together
+  ("Votes for property0.70-1-½+½+1"). It is headed by the law's name.
+- 986, a question's window. With no trail of its own a question borrowed five lines of petitions
+  sent and dropped in the same place, and its answers stood below a 1280 by 720 screen. It tells
+  only its own trail; on a short screen the woodcut prints at the size it was cut and the face is
+  smaller. What a person is known for is a clause, not two sentences and a semicolon.
+- 987, the Classes page says how many of the class that works are in want, the figure on the top
+  bar. It read "goes short of nothing" beside a top bar at 79% want.
+- 988, a neighbouring commune voting an arms levy stopped the clock on a card headed "War" with no
+  war on. It is news in the line now. Your own commune ringed still stops, headed "Ringed by
+  owners". A warband's trade policy no longer reads "so custom rules: .".
+
+Test: tools/page/askcard.js.
 
 ### Pacing and balance
 
