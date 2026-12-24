@@ -14,12 +14,16 @@ reacts to".
 - **The version at a glance.** The top bed's label reads the Update and the version played
   (**Wuliuan 0.200.0**); a patch keeps its Update's bed and shows its own number. The older beds
   carry their own name and first version, dimmer. A label's tip says what the fossil is.
-- **Dark until the torch finds it.** Unlit, the rock sits close to the old background. The pointer
+- **Dark until the torch finds it.** Raven on the first stills: "id just reauest that the total be
+  darker and subtler. there's a lot of mystique in the main menu just being the bass of the theme
+  song and the plain centered ui on a dark bg. we can keep both ideas". At rest the rock is a few
+  parts in a hundred off the old background and there is no torch until the pointer is on the
+  page; the torch itself is held back. The pointer
   carries a torch: every pixel has a height, so slopes that face the torch brighten in five
   dithered steps, and fossils and flecks in the sediment glint.
 - **Light parallax.** Each bed slides sideways with the pointer, the top bed most (30 px at the
   screen's edge at 1280 wide), the deepest least. Calm motion and the system's reduced-motion
-  setting hold the beds in place; with the map's lantern off the torch rests by the top label.
+  setting hold the beds in place; with the map's lantern off there is no torch.
 - **The theme's inks.** Each bed takes one of the pack's inks mixed into its ground, so the cut
   changes with the theme. It stays, dimmed, behind the cards the menu opens.
 - **Cost.** Painted on a 2D canvas at a third of the screen (a quarter at 1080p), only when the

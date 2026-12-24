@@ -59,7 +59,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('and the pointer\'s move repaints it', s1.n > n1 && f1.h !== f0.h, { n: s1.n, n1 });
   check('a painting costs under 30 ms', s1.ms < 30, s1.ms);
   // the beds slide with the pointer; the calm setting stops them
-  const edge = () => p.evaluate(() => { const c = document.querySelector('#rock canvas'), s = strataRock.state(), y = s.beds[0].y1, d = c.getContext('2d').getImageData(0, y - 6, c.width, 12).data; let h = 0; for (let i = 0; i < d.length; i += 4) h = (h * 31 + (d[i] + d[i + 1] + d[i + 2] < 60 ? 1 : 0)) | 0; return h; });
+  const edge = () => p.evaluate(() => { const c = document.querySelector('#rock canvas'), s = strataRock.state(), y = s.beds[0].y1, d = c.getContext('2d').getImageData(0, y - 6, c.width, 12).data; let h = 0; for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i] * 7 + d[i + 1] * 3 + d[i + 2]) | 0; return h; });
   await p.mouse.move(60, 700); await p.waitForTimeout(150); const e0 = await edge();
   await p.mouse.move(1220, 700); await p.waitForTimeout(150); const e1 = await edge();
   check('the beds slide a little as the pointer crosses', e0 !== e1, 0);

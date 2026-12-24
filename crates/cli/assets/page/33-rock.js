@@ -114,10 +114,13 @@
       nx[i] = dx * k; ny[i] = dy * k; nz[i] = 1.5 * k;
     }
     // six paints, each as it stands in the dark and as the torch finds it: the rock's two tones,
-    // the fossil's three reliefs, the parting
+    // the fossil's three reliefs, the parting. (Raven, 23 Dec, on the first stills: "id just reauest
+    // that the total be darker and subtler. there's a lot of mystique in the main menu just being the
+    // bass of the theme song and the plain centered ui on a dark bg. we can keep both ideas".) So the
+    // dark paints sit a few parts in a hundred off the ground, and the torch's are held well back.
     const tone = v[b.tone] || v.dim, bone = mixh(tone, v.fg, 0.55), cur = b.cur ? 1.25 : 1;
-    const dark = [mixh(v.bg, tone, 0.075 * cur), mixh(v.bg, tone, (b.u ? 0.04 : 0.055) * cur), mixh(v.bg, bone, 0.07 * cur), mixh(v.bg, bone, 0.11 * cur), mixh(v.bg, bone, 0.15 * cur), mixh(v.bg, "#000000", 0.4)];
-    const lit = [mixh(v.bg, tone, 0.4), mixh(v.bg, tone, 0.29), mixh(v.bg, bone, 0.5), mixh(v.bg, bone, 0.74), mixh(v.bg, bone, 0.95), mixh(v.bg, "#000000", 0.55)];
+    const dark = [mixh(v.bg, tone, 0.03 * cur), mixh(v.bg, tone, (b.u ? 0.012 : 0.02) * cur), mixh(v.bg, bone, 0.028 * cur), mixh(v.bg, bone, 0.042 * cur), mixh(v.bg, bone, 0.056 * cur), mixh(v.bg, "#000000", 0.16)];
+    const lit = [mixh(v.bg, tone, 0.25), mixh(v.bg, tone, 0.17), mixh(v.bg, bone, 0.34), mixh(v.bg, bone, 0.5), mixh(v.bg, bone, 0.66), mixh(v.bg, "#000000", 0.5)];
     Object.assign(b, { bh, bot, alb, sp, nx, ny, nz, dark: dark.map(rockRGB).flat(), lit: lit.map(rockRGB).flat() });
   }
   // lay the beds for this screen: the Updates from the top down, basement under them
@@ -153,9 +156,9 @@
     if (sig !== ROCK.sig) { if (!rockLay()) return; ROCK.sig = sig; }
     const t0 = performance.now(), { W, H, M, beds, amp, spec } = ROCK, d = ROCK.img.data, SW = W + 2 * M, nb = beds.length;
     const still = VIEW.calm || matchMedia("(prefers-reduced-motion: reduce)").matches, free = ROCK.tx >= 0 && VIEW.lamp && !VIEW.calm;
-    // with no pointer yet, or the lamp put out, the torch rests by the top bed's label
-    const tx = free ? ROCK.tx / ROCK.P : W * 0.2, ty = free ? ROCK.ty / ROCK.P : Math.min(H * 0.16, (beds[0].y0 + beds[0].y1) / 2);
-    const Rr = Math.max(56, Math.min(W, H) * 0.42), R2 = Rr * Rr, hz = Rr * 0.22, hz2 = hz * hz;
+    // with no pointer on the page, or the lamp put out, there is no torch: the menu on its dark ground
+    const tx = free ? ROCK.tx / ROCK.P : -1e5, ty = free ? ROCK.ty / ROCK.P : -1e5;
+    const Rr = Math.max(50, Math.min(W, H) * 0.36), R2 = Rr * Rr, hz = Rr * 0.22, hz2 = hz * hz;
     const off = beds.map(b => still || !free ? 0 : Math.round((0.5 - ROCK.px) * 2 * b.shift)), kcol = new Uint8Array(W);
     for (let y = 0, o = 0; y < H; y++) {
       const dy = ty - y, row = (y & 3) * 4;
@@ -174,7 +177,7 @@
           if (s) {
             const hx = dx * inv, hy = dy * inv, hzz = hz * inv + 1, nh = (nxx * hx + nyy * hy + nzz * hzz) / Math.sqrt(hx * hx + hy * hy + hzz * hzz);
             let e = nh * nh; e *= e; e *= e; e *= e; e = e * (s / 255) * fall;
-            const c = e > 0.42 + th * 0.2 ? 0.85 : e > 0.16 + th * 0.16 ? 0.4 : 0;
+            const c = e > 0.42 + th * 0.2 ? 0.6 : e > 0.16 + th * 0.16 ? 0.28 : 0;
             if (c) { r += (spec[0] - r) * c; g += (spec[1] - g) * c; bl += (spec[2] - bl) * c; }
           }
         }

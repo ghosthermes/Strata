@@ -1231,9 +1231,9 @@ body.rockon .card:not(.title) { background: color-mix(in srgb, var(--deep) 55%, 
 #rocktags { z-index: 40; pointer-events: none; }
 #rocktags.under { z-index: 38; }
 #rocktags .bed { position: absolute; left: 1.1em; transform: translateY(-50%); pointer-events: auto; cursor: help; padding: 0.15em 0.5em 0.15em 0.7em; border-left: 2px solid var(--line2);
-  font-size: 0.82em; opacity: 0.72; background: color-mix(in srgb, var(--bg) 62%, transparent); white-space: nowrap; }
+  font-size: 0.78em; opacity: 0.42; white-space: nowrap; }
 #rocktags .bed .ins { font-family: var(--font-display); }
-#rocktags .bed.cur { font-size: 1.05em; opacity: 1; border-left-color: var(--fig-ink, var(--yellow)); }
+#rocktags .bed.cur { font-size: 0.92em; opacity: 0.7; border-left-color: var(--bronze, var(--line2)); }
 #rocktags .bed:hover, #rocktags .bed:focus-visible { opacity: 1; }
 .card.start.title .support:hover, .card.start.title .support:focus-visible { opacity: 1; color: var(--fg); text-decoration: underline; }
 /* figures as tiles (Build) */
