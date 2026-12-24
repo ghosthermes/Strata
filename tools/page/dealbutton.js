@@ -28,6 +28,13 @@ const check = (n, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ?
     const was = document.querySelectorAll('#pane-realm [data-hand]').length; b.click(); return [was, document.querySelectorAll('#pane-realm [data-hand]').length, JSON.parse(localStorage.getItem('strata-deals') || '{"v":[]}').v.length];
   });
   check('an opening\'s "Aid it" opens the hand on that good and is written down once', !!aid && aid[1] > aid[0] && aid[2] === 1, aid);
+  // an order on the hegemony page is read back at once: the treasury shown is the one after it
+  const post = await p.evaluate(async () => {
+    const seen = () => { const x = [...document.querySelectorAll('[data-raise]:not([disabled])')].find(b => b.getClientRects().length); return x; };
+    let b = null; for (const r of [...document.querySelectorAll('#rail [data-rail]')].map(x => x.dataset.rail)) { if (!strataPanel.isOpen() || strataPanel.at() !== r) document.querySelector('#rail [data-rail="' + r + '"]').click(); const n = document.querySelectorAll('#paneltabs button').length; for (let i = 0; i < n && !(b = seen()); i++) document.querySelectorAll('#paneltabs button')[i].click(); if (b || (b = seen())) break; }
+    if (!b) return null; const was = __strata.frame().seat.treasury; b.click(); return [was, __strata.frame().seat.treasury, JSON.parse(__strata.state()).seat.treasury];
+  });
+  check('a post raised is paid for on the page at once', !!post && post[1] < post[0] && Math.abs(post[1] - post[2]) < 1, post);
   // the clock, with a page that fails under it
   const date = () => p.$eval('#year', x => x.textContent);
   const run = async () => { await p.evaluate(() => { const c = document.getElementById('card'); c.hidden = true; document.querySelector('#speed [data-s="4"]').click(); if (document.getElementById('clock').dataset.run !== '1') document.getElementById('play').click(); }); await p.waitForTimeout(1500); };
