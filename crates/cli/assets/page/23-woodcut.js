@@ -241,7 +241,7 @@
     let url = WC_KEEP.get(k);
     if (!url) {
       const cv = document.createElement("canvas"); cv.width = WC_W; cv.height = WC_H;
-      const g = cv.getContext("2d"), img = g.createImageData(WC_W, WC_H), px = img.data;
+      const g = cv.getContext("2d", READ), img = g.createImageData(WC_W, WC_H), px = img.data;   // (item 864: read back below, so kept in memory)
       const INK = wcHex(C("deep")), PAPER = wcHex(C("fg")), PIG = wcHex(pig), field = WC_SCENES[name](d, wcRand(wcSeed(key)));
       for (let y = 0; y < WC_H; y++) for (let x = 0; x < WC_W; x++) {
         const [t, ang, p] = field(x, y), u = x * Math.sin(ang) + y * Math.cos(ang);

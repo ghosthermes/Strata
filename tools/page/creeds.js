@@ -32,9 +32,9 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(regs.every((r, k) => { const mine = cz.filter(c => c[0] === r).sort((a, b) => b[4] - a[4]).slice(0, 2), n = (hov[k].match(/creedq/g) || []).length; return n === mine.length && mine.every(c => hov[k].includes(words[c[6]].replace(/&/g, '&amp;'))); }), `the map's hover names what each region's strongest movements say (${regs.length} regions)`);
   // the movement cards in the realm: each carries one line of its creed's words
   await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(200);
-  const sub = await p.$('[data-rail="realm:causes"]');
+  const sub = await p.evaluate(() => { strataPanel.open('realm', 'causes'); return strataPanel.at() === 'realm:causes'; });
   if (sub) {
-    await sub.click(); await p.waitForTimeout(300);
+    await p.waitForTimeout(300);
     const cards = await p.$$eval('#pane-realm .cause', xs => xs.map(x => { const q = x.querySelector('.creedq'); return q ? q.textContent : ''; }));
     const low = s => s.toLowerCase();
     ok(cards.length === 0 || cards.every(t => t && words.some(w => low(t).includes(low(w)))), `each movement card speaks one line of its creed (${cards.length} cards)`);

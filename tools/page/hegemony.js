@@ -37,7 +37,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(/Hegemony of/.test(H.html) && /the hour: (settled|stirring|open)/.test(H.html), 'the Hegemony page leads with its badges');
   // the realm's Hegemony page
   await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(300);
-  await p.click('[data-rail="realm:hegemony"]'); await p.waitForTimeout(400);
+  await p.evaluate(() => strataPanel.open('realm', 'hegemony')); await p.waitForTimeout(400);
   const shown = await p.evaluate(() => { const d = [...document.querySelectorAll('#pane-realm > div')].find(x => x.dataset.sub === 'hegemony'); return d && !d.hidden ? d.textContent : ''; });
   ok(/Hegemony of/.test(shown) && (!j.laws.length || /compliance/.test(shown)), `the realm has a Hegemony page with consent${j.laws.length ? ' and compliance' : ' (no law in force here)'}`);
   // paused, it holds still

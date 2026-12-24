@@ -1418,3 +1418,12 @@ svg.ic { filter: var(--mark-drop); }
 #meter pre { margin: 0; white-space: pre; font: inherit; }
 #meter .row { margin-top: 0.3em; display: flex; gap: 0.4em; align-items: center; }
 #meter textarea { display: block; width: 100%; min-width: 34em; height: 7em; font: inherit; background: var(--well, #0003); color: inherit; border: 1px solid var(--line2); }
+
+/* One mark for politics on the rail (item 881): beside the map, the four pages are a row of tabs
+   under the page's head; over the map they stay in the head as before. */
+@media (min-width: 900px) and (orientation: landscape) {
+  body.polpage:not(.panelfull):not(.choosing) .side > .panelhead { flex-wrap: wrap; row-gap: 0.15em; }
+  body.polpage:not(.panelfull):not(.choosing) .side > .panelhead > b { flex: 1 1 auto; }
+  body.polpage:not(.panelfull):not(.choosing) .paneltabs { display: flex; order: 9; flex: 1 1 100%; gap: 0.2em; margin: 0 0.3em 0 -0.4em; }
+  body.polpage:not(.panelfull):not(.choosing) .paneltabs button { height: auto; min-height: 1.9em; max-width: none; padding: 0 0.2em; }
+}

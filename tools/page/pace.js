@@ -33,7 +33,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   }
   ok(seat && seat.length >= 4 && seat[3] === 'Pace of work', `a seat under capital holds the pace of work as its fourth lever (${seat})`);
   await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(250);
-  const sub = await p.$('[data-rail="realm:classes"]'); if (sub) await sub.click();
+  await p.evaluate(() => strataPanel.open('realm', 'classes'));
   await p.evaluate(() => { const g = document.querySelector('[data-sub-go="classes"]'); if (g && !document.querySelector('.lever[data-lever="Pace of work"]')) g.click(); });
   await p.waitForTimeout(500);
   const row = p.locator('.lever[data-lever="Pace of work"]').first();

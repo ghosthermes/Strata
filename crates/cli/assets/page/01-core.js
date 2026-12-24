@@ -67,7 +67,7 @@ const TEXT = /*TEXT*/null;
     const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
     const tile = (w, h, at, sc = 1) => {
       const k = t * sc, c = document.createElement("canvas"); c.width = w * k; c.height = h * k;
-      const g = c.getContext("2d"), img = g.createImageData(c.width, c.height), d = img.data;
+      const g = c.getContext("2d", { willReadFrequently: true }), img = g.createImageData(c.width, c.height), d = img.data;
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
         const px = at(i, j); if (!px || px[3] <= 0) continue;
         for (let y = j * k; y < (j + 1) * k; y++) for (let x = i * k; x < (i + 1) * k; x++) { const o = (y * c.width + x) * 4; d[o] = px[0]; d[o + 1] = px[1]; d[o + 2] = px[2]; d[o + 3] = Math.round(px[3] * 255); }

@@ -194,7 +194,7 @@
   // the plane there, so on screen it stands upright and at its own size: item 428)
   function upright(ctx, x, y, draw, pad = 160) {
     if (!seen(x, y, pad)) return; ctx.save(); ctx.translate(x, y);
-    if (pjOn()) { if (!pjUpright(ctx, x, y)) { ctx.restore(); return; } } else if (FLIP) ctx.rotate(Math.PI);
+    if (pjOn()) { ctx.restore(); pjStand(ctx, x, y, draw); return; } else if (FLIP) ctx.rotate(Math.PI);
     draw(); ctx.restore();
   }
   // the plane point under a spot in the box, as a tile (or -1)
@@ -373,6 +373,17 @@
   if (BENCH) BENCH.view = () => ({ loops: LOOP, W, H, vx, vy, zoom, cw, ox, oy, chunks: GR ? GR.chunks.size : 0, ...GB_STAT });
   // what the ground's sheet is laid from, as one line (item 854). Each thing kept between drawings
   // is named by itself (`gsId`: a new one is another name), and what is redrawn in place by its own count.
+  // (item 856) where each tile stands on the sphere. It hangs on the sheet's width and height
+  // alone, never on the world, and was worked out twice for every world made (a third of a
+  // second each: once for the start sheet's meridians, once for the sea's swell). Kept by size.
+  const TSPH = { key: "", at: null, made: 0 };
+  function tileSphere() {
+    const key = W + "x" + H + "x" + PJ_HT; if (TSPH.key === key) return TSPH.at;
+    const N = W * H, at = new Float64Array(3 * N);
+    for (let i = 0; i < N; i++) { const sp = pjToSphere((i % W + 0.5) / W * 2, (((i / W) | 0) + 0.5) / H * PJ_HT); at[3 * i] = sp[0]; at[3 * i + 1] = sp[1]; at[3 * i + 2] = sp[2]; }
+    TSPH.key = key; TSPH.at = at; TSPH.made++; return at;
+  }
+  if (BENCH) BENCH.tileSphere = () => TSPH.made;
   const GSAME = { key: null, lit: false, kept: 0, laid: 0, ids: new WeakMap(), n: 0, off: false };
   const gsId = o => { if (!o) return 0; let i = GSAME.ids.get(o); if (!i) GSAME.ids.set(o, i = ++GSAME.n); return i; };
   // (the weather's ground is drawn again at every week the engine sends, and at the top speed that is
@@ -573,7 +584,7 @@
   // crosses, and steps every light through a few levels; the lantern moves only when the pointer
   // does, the sun only while the clock runs.
   const SEA_FS = `precision mediump float;
-uniform sampler2D uM, uN, uS, uY, uW, uG; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR, uHa, uHd, uSph; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
+uniform sampler2D uM, uN, uS, uY, uW, uG; uniform vec2 uRes, uOff, uP, uWH; uniform vec3 uPs; uniform float uT, uCell, uDay, uSoft, uPR, uHa, uHd, uSph; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
 varying vec2 v;
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
@@ -599,7 +610,12 @@ void main(){
   // (the dither and the hatching are counted from the land, not the screen, so they ride with the map when the view moves and do not crawl over it)
   vec2 ba = bp - floor(uOff); float d = bay(ba), dark = nt.g, day = uDay * (1.0 - dark); vec4 o = vec4(0.0);
   // the lantern under the pointer: how near, in four steps, and the way to it
-  vec2 pv = uP - c; float pn = clamp(1.0 - length(pv) / uPR, 0.0, 1.0), pl = floor(pn * pn * (3.0 - 2.0 * pn) * 4.0 + d * 0.8) / 4.0;
+  vec2 pv = uP - c;
+#ifdef SPH
+  // (on a projected map the way to the lantern is measured over the sphere, so its pool stays round where the unfolding bends: item 880)
+  if (uSph > 0.0 && dot(pv, pv) < 16.0 * uPR * uPR) pv *= length(uPs - texture2D(uG, (uv * uWH + 1.0) / (uWH + 2.0)).xyz) * uCell / (length(pv) + 0.001);
+#endif
+  float pn = clamp(1.0 - length(pv) / uPR, 0.0, 1.0), pl = floor(pn * pn * (3.0 - 2.0 * pn) * 4.0 + d * 0.8) / 4.0;
   float glow = floor(clamp(nt.r * 1.25, 0.0, 1.0) * 5.0 + d * 0.7) / 5.0, lift = 0.0, warm = 0.0;
   bool water = m.r > 0.03;
   // the season (seasonBuild): snow and sea ice in red, how far the leaves have turned or the grass dried in green, which of the two in blue, spring's green in alpha
@@ -792,13 +808,21 @@ void main(){
   const seaP = () => Math.max(2, Math.round(2 * (window.devicePixelRatio || 1)));
   // draw the lit ground: the world's material is sent once a world, the lamps and the dark when
   // the night is built again
+  // (item 857) Raven's second report: the light pass takes 6 ms, and now and then 60 to 175, on a
+  // machine whose card should never notice it. None of that is script (9 ms at most where there
+  // is no card at all), so it is a wait on the card inside one of the pass's own calls. With the
+  // frame meter on, the pass is timed in its three parts: a new size for its canvas, the small
+  // sheets sent up from memory, and the drawing itself.
+  let seaTm = null;
   function seaPaint() {
+    const tm = seaTm, t0 = tm ? performance.now() : 0;
     const S = SEA_GL; if (!S.ok || !S.gl || !GR) return;
     if (pjOn()) { PJ.dirty |= 2; pjStamp(1); }
     PLATE.was = null;
     const gl = S.gl, cv = S.cv, dpr = window.devicePixelRatio || 1;
-    const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P); if (cv.width !== mw || cv.height !== mh) { cv.width = mw; cv.height = mh; }
+    const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P); if (cv.width !== mw || cv.height !== mh) { cv.width = mw; cv.height = mh; if (tm) tm.sized++; }
     gl.viewport(0, 0, cv.width, cv.height);
+    const t1 = tm ? performance.now() : 0;
     if (S.sentMat !== GR) { S.sentMat = GR; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seaMat()); }
     if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaSlope()); }
     const ys = seasonLayer();
@@ -818,11 +842,12 @@ void main(){
     if (sph && S.sentSph !== GR) {
       // (with a tile's margin all round, read from the copies beyond the edge, so the count runs on unbroken where the plane's copies meet)
       const ts = performance.now();
-      S.sentSph = GR; const D = new Float32Array((W + 2) * (H + 2) * 4), R = Math.sqrt(W * H / (4 * Math.PI));
-      for (let y = -1, i = 0; y <= H; y++) for (let x = -1; x <= W; x++, i += 4) { const q = y < 0 || y >= H || x < 0 || x >= W ? pjLL(...pjPlaneLL(x + 0.5, y + 0.5)) : pjToSphere((x + 0.5) / W * 2, (y + 0.5) / H * PJ_HT); D[i] = q[0] * R; D[i + 1] = q[1] * R; D[i + 2] = q[2] * R; }
+      S.sentSph = GR; const TS = tileSphere(), D = new Float32Array((W + 2) * (H + 2) * 4), R = Math.sqrt(W * H / (4 * Math.PI));
+      for (let y = -1, i = 0; y <= H; y++) for (let x = -1; x <= W; x++, i += 4) { const q = y < 0 || y >= H || x < 0 || x >= W ? pjLL(...pjPlaneLL(x + 0.5, y + 0.5)) : TS.subarray(3 * (y * W + x), 3 * (y * W + x) + 3); D[i] = q[0] * R; D[i + 1] = q[1] * R; D[i + 2] = q[2] * R; }
       gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, S.tx[5]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W + 2, H + 2, 0, gl.RGBA, gl.FLOAT, D);
       S.sphMs = performance.now() - ts;
     }
+    const t2 = tm ? performance.now() : 0;
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const u = n => gl.getUniformLocation(S.prog, n), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
     gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uWH"), W, H); gl.uniform1f(u("uT"), S.t); gl.uniform1f(u("uSph"), sph ? 1 / Math.sqrt(W * H / (4 * Math.PI)) : 0);   // (0 on the flat map; on a projected one, one over the sphere's radius in tiles)
@@ -837,7 +862,7 @@ void main(){
     gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDay"), sun ? 0.5 : 1); gl.uniform1f(u("uSoft"), VIEW.soft ? 0.5 : 1); gl.uniform1f(u("uHa"), HATCH.a); gl.uniform1f(u("uHd"), HATCH.d);
     gl.uniform3fv(u("uLamp"), mx(c3("yellow"), c3("orange"), 0.4)); gl.uniform3fv(u("uDusk"), mx(c3("orange"), c3("red"), 0.25));
     // the lantern: where the pointer stands over the map, in the pass's blocks (far off when it is not over it)
-    const lp = lanternAt(); gl.uniform2f(u("uP"), lp ? lp[0] * dpr / P : -1e5, lp ? lp[1] * dpr / P : -1e5); gl.uniform1f(u("uPR"), LANTERN.r * dpr / P);
+    const lp = lanternAt(); gl.uniform3fv(u("uPs"), lp && lp[2] || [0, 0, 0]); gl.uniform2f(u("uP"), lp ? lp[0] * dpr / P : -1e5, lp ? lp[1] * dpr / P : -1e5); gl.uniform1f(u("uPR"), LANTERN.r * dpr / P);
     // the light comes from where the sun stands over the middle of the view: from the east in the
     // morning, high at noon, low from the west at evening, lower in the winter months; with day and
     // night off it leans a few degrees back and forth as the clock runs (Raven: "dynamic lighting
@@ -855,6 +880,7 @@ void main(){
     if (pjOn() && PJ.keep && PJ.keep.roomy && !timer && S.heldL) L = S.heldL; else S.heldL = L;
     const ll = Math.hypot(...L); gl.uniform3f(u("uL"), L[0] / ll, L[1] / ll, L[2] / ll);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (tm) { const t3 = performance.now(), d = [t1 - t0, t2 - t1, t3 - t2]; tm.n++; d.forEach((v, i) => { tm.ms[i] += v; if (v > tm.max[i]) tm.max[i] = v; if (v > 30) tm.long[i]++; }); }
   }
   // ---- The plate (item 686; Raven, 22 Dec: "the pick a country map is mostly surface level,
   // maybe we can optimize it on the one hand; and on the other hand, we can deeply beautify it
@@ -1045,8 +1071,8 @@ void main(){
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[1]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, R);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, B);
     // where each tile stands on the sphere, for the sheet's meridians and parallels
-    if (PLATE.sphere !== GR) { PLATE.sphere = GR; const S = new Uint8Array(4 * N);
-      for (let i = 0; i < N; i++) { const sp = pjToSphere((i % W + 0.5) / W * 2, (((i / W) | 0) + 0.5) / H * PJ_HT); for (let k = 0; k < 3; k++) S[4 * i + k] = Math.round((sp[k] * 0.5 + 0.5) * 255); S[4 * i + 3] = 255; }
+    if (PLATE.sphere !== GR) { PLATE.sphere = GR; const S = new Uint8Array(4 * N), TS = tileSphere();
+      for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) S[4 * i + k] = Math.round((TS[3 * i + k] * 0.5 + 0.5) * 255); S[4 * i + 3] = 255; }
       gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, PLATE.tx[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, S); }
     // each realm's character, a pixel a realm: hunger (red), unrest (green), tools a head against
     // the richest realm's (blue), all weighed by people; the culture most of its people live in (alpha)
@@ -1129,7 +1155,8 @@ void main(){
     if (!pjOn()) return LANTERN.xy;
     const ll = pjScreenLL(LANTERN.xy[0], LANTERN.xy[1]); if (!ll || !PJ.ref) return null;
     const t = pjTile(pjLL(ll[0], ll[1])), q = pjNear(t[0], t[1], PJ.ref[0], PJ.ref[1]);
-    return [ox + q[0] * cw, oy + q[1] * chh];
+    const R = Math.sqrt(W * H / (4 * Math.PI)), P = pjLL(ll[0], ll[1]);
+    return [ox + q[0] * cw, oy + q[1] * chh, [P[0] * R, P[1] * R, P[2] * R]];
   }
   function lanternMove(xy) {
     LANTERN.xy = xy;

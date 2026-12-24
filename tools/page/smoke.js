@@ -35,6 +35,11 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
       const r = await p.$(`#rail [data-rail="${key}"]`);
       if (!r || !(await r.isVisible())) continue;
       await r.click({ timeout: 2000 }).then(() => opened.push(key), () => {}); await p.waitForTimeout(150);
+      // (item 881) the four pages of politics share one mark: each is a tab in the page's head
+      if (key === 'politics') for (const k of await p.$$eval('#paneltabs [data-rail]', xs => xs.map(x => x.dataset.rail))) {
+        const t = await p.$(`#paneltabs [data-rail="${k}"]`);
+        if (t && await t.isVisible()) { await t.click({ timeout: 2000 }).then(() => opened.push(k), () => {}); await p.waitForTimeout(150); }
+      }
     }
     for (const tab of ['realm', 'region', 'legends']) {
       const t = await p.$(`.tabs [data-tab="${tab}"]`);
