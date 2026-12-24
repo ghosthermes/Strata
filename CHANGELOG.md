@@ -3,6 +3,334 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.201.0
+
+The first patch to the Wuliuan Update, shipped with it.
+
+### Performance
+
+**867: a later era is run on from an earlier one**
+
+Approved by Ghosthermes on a card, 23 Dec 2026 ("Approve for a patch after Wuliuan").
+
+Every era on the start card was made from the Severance, ground and all. Nothing before the seat is
+taken depends on the year of arrival, so the world at year 160 passes through year 80 exactly as
+the world at year 80 stands.
+
+- The web wrapper has one new call, `run_on(year)`: it takes the world just made, with nobody
+  seated, and runs the same yearly step on to a later year. `crates/sim` is untouched.
+- The worlds made ahead use it. The later eras come first, each from the one before, then the
+  earlier ones. An era asked for before it is ready also starts from the latest earlier one held.
+- Where the engine declines (a world being played, or one already past that year) the world is
+  made whole, as before.
+
+Measured on world 1015 begun at year 80, four cores: the other three eras stand ready 11.8 s after
+the start card, from 26.2 s. Year 160 is ready at 6.5 s, from 9.2 s, and year 240 at 9.7 s, from 23.9 s.
+The largest world held takes 61 MB, from 45 MB.
+
+**869, 872: a pool of helper engines**
+
+Ghosthermes, 23 Dec: "multi core?", then "should we prepare the infrastructure?", and of the
+design (https://claude.ai/artifact/Q1MGXzuWn65C3MeyDFp5T1), "Approve as drafted". This is its first
+step: several whole engines side by side, never threads inside one.
+
+- **869, forecasts.** The strips under the levers and the works forecast are run by helper engines,
+  two on a machine with four cores and three from eight. Each holds a copy of the live engine's
+  memory, taken once for a page of forecasts. On the build machine (four cores) the Budget page's
+  strips filled in 7.5 s, where the page alone took 20.9 s, and the rolls no longer run on the core
+  that draws. With fewer than four cores, or under 4 GB, forecasts run on the page as before.
+- **869, Continue.** The kept game is played again beside the page, so the loading plate stays
+  alive through a long replay. From the title menu it is done ahead, on the machines that make
+  worlds ahead (866), so Continue finds its game already played. Pressed at once, it takes as long
+  as it did.
+- **872.** The frame meter's report says how many helpers ran, how many forecasts and replays they
+  did, the longest copy of the world, and whether the host allows shared memory.
+- Helpers start when a job needs one and are let go ten seconds after the last. Where a host
+  refuses workers, or a helper does not answer in twenty seconds, the work is done on the page.
+  `?nohelp` in the address turns the pool off.
+
+Sameness. The engine is untouched. `tools/page/helpers.js` proves the copy on the built page: 42
+forecasts in two worlds, the text of each the same as the page's own engine writes; the strips the
+same with the pool, without it, and with workers refused at once or later; a kept game of three
+years the same in checksum, frame and legends by either way, and for six months after.
+
+`tools/page/framed.js` shows the game inside another site's page, as itch.io does: the helpers work
+there and in a sandboxed frame, and where a content policy refuses workers the page does the work
+itself, with the same strips.
+
+`tools/page/works.js` failed by chance, on main too, in a world whose orders pass what the realm
+may borrow: a fourth figure stands there, and the test counted three.
+
+**870: the page's calls into the engine are counted**
+
+Nothing a player sees. Ghosthermes, 23 Dec: "multi core?", and of the planned Updates, "should we
+prepare the infrastructure?" She approved the design the same day
+(https://claude.ai/artifact/Q1MGXzuWn65C3MeyDFp5T1): several whole engines side by side, never
+threads inside one, so every result stays the same to the last digit.
+
+This is the design's second step and the first one built. The page called the engine directly in
+116 places across 16 of its parts. `tools/page/boundary.js` pins each part's count
+(`tools/page/boundary-budget.json`) and fails when one rises or a new part starts calling. New
+work reads through a frame in `page/04-data.js` or sends an order. The counts are to fall as parts
+are folded in, until the engine can move to a core of its own (item 221) behind one file.
+`tools/gate.sh` runs it beside the names check.
+
+**890: on a projected map the light is painted in the projection's own canvas**
+
+First step of the speed design's second phase (approved 23 Dec 2026). The light pass had a canvas
+of its own, and a projected map copied its picture about thirty times a second. On a projected map
+the same pass, at the same size, now runs in the projection's own drawing context and paints
+straight into the sheet the projection reads. It is asked for as before and painted once with the
+frame, however often it was asked. The picture is the same pixel for pixel (item 891's test).
+
+- `lightMake`, `lightHome`, `lightPass`, `seaPaint` in `page/18-ground.js`; `pjPaint` in
+  `page/24-projection.js`. The flat map and the sheet before a game keep the light's own canvas
+  until step 896. A machine that cannot make the pass in the projection's context keeps the old way.
+- `?oldmap` draws the old way (`OLDMAP`; `STRATA_BENCH.oldMap(true)` in a test).
+- Not to reach main before Wuliuan is on itch.
+
+**891: the old map against the new, and what is sent to the card**
+
+The ruler for the speed design's second phase. `tools/page/compare.js` draws ten pinned views of
+one stopped world both ways in the same page and counts the pixels that differ; it also makes sure
+that the new way was used for one picture and not the other, and that a real change is seen.
+
+The frame meter's report has a line for megabytes sent to the card each second: every picture or
+sheet laid into a texture is counted as it is laid (`cardCount` in `page/18-ground.js`,
+`STRATA_BENCH.cardBytes()`), and says how often the light was painted on the card itself.
+On the flat map the browser stacks the drawing canvases by itself, and that is not in the figure.
+
+**892. Carts, walkers and sparks are stamped by the card**
+
+The speed design's second phase, third step. For the reader of the changelog: on the globe and the
+other projected maps, everything small that moves is now drawn by the graphics card from a short
+list, and carts, ships and houses of debate stand crisp where they used to be slightly bent.
+
+- **Before.** The movers (caravans, walkers, pickets, debates, thrown figures, battle sparks, the
+  trade chart's heads) were drawn on a canvas as large as the plane's box, and that canvas was sent
+  to the card about eighteen times a second.
+- **Now.** The same drawings run against a stand-in for the canvas, which writes down each mark in 32
+  bytes: 200 to 600 marks, 6 to 20 KB a list. The card finds each mark's place from the sheet of
+  tiles the light already uses. Pictures (a cart, a figure, a word) are sent once.
+- **Turning sends nothing.** The list holds the marks half a screen past every edge and is made again
+  only when a turn has gone a third of a screen.
+- **Counted** (12 seconds of the globe at speed 3, plane 1344 by 1296): 1,074 MB sent to the card
+  before, 519 MB now. What is left is the map's own layer, which is steps 893 and 894.
+- **The look.** Far marks are identical to the pixel. Near, a mark that stands upright is no longer
+  bent with the plane and straightened again, so its edges are whole pixels, as on the flat map.
+- `?oldmap` keeps the old way. The flat map is not touched.
+
+Files: `page/36-stamps.js` (new), `page/10-map.js`, `page/18-ground.js`, `page/24-projection.js`,
+`tools/page/compare.js`.
+
+**893. The ground is kept on the card**
+
+The speed design's second phase, fourth step. For the reader of the changelog: on the globe and the
+other projected maps the ground is sent to the graphics card in pieces, once each, and laid there. A
+quick zoom no longer lays the whole ground again on every frame while the new pieces are made.
+
+- **Before.** The ground was laid from its kept squares onto a canvas as large as the plane's box,
+  with the realms' tint, the fields, the roads and the weather over it, and sent whole at each
+  change. At a zoom from one tile size to the next the whole of it was laid again every frame until
+  the last new square was made. That was the stutter Ghosthermes saw on a quick zoom from the
+  closest to the furthest.
+- **Now.** The card keeps the squares. It is also sent the tint, the weather and the fields as small
+  sheets of one dot a tile, each only when it changes, and lays them in the same order with the same
+  sums. While squares are being made nothing is laid at all.
+- **Made ahead.** The whole world's squares for the four furthest tile sizes are made while the page
+  is idle, so a zoom outward finds them there.
+- **Counted** (no graphics card here, so these are sums and not frame rates): a quick zoom from the
+  closest to the furthest sent 308 MB before and 115 MB now; 12 seconds of the globe at speed 3 sent
+  901 MB before the phase and 466 MB now, all of it the map layer (item 894).
+- **The look.** The ground is the same to a shade or two in 255. A pixel whose middle lies just on
+  the line between two dots may take the other dot. `tools/page/compare.js` counts both.
+
+Where the design was wrong, and what was done instead:
+
+- It asked for the ground's own sheet to go. It stays, on the card alone. The globe's rim reads the
+  ground through its smaller copies, and without the sheet the rim would be another picture.
+- It did not name the roads. They are lines drawn by the page, as wide as the screen's pixels ask,
+  so they are still sent as one clear sheet when a box is cut or a road is built.
+
+Files: `page/37-squares.js` (new), `page/18-ground.js`, `page/19-living.js`, `page/24-projection.js`,
+`tools/page/compare.js`.
+
+**894. The map's own layer is drawn and sent only when it changes**
+
+The speed design's second phase, fifth step. For the reader of the changelog: on the globe and the
+other projected maps the borders, fronts and marks are drawn again only when one of them has changed.
+
+- **Counted first.** With the light, the movers and the ground on the card (items 890, 892 and 893),
+  all that was still sent in steady play was this layer, five times a second. Nearly half of those
+  times it was the picture the card already held.
+- **The layer stands still.** Its drawings run against a stand-in that writes their calls down and
+  sums them. Where the sum is the last one's, nothing is drawn and nothing is sent. Otherwise the
+  calls are played onto the canvas in order, so the picture is the same.
+- **The towns and marks are lists.** What still changed the layer was small and frequent: the lamps of
+  the dark side as the sun moves, the towns, the works, the seats and the arms. On the projected maps
+  they are now two lists of stamps, one under the borders and one over them, and the lamps are a sheet
+  of one dot a tile that the card reads (`page/36-stamps.js`, `page/24-projection.js`). The scorched
+  ground at a front deepens in steps of a hundredth, under one shade, so a front a few days older is
+  the same drawing.
+- **What looks different.** The towns and marks stand in whole pixels, so their edges are sharper
+  than before; the old way bent each with the plane and straightened it again. Where the plane folds,
+  a few stood some pixels off their own tile or lost a half, and they stand whole on it now.
+- **Measured** (no graphics card, 12 s of play on a globe at speed 3, a 1920 by 1080 window): 71 to 84 MB
+  sent, where the old drawing sends 720 to 870. The map's layer was sent once or twice, not some fifty times.
+- **Not built.** The design also draws the borders and washes from a sheet of who holds what. With the
+  layer standing still that would save one or two sendings in 12 s, so it is left for the step that takes the
+  old canvases away (item 896). What is still sent is the light's own small sheets (the night, the
+  weather, the year), about 0.7 MB each at every step of theirs: some 6 MB a second, not the 1 the
+  design asks for.
+- **Tests.** `tools/page/compare.js` compares each projected view bare, by the rules it had, and then
+  with its marks by squares of 8 pixels, and is shown that it sees a map without them.
+- After a graphics card lets go (item 994) the squares, the stamped pictures and this layer are sent to the new one; `tools/page/cardback.js` compares the picture before and after.
+
+**896. Map sharpness, and why the flat map keeps its canvases**
+
+The speed design's second phase, last step, built in part. For the reader of the changelog: its View
+card row, Map sharpness, became Map resolution in the same patch (item 1092, below).
+
+- **Measured before building** (no graphics card, year 80, speed 3). The design moves the flat map to the
+  drawing the globe has and takes its canvases away. In a window of 1920 by 1080 the flat map ran at 29
+  frames a second in play, and the globe and the plain rectangle at 3 to 4; at 1280 by 720, 46 against 8 to 10.
+  New players start on the flat map, some of them with no card, and for them the move would be a loss of
+  most of their frames. The flat map sends the card nothing today, so there is little to win back.
+- **So the flat map is not moved,** and `?oldmap` stays, since a machine that cannot make the new drawing
+  falls back to the old one.
+- **The setting** (`page/39-sharpness.js`): the light's shader and the projected maps' picture take one
+  dot where there were four. In a window of 1920 by 1080, in play: the flat map 28 to 46 frames a second, the
+  globe 3 to 8. At 1280 by 720: 45 to 52, and 8 to 19. Full is the same picture to the bit as before.
+- **By itself** draws full until play runs under 27 frames a second for eight seconds on end, then half
+  until the page is opened again or a choice is made. The frame meter's report says when it is at half.
+- **Tests.** `tools/page/sharp.js`.
+- **Globe's drawing: New or Old**, a row on the View card, for a graphics card that the new drawing (items 890 to 894) does not suit. No machine here has a card, so the old one stays within reach for this Update.
+
+**1092. Map resolution, a slider**
+
+For the reader of the changelog: the View card has Map resolution: 100, 50, 33 or 25 percent, or By
+itself. Lower draws the whole map in larger dots with hard edges and runs faster. Names, panels and
+text stay sharp.
+
+- **Asked by** Ghosthermes, 24 December: "a quick resolution percentage slider too ... nearest
+  neighbor, hard pixelation/dither. should be a simple implementation this time round, room for later
+  update improvements". It takes the place of 896's Map sharpness row, which had full and half.
+- **Four places and no more.** At 50, 33 and 25 percent a dot is 2, 3 or 4 screen pixels each way, so all
+  dots are one size. At 75 some would be twice as wide as their neighbours.
+- **The flat map** is now lowered whole, where 896 lowered only its light. Its names go on a sheet of
+  their own while the dots are large, and a realm's border is never thinner than a dot, since a dot half
+  covered takes half the colour.
+- **By itself**, the default, is 100 until eight slow seconds of play on end, then 50, as 896 had it.
+- **Left for later:** the light over the flat map keeps dots twice the land's, as at 100 percent; the
+  globe's borders break into dashes at the low places; no place between the four.
+- **Tests.** `tools/page/sharp.js`.
+
+### Pages and windows
+
+**The Pages box stands past the core strip (item 1023)**
+
+- The tutorial's Pages box had covered the lowest band of an open page's core strip. It now stands beside the strip.
+
+**The menu's rock layers say less (item 1024)**
+
+- A layer's tip on the title menu names the fossil, the Update and what it brought. The sentence about where each stage begins is gone.
+
+**The core strip (item 458)**
+
+- **Every window of the realm and of a region carries a thin strip down its left edge:** five bands, one for each layer of the contradiction triangles, the ground at the bottom. A band's colour is how near that layer stands to its limit.
+- **The triangle** sits beside the layer that presses hardest of the three that can end an order, once it is four fifths of the way there.
+- **Hover** a band for the layer's name, what it measures and its figure. A press opens the Realm page.
+- The two layers that end no order alone, metabolism and consciousness, never take the hottest colour.
+- The panel is wider by the strip, so no page gives up room to it: the Market was cut by 7 px at 1280 wide without that. At the largest text the tabs of politics are as wide as their words, so "Movements" is read whole.
+
+**525, 529 In and out: where every good comes from and where it goes**
+
+Asked for in the first comment on the itch page: "clearer in terms of showing inputs and outputs of the products", and "inflows or outflows given through summarized reports".
+
+- **One window, two doors.** "In and out, good by good" on the Market page, and "In and out" in the Product window. The clock stops while it is open.
+- **The summary (529).** One line a good, a month's worth: made and brought in; gone to homes, works, the state and its army, building, and abroad; what went into store or came out of it; how much was short.
+- **The good (525).** Press a line and it opens under the table: where it came from, what was used to make it, where it went, and which trades the works' share went to. It opens on the good that is shortest. The window is the same height for every good, so the table stays where it was.
+- The Books keep the treasury's own ins and outs, and a button leads there.
+- Read only. `flows_json` in `crates/web` reads the market's own rule again and scales it to the demand the market kept, so in and out come to the same sum. The engine is untouched. A unit test fails if the reading drifts 5% from what the market asked; it was within 3% in the two worlds tried.
+
+Tests: `tools/page/flows.js`, `a_goods_uses_come_to_what_the_market_asked`.
+
+**The top bar on wide screens (item 1090)**
+
+- The bars under Want and Unrest stay inside the top bar at every window width and text size, and the lines beside the figures no longer slip out of place or run over them.
+- A great empire's figures no longer run off the end of the bar. When the row is full they are written short, 12.49M in place of 12,486,627, and on a small screen the whole row is set a little smaller.
+
+**Interface size (item 1091)**
+
+- Settings has an Interface size slider, under View. It sets text, buttons and windows from 80% up to twice their size, as far as the window has room, and leaves the map alone. It takes the place of the four text sizes, and a size you had picked is kept.
+- Reset stands beside the slider at any size but 100%.
+- On a screen wider than about 2200 dots, a 4K screen among them, the interface starts out larger, where it had stayed the size made for a smaller one.
+
+**The little people, whole (item 1094)**
+
+- A figure that stands for part of its number is drawn whole, with the missing part dim. It was cut off down the middle, which looked like a fault. This holds wherever people are counted: the top bar, the Classes page, Hegemony, movements and the dead of a war.
+- The People tooltip says how many people one figure stands for, and what the tall hat, the cap, the bare head, the colour of hunger and the dim part mean. It counts on the same scale as the top bar.
+
+### Events
+
+**1001 to 1006: engine faults from the playtest of 24 December**
+
+The words on the page change; no world, map print, checksum,
+save or pinned figure does. Nothing needs re-pinning. (1005 and 1006 are measured here and not built.)
+
+- 1000, names, went into Wuliuan with 1007 (PR 229).
+- 1001, a movement's Support counted people it had no part in. Fixed on the page in PR 213.
+- 1002, a commune voting an arms levy was filed as war news, though no war was on. It has a kind of its
+  own (`EventKind::Ringed`, 24 on the page): banner "Arms levy", the warning sound, and in your own
+  legends when it stands in your land or names your realm. It never stops the clock. (985 to 988 said that
+  your own commune ringed still stopped it. It did not: the line names the region and the realm around
+  it, and the test looked for your realm's name.)
+- 1003, a crisis settled before the shooting was told twice, once as "backed down … without a shot
+  fired" and once as peace "after some weeks of war". It is one line now, filed under Peace.
+
+**1004: questions that come back under a Directorate (measured, nothing built)**
+
+`cargo run --release --example repeats`: 16 reigns, 996 years. 17.5 questions a century, 53% of
+them already asked in the same reign, none more than four times in one. The commonest: The plan
+was missed 4.3 a century, Pamphlets 4.0, Lists on your desk 3.5, Arrivals at the gates 3.4.
+An answer stands 20 years and is then asked again, and a Directorate has few questions of its own.
+PR 137's two new questions and its words for a returning question help; the rate stays 53%. Picking
+questions another way would change played games, so it belongs in an Update.
+
+**1005: want at 80% and over for 150 years (measured, nothing built)**
+
+`cargo run --release --example want [worlds] [years]`; `LEVERS=1` holds every lever at the top.
+
+- Played with the usual levers it does not happen: Directorate land over 150 years in 8 worlds
+  stands at 80% want or more in 20.5% of its years, 9 years at the longest.
+- With one lever at the top it does, and the ruler gains by it. Mean over 8 seats, 150 years:
+
+| Order | Levers | Years at 80% want or more | Mean reign | Held all 150 years |
+|---|---|---|---|---|
+| Councils | usual | 3% | 72 | 1 of 8 |
+| Councils | plan investment at the top | 83% | 95 | 3 of 8 |
+| Councils | all at the top | 81% | 122 | 5 of 8 |
+| Directorate | usual | 20% | 89 | 3 of 8 |
+| Directorate | security at the top | 67% | 101 | 4 of 8 |
+
+- Want also jumps 23 points from one year to the next under a Directorate (councils 3, capital 13 to
+  15). Pay sits close to the line, so a small move in pay carries most of the class across it.
+
+Any cure changes the rules of a reign, so it waits for Ghosthermes.
+
+**1006: movements left without a class (measured, held)**
+
+A movement keeps the class it began with. When its region changes order that class is gone: "the
+commoners'" society goes on under capital, where there are no commoners. Everything the engine asks
+of that class then finds no one. Its people read as hardly organised, so it gathers slowly, and what it
+wins teaches nobody. In 14 worlds over 300 years this was 17% of movements at any time; in the
+player's realm 24%, and nearly half of the years with a movement at home had one.
+
+The cure hands the movement to the class that does the same work in the new order. It moves every
+world and every save, so it waits for an Update and a re-pin. With it, councils hold 12% of the map in
+years 240 to 300 where they held 7%, a Directorate 44% where it held 49%, and two more figures leave
+their bands (median organisation under councils 0.91 and 0.92, against 0.90).
+
 ## 0.200.0 "Wuliuan"
 
 The second named Update, after Fortunian (0.147.0). Wuliuan brings capital's own machinery: banks and their laws, credit and the bank run, a discount rate under a central bank, the pace of work, the rate of profit and its six countertendencies, the concentration of capital into cartels and trusts, and the gap inside each class. Around it: five new council questions, pages that read at a glance, a living soundtrack, a world market board, a new ground generator, light, seasons and weather on the map, a globe that holds still as it turns, and a faster page with a frame meter.

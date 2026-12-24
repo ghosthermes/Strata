@@ -1,6 +1,7 @@
-# Strata state, as of 2026-12-22
+# Strata state, as of 2026-12-24
 
 ## Release
+- 2026-12-24: Wuliuan 0.200.0 is cut and on main (PR 159, merge 2f30b42; docs/index.html is the release build). A named Update takes the next hundred, so the next is 0.300.0 (Drumian), with patches 0.201.0 and on between. The itch push waits for Ghosthermes' yes; Ghosthermes is playing it first. The itch zip carries legacy/0.155.html, with its save-code fix, for games begun before Wuliuan. release/itch/legacy-test.js checks that path, and a rollback zip of 0.155.0 is kept outside the repo. Held for the first patch: PR 218 (engine faults) and PR 220 (speed phase 2).
 - The itch.io store page is public and early access launched early (ahead of the original 2026-12-29 date). Free, with a suggested $5 donation.
 - The December build is 0.15x, marked In development. The 1.0 goals are unchanged.
 - Cadence: the public itch build updates monthly when GitHub Actions minutes reset (about 2027-01-01). The development build keeps moving.
