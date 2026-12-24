@@ -185,6 +185,26 @@
   // pan, and stood too large for the land nearer the equator, out over the sea (items 900, 901).
   // There marks go by the pixels a tile at the equator, which only the zoom changes.
   function markCell() { return PJ && PJ.on && PJ.mode === 2 && PJ.cell ? Math.min(PJ.cell, cw) : Math.min(cw, chh); }
+  // the tile under a plane point of any copy
+  function planeTile(X, Y) {
+    const j = Math.floor(Y / H), k = j % 2 === 0 ? j / 2 : (j + 1) / 2;
+    let lx = (((X + k * W / 2) % W) + W) % W, ly = Y - j * H;
+    if (j & 1) { lx = W - lx; ly = H - ly; }
+    return Math.max(0, Math.min(H - 1, Math.floor(ly))) * W + Math.min(W - 1, Math.floor(lx));
+  }
+  // On a projected map a mark is drawn upright in the screen's pixels round its tile. This gives,
+  // for tile i, the way from such an offset (pixels right and down of the tile's middle) to tiles
+  // of the plane, so a layout can ask what ground a picture would stand on (item 900). It reads
+  // the projection as it lies with north up at that tile, which Mercator and the plain map always
+  // are and the globe is at the middle of the view. Null where it cannot be told.
+  function pjMarkTiles(i) {
+    const x = i % W + 0.5, y = ((i / W) | 0) + 0.5, e = 0.35, wr = v => v - 2 * Math.PI * Math.round(v / (2 * Math.PI));
+    const o = pjPlaneLL(x, y), p1 = pjPlaneLL(x + e, y), p0 = pjPlaneLL(x - e, y), q1 = pjPlaneLL(x, y + e), q0 = pjPlaneLL(x, y - e);
+    const cl = Math.max(0.05, Math.cos(o[1])), kx = PJ.mode === 0 ? cl : 1, ky = PJ.mode === 2 ? 1 / cl : 1, S = PJ.S / (2 * e);
+    const a = S * kx * wr(p1[0] - p0[0]), b = -S * ky * (p1[1] - p0[1]), c = S * kx * wr(q1[0] - q0[0]), d = -S * ky * (q1[1] - q0[1]), det = a * d - b * c;
+    if (!(Math.abs(det) > 1e-6)) return null;
+    return (mx, my) => [(d * mx - c * my) / det, (a * my - b * mx) / det];
+  }
   function pjSmin() { return PJ.mode === 0 ? 0.38 * Math.min(PJ.sw, PJ.sh) : Math.max(PJ.sw / (2 * Math.PI), PJ.mode === 1 ? PJ.sh / Math.PI : 0) * 0.98; }
   const pjSmax = () => cw0 * zoomMax() / pjTileAngle();
   function pjClamp() {

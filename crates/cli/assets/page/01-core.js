@@ -153,9 +153,24 @@ const TEXT = /*TEXT*/null;
     try { if (typeof pause === "function") pause(); } catch (_) {}
     loading(what, note);
     painted().then(() => worldOn(sheet, spec)).then(() => null, e => e || new Error("engine")).then(e => {
-      try { if (e && spec && spec.fail) spec.fail(e); else if (!(e && engineFailed(sheet, e))) work(); } finally { loading(null); }
+      // (item 865, 24 Dec) The plate stays up until the map the work leads to has been drawn once, and on
+      // a projected map painted once: the first drawing of a world takes about half a second and
+      // the first globe frame as long again, and both showed as a held frame just after a saved
+      // game opened (Ghosthermes' frame reports, 23 Dec). Behind the plate they are part of the
+      // wait. Never longer than PLATE_HOLD_MS, and not at all where the work ends on the title menu.
+      let n0 = 0, f0 = 0, ran = false;
+      try { n0 = MAPN.drawn; f0 = (PJ && PJ.frames) || 0; } catch (_) {}
+      try { if (e && spec && spec.fail) spec.fail(e); else if (!(e && engineFailed(sheet, e))) { work(); ran = true; } }
+      finally {
+        const t0 = performance.now();
+        const shown = () => { try { return blank || MAPN.drawn > n0 && (!pjOn() || ((PJ && PJ.frames) || 0) > f0); } catch (_) { return true; } };
+        const lift = () => { if (!ran || shown() || performance.now() - t0 > PLATE_HOLD_MS) { clearTimeout(cap); requestAnimationFrame(() => loading(null)); setTimeout(() => loading(null), 60); } else requestAnimationFrame(lift); };
+        const cap = setTimeout(() => loading(null), PLATE_HOLD_MS + 100);   // (a tab in the background is given no frames)
+        lift();
+      }
     });
   };
+  const PLATE_HOLD_MS = 2500;
   await painted();
   const bytes = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
   // (item 720) the engine is compiled once and can be started afresh: its balance sheet is read

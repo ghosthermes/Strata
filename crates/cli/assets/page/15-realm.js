@@ -42,7 +42,8 @@
     const red = C("red"), run = !!timer;
     cvs.forEach(cv => {
       const m = cv.parentNode; if (m.classList.contains("jug-quiet")) return;   // (a living gauge has this bar: item 883)
-      const st = PFX.get(m.dataset.k); if (!st || !m.offsetParent) return;
+      const st = PFX.get(m.dataset.k); if (!st || (st.v < 0.02 && !st.parts.length && !st.flash)) return;   // (a figure at nothing throws nothing, and is not measured)
+      if (!m.offsetParent) return;
       const P = 3, Wd = Math.max(8, Math.round(m.clientWidth / P)), Hd = Math.max(4, Math.round(m.clientHeight / P));
       if (cv.width !== Wd || cv.height !== Hd) { cv.width = Wd; cv.height = Hd; }
       const bar = m.querySelector(".bar"); if (!bar) return;

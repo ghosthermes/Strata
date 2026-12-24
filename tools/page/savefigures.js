@@ -1,8 +1,8 @@
 // Page test, items 720 and 721: a save is replayed on the balance figures it was played on, and
 // a replay that is another game says so on a card.
 // Run after `cargo run --release --bin strata -- game`:  node tools/page/savefigures.js
-// Checks: a new save carries the whole sheet; saves made on 0.147 and 0.151, before the first
-// rebalance (0.154), come back through Continue as the games that were saved; a game played on
+// Checks: a new save carries the whole sheet; saves made on 0.147 and 0.151, before the credit
+// Update changed the rules, stop on the card with the older version first and stay kept; a game played on
 // tried figures saves them and loads back exactly on a page that was given none; a new world
 // after it is made on the sheet as written; a save whose replay differs stops on a card with the
 // kept game, the replayed game and three ways on, and the kept game is not written over while
@@ -13,6 +13,8 @@ const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') +
 const old = n => JSON.parse(fs.readFileSync(path.resolve(__dirname, 'old-saves', n + '.json'), 'utf8'));
 const dec = c => JSON.parse(Buffer.from(c.replace(/^STRATA\./, ''), 'base64url').toString('utf8'));
 const enc = o => 'STRATA.' + Buffer.from(JSON.stringify(o), 'utf8').toString('base64url');
+// the sheet as written today, read from the engine's own file
+const WRITTEN = Object.fromEntries(fs.readFileSync(path.resolve(__dirname, '../../crates/sim/data/balance.txt'), 'utf8').split('\n').map(l => l.replace(/#.*/, '').trim()).filter(l => l.includes('=')).map(l => l.split('=').map(x => x.trim())).map(([k, v]) => [k, +v]));
 let failed = 0;
 const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ': ' + JSON.stringify(got))); if (!ok) failed++; };
 (async () => {
@@ -30,12 +32,19 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const code = async p => { if (await p.$eval('#card', x => x.hidden)) { await p.click('#savebtn'); await p.waitForSelector('#savecode'); } const c = await p.$eval('#savecode', t => t.value); await p.click('#goon'); return c; };
   const play = async (p, ms) => { await p.click('#play'); await p.waitForTimeout(ms); await p.click('#play'); await p.waitForTimeout(300); };
 
-  // saves made before the first rebalance come back as the games that were saved
+  // Saves made before the first rebalance. Until the credit Update (PR 40, 23 Dec) these came
+  // back through Continue as the games that were saved. That Update changed the rules, so the
+  // same choices now lead elsewhere, which no sheet of figures can cure: each must stop on the
+  // card, offer the version that made it first where that build rides beside this one (723),
+  // and stay kept as it was. Played on from there, it still runs on its own figures.
   for (const n of ['s147-cap80', 's151-w42-240']) {
-    const j = old(n), p = await open('', j.code);
+    const j = old(n), p = await open('&older=legacy/0.155.html:0.155', j.code);
     await p.click('#continue'); await loaded(p);
-    const g = await game(p);
-    check(n + ' comes back as the game that was saved', !g.card && g.y === j.y && g.mode === j.mode, { g, y: j.y, mode: j.mode });
+    const g = await game(p), ids = await p.$$eval('#card .drift .decs button', xs => xs.map(x => x.id));
+    check(n + ' stops on the card under the new rules, the older version first', g.card && g.drift && ids.join() === 'drift-old,drift-on,drift-new,drift-copy', { g, ids });
+    const kept = await p.evaluate(() => [localStorage.getItem('strata-save'), localStorage.getItem('strata-save-old')]);
+    check(n + ' stays kept as it was, and is set aside for the older version', kept[0] === j.code && kept[1] === j.code, 0);
+    await p.click('#drift-on'); await p.waitForTimeout(300);
     const d = dec(await code(p));
     check(n + ' saves again with the figures it was played on', d.bal && d.bal.custom_years_down === 25 && d.bal.closed_borders_tools === -0.2, d.bal);
     if (n === 's147-cap80') {
@@ -43,7 +52,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
       await p.click('#menubtn'); await p.click('#m-main'); await p.waitForSelector('#newgame'); await p.click('#newgame'); await p.waitForSelector('#begin', { timeout: 120000 });
       await p.click('#begin'); await p.waitForTimeout(300);
       const fresh = dec(await code(p));
-      check('a new world after it is on the sheet as written', fresh.bal.custom_years_down === 12 && fresh.bal.closed_borders_tools === -0.24, fresh.bal);
+      check('a new world after it is on the sheet as written', fresh.bal.custom_years_down === WRITTEN.custom_years_down && fresh.bal.closed_borders_tools === WRITTEN.closed_borders_tools && WRITTEN.custom_years_down !== 25, fresh.bal);
     }
     await p.context().close();
   }
