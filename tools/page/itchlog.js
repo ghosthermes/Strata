@@ -41,7 +41,7 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
   await s.p.click('#begin'); await s.p.waitForSelector('#plog-yes', { timeout: 5000 });
   check('the card comes before the first game, and nothing has been sent', s.sent.length === 0, s.sent.length);
   const card = await s.p.$eval('#card .consent', x => x.textContent);
-  check('the card says logs are on, what is sent and where', /Play logs are on/.test(card) && /Nothing has been sent yet/.test(card) && /save code/.test(card) && /Cloudflare/.test(card) && /No name, no email/.test(card) && /random number kept in this browser/.test(card) && /Turn logs off and it is deleted/.test(card) && !/seen this card before/.test(card), card.slice(0, 300));
+  check('the card says logs are on, what is sent and where', /Play logs are on/.test(card) && /Nothing has been sent yet/.test(card) && /save code/.test(card) && /Cloudflare/.test(card) && /No name, no email/.test(card) && /random number kept in this browser/.test(card) && /name of your graphics card/.test(card) && /Turn logs off and it is deleted/.test(card) && !/seen this card before/.test(card), card.slice(0, 300));
   const both = await s.p.$$eval('#card .consent .row button', xs => xs.map(x => [x.getBoundingClientRect().width | 0, x.getAttribute('aria-pressed')]));
   check('its two buttons weigh the same', both.length === 2 && Math.abs(both[0][0] - both[1][0]) <= 2 && both[0][1] === both[1][1], both);
   if (process.env.SHOT) await s.p.screenshot({ path: process.env.SHOT });
@@ -63,7 +63,7 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
   check('at most one log a minute', s.sent.length === 1, s.sent.length);
   const kept = await s.p.evaluate(() => JSON.parse(localStorage.getItem('strata-game')));
   const pid = await s.p.evaluate(() => localStorage.getItem('strata-pid'));
-  check('the answer and the number are kept on the device, the number outside the save', kept.plogPick === true && kept.plog === true && kept.plogV === 2 && pid === doc.pid && !JSON.stringify(kept).includes(pid) && !doc.code.includes(pid), [kept, pid]);
+  check('the answer and the number are kept on the device, the number outside the save', kept.plogPick === true && kept.plog === true && kept.plogV === 3 && pid === doc.pid && !JSON.stringify(kept).includes(pid) && !doc.code.includes(pid), [kept, pid]);
   // the menu's switch stops it
   await s.p.click('#menubtn'); await s.p.waitForSelector('#m-plog');
   check('the menu holds the switch, ticked', await s.p.$eval('#m-plog', x => x.checked), null);
@@ -100,6 +100,33 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
   await s.p.reload(); await s.p.waitForSelector('#begin'); await s.p.click('#begin'); await s.p.waitForTimeout(600);
   const second = s.sent.length > 1 ? JSON.parse(s.sent[s.sent.length - 1].body) : {};
   check('a second visit carries the same number and a new run', !(await s.p.$('#plog-yes')) && second.pid === first && second.id !== JSON.parse(s.sent[0].body).id, [first, second.pid]);
+  await s.ctx.close();
+  // ---- how the game ran (item 861): a yes from before the card named timings
+  const lines = async p => { const code = await p.evaluate(() => window.__strata.plogCode()); const [kind, body] = code.split('.'); const raw = Buffer.from(body.replace(/-/g, '+').replace(/_/g, '/'), 'base64'); return JSON.parse((kind === 'STRATALOG1' ? require('zlib').inflateRawSync(raw) : raw).toString('utf8')).lines; };
+  s = await open();
+  await s.p.evaluate(() => { localStorage.setItem('strata-game', JSON.stringify({ plog: true, plogPick: true, plogV: 2 })); localStorage.setItem('strata-pid', 'a1b2c3d4e5f60718'); });
+  await s.p.reload(); await s.p.waitForSelector('#begin');
+  await s.p.click('#begin'); await s.p.waitForSelector('#plog-yes', { timeout: 5000 });
+  const again3 = await s.p.$eval('#card .consent', x => x.textContent);
+  check('a yes from before timings is asked once more, and told what changed', /One thing has changed/.test(again3) && /graphics card/.test(again3) && /as you agreed before/.test(again3) && !/Nothing has been sent yet/.test(again3), again3.slice(0, 260));
+  // left unanswered: the game goes on, and nothing is timed
+  await s.p.evaluate(() => { document.getElementById('card').hidden = true; }); await s.p.keyboard.press('Space'); await s.p.waitForTimeout(4500);
+  const idle = await s.p.evaluate(() => window.__strata.plogPerf());
+  check('left unanswered, nothing is timed', idle.n === 0 && !idle.on && idle.lines === 0, idle);
+  await s.p.keyboard.press('Space');
+  await s.ctx.close();
+  // answered yes: frames are counted while the clock runs, and a line joins the log after half a minute
+  s = await open();
+  await s.p.click('#begin'); await s.p.waitForSelector('#plog-yes'); await s.p.click('#plog-yes'); await s.p.waitForTimeout(300);
+  check('with the clock stopped nothing is timed', (await s.p.evaluate(() => window.__strata.plogPerf())).n === 0, null);
+  await s.p.keyboard.press('Space'); await s.p.waitForTimeout(36000);
+  const pf = await s.p.evaluate(() => window.__strata.plogPerf()), got = (await lines(s.p)).filter(l => /^PERF /.test(l));
+  check('after half a minute of play one line says how it ran (' + (got[0] || '') + ')', pf.lines === 1 && got.length === 1 && /^PERF Y\d+ \d+s sp\d \S+ \d+x\d+@[\d.]+( map \d+x\d+)? \| \d+ fps mid \d+ p95 \d+ worst \d+ slow [\d.]+\/s \| .+/.test(got[0]) && got[0].length < 300, [pf, got]);
+  const { clean: clean2 } = await import('../playlog-worker/worker.js');
+  check('the receiver as deployed takes that line', !!clean2({ id: 'abc123xyz', lines: got }) && clean2({ id: 'abc123xyz', lines: got }).lines[0] === got[0], null);
+  await s.p.keyboard.press('Space'); await s.p.waitForTimeout(2500);
+  check('paused, the counting sleeps', !(await s.p.evaluate(() => window.__strata.plogPerf())).on, null);
+  check('no page errors with timings', s.errs.length === 0, s.errs);
   await s.ctx.close();
   // an older no is left alone
   s = await open();
