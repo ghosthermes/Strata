@@ -265,9 +265,10 @@
       return [(you ? "you give in: " : "they give in: ") + andList(parts) + (you ? ". It is what they declared for" : ". It is what you declared for"), flag];
     };
     const gives = w.give >= 0 ? [[rn(w.give) + " and its " + ppl(w.give) + " pass to them", 0]] : [];
-    let h = '<div class="war"><h3>' + (w.crisis > 0 ? "In crisis since year " + w.since : "At war since year " + w.since + " · " + warAge(w.age)) + '</h3><h2>' + them.map(p => esc(F.pn[p])).join(", ") + "</h2>" +
+    let h = '<div class="war"><h3>' + (w.crisis > 0 ? "In crisis since year " + w.since : "At war since year " + w.since + " · " + warAge(w.age)) + '</h3><h2>' + esc(F.pn[them[0]]) + "</h2>" +
       versusHTML(w, s, us, them, sc) +
       (us.length > 1 ? '<div class="muted">Beside you: ' + us.filter(p => p !== s.polity).map(p => esc(F.pn[p])).join(", ") + "</div>" : "") +
+      (them.length > 1 ? '<div class="muted">Beside them: ' + them.slice(1).map(p => esc(F.pn[p])).join(", ") + "</div>" : "") +
       '<div class="muted">' + (iDeclared ? "You declared this war " : "They declared this war ") + tt("war goal", goalWords(goal, iDeclared)) + ". " + rich(iDeclared ? "At the peace you can ask for that or anything lighter: up to " + goalWeight(goal) + "." : "While they have the front and the will, nothing lighter sends them home: " + goalWeight(goal) + ".") + "</div>";
     // (W5) the crisis before the shooting: both sides called up and paying, nobody fighting yet
     if (w.crisis > 0) {
