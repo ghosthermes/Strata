@@ -85,6 +85,7 @@ Glossary (21 Dec): the banks and the bank run explain themselves on hover.
 
 Glossary (18 Dec, 21 Dec): the Discount rate and the Pace of work explain themselves on hover, beside concentration of capital and the cartel.
 - Rulers' pressing and law floors for rulers stay built and off for the Wuliuan Update (measured 2026-12-22 on the pinned table, 8 worlds). With `STRATA_PRESS=on` capital holds 75 to 79% of the map from year 80 to the end (37 to 66% with it off), tools a head double, and capital falls to the communes 0.88 times a century per 24 regions against a band floor of 0.8. Capped at one setting past rest it still holds 66 to 77%, at half a setting 57 to 76%. With `STRATA_FLOORS=on` as well, three figures leave their bands (late starving share 19%). Pressing as built steadies capital and nothing answers it: the crisis of realisation that a pressed wage should bring is the missing piece, and that is a design of its own, after Wuliuan. Rule that decided: the world must keep its changes of order (the pinned bands), and nothing new that cannot be retuned by 26 December.
+- The Rate of profit window ties each figure to what it counts (Ghosthermes, 23 Dec: "not clear as to what descriptor applies to what number. add some ui badging to correlate"). The rate, its floor and its pace stand on one scale, each with a pin and a tile in the pin's colour; a badge under the rate says where it stands between the two. Each of the six rows leads with its figure in a badge, with the name and what the figure counts beside it, under column heads (this year, what it counts, since last year, change it at). Page only. Second review: seven rewordings. Rule that decided: lead with badges and figures.
 
 - Item 512, the countertendencies, slice 1: the Pace of work lever. A capitalist seat has a fourth lever, on the
   Classes page, with five settings: Slack, Eased, Usual, Driven, Speed-up (0.8 to 1.2 of the
@@ -600,6 +601,26 @@ buttons need subtitles?", then "and load showing total saves".
 
 Page only. Test: `node tools/page/continue.js` (four new checks).
 
+**Esc brings up the menu (item 882)**
+
+- Esc shuts what is open first: a page, a tooltip, a card. With nothing open it brings up the menu, which stops the clock. Esc again shuts the menu.
+- The menu's "Main menu" row leads back to the title, and the game stays under Continue.
+- A copy played from a file on your own disk has a Quit row: it keeps the game and closes the tab. Where the browser will not close the tab, the row says the game is kept and the tab can be closed.
+
+**The box of contradictions gets the living gauges (item 883)**
+
+Raven, 23 Dec, of "The contradictions you are feeding" on Realm: "oh i thought the contradictions menus were gonna get some updates from that juice pass earlier". The box still drew the older grains piled over its bars.
+
+- **Want** is a liquid in two tones of its hue, streaming the way the figure has moved over the last year and standing still when it has not.
+- **Unrest** burns, inside its bar.
+- **The worst strain** carries plasma along its bar once its region stands at the line where a crisis can break (the nearness the triangle by the rupture gauge shows), wider and brighter the further past. Under that line the bar is still.
+- **The exploited's clarity** is a light along its bar: a wide dim haze when low, drawn in to a hard bright beam as it rises. **Their organisation** is cells: few and out of line when low, more of them and closed into even ranks as it rises. (Raven: "clarity and organization look the same".)
+- **Encirclement, caste, unsold goods and reeling** are a calm liquid that moves only when the figure does. A figure under 2% carries nothing.
+- The older grains are put away wherever a gauge has the bar, and with Effects off they no longer fly either.
+- **Layout.** A name and its figure share a line (the figure drops under the name, whole, where the column is narrow), the bar sits under them, taller than before (about 15 px), and the link ("what makes it", "Classes") is a small foot under the bar. Nothing lands on anything else.
+- Six more rows of `GA_PLACES` (`feed-want`, `feed-unrest`, `feed-strain`, `feed-clarity`, `feed-organisation`, `feed-rest`), each removable alone. Drawn one cell to a pixel with a hard step between tones (Raven, of the first pass at 2 px cells: "the resolution of the bar animations could be improved, right now they're hard to make out"); a bar at rest is not painted again, and a liquid reads its streaks from a strip worked out once. Measured on the Realm page with the clock running: about 0.8 ms of frame work before, 0.8 to 0.9 ms after (grains and gauges together).
+- Show only; the engine is not touched. Test `tools/page/gauges.js` (eleven new checks).
+
 ### Pacing and balance
 
 **A great question always stops the clock; a lesser one cannot lapse unseen (item 561; playtest faults 673, 674)**
@@ -1005,6 +1026,65 @@ and one on the headframe, a fuel works one at its shed and one on the stack. A b
 as the houses do and keeps one lamp burning; a work still going up has none.
 
 The pictures are made once and kept, so the frame costs what it did.
+
+**900: a town sets no building on water**
+
+Ghosthermes, 2026-12-23: "some of my city's buildings appear on the sea".
+
+A town lays its houses and works out in rows round its own tile and never asked what ground each
+would stand on, so a town on a narrow coast or a lake shore set some of them on the water, on every
+view. Now a place whose ground's middle lies on the sea or a lake is not taken: the picture goes to
+the town's next place, as it already did where the ground was another's, and is left out when ten
+places fail. The seat's own mark stays where it is. Towns with no water under them are laid out as
+before. The layout is worked out once and kept, as before (`builtPlan`, `page/19-living.js`; on a
+projected map the way from a mark's pixels to tiles is `pjMarkTiles`, `page/24-projection.js`).
+
+A building can still overhang the shore by part of its ground: only the middle is asked.
+
+Bench `STRATA_BENCH.townsWet()`; check in `tools/page/living.js`.
+
+**900, 901: on Mercator a town's buildings keep their size and their places**
+
+Ghosthermes, 2026-12-23, on the Mercator view: "some of my city's buildings appear on the sea. some
+buildings redraw before my eyes, even while still", "the building redraw sometimes moves the
+buildings around", "i dont seem to see it happen on globe".
+
+Mercator draws its plane finer the farther north or south the view stands (up to four times), and
+every mark took its size and every town its layout from the plane's pixels a tile. So a pan north
+or south made buildings grow or shrink and laid every town out again, a moment after the view came
+to rest; and with the view far from the equator the buildings stood too large for the land nearer
+it, out over the water.
+
+- Marks are sized and towns laid out by `markCell()` (`page/24-projection.js`): on Mercator the
+  pixels a tile at the equator, which only the zoom changes; everywhere else the plane's own, as
+  before. The same goes for the zooms at which towns, houses and works come in.
+- On a projected map a town has one layout whichever copy of the plane it is drawn from (a turned
+  copy laid it out turned, and which copy serves a town changes as the view moves).
+- Buildings in the far north and south now stand smaller against Mercator's swollen land than they
+  did, at the size they have on the globe at the same zoom.
+- Not changed here: a town on a narrow coast can still set a house over water, on every view,
+  because the layout does not ask what ground a house would stand on.
+
+Check in `tools/page/view.js`.
+
+**903: the weather on the map moves slower and smoother**
+
+Raven: "weather could move a bit slower and smoother i'd say; at least cosmetically". The drawing
+only; the engine's weather and what it does to harvests, roads and quays are untouched.
+
+At the third speed five days pass a second, and the map drew each storm where the engine had it:
+a front crossed its whole path in a second or two, in steps of several tiles.
+
+- The storms are drawn on a clock of their own that never runs faster than 0.9 days a second.
+  At the first speed that is the engine's own pace and each storm is shown where it is.
+- Faster than that, the map shows the engine's weather a week at a time, slowed: it plays the
+  week it has through at that pace, then takes up the week the engine has reached, each fading
+  in and out. So at the second and third speeds the storms on the map are real ones from a
+  recent week, not the ones over the land this instant.
+- Droughts and floods, which last a season, are drawn from the engine's day as before. At the
+  two fastest speeds the moving storms are still left out.
+- Nothing is drawn more often: the same build of the weather sheet and the same map redraw,
+  about seven times a second while the clock runs, and none when paused.
 
 ### The globe
 
@@ -1469,6 +1549,19 @@ there the map fills the box at every zoom, so the old pace is already the calm o
 
 `panPace` in `page/11-shader.js`; bench `STRATA_BENCH.panPace()`; check in `tools/page/view.js`.
 
+**889: the planet's halo ends in a dither**
+
+Raven: "the earth halo on the right side isn't a pretty pixel dither like i'd like it to be. it
+looks so sharp it looks like a mistake".
+
+- The lit air inside the globe's rim, on the sun's side, was one flat wash a few pixels wide with
+  a hard edge on both sides. It is a dither now, on a grid half the size of the limb's hatching:
+  thickest at the very edge and thinning inward to scattered pixels over about twice the old width.
+- With a corona on, the rim's own drawn line is left out, so the air's glow meets the sky's glow
+  with no edge between them. With the corona off the rim line is as it was.
+
+Cost: none measured. The globe's pass paints in about 7.8 ms on a software renderer before and after.
+
 ### Performance
 
 **850, 851, 852: the page keeps what did not change; the map is drawn once a beat**
@@ -1733,6 +1826,122 @@ plays a new game's pages, six regions and two years, and fails if any canvas is 
 was not made to be read (100 read here, none from the card). The next meter report from a
 desktop with a card says what it gained.
 
+**858: the frame meter asks the card for its own time**
+
+Ghosthermes, 23 Dec 2026, of a whole globe filling a 1920 by 1080 window: "performance is still
+pretty rough but it is better", in a build where every timed kind of script is small.
+
+What the page asks of the graphics card is not script: the calls return at once and the card does
+the work afterwards, so no clock on the page sees it. Where the browser lets a page ask (a timer
+query, which Chromium offers on most desktop cards), the meter now asks the card itself how long
+it spent on the projection (the layers taken in, their smaller copies, the pass with the sky) and
+on the light pass, and the report says it by the second: `the card's own time: globe … ; light …`.
+Where the browser does not tell, the report says so. Off, nothing is asked.
+
+- `mtCardTime`, `mtCardRead`, `mtCardRows` in `page/32-meter.js`; test `tools/page/meter.js`.
+- Tried here in a browser set up to offer the query (`--use-angle=vulkan`): the answers arrive
+  and no call is refused.
+
+**859: the light's canvas is not made again at each zoom of a projected map**
+
+Ghosthermes, 23 Dec 2026, full screen on the globe: "freezing is mostly gone. it occurs reasonably,
+like when zooming in on a new spot. or the same spot over and over". Her meter report named it:
+in the light pass the wait is "new size", up to 196 ms, 68 times over 30 ms in 92 new sizes; the
+sheets sent and the drawing never waited. On Mercator the same, up to 119 ms.
+
+On a projected map the plane's box changes size at every zoom and at each turn's start and end,
+and the light's canvas was remade to fit it each time, which makes the card build its whole
+drawing surface again while the page waits. Now, on a projected map, that canvas only grows (in
+steps of 256), the pass draws into the top left part the box needs, and the projection takes that
+part alone. The picture on the screen is the same pixel for pixel. On the flat map nothing
+changes: there the canvas is the screen's size and is fitted exactly.
+
+Also: the projection made a new screen-sized sheet of places for every frame of a turn or a zoom.
+It is made when the screen's size changes and drawn over otherwise.
+
+And: while any war stood anywhere in the world, the movers' layer was painted again, and on a
+projected map sent to the card, twenty times a second, paused or not, though a war with no battle
+bursting draws nothing on it since the standing smoke went (item 532). It now rests until a burst
+or a spark is alight. A paused globe in wartime went from 15 sendings a second to none, and from
+15 paintings of the globe a second to the corona's 4. With reduced motion nothing changes.
+
+- `lightSize`, `SEA_ROOM`  in `page/18-ground.js`; the part taken and the places sheet in
+  `pjPaint`, `page/24-projection.js`; `fighting` in `sparkFrame`, `page/10-map.js`.
+- Test `tools/page/lightroom.js`: five zooms on the globe, the screen compared with a canvas
+  fitted exactly; zooming again over the same sizes makes no new canvas; flat map fitted exactly.
+
+**865, 866: a world is made beside the page, and the next ones ahead**
+
+Ghosthermes, 23 Dec, on where the game lags: "I think it's when the world is new".
+
+Measured first. A new world at year 80 holds the page for about 5 s on the build machine: half
+is the ground, half the eighty years of history, and neither has one slow place to cut (the
+largest single cost, the engine's own `exp`, is a fifth, spread over thirteen million calls with
+different numbers). The engine's answers must not move by a bit, so nothing in it was changed.
+
+- **865.** The same engine makes the world in a worker of its own, and its whole memory is
+  copied into a fresh engine on the page (about 50 MB, under 0.1 s). The page is no longer held
+  for the wait: the loading plate's tip can be turned, the music does not stall, the browser
+  never offers to stop the page. During the wait the page takes no clicks or keys, as before.
+  The first world is asked for as soon as the engine is read, while the rest of the page is
+  still being set up.
+- **866.** Worlds likely to be asked for next are made ahead while a card is read. From the
+  start card: the other three eras of its world, nearest first, then the next new world. From
+  the title menu: the world of the game Continue would load, then the world New game would
+  make. Asked for, each is a copy: year 160 came up in under a second where it took 7. Continue
+  replays only the days played. One world is made ahead at a time (two with eight cores, none
+  with fewer than four or under 4 GB), at most five are held, and all are let go when a game
+  begins, so nothing runs behind play.
+- Where the host refuses a worker, the world is made on the page as before. `?nomake` in the
+  address turns the whole change off, `?noahead` only the making ahead.
+
+- An engine that cannot be started for the work asked of it is no longer passed over. A load
+  says so on the menu it was asked from and leaves the save kept; a new world shows the engine's
+  own card. Before, the work ran on whatever engine was there.
+
+Sameness. The engine is untouched, so the pinned table and the same-engine check cannot move.
+What is new is the copy, and `tools/page/premake.js` proves it on the built page: a world made
+beside the page has the checksum and the realms of the same world made with `?nomake`, at years
+0, 80 and 160, for a typed world number, after another seat is picked, and a game played, kept
+and continued comes back with the checksum its save recorded.
+
+`page/01-core.js` (`MADE`, `worldWant`, `worldMade`, `worldOn`, `worldAhead`, `madeRest`,
+`aheadStart`, `aheadTitle`, `rollSeed`), `page/06-story.js` (`boot` takes the world the engine
+already holds). Page tests that changed era and then slept now wait for the start card.
+Bench: `STRATA_BENCH.made`, `STRATA_BENCH.sum()`, `boot[].made`.
+
+**24 Dec: the plate waits for the first map**
+
+The loading plate now stays up until the map the work leads to has been drawn once and, on a
+projected map, painted once (2.5 s at most). The first drawing of a world and the first globe
+frame, about half a second each, showed as a held frame just after a saved game opened; they are
+now part of the wait behind the plate. `slowlyOn` in `page/01-core.js`, `PLATE_HOLD_MS`.
+
+**904: the world's tables are made before the game opens**
+
+Ghosthermes' frame meter reports, 23 Dec 2026: the first drawing of the map after a game opened
+held the page 350 to 520 ms.
+
+Profiled, a third of it is three tables that hang on the world alone and were made inside that
+first drawing: every tile's place on the sphere with the weather's cells over it, each region's
+places, and the ways between them. They are now made one at a time while the page is idle, as
+soon as a world stands, so a new game's first drawing finds them ready. Measured where there is no
+graphics card: 606 ms to 400. The same tables from the same calls, so nothing drawn changes.
+
+Not helped: a saved game opened straight from the title, where there is no idle moment before the
+first drawing; and what is left of the first drawing (the ground's squares for the opening view,
+the lamps and the works' signs, which hang on the game's state).
+
+- `livingWarm`, `WARM` in `page/19-living.js`; hook `STRATA_BENCH.warm()`.
+
+**905: the passes keep where their settings live**
+
+The light pass asked the graphics card, by name, where each of about 25 settings lives in its
+program at every painting (up to 31 a second), and the projection about 30 at every frame. The
+answers never change while a program stands. They are asked once and kept (`uniformsOf` in
+`page/18-ground.js`, used by the light pass, the start sheet and both of the projection's
+programs). Nothing drawn changes.
+
 ### The soundtrack
 
 **A soundtrack, played live: a title theme and a piece for each order (items 701 to 708)**
@@ -1836,6 +2045,28 @@ Raven, 23 Dec: "public analytics for most popular instrument sets, auto organizi
 - The receiver must be updated once by hand for any of this to show: `migrate-3.sql`, then `wrangler deploy` (see the folder's README). Until then the old receiver drops the seconds and the game keeps its own order.
 - Page and receiver only, no engine change. Tests `tools/playlog-worker/test.js`, `tools/page/itchlog.js`, `tools/page/music.js`.
 
+**The music takes a breather (item 809)**
+
+Raven, 23 Dec: "the music can get a little incessant. could have instruments kinda strip out to just the sparse mids of any set any song, every certain attention period. (isnt an attention period like 15 mins?)"
+
+- In a game, after nine to thirteen minutes of the full music, the parts leave one kind at a time, each at the top of a round: first the drums, the running line and the riffs, then the bass and the ornaments. What stays is the pad and one middle voice: the counter-melody where the round has one, the tune where it has not. On a set with no pad the tune stays under the counter-melody.
+- The breather holds three to five minutes, then the parts come back the same way. The lengths differ each time.
+- A war or unrest brings every part back at the next round, and no breather starts under either.
+- The title theme and a song picked on the Soundtrack card are never thinned.
+- The level is not raised to make up for the parts gone, so a breather is quieter than the full music.
+- It works on every song and every set: a test thins every round of all thirteen songs on a set with a pad and on one without.
+- Page only. `breathe()` and `Music.rest()` in `29-music.js`; the bench has a "Take a breather" button. Test `tools/page/music.js`.
+
+**Mid-game, the music changes less often (item 920)**
+
+Raven, 23 Dec, after playing the preview: "i think music might be adapting to gameplay slightly too quickly midgame. the intro to gameplay transition is okay tho"
+
+- At the top speeds a year passes in seconds, and the music read the realm at every bar: the key moved with each year's end and a condition could switch parts mid-phrase.
+- The music now keeps its own reading of the realm. War, want, unrest and plenty are taken up or let go only at the top of a round, and not within 45 seconds of the last such change.
+- The key and the mood (major or minor) move only where a song's form begins again, and not within 90 seconds.
+- Unchanged: the first reading when a game starts is taken at once, and a change of order still breaks the tune at once.
+- Page only. `hear()` in `29-music.js`. Test `tools/page/music.js`.
+
 ### Saves
 
 **Saves keep the figures they were played on (items 720, 721)**
@@ -1862,6 +2093,15 @@ A save is a world's number and the player's choices, replayed. Saves now keep th
 - Not proved here: that itch.io serves both files with one store of saves. Two files of one folder shared it in a local frame; the real test needs an upload.
 - Item 722, the engine writing its world out so a save needs no replay, waits until after Wuliuan as a designed engine item.
 - Page only. Tests `tools/page/older.js`, `tools/page/sheets.js`.
+
+**A load that stops partway says why (item 902)**
+
+Raven, 23 Dec, on the preview: "trying to continue my save from just now bounced me back to the main menu on load". She tried again and it opened. The preview page had been refreshed to a newer build a minute before, which fits a page swapped in the middle of the load. Saving on one preview build (49f3299) and continuing on the next (41f1b99), and on the same build, opened exactly on two worlds each, with no error. Players of the released build are not exposed to that.
+
+- **The one silent way back to the menu is closed.** If anything threw partway through a load, the loading plate lifted on the title menu with nothing said. Now the menu comes back with the reason on it, no half-opened game is left to be autosaved, and the kept save is untouched. Test `tools/page/loadfault.js`.
+- **Old saves under the credit Update: the card, as built.** `tools/page/savefigures.js` had been failing on main since the Update's rules merged (PR 40): it still asked saves from 0.147 and 0.151 to replay exactly. All eleven old saves kept from the playtest (0.145 to 0.154) now stop on the card that says the save came back changed. That is a change of rules, which no sheet of figures cures, and it is what the older build beside this one is for (723). The test now holds that each old save stops on the card, offers the version that made it first, and stays kept; and it reads the sheet as written from `balance.txt` rather than from a number typed into the test.
+- For the release: a player with a 0.147 save gets their game back as it was only if the package carries `legacy/0.155.html` with the `OLDER` stamp.
+- Page only.
 
 ### Play logs and checks
 

@@ -38,7 +38,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.click('#play'); await p.waitForTimeout(2500); await p.click('#play'); await p.waitForTimeout(300);
   await p.click('#savebtn'); await p.waitForTimeout(200);
   const code = await p.$eval('#savecode', t => t.value);
-  await p.fill('#savecode', code); await p.click('#saveload'); await p.waitForTimeout(800);
+  await p.fill('#savecode', code); await p.click('#saveload'); await p.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 120000 }); await p.waitForTimeout(800);
   const msg = await p.$eval('#card', x => x.hidden ? '' : (document.querySelector('#savemsg') || {}).textContent || 'card open');
   check('a game begun as ' + chosen + ' loads back to the same history', msg === '', msg);
   // another era: the card says what is being made before the engine runs, and holds still

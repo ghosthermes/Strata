@@ -755,6 +755,13 @@ void main(){
   }
   gl_FragColor = o;
 }`;
+  // (item 905) where a pass's settings live in its program is asked of the card once and kept:
+  // the light pass asked for about 25 by name at every painting, the projection for about 30
+  const ULOC = new WeakMap();
+  function uniformsOf(gl, prog) {
+    let m = ULOC.get(prog); if (!m) ULOC.set(prog, m = new Map());
+    return n => { let l = m.get(n); if (l === undefined) m.set(n, l = gl.getUniformLocation(prog, n)); return l; };
+  }
   function seaGL() {
     if (SEA_GL.ok === false) return null;
     if (SEA_GL.gl) return SEA_GL;
@@ -814,14 +821,33 @@ void main(){
   // frame meter on, the pass is timed in its three parts: a new size for its canvas, the small
   // sheets sent up from memory, and the drawing itself.
   let seaTm = null;
+  // (item 859) Raven's report with that timing, full screen on the globe: the wait is the canvas
+  // being made again at a new size, up to 196 ms, 68 times over 30 ms in 92 new sizes; "it occurs
+  // reasonably, like when zooming in on a new spot. or the same spot over and over". On a projected
+  // map the plane's box changes size at every zoom and at each turn's start and end, and the light's
+  // canvas was remade to fit it each time. Thesis: keep it at the size asked. Counter: the card
+  // remakes its whole drawing surface, and the page waits while it does. Synthesis: on a projected
+  // map, where the canvas is never shown itself, it only ever grows (in steps of SEA_ROOM), the pass
+  // draws into the top left part of it that the box needs, and the projection takes that part
+  // alone. The picture is the same pixel for pixel. On the flat map the canvas is the screen's
+  // size, which a zoom does not change, and it is fitted exactly as before.
+  const SEA_ROOM = 256;
+  function lightSize(mw, mh) {
+    const S = SEA_GL, cv = S.cv; let sized = false;
+    if (pjOn() && !S.exact) { const w = Math.max(cv.width, Math.ceil(mw / SEA_ROOM) * SEA_ROOM), h = Math.max(cv.height, Math.ceil(mh / SEA_ROOM) * SEA_ROOM); if (cv.width !== w) { cv.width = w; sized = true; } if (cv.height !== h) { cv.height = h; sized = true; } }
+    else { if (cv.width !== mw) { cv.width = mw; sized = true; } if (cv.height !== mh) { cv.height = mh; sized = true; } }
+    if (sized) S.sized = (S.sized || 0) + 1;
+    S.uw = mw; S.uh = mh; S.gl.viewport(0, cv.height - mh, mw, mh);
+    return sized;
+  }
+  if (BENCH) { BENCH.lightRoom = () => ({ canvas: [SEA_GL.cv ? SEA_GL.cv.width : 0, SEA_GL.cv ? SEA_GL.cv.height : 0], used: [SEA_GL.uw || 0, SEA_GL.uh || 0], sized: SEA_GL.sized || 0, exact: !!SEA_GL.exact }); BENCH.lightExact = v => { SEA_GL.exact = !!v; }; }
   function seaPaint() {
     const tm = seaTm, t0 = tm ? performance.now() : 0;
     const S = SEA_GL; if (!S.ok || !S.gl || !GR) return;
     if (pjOn()) { PJ.dirty |= 2; pjStamp(1); }
     PLATE.was = null;
     const gl = S.gl, cv = S.cv, dpr = window.devicePixelRatio || 1;
-    const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P); if (cv.width !== mw || cv.height !== mh) { cv.width = mw; cv.height = mh; if (tm) tm.sized++; }
-    gl.viewport(0, 0, cv.width, cv.height);
+    const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P); if (lightSize(mw, mh) && tm) tm.sized++;
     const t1 = tm ? performance.now() : 0;
     if (S.sentMat !== GR) { S.sentMat = GR; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seaMat()); }
     if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaSlope()); }
@@ -849,8 +875,8 @@ void main(){
     }
     const t2 = tm ? performance.now() : 0;
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    const u = n => gl.getUniformLocation(S.prog, n), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
-    gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uWH"), W, H); gl.uniform1f(u("uT"), S.t); gl.uniform1f(u("uSph"), sph ? 1 / Math.sqrt(W * H / (4 * Math.PI)) : 0);   // (0 on the flat map; on a projected one, one over the sphere's radius in tiles)
+    const u = uniformsOf(gl, S.prog), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
+    gl.uniform2f(u("uRes"), mw, mh); gl.uniform2f(u("uWH"), W, H); gl.uniform1f(u("uT"), S.t); gl.uniform1f(u("uSph"), sph ? 1 / Math.sqrt(W * H / (4 * Math.PI)) : 0);   // (0 on the flat map; on a projected one, one over the sphere's radius in tiles)
     // (item 844: on a projected map the plane is counted from where its first copy's corner now lies,
     // however far the turning has carried the box round the world. The tiles fold to the same place
     // from any copy, and the swell, the cloud and the hatching, which do not fold, keep their pattern
@@ -1095,14 +1121,13 @@ void main(){
     if (pjOn()) { PJ.dirty |= 2; pjStamp(1); }
     // (set in blocks of two screen pixels, the game's coarse grain, which is also a quarter of the work)
     const PB = Math.max(1, Math.round(2 * dpr)), pw = Math.ceil(shc.width / PB), ph = Math.ceil(shc.height / PB);
-    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
-    gl.viewport(0, 0, cv.width, cv.height);
+    lightSize(pw, ph);
     if (S.sentMat !== GR) { S.sentMat = GR; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seaMat()); }
     if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaSlope()); }
     plateTex();
     gl.useProgram(PLATE.prog);
-    const u = n => gl.getUniformLocation(PLATE.prog, n), c3 = n => hex(C(n)).map(x => x / 255), mx = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
-    gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uWH"), W, H); gl.uniform2f(u("uOff"), ox * dpr / PB, oy * dpr / PB); gl.uniform1f(u("uCell"), cw * dpr / PB);
+    const u = uniformsOf(gl, PLATE.prog), c3 = n => hex(C(n)).map(x => x / 255), mx = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+    gl.uniform2f(u("uRes"), pw, ph); gl.uniform2f(u("uWH"), W, H); gl.uniform2f(u("uOff"), ox * dpr / PB, oy * dpr / PB); gl.uniform1f(u("uCell"), cw * dpr / PB);
     gl.uniform1f(u("uBoil"), PLATE.boil % 64); gl.uniform1f(u("uPick"), (F.seat ? F.seat.polity : 254) / 255); gl.uniform1f(u("uHover"), (PLATE.hover >= 0 ? PLATE.hover : 254) / 255);
     gl.uniform3fv(u("uMode"), [].concat(...MODE_COL.map(c => hex(c).map(x => x / 255))));
     const ink = c3("fg"), deep = c3("deep"), blue = c3("blue");

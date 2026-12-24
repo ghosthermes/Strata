@@ -179,6 +179,32 @@
     return [Math.atan2(p[2], p[1]), Math.asin(Math.max(-1, Math.min(1, p[0])))];
   }
   // the scale's bounds: the whole world in the box, and as near as the play map zooms
+  // The pixels a tile that marks are sized and laid out by. Mercator draws its plane finer the
+  // farther north or south the view stands, so there the plane's own pixels a tile change as the
+  // view moves: towns were laid out again and their buildings grew, shrank and changed places on a
+  // pan, and stood too large for the land nearer the equator, out over the sea (items 900, 901).
+  // There marks go by the pixels a tile at the equator, which only the zoom changes.
+  function markCell() { return PJ && PJ.on && PJ.mode === 2 && PJ.cell ? Math.min(PJ.cell, cw) : Math.min(cw, chh); }
+  // the tile under a plane point of any copy
+  function planeTile(X, Y) {
+    const j = Math.floor(Y / H), k = j % 2 === 0 ? j / 2 : (j + 1) / 2;
+    let lx = (((X + k * W / 2) % W) + W) % W, ly = Y - j * H;
+    if (j & 1) { lx = W - lx; ly = H - ly; }
+    return Math.max(0, Math.min(H - 1, Math.floor(ly))) * W + Math.min(W - 1, Math.floor(lx));
+  }
+  // On a projected map a mark is drawn upright in the screen's pixels round its tile. This gives,
+  // for tile i, the way from such an offset (pixels right and down of the tile's middle) to tiles
+  // of the plane, so a layout can ask what ground a picture would stand on (item 900). It reads
+  // the projection as it lies with north up at that tile, which Mercator and the plain map always
+  // are and the globe is at the middle of the view. Null where it cannot be told.
+  function pjMarkTiles(i) {
+    const x = i % W + 0.5, y = ((i / W) | 0) + 0.5, e = 0.35, wr = v => v - 2 * Math.PI * Math.round(v / (2 * Math.PI));
+    const o = pjPlaneLL(x, y), p1 = pjPlaneLL(x + e, y), p0 = pjPlaneLL(x - e, y), q1 = pjPlaneLL(x, y + e), q0 = pjPlaneLL(x, y - e);
+    const cl = Math.max(0.05, Math.cos(o[1])), kx = PJ.mode === 0 ? cl : 1, ky = PJ.mode === 2 ? 1 / cl : 1, S = PJ.S / (2 * e);
+    const a = S * kx * wr(p1[0] - p0[0]), b = -S * ky * (p1[1] - p0[1]), c = S * kx * wr(q1[0] - q0[0]), d = -S * ky * (q1[1] - q0[1]), det = a * d - b * c;
+    if (!(Math.abs(det) > 1e-6)) return null;
+    return (mx, my) => [(d * mx - c * my) / det, (a * my - b * mx) / det];
+  }
   function pjSmin() { return PJ.mode === 0 ? 0.38 * Math.min(PJ.sw, PJ.sh) : Math.max(PJ.sw / (2 * Math.PI), PJ.mode === 1 ? PJ.sh / Math.PI : 0) * 0.98; }
   const pjSmax = () => cw0 * zoomMax() / pjTileAngle();
   function pjClamp() {
@@ -236,6 +262,7 @@
     let kept = !tight && !!K && K.S === PJ.S && K.mode === PJ.mode && K.sw === PJ.sw && K.sh === PJ.sh && K.dpr === dpr && v0 >= K.x0 && w0 >= K.y0 && v1 <= K.x1 && w1 <= K.y1;
     if (kept && panned && !PJ.pend && (!K.roomy || v0 - K.lx < K.x0 || w0 - K.ly < K.y0 || v1 + K.lx > K.x1 || w1 + K.ly > K.y1)) kept = false;
     const roomy = !tight && !!panned && !!K;
+    PJ.cell = Math.max(1 / PJ_STEP, Math.floor(Math.max(0.5, PJ.S * a) * PJ_STEP) / PJ_STEP);   // (a tile's pixels where the projection is true to scale: markCell)
     let cwP;
     if (kept) { x0 = K.x0; y0 = K.y0; x1 = K.x1; y1 = K.y1; cwP = K.cw; }
     else {
@@ -394,7 +421,8 @@ void main() {
   vec4 e = floor(texelFetch(tUV, ivec2(gl_FragCoord.xy), 0) * 255.0 + 0.5);
   float u = e.r * 256.0 + e.g, v = e.b * 256.0 + e.a;
   if (u > 65534.5) {
-    if (v > 65534.5 || uSky == 0) { o = vec4(v > 65534.5 ? uRim : uBg, 1.0); return; }
+    // (item 889: with a corona on, the rim's own line is left out, so the air's glow meets the sky's with no drawn edge)
+    if (uSky == 0 || (v > 65534.5 && uCor.y <= 0.0)) { o = vec4(v > 65534.5 ? uRim : uBg, 1.0); return; }
     // the sky: fat pixels, turning with the globe and meeting itself round its width
     // (item 748: "a simple pixel shader for atmospheric lensing ... a little corona of aether?
     // stylistic not realistic") close to the rim the sky is read from a little nearer the globe,
@@ -477,9 +505,13 @@ void main() {
     if (mod(hb.x - hb.y, 4.0) < 1.0 && (t - 0.4) * 4.0 > dd) k = 1.0;
     if (mod(hb.y, 3.0) < 1.0 && (t - 0.7) * 4.0 > dd) k = 1.0;
     g.rgb = mix(g.rgb, uBg, (0.22 * t + 0.34 * k) * uLs);
-    // (item 748) the air seen edge on: a thin lit line inside the rim, on the sun's side
+    // (item 748) the air seen edge on, inside the rim on the sun's side. (Item 889, Raven: the
+    // band was "so sharp it looks like a mistake".) It is a dither now: thickest at the very
+    // edge, thinning inward to scattered pixels, with no line where it ends.
     float lit = max(0.0, dot((fc - uGlobe.xy) / max(1.0, length(fc - uGlobe.xy)), uSun));
-    if (rr > 0.972 && lit * 1.3 > dd + 0.2) g.rgb = mix(g.rgb, uHalo, 0.34 * lit * min(1.0, uCor.y));
+    float ed = clamp((rr - 0.92) / 0.08, 0.0, 1.0); vec2 fb = floor(fc / (uLb * 0.5));
+    float d2 = (BAY[int(mod(fb.x, 4.0)) + 4 * int(mod(fb.y, 4.0))] + 0.5) / 16.0;
+    if (ed > 0.0 && lit * ed * ed * 0.6 > d2) g.rgb = mix(g.rgb, uHalo, (0.35 + 0.4 * ed) * min(1.0, uCor.y));
   }
   g = over(g, texture(tMap, uv)); g = over(g, texture(tSpark, uv));
   o = g;
@@ -657,12 +689,12 @@ void main() {
     for (let i = 0; i <= PJ_NA; i++) D[PJ_NA * (PJ_NT + 1) + i] = tb.m[i];
     gl.activeTexture(gl.TEXTURE4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, PJ_NT + 1, PJ_NA + 1, 0, gl.RED, gl.FLOAT, D);
     for (let k = 0; k < 4; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
-    gl.useProgram(pA); const uA = n => gl.getUniformLocation(pA, n);
+    gl.useProgram(pA); const uA = uniformsOf(gl, pA);
     gl.uniform1i(uA("tTab"), 4);
     gl.uniform3fv(uA("uTV[0]"), PJ_TV.flat()); gl.uniform1iv(uA("uMiss[0]"), PJ_MISS);
     gl.uniformMatrix3fv(uA("uMinv[0]"), false, PJ_MINV.flatMap(M => M.flat())); gl.uniform2fv(uA("uPV[0]"), PJ_FACES.flatMap(F2 => F2.pv.flat()));
     gl.uniform1f(uA("uHT"), PJ_HT);
-    gl.useProgram(pB); const uB = n => gl.getUniformLocation(pB, n);
+    gl.useProgram(pB); const uB = uniformsOf(gl, pB);
     ["tShade", "tSea", "tMap", "tSpark"].forEach((n, k) => gl.uniform1i(uB(n), k)); gl.uniform1i(uB("tUV"), 5); ["tSky", "tSkyB", "tSkyL", "tSkyN"].forEach((n, k) => gl.uniform1i(uB(n), 6 + k)); gl.uniform1i(uB("tAe"), 10);
     const fb = gl.createFramebuffer();
     map.parentNode.insertBefore(cv, $("sparks").nextSibling);
@@ -683,8 +715,10 @@ void main() {
     const key = [w, h, PJ.mode, PJ.lon0, PJ.lat0, PJ.S, B.ox, B.oy, B.cw, B.pbw, B.pbh, rx, ry, W, H].join("|");
     if (key !== G.key) {
       G.key = key; gl.useProgram(G.pA); const u = G.uA;
-      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, G.T[5]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, G.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.T[5], 0);
+      // (item 859: the sheet of places is the screen's size. It was made anew for every frame of a turn or a zoom; it is made when that size changes, and drawn over whole otherwise)
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, G.T[5]);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, G.fb);
+      if (G.tw !== w || G.th !== h) { G.tw = w; G.th = h; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.T[5], 0); }
       gl.uniform1i(u("uMode"), PJ.mode); gl.uniform1f(u("uLon0"), PJ.lon0); gl.uniform1f(u("uLat0"), PJ.lat0); gl.uniform1f(u("uS"), PJ.S); gl.uniform1f(u("uDpr"), dpr); gl.uniform1f(u("uCw"), B.cw);
       gl.uniform2f(u("uBox"), PJ.sw, PJ.sh); gl.uniform2f(u("uPB"), B.pbw, B.pbh); gl.uniform2f(u("uO"), B.ox, B.oy); gl.uniform2f(u("uRef"), rx, ry); gl.uniform2f(u("uWH"), W, H);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -694,7 +728,7 @@ void main() {
     const sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none" && SEA_GL.cv.width > 1;
     const src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; });
+    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); /* (item 859: the light's canvas may be larger than the box; its top left part is taken) */ if (k === 1 && SEA_GL.uw && (c.width !== SEA_GL.uw || c.height !== SEA_GL.uh)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SEA_GL.uw, SEA_GL.uh, 0, gl.RGBA, gl.UNSIGNED_BYTE, c); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; });
     // (?bench: a layer the card holds that was drawn for another box than the one this frame is placed by shows the
     // wrong lands for a frame: items 844, 846. Counted per layer, and none may ever be counted.)
     if (BENCH) { const bk = B.ox + "|" + B.oy + "|" + B.cw; PJ.off = PJ.off || [0, 0, 0, 0]; src.forEach((c, k) => { if (c && PJ.has[k] && PJ.has[k] !== bk) { PJ.off[k]++; PJ.early = (PJ.early || 0) + 1; } }); }

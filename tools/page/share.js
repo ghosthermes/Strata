@@ -18,7 +18,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   // a first visit: pick a seat, read the link the page writes
   await p.goto(BASE);
   await p.waitForSelector('#begin', { timeout: 60000 });
-  await p.click('[data-era="80"]'); await p.waitForTimeout(1500);
+  await p.click('[data-era="80"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.click('#nextpol'); await p.waitForTimeout(800);
   const A = await p.evaluate(() => STRATA_BENCH.share());
   ok(/#world=\d+&era=80&gen=\d+&seat=\d+$/.test(A.link), `the page writes its world into the link (${A.link.replace(/^.*#/, '#')})`);

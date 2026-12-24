@@ -136,14 +136,16 @@
   // and one row for each of Marx's six (Capital III ch. 14): the engine's figure this year,
   // which way that figure pushed the rate since last year, and a button to what moves it.
   const RATEWIN = "rate of profit";
-  // each: name, the figure in words, +1 where a rise in the figure lifts the rate, where to go
+  // each: name, [the figure, what it counts], +1 where a rise in the figure lifts the rate, where to go
+  // (Ghosthermes, 23 Dec: "not clear as to what descriptor applies to what number. add some ui
+  // badging to correlate": every figure stands in its own badge, with what it counts beside it)
   const RATE6 = [
-    ["Intensity of labour", v => (STEPS["Pace of work"] || [])[Math.max(0, Math.min(4, Math.round((v - 80) / 10)))] + ", " + v + " in 100 of the usual pace", 1, s => leverGo(s, "Pace of work")],
-    ["Wages under the value of labour power", v => "wages at " + v + " in 100 of what keeping a worker costs", -1, s => leverGo(s, "Wage pressure")],
-    ["Cheaper constant capital", v => "tools at " + v + " in 100 of their usual price", -1, () => '<button data-sub-go="market">Market</button>'],
-    ["Relative overpopulation", v => (v / 10).toFixed(1) + " in 100 of the wage workers without work", 1, () => '<button data-sub-go="laws">Laws</button>'],
-    ["Trade and capital abroad", v => Math.round(v) > 0 ? Math.round(v) + (Math.round(v) === 1 ? " level" : " levels") + " of plant held abroad" : "no plant held abroad", 1, () => '<button data-sub-go="laws">Laws</button>'],
-    ["Capital that settles for interest", v => (v / 10).toFixed(1) + " in 100 of the surplus is interest", 1, () => '<button data-sub-go="laws">Laws</button>'],
+    ["Intensity of labour", v => [v + " in 100", "of the usual pace (" + (STEPS["Pace of work"] || [])[Math.max(0, Math.min(4, Math.round((v - 80) / 10)))] + ")"], 1, s => leverGo(s, "Pace of work")],
+    ["Wages under the value of labour power", v => [v + " in 100", "of a worker's keep, paid as wages"], -1, s => leverGo(s, "Wage pressure")],
+    ["Cheaper constant capital", v => [v + " in 100", "of the usual price of tools"], -1, () => '<button data-sub-go="market">Market</button>'],
+    ["Relative overpopulation", v => [(v / 10).toFixed(1) + " in 100", "of wage workers without work"], 1, () => '<button data-sub-go="laws">Laws</button>'],
+    ["Trade and capital abroad", v => [Math.round(v) + (Math.round(v) === 1 ? " level" : " levels"), "of plant held abroad"], 1, () => '<button data-sub-go="laws">Laws</button>'],
+    ["Capital that settles for interest", v => [(v / 10).toFixed(1) + " in 100", "of the surplus paid as interest"], 1, () => '<button data-sub-go="laws">Laws</button>'],
   ];
   const leverGo = (s, name) => s.levers.some(l => l[0] === name) ? '<button data-sub-go="' + leverHome(name) + '" data-lever-go="' + esc(name) + '">' + esc(name) + "</button>" : "";
   // last year's figures, kept by the page while it is open (a loaded game shows no arrows its first year)
@@ -161,18 +163,26 @@
     if (!R) return;
     if (!up) { figRan = !!timer; pause(); }
     rateNote();
-    const per = x => (x / 10).toFixed(1) + " in 100 a year", prev = rateSeen && rateSeen.prev;
+    const num = x => (x / 10).toFixed(1), prev = rateSeen && rateSeen.prev;
     const tone = R[0] < R[1] ? "bad" : R[0] >= R[2] ? "good" : "";
     const six = RATE6.map(([name, word, sign, go], k) => {
-      const v = R[3 + k], d = prev ? (v - prev[3 + k]) * sign : 0;
-      const way = !prev || d === 0 ? '<i class="muted">–</i>' : d > 0 ? '<i class="good">▲ lifted it</i>' : '<i class="bad">▼ lowered it</i>';
-      return '<div data-rate6="' + k + '"><span>' + esc(name) + "</span><b>" + rich(word(v)) + "</b>" + way + '<span class="row">' + go(s) + "</span></div>";
+      const v = R[3 + k], d = prev ? (v - prev[3 + k]) * sign : 0, [fig, counts] = word(v);
+      const way = !prev || d === 0 ? '<i class="muted">' + (prev ? "held" : "–") + "</i>" : d > 0 ? '<i class="good">▲ lifted the rate</i>' : '<i class="bad">▼ lowered the rate</i>';
+      return '<div data-rate6="' + k + '"><b class="rbadge">' + esc(fig) + '</b><span class="r6n"><span>' + esc(name) + "</span><small>" + esc(counts) + "</small></span>" + way + '<span class="row">' + go(s) + "</span></div>";
     }).join("");
+    // one scale for the rate and the two rates it is read against: each has a pin on the scale
+    // and a tile under it in the pin's own colour, so a figure and its name are never apart
+    const top = Math.max(R[0], R[2], 1) * 1.25, at = x => Math.max(0, Math.min(100, x / top * 100)).toFixed(1);
+    const pin = (k, x) => '<i class="rk-' + k + '" style="left:' + at(x) + '%"></i>';
+    const tile = (k, x, what) => '<div class="rk-' + k + '"><b>' + num(x) + "</b><span>" + what + "</span></div>";
+    const stands = tone === "bad" ? "under the floor: plant wears out unreplaced" : tone === "good" ? "at or over the pace: accumulation keeps up with the hands" : "between floor and pace: plant replaced, accumulation falls behind the hands";
     c.hidden = false; c.classList.remove("start");
-    c.innerHTML = '<div class="figwin ledgerwin ratewin" data-fig="' + RATEWIN + '"><h2>Rate of profit <b class="' + tone + '">' + per(R[0]) + "</b></h2>" +
-      '<div class="live"><div><span>worn plant is just replaced at</span><b>' + per(R[1]) + "</b></div><div><span>accumulation keeps pace with hands at</span><b>" + per(R[2]) + "</b></div>" +
-      (prev ? "<div><span>a year ago</span><b>" + per(prev[0]) + "</b></div>" : "") + "</div>" +
-      '<div><h3>The six countertendencies</h3><div class="rate6">' + six + "</div></div>" +
+    c.innerHTML = '<div class="figwin ledgerwin ratewin" data-fig="' + RATEWIN + '"><h2>Rate of profit <b class="' + tone + '">' + num(R[0]) + " in 100 a year</b></h2>" +
+      '<div class="ratestand"><span class="rbadge rk-now ' + tone + '">' + stands + "</span></div>" +
+      '<div class="ratescale" aria-hidden="true">' + pin("floor", R[1]) + pin("pace", R[2]) + (prev ? pin("ago", prev[0]) : "") + pin("now", R[0]) + "</div>" +
+      '<div class="live">' + tile("floor", R[1], "<em>floor</em> worn plant just replaced") + tile("pace", R[2], "<em>pace</em> accumulation keeps up with the hands") +
+      (prev ? tile("ago", prev[0], "<em>a year ago</em> the rate then") : "") + "</div>" +
+      '<div><h3>The six countertendencies</h3><div class="rate6h"><span>this year</span><span>what it counts</span><span>since last year</span><span>change it at</span></div><div class="rate6">' + six + "</div></div>" +
       '<div class="row"><button data-figopen="total product">Product</button><button id="figclose" aria-pressed="true">Close</button></div></div>';
   }
   // ---------- event windows: a trouble that is brewing, opened up ----------

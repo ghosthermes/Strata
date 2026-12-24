@@ -272,7 +272,7 @@
       if (!seen(x * cw, y * chh, 24)) return;
       // near enough that the seat's own town is drawn in its tile, the mark stands over the town
       // (over as the copy is seen: a turned copy's top is its bottom)
-      const over = LOOP && started && cw >= HOUSES_NEAR, up = over ? townUp(y * W + x) * livUnit() + fs * 0.6 : 0, my = (y + 0.5) * chh + (FLIP ? up : -up);
+      const over = LOOP && started && markCell() >= HOUSES_NEAR, up = over ? townUp(y * W + x) * livUnit() + fs * 0.6 : 0, my = (y + 0.5) * chh + (FLIP ? up : -up);
       if (over) { ctx.fillStyle = C("deep"); upright(ctx, x * cw + cw / 2, my, () => ctx.fillRect(-fs / 2 - 1, -fs / 2 - 1, fs + 2, fs + 2)); }
       else if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
       ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
@@ -418,7 +418,7 @@
       letter("0px");
       world.regions.forEach((g, r) => {
         // (below the seat's town and its buildings once they are drawn, 0.102.0)
-        const X = Math.round((g.cap[0] + 0.5) * cw), Y = Math.round(LOOP && started && cw >= HOUSES_NEAR ? (g.cap[1] + 0.5) * chh + (townDown(g.cap[1] * W + g.cap[0]) + 1.2) * livUnit() + 9 : (g.cap[1] + 1) * chh + 9), w = ctx.measureText(g.name).width + 12, box = [X - w / 2, Y - 10, X + w / 2, Y + 10];
+        const X = Math.round((g.cap[0] + 0.5) * cw), Y = Math.round(LOOP && started && markCell() >= HOUSES_NEAR ? (g.cap[1] + 0.5) * chh + (townDown(g.cap[1] * W + g.cap[0]) + 1.2) * livUnit() + 9 : (g.cap[1] + 1) * chh + 9), w = ctx.measureText(g.name).width + 12, box = [X - w / 2, Y - 10, X + w / 2, Y + 10];
         if (pj) { sign(g.cap[0] + 0.5, g.cap[1] + 0.5, [Y - (g.cap[1] + 0.5) * chh], [[g.name, r === sel ? S("sel") : C("dim")]], { sa: 0.78, hh: 10 }); return; }
         if (!free(box)) return; placed.push(box);
         upright(ctx, X, Y, () => {
@@ -517,8 +517,8 @@
   function workMarks(ctx) {
     // (with the living map's towns drawn, these stand among them on ground of their own and are
     // drawn in the towns' own pass, back to front: 19-living.js builtPlan, item 732)
-    if (LOOP && GR && cw >= TOWN_NEAR) return;
-    const px = Math.max(1, Math.round(Math.min(cw, chh) / 6.4)), sun = LOOP && nightOn() && NIGHT.phase !== null ? sunDir() : null;
+    if (LOOP && GR && markCell() >= TOWN_NEAR) return;
+    const px = Math.max(1, Math.round(markCell() / 6.4)), sun = LOOP && nightOn() && NIGHT.phase !== null ? sunDir() : null;
     for (const [cell, kind, built, reg, done] of F.wk || []) {
       const x = cell % W, y = Math.floor(cell / W); if (!WORK_SIGN[kind]) continue;
       // a work going up rises out of its scaffold, a row of its sign for every fifth of its
@@ -945,7 +945,11 @@
     const dpr = window.devicePixelRatio || 1, bw = mapBW, bh = mapBH;
     if (!borderCells) borders();
     if (!SL[4]) { sparks = []; bursts = []; }
-    const fighting = SL[4] && (F.wars.length || bursts.length), cars = tradeFlowOn() || tradeCarsOn() || picketsOn() || debatesOn() || floatsOn() || walkersOn();
+    // (item 859: a war with no battle bursting and no spark alight draws nothing here since the
+    // standing smoke went (item 532), yet while any war stood in the world the layer was painted,
+    // and on a projected map sent to the card, twenty times a second, paused or not. It is the
+    // bursts that keep it moving. With reduced motion the fronts' steady pixels are drawn as before.)
+    const fighting = SL[4] && (bursts.length || (still && F.wars.length)), cars = tradeFlowOn() || tradeCarsOn() || picketsOn() || debatesOn() || floatsOn() || walkersOn();
     // the caravans alone, paused and with the view where it was, are left as they were drawn: an
     // open page holds still, and its canvas need not be painted again
     // (item 843: the same holds with no caravan at all. An empty layer was painted, and on a projected

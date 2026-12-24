@@ -19,10 +19,14 @@
     bootGen = gen || RAW.gen();
     ENG.fresh = false;   // (item 720) this engine holds a game now
     const t0 = BENCH ? performance.now() : 0;
-    X.new_game_gen(seed, seat, era, bootGen); LOG = []; bootSeat = seat;
+    // (item 865) the engine may already hold this very world, made beside the page with nobody
+    // seated: then the seat is all that is left to take, and the game is the same game
+    const made = ENG.made === madeKey(seed, era, bootGen, ENG.tries); ENG.made = null;
+    if (!(made && (seat === -1 || (RAW.reseat && X.reseat(seat))))) X.new_game_gen(seed, seat, era, bootGen);
+    LOG = []; bootSeat = seat;
     const t1 = BENCH ? performance.now() : 0;
     X.world_json(); world = read(); W = world.W; H = world.H; groundLoad();
-    if (BENCH) { BENCH.boot.push({ era, engine: t1 - t0, world: performance.now() - t1 }); BENCH.worldBytes = BENCH.frameBytes; }
+    if (BENCH) { BENCH.boot.push({ era, seed, made, engine: t1 - t0, world: performance.now() - t1 }); BENCH.worldBytes = BENCH.frameBytes; }
     fallen = false; moodLog = []; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     pull();
     seatAt = F.seat.region;   // (item 720) the seat as taken, kept in the save: the offer is a rule that can change
@@ -54,7 +58,7 @@
     $("card").hidden = false; $("card").classList.add("start");
     $("card").innerHTML = '<div class="making"><h2>' + esc(what) + "</h2><div class=\"muted\">" + rich("History is being run from the Severance to the year you arrive. This takes a few seconds.") + "</div></div>";
     // (item 720) a new world is made on the sheet as written, whatever the last game loaded ran on
-    requestAnimationFrame(() => setTimeout(() => engineOn(null).catch(() => {}).then(then), 0));
+    requestAnimationFrame(() => setTimeout(() => worldOn(null).then(() => null, e => e || new Error("engine")).then(e => { if (!(e && engineFailed(null, e))) then(); }), 0));
   }
   function pull() {
     X.frame_json(sel);

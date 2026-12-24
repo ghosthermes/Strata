@@ -38,9 +38,12 @@
     const cvs = document.querySelectorAll(".juicy > canvas.pfx");
     const dt = Math.min(0.05, (now - (pfxLast || now)) / 1000); pfxLast = now;
     if (!cvs.length || !F) return;
+    if (typeof juK === "function" && !juK()) { for (const st of PFX.values()) st.parts.length = 0; return; }   // (Effects off: no grains either)
     const red = C("red"), run = !!timer;
     cvs.forEach(cv => {
-      const m = cv.parentNode, st = PFX.get(m.dataset.k); if (!st || !m.offsetParent) return;
+      const m = cv.parentNode; if (m.classList.contains("jug-quiet")) return;   // (a living gauge has this bar: item 883)
+      const st = PFX.get(m.dataset.k); if (!st || (st.v < 0.02 && !st.parts.length && !st.flash)) return;   // (a figure at nothing throws nothing, and is not measured)
+      if (!m.offsetParent) return;
       const P = 3, Wd = Math.max(8, Math.round(m.clientWidth / P)), Hd = Math.max(4, Math.round(m.clientHeight / P));
       if (cv.width !== Wd || cv.height !== Hd) { cv.width = Wd; cv.height = Hd; }
       const bar = m.querySelector(".bar"); if (!bar) return;
@@ -93,7 +96,10 @@
     // and the box's colour comes from the wounds only
     const calm = col === S("consc"), j = meterJuice ? juiceOf(label, v, col, calm) : null;
     if (j && !calm && (!meterTop || v > meterTop[0])) meterTop = [v, col];
-    return '<div class="meter' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (j ? j.attrs : "") + '>' + (j ? j.canvas : "") + '<span>' + label + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background-color:" + col + '"></i></div></div>';
+    // (item 883) in the box of contradictions the name and its figure share one line (the figure
+    // drops under the name, whole, where the column is too narrow), the bar sits under them and the link is a small foot under the bar, so nothing lands on anything else
+    const link = go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "";
+    return '<div class="meter' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (j ? j.attrs : "") + '>' + (j ? j.canvas : "") + '<span>' + (j ? '<span class="ml">' + label + "</span>" : label) + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go && !j ? link : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background-color:" + col + '"></i></div>' + (go && j ? link : "") + "</div>";
   }
   // where each lever lives: the page of the thing it moves
   const LEVER_HOME = { "Tribute": "budget", "Take": "budget", "Retainers": "causes", "Security": "causes", "Relief": "classes", "Wage pressure": "classes", "Pace of work": "classes", "Discount rate": "budget", "Working hours": "classes", "Equality": "classes", "Reinvestment": "build", "Investment": "build", "Plan investment": "build", "Quotas": "classes" };

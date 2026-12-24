@@ -150,15 +150,29 @@
   function loadSlowly(what, code, kept, done) {
     const d = openCode(code);
     if (typeof d === "string") { done(d); return; }   // (refused before any engine is started for it)
-    slowlyOn(what, REPLAY_NOTE, sheetOf(d), () => done(loadCode(code, false, kept)));
+    slowlyOn(what, REPLAY_NOTE, sheetOf(d), () => done(loadCode(code, false, kept)), { seed: d.seed, era: d.era | 0, gen: d.g >= 1 && d.g <= RAW.gen() ? d.g : RAW.gen(), back: true,
+      // (item 865) no engine could be started on this save's figures: nothing was opened or changed
+      fail: e => done("The engine could not be started for this save, so it was not opened. It is still kept. (" + String((e && e.message) || e).slice(0, 120) + ")") });
   }
+  // (item 902) A load that throws partway must not end on a menu that says nothing: the plate
+  // would lift on the title menu as if Continue had never been pressed. The fault is named, no
+  // game is left half-opened to be autosaved, and the kept save is untouched.
   function loadCode(code, noBack, kept) {
+    try { return loadCode1(code, noBack, kept); }
+    catch (e) {
+      if (broken) throw e;   // the engine stopped: its own card says so
+      started = false; blank = true; sel = -1;
+      return "This save stopped while it was loading, so it was not opened. It is still kept. (" + String((e && e.message) || e).slice(0, 120) + ")";
+    }
+  }
+  function loadCode1(code, noBack, kept) {
     const d = openCode(code);
     if (typeof d === "string") return d;
     pause();   // (a card over the game stops its clock: item 516)
     // (the game on screen, to go back to if this one cannot be replayed; an engine just started
     // for this save holds no game, and the one it replaced ran on other figures)
-    let before = null; if (started && !ENG.fresh) { try { before = saveCode(); } catch (e) {} }
+    let before = MADE.back; MADE.back = null;   // (item 865: taken before the engine was changed for one holding this save's world)
+    if (!before && started && !ENG.fresh) { try { before = saveCode(); } catch (e) {} }
     seed = d.seed; era = d.era | 0; sel = -1;
     const wasBlank = blank;   // (item 559) loaded from the title menu: the frame has not been sized yet
     const hasGen = d.g >= 1 && d.g <= RAW.gen();
@@ -171,7 +185,7 @@
     }
     LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel; histReset(); histTick(); fitRealm();
     try { storyRestore(d.st); } catch (e) {}
-    started = true; $("card").hidden = true; $("card").classList.remove("start", "title"); overlay = "realm"; $("overlay").value = "realm"; if (wasBlank) fit(); render(); clockLook(); plogStart("loaded");
+    started = true; madeRest(); $("card").hidden = true; $("card").classList.remove("start", "title"); overlay = "realm"; $("overlay").value = "realm"; if (wasBlank) fit(); render(); clockLook(); plogStart("loaded");
     if (hasGen && d.k && d.k === worldSum()) return "";
     // (item 721) the replay is another game than the one saved: never silently. The clock stays
     // stopped on a card that shows both and offers what can honestly be done.
@@ -202,7 +216,7 @@
       '<button id="drift-new"><span>New game</span><small>a new world. The kept game stays under Continue until a new one has run a month</small></button>' +
       '<button id="drift-copy"><span>Copy the save code</span><small>' + (ver ? "it replays as you left it on version " + esc(ver) : "to keep it as it is") + '</small></button></div><div class="muted" id="driftmsg"></div></div>';
     $("drift-on").onclick = () => { c.hidden = true; };
-    $("drift-new").onclick = () => { started = false; PL.run = null; sel = -1; seed = 1 + Math.floor(Math.random() * 9999); slowlyOn("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", null, () => { boot(-1); startCard(); render(); }); };
+    $("drift-new").onclick = () => { started = false; PL.run = null; sel = -1; seed = rollSeed(); slowlyOn("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", null, () => { boot(-1); startCard(); render(); }); };
     if ($("drift-old")) $("drift-old").onclick = () => toOlder($("drift-old"));
     $("drift-copy").onclick = () => copyText("STRATA." + b64.to(JSON.stringify(d)), y => { $("driftmsg").textContent = y ? "Copied." : "This browser blocked the copy. The code is in the box: copy it by hand."; });
   }

@@ -1,7 +1,7 @@
   // The map's performance harness (item 401, tools/page/perf.js) opens the page with ?bench and
   // reads these figures; without the flag nothing is kept and nothing is exposed.
   const BENCH = /[?&]bench\b/.test(location.search) ? { boot: [], frameBytes: 0, worldBytes: 0, wasmBytes: () => X.memory.buffer.byteLength } : null;
-  if (BENCH) window.STRATA_BENCH = BENCH;
+  if (BENCH) { window.STRATA_BENCH = BENCH; BENCH.made = MADE; BENCH.sum = () => worldSum(); }   // (made: worlds made beside the page, item 865)
   const read = () => { if (BENCH) BENCH.frameBytes = X.out_len(); return JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len()))); };
 
   const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
@@ -34,6 +34,10 @@
   let era = 80, bionicOn = false, bionicPick = false, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true, lvupOn = true, plogOn = false, plogPick = false, plogV = 0, dayMin = 4, wxOn = true;
   try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionicPick === true) { bionicPick = true; bionicOn = s.bionic === true && BIONIC_SHOWN; } if ([0, 80, 160, 240].includes(s.era)) era = s.era; if (s.dysfont === true) document.body.classList.add("dysfont"); if (s.fold) document.body.classList.add("mapfold"); if (s.lvup === false) lvupOn = false; if ([0, 2, 4, 8].includes(s.day)) dayMin = s.day; if (s.wx === false) wxOn = false; if (s.plogPick === true) { plogPick = true; plogOn = s.plog === true; plogV = +s.plogV || 1; } } catch (e) {}
   let eraKept = era;   // (the era last begun in, not the one being looked at on the start card)
+  // (item 865) The first world is asked for here, while the rest of the page is still being set
+  // up: the world a link names, or the one a first visit opens on. With a game kept and no link
+  // the page opens on the title menu, which asks for its own (aheadTitle).
+  try { const lw = linkWorld(); if (MADE.on && (lw || !hasSave())) worldWant(lw ? lw.seed : seed, lw ? lw.era : era, lw && lw.gen >= 1 && lw.gen <= RAW.gen() ? lw.gen : RAW.gen(), triesFor(null), false); } catch (e) {}
   const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, bionicPick, dysfont: document.body.classList.contains("dysfont"), theme, lvup: lvupOn, plog: plogOn, plogPick, plogV, day: dayMin, wx: wxOn, era: eraKept, fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

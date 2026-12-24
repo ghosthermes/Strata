@@ -57,8 +57,11 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     check(w + ': a tab opens its page', await p.evaluate(() => strataPanel.at()) === 'realm:laws', null);
     await p.click('#panelwide'); await p.waitForTimeout(250);
     let side = await box('#side');
-    check(w + ': the square puts the page back beside the map', !(await p.evaluate(() => document.body.classList.contains('panelfull'))) && side.w < fr.w * 0.5 && await p.$eval('#panelwide', e => e.getAttribute('aria-pressed')) === 'false' && await p.$eval('#paneltitle', e => e.textContent) === 'Laws', side);
+    check(w + ': the square puts the page back beside the map', !(await p.evaluate(() => document.body.classList.contains('panelfull'))) && side.w < fr.w * 0.5 && await p.$eval('#panelwide', e => e.getAttribute('aria-pressed')) === 'false' && await p.$eval('#paneltitle', e => e.textContent) === 'Politics' && await p.isVisible('#paneltabs [data-rail="realm:laws"]'), side);   // (item 881: the four stay tabs under the head)
     await p.click('#panelwide'); await p.waitForTimeout(200);
+    // (item 882: with nothing open Esc brings up the menu and stops the clock, so a card is answered or shut
+    //  in one step in the page, and Esc is never sent once the card has gone of itself)
+    const answer = () => p.evaluate(() => { const c = document.getElementById('card'); if (c.hidden) return; const o = c.querySelector('[data-opt]:not([disabled])'); if (o) o.click(); else document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
     await p.evaluate(() => strataPanel.open('realm', 'build')); await p.waitForTimeout(250);
     side = await box('#side');
     check(w + ': Build opens beside the map as before', !(await p.evaluate(() => document.body.classList.contains('panelfull'))) && side.w < fr.w * 0.5 && !(await p.isVisible('#paneltabs')), side);
@@ -109,18 +112,18 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
         check(w + ': a press there brings it back as it was', back[0] && back[1] && back[2] === st.h2 && back[3], back);
         parked = true;
       }
-      if (!(await p.evaluate(() => { const o = document.querySelector('#card [data-opt]:not([disabled])'); if (o) o.click(); return !!o; }))) await p.keyboard.press('Escape');
+      await answer();
       await p.waitForTimeout(150);
     }
     // (which news the years bring is the world's luck; the Realm page can always open one event's window)
     if (!seen.news) {
-      for (let k = 0; k < 6 && !(await p.$eval('#card', c => c.hidden)); k++) { if (!(await p.evaluate(() => { const o = document.querySelector('#card [data-opt]:not([disabled])'); if (o) o.click(); return !!o; }))) await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
+      for (let k = 0; k < 6 && !(await p.$eval('#card', c => c.hidden)); k++) { await answer(); await p.waitForTimeout(150); }
       await p.evaluate(() => { strataPanel.open('realm', 'overview'); }); await p.waitForTimeout(250);
       await p.evaluate(() => { const b = document.querySelector('#pane-realm [data-ev]'); if (b) b.click(); }); await p.waitForTimeout(300);
       const st = await p.evaluate(() => { const c = document.getElementById('card'), bar = c.querySelector('.evbar'); return { up: !c.hidden, float: c.classList.contains('float'), text: bar ? bar.querySelector('b').textContent : null, min: !!c.querySelector('.evbar .xmin') }; });
       if (st.up && st.float && st.text === 'News' && st.min) seen.news = st;
       check(w + ': an event\'s window opened from the Realm page carries the News strip', !!seen.news, st);
-      await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+      await answer(); await p.waitForTimeout(150);
     }
     check(w + ': a window that holds the clock and a piece of news were both seen', !!seen.hold && !!seen.news, Object.keys(seen));
     check(w + ': the outliner pins what is under way; a group folds; a pin opens its page', !!pinsOk && pinsOk.every(Boolean), pinsOk);
