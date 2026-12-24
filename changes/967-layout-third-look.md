@@ -6,3 +6,4 @@
 - The largest text on the View card no longer cuts the Market page, the four pages of politics or the end of the top bar.
 - The card that closes the year stays on the map and no longer lies over a page that fills the screen.
 - The spans of years under a question stand in one row. Four classes stand two and two.
+- Five orders for one building in one region are one row under the clock, "Farm ×5". A movement's chapter gives its leader a line of their own. No line of marks on the start card ends on a loose dot.

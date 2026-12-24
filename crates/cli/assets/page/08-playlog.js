@@ -259,7 +259,7 @@
     for (const e of mine) {
       const [title, col] = KIND_TITLE[e[2]] || ["Legend", "yellow"], txt = strip(e[3]).replace(/^Year \d+: /, ""), first = txt.split(/(?<=\.)\s/)[0];
       if (!yearRecord || (KIND_RANK[e[2]] || 0) >= yearRecord[0]) yearRecord = [KIND_RANK[e[2]] || 0, first];
-      toast('<span class="bh" style="color:var(--' + col + ')">' + title + " · " + esc(world.regions[e[1]] ? world.regions[e[1]].name : "") + "</span>" + esc(first.length > 130 ? first.slice(0, 127) + "…" : first), "legend", col);
+      toast('<span class="bh" style="color:var(--' + col + '-t)">' + title + " · " + esc(world.regions[e[1]] ? world.regions[e[1]].name : "") + "</span>" + esc(first.length > 130 ? first.slice(0, 127) + "…" : first), "legend", col);
     }
   }
   function order(i, quiet) {
