@@ -1,9 +1,9 @@
 # Strata state, as of 2026-12-24
 
 ## Release
-- 2026-12-24: Wuliuan 0.200.0 is cut and on main (PR 159, merge 2f30b42; docs/index.html is the release build). A named Update takes the next hundred, so the next is 0.300.0 (Drumian), with patches 0.201.0 and on between. The itch push waits for Ghosthermes' yes; Ghosthermes is playing it first. The itch zip carries legacy/0.155.html, with its save-code fix, for games begun before Wuliuan. release/itch/legacy-test.js checks that path, and a rollback zip of 0.155.0 is kept outside the repo. Held for the first patch: PR 218 (engine faults) and PR 220 (speed phase 2).
+- 2026-12-24: Wuliuan is live on itch.io as 0.201.0, both channels, built from main c0933a3 (PR 237) at Ghosthermes' word. 0.200.0 (PR 159, merge 2f30b42) was cut the same day and never went to itch; the first patch was taken in before the push. A named Update takes the next hundred, so the next is 0.300.0 (Drumian), with patches 0.202.0 and on between. The itch zip carries legacy/0.155.html, with its save-code fix, for games begun before Wuliuan, and release/itch/legacy-test.js checks that path. A build that changes how a saved game replays must carry 0.201.0 beside it the same way. Not yet seen: the globe's new drawing on a real graphics card (the View card's Globe's drawing row puts the old one back), and saves shared between the two files on the live page. Waiting for the next patch: PRs 235, 239 and 240.
 - The itch.io store page is public and early access launched early (ahead of the original 2026-12-29 date). Free, with a suggested $5 donation.
-- The December build is 0.15x, marked In development. The 1.0 goals are unchanged.
+- The build is marked In development. The 1.0 goals are unchanged.
 - Cadence: the public itch build updates monthly when GitHub Actions minutes reset (about 2027-01-01). The development build keeps moving.
 - The release must carry an honest AI disclosure on itch and Steam. Nothing in the game is AI art.
 
