@@ -221,7 +221,8 @@
   // does to harvests, roads and quays is the engine's and is not touched.
   const WX_PACE = 0.9, WX_FADE = 0.7;
   const WXG = 24;      // cells a side of the grid the sphere's tiles are sorted into
-  const wxOnNow = () => LOOP && wxOn && !!GR;
+  // (item 978: over the height, the warmth or the rock a storm's flecks read as one more figure of the view, so it is shown over the land itself alone)
+  const wxOnNow = () => LOOP && wxOn && !!GR && GL === "terrain";
   function wxReset() { WX.ej = null; WX.sky = null; WX.skyOn = false; WX.nsky = 0; Object.assign(WX, { at: -2, j: null, cv: null, img: null, cells: null, cellAt: null, painted: null, np: 0, built: 0, key: "" }); }
   // the engine's week, read again only when it has moved on
   function wxPull() {
@@ -733,6 +734,20 @@
   // the banners, over the works: a pole in the land's ivory and a flag in the realm's own
   // order's colour, your own with a gilt finial (a pale flag would read as a white one), and
   // near, a pip for every ARMY_PIP of its strength under the flag, in rows of five
+  // where the towns and the armies' flags stand on the sheet, for the names to keep off (item 979)
+  const armyOff = (i, pw, wide) => Math.max(cw / 2, (townSide(i) + 0.6) * livUnit()) + pw + 2 + wide;
+  function mapThings() {
+    // each as it is seen, from its tile's middle: left, top, right, bottom (a turned copy's sheet is turned with it)
+    const out = [], u = livUnit(), k = FLIP ? -1 : 1, put = (i, l, t, r, b) => { const x = (i % W + 0.5) * cw, y = (((i / W) | 0) + 0.5) * chh; if (seen(x, y, 300)) out.push([x + Math.min(k * l, k * r), y + Math.min(k * t, k * b), x + Math.max(k * l, k * r), y + Math.max(k * t, k * b)]); };
+    if (markCell() >= HOUSES_NEAR && LIV.reach) for (const [i, R] of LIV.reach) put(i, -R[0] * u, -R[2] * u, R[1] * u, R[3] * u);
+    if (cw >= ARMY_NEAR && LIV.armies) {
+      const b = Math.max(1.5, cw / 4), pips = cw >= PIPS_NEAR, st = Math.max(2, Math.round(b * 0.6)) + 3, pw = Math.max(1, Math.round(b / 2)), wide = Math.max(3 * b, pips ? 5 * st : 0);
+      for (const [i] of LIV.armies) { const off = armyOff(i, pw, wide); put(i, -off - 2, -5 * b - 2, -off + wide + pw, 0); }
+    }
+    if (debatesOn()) for (const b of F.bl) { const i = debateTown(b[0]), cy = (townUp(i) + 2) * u; put(i, -4 * u, -cy - 2.6 * u, 4 * u, -cy + 2.5 * u); }
+    if (picketsOn()) F.r.forEach((_, r) => { const n = picketCount(r); if (!n) return; const i = picketTown(r); if (i >= 0) { const y0 = (townDown(i) + 0.5) * u; put(i, -n * u, y0 - 2.6 * u, n * u + u, y0 + 2 * u); } });
+    return out;
+  }
   function livingArmies(ctx) {
     if (cw < ARMY_NEAR || !GR) return;
     livingNow();
@@ -741,7 +756,7 @@
     // the seat's mark and its town stay clear
     const q = Math.max(2, Math.round(b * 0.6)), st = q + 3, pw = Math.max(1, Math.round(b / 2));
     for (const [i, m, p] of LIV.armies) {
-      const off = Math.max(cw / 2, (townSide(i) + 0.6) * livUnit()) + pw + 2 + Math.max(3 * b, pips ? 5 * st : 0);
+      const off = armyOff(i, pw, Math.max(3 * b, pips ? 5 * st : 0));
       const x = i % W, y = (i / W) | 0, col = MODE_COL[polMode(p)] || C("fg");
       upright(ctx, Math.round((x + 0.5) * cw + (FLIP ? off : -off)), Math.round(y * chh + chh / 2), () => {
         LIV.drawn[1]++;
@@ -883,7 +898,7 @@
   function livingWarm() {
     if (!GR || !world || !LOOP || WARM.of === GR) return;
     const of = WARM.of = GR; WARM.step = 0;
-    const steps = [() => nightPos(), () => wxCells(), () => townSites(), () => wayFind()];
+    const steps = [() => nightPos(), () => wxCells(), () => townSites(), () => wayFind(), () => gstreams()];
     const next = () => { if (GR !== of || WARM.step >= steps.length) return; try { steps[WARM.step++](); WARM.n++; } catch (e) { return; } warmIdle(next); };
     warmIdle(next);
   }
@@ -1038,7 +1053,8 @@
       g.strokeStyle = "rgba(40,36,32,0.6)"; g.lineWidth = px(Math.max(3.4, dev / 4)); g.stroke(road);
       g.strokeStyle = "rgba(214,198,164,1)"; g.lineWidth = px(Math.max(2, dev / 7)); g.stroke(road);
       g.strokeStyle = "rgba(29,32,33,0.95)"; g.lineWidth = px(Math.max(2, dev / 6)); g.stroke(rail);
-      g.setLineDash([px(1), px(Math.max(2, dev / 4))]); g.strokeStyle = "rgba(146,131,116,1)"; g.lineWidth = px(Math.max(3, dev / 3.5)); g.stroke(rail); g.setLineDash([]);
+      // (item 976: with round ends each sleeper came out a ball and the line a string of beads)
+      g.lineCap = "butt"; g.setLineDash([px(Math.max(1, dev / 18)), px(Math.max(2, dev / 7))]); g.strokeStyle = "rgba(146,131,116,1)"; g.lineWidth = px(Math.max(3, dev / 4)); g.stroke(rail); g.setLineDash([]);
     }
     g.restore();
   }
