@@ -121,7 +121,7 @@
     }
     const v = viewOf(r); if (!v) return "";
     const d = viewTrend(r), k = d === null ? 0 : trendSize(overlay, d);
-    const moved = k ? ' <span class="fig" style="color:' + (d > 0 ? C("red") : C("green")) + '">' + (d > 0 ? "▲" : "▼") + esc(trendSaid(overlay, d)) + "</span> over the year" : d !== null ? " · steady over the year" : "";
+    const moved = k ? ' <span class="fig" style="color:' + (d > 0 ? C("red-t") : C("green-t")) + '">' + (d > 0 ? "▲" : "▼") + esc(trendSaid(overlay, d)) + "</span> over the year" : d !== null ? " · steady over the year" : "";
     return '<span class="vl">' + sw(v[2]) + esc(viewName()) + (v[3] ? " " + fig(v[3]) : "") + " · " + esc(v[1]) + moved + "</span>";
   }
   // the row of the tile card that the ground view in force is about, put first and lit
