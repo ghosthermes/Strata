@@ -48,7 +48,7 @@ const broken = t => /NaN|undefined|Infinity|null/.test(t);
   check('and opens it again', before.length === 1, null);
   await p.click('#savebtn'); await p.waitForTimeout(200);
   const code = await p.$eval('#savecode', t => t.value);
-  await p.fill('#savecode', code); await p.click('#saveload'); await p.waitForTimeout(1500);
+  await p.fill('#savecode', code); await p.click('#saveload'); await p.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { const g = document.querySelector('#goon'); if (g) g.click(); }); await p.waitForTimeout(300);
   await p.evaluate(() => { const t = [...document.querySelectorAll('button, [role=tab]')].find(x => /legend/i.test(x.textContent)); if (t) t.click(); });
   await p.waitForTimeout(300);
