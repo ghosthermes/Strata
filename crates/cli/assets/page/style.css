@@ -343,7 +343,7 @@ ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25e
 .lawqh { display: flex; justify-content: space-between; align-items: baseline; gap: 0.2em 0.8em; flex-wrap: wrap; } .lawqh b { font-weight: 400; font-size: 1.15em; color: var(--yellow); } .lawqh span { font-size: 0.74em; color: var(--dim); } .lawqh .lawn, .lawwin .lawn { color: var(--orange); }
 .lawrow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.1em 0.6em; text-align: left; padding: 0.35em 0.55em; font-size: 0.88em; min-width: 0; }
 .lawrow small { grid-column: 1 / -1; color: var(--dim); font-size: 0.8em; white-space: normal; } .lawrow.on { border-color: var(--green); } .lawrow.on > span:first-child { color: var(--green); } .lawrow.tabled { border-color: var(--yellow); }
-.figwin > h3:first-of-type { padding-right: 2.6em; } .figwin > h3:first-of-type .qm { float: none; margin-left: 0.5em; } .evwin > h3:first-of-type { padding-right: 2.6em; } .lawwin h2 { margin: 0; color: var(--orange); } .lawwin .clock { font-size: 0.86em; border: 1px solid var(--line2); padding: 0.3em 0.55em; display: flex; gap: 0.6em; flex-wrap: wrap; align-items: baseline; } .lawwin .fx { font-size: 0.86em; } .lawwin .sides { font-size: 0.9em; }
+.lawwin > h3:first-child { margin: 0; padding-right: 2.6em; } .lawwin > h3:first-child .qm { float: none; margin-left: 0.5em; } .evwin > h3:first-child { padding-right: 2.6em; } .lawwin h2 { margin: 0; color: var(--orange); } .lawwin .clock { font-size: 0.86em; border: 1px solid var(--line2); padding: 0.3em 0.55em; display: flex; gap: 0.6em; flex-wrap: wrap; align-items: baseline; } .lawwin .fx { font-size: 0.86em; } .lawwin .sides { font-size: 0.9em; }
 .law[open] { display: grid; gap: 0.45em; border-color: var(--dim); }
 .law summary { cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 0.5em; }
 .law[data-done] summary span:first-child { color: var(--dim); }
@@ -1295,15 +1295,15 @@ body.rockon .card:not(.title) { background: color-mix(in srgb, var(--deep) 55%, 
    the vic3 icons/buttons". No new recipe: this deepens the CONTROL role (a raised plate that sinks
    when chosen) with the pack's own ink and bevel, and seats a mark in a WELL. No glow: glow means heat. */
 :root { --plate-light: linear-gradient(180deg, color-mix(in srgb, var(--bev-hi) 26%, transparent), transparent 46%, color-mix(in srgb, var(--ink, #000) 34%, transparent)); --plate-drop: 0 2px 0 var(--ink, #000), 0 3px 0 color-mix(in srgb, var(--ink, #000) 45%, transparent); --mark-drop: drop-shadow(1px 1px 0 color-mix(in srgb, var(--ink, #000) 90%, transparent)); }
-.side button:not(.linkish, .ph, .tth.qm, .qm, [data-pinfold]), .card button:not(.linkish), .top > button, .evbar button { background-image: var(--plate-light), var(--dith); background-size: 100% 100%, auto; box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--bev-hi) 80%, transparent), inset -1px -1px 0 color-mix(in srgb, var(--ink, #000) 70%, transparent), var(--plate-drop); }
+.side button:not(.linkish, .ph, .tth.qm, .qm, [data-pinfold]), .card button:not(.linkish), .top > button, .evbar button { background-image: var(--plate-light), var(--dith); box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--bev-hi) 80%, transparent), inset -1px -1px 0 color-mix(in srgb, var(--ink, #000) 70%, transparent), var(--plate-drop); }
 .side button:not(.linkish, .qm):active:not(:disabled), .card button:not(.linkish):active:not(:disabled), .top > button:active { transform: translateY(1px); box-shadow: var(--sunk); }
-.side button[aria-pressed="true"]:not(.linkish, .qm), .card button[aria-pressed="true"]:not(.linkish) { background-image: linear-gradient(180deg, color-mix(in srgb, var(--ink, #000) 40%, transparent), transparent 60%), var(--dith); background-size: 100% 100%, auto; box-shadow: var(--sunk), inset 0 0 0 1px color-mix(in srgb, var(--sel) 60%, transparent); transform: translateY(1px); }
+.side button[aria-pressed="true"]:not(.linkish, .qm), .card button[aria-pressed="true"]:not(.linkish) { background-image: linear-gradient(180deg, color-mix(in srgb, var(--ink, #000) 40%, transparent), transparent 60%), var(--dith); box-shadow: var(--sunk), inset 0 0 0 1px color-mix(in srgb, var(--sel) 60%, transparent); transform: translateY(1px); }
 /* marks stand off their ground */
 svg.ic { filter: var(--mark-drop); }
 /* a building's tile: a plate, with its picture seated in a lit well */
 .ytile .ypic { align-self: stretch; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--bev-hi) 22%, transparent), transparent 70%), var(--well-deep, #0b0c0d); border: 1px solid var(--ink, #000); box-shadow: var(--sunk); padding: 0.25em 0 0.15em; }
 .ytile:hover:not(:disabled) { transform: translateY(-1px); }
-.side .ytile[aria-pressed="true"] { transform: none; box-shadow: inset 0 0 0 1px var(--chrome), inset 0 0 0 2px var(--ink, #000), var(--plate-drop); background-image: var(--plate-light), var(--dith); background-size: 100% 100%, auto; }
+.side .ytile[aria-pressed="true"] { transform: none; box-shadow: inset 0 0 0 1px var(--chrome), inset 0 0 0 2px var(--ink, #000), var(--plate-drop); background-image: var(--plate-light), var(--dith); }
 /* a figure's tile is sunk, the opposite of a control */
 .stats.tiles > div, #pane-realm .lh2:has(> span:nth-child(3)) > span, #pane-region .stats > div { box-shadow: var(--sunk); }
 @media (orientation: landscape) {
