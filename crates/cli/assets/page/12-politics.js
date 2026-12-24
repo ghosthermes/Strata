@@ -190,7 +190,7 @@
     else if (kind === 1) { const l = s.levers[0]; con = ["Ease " + l[0].toLowerCase() + " a step", "free", [eases, ["in force at once, with no lag", 1], ["your take falls with it", 0]], l[3] > l[1] + 1e-9]; }
     else if (kind === 2) con = ["Open every border", "free", [eases, ["every border setting of yours is cleared", 0]], true];
     else if (kind === 3) con = ["A tariff on every border", "free", [eases, ["every border setting of yours is cleared", 0], ["bread gets dearer", 0]], true];
-    else if (kind === 4) con = ["Make peace in the War tab", "", [["only peace answers it", 0]], false];
+    else if (kind === 4) con = ["Make peace on the War page", "", [["only peace answers it", 0]], false];
     else { const w = work(kind === 5 ? "school" : "road"); con = w ? ["Build a " + w[0].toLowerCase() + " in " + rn, w[2] + " a month for " + w[1] + " months", [eases], s.funds >= w[2]] : ["Concede", "", [eases], true]; }
     return con;
   }
