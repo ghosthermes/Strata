@@ -41,7 +41,7 @@
   function tutBoxHTML(id) {
     const t = TEXT.tutorial[id], badges = t.text.slice(1).map(line => {
       const k = line.indexOf(": "), what = line.slice(0, k), does = line.slice(k + 2);
-      return '<span class="badge"' + (TUT_INK[what] ? ' style="--b:var(--' + TUT_INK[what] + ')"' : "") + "><b>" + esc(what) + "</b> " + esc(does) + "</span>";
+      return '<span class="badge"' + (TUT_INK[what] ? ' style="--b:var(--' + TUT_INK[what] + '-t)"' : "") + "><b>" + esc(what) + "</b> " + esc(does) + "</span>";
     }).join("");
     return '<b class="th">' + esc(t.title) + "</b><div>" + rich(t.text[0]) + "</div>" + (badges ? '<div class="badges">' + badges + "</div>" : "") +
       '<div class="row"><button id="tut-ok" aria-pressed="true">Got it</button><button id="tut-off">Turn tutorials off</button></div>';

@@ -64,6 +64,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   s = await tut();
   check('and the next box comes up', s.cur === 'pages', s);
   await p.click('#modebtn'); await p.waitForTimeout(3000);
+  check('the map views open with no tip over their list', await tips() === 0 && await p.evaluate(() => !document.querySelector('#modemenu').hidden), await tips());
   s = await tut();
   check('a box still inside its reading time is not pushed out', s.cur === 'pages' && s.queue.includes('mapmode'), s);
   check('no page errors', errs.length === 0, errs);

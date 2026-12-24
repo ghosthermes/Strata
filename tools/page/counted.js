@@ -34,6 +34,10 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
       run: diff('run', { owed: 0.4, people: 20000, head: 1000, level: 3 }, { owed: 0.9, people: 20000, head: 1000, level: 3 }),
       trust: diff('trust', { conc: 0.4, hungry: 5000, head: 500 }, { conc: 0.7, hungry: 5000, head: 500 }),
       apart: diff('apart', { t: [0.8, 1.3, 2.0] }, { t: [0.8, 1.3, 4.0] }),
+      granary: diff('granary', { hungry: 5000, head: 250, months: 4 }, { hungry: 5000, head: 250, months: 9 }),
+      front: diff('front', { dead: 900, head: 100 }, { dead: 1900, head: 100 }),
+      arrivals: diff('arrivals', { came: 900, head: 100 }, { came: 1900, head: 100 }),
+      glut: diff('glut', { full: 6 }, { full: 15 }),
       sold: diff('sold', { t: [0.8, 1.3, 2.0] }, { t: [0.4, 1.3, 2.0] }),
     };
   });
@@ -52,6 +56,10 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const A = await p.evaluate(() => { const F = window.__strata.frame(), reg = F.r.findIndex(r => r.length > 24 && r[20] > 0 && r[24] > 0); return { reg, run: reg < 0 ? '' : STRATA_BENCH.wcAsk('The banks call in their loans', reg), trust: reg < 0 ? '' : STRATA_BENCH.wcAsk('A trust corners the market', reg), none: STRATA_BENCH.wcAsk('The banks call in their loans', 99999) + STRATA_BENCH.wcAsk('No such question', 0), ink: STRATA_BENCH.wcInk('blue', 'red', 'orange') }; });
   if (A.reg >= 0) ok(/class="woodcut"/.test(A.run) && /in 100 of a year/.test(A.run) && /class="woodcut"/.test(A.trust) && /Of ten works/.test(A.trust), 'a bank run and a trust open on their cuts, captioned with the region\'s figures');
   else console.log('skip the frame has no credit figures on this build: the question cuts are not drawn');
+  // (item 949) and every other question that has a scene: cut where its figure stands, silent where it does not
+  const M = await p.evaluate(() => { const F = window.__strata.frame(), out = {}; for (const t of ['The villages march on the granary', 'A lean year in the villages', 'The works are out', 'Arrivals at the gates', 'Warehouses full, buyers gone', 'The front is giving way']) { const got = F.r.map((r, i) => STRATA_BENCH.wcAsk(t, i).replace(/src="[^"]*"/, '')); out[t] = [got.filter(h => /class="woodcut"/.test(h) && /<figcaption>[^<]+\.<\/figcaption>/.test(h) && !/NaN|undefined/.test(h)).length, got.filter(h => h === '').length, got.length]; } return out; });
+  for (const t in M) ok(M[t][0] + M[t][1] === M[t][2], `"${t}": ${M[t][0]} regions of ${M[t][2]} have the figure and open on a cut, the rest on none`);
+  ok(M['A lean year in the villages'][0] > 0 && M['The villages march on the granary'][0] > 0, 'the harvest and the granary are cut from the start');
   ok(A.none === '', 'a question with no scene, or a region with no figures, is not cut');
   ok(/^#|^rgb/.test(A.ink), 'the pigment is one of the pack\'s inks');
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));

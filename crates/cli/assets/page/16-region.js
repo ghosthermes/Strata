@@ -41,7 +41,7 @@
     if (sel < 0 || !F.sel) { p.dataset.mode = ""; p.innerHTML = '<div class="muted">Choose a region on the map.</div>'; return; }
     const g = world.regions[sel], s = F.r[sel], d = F.sel;
     p.dataset.mode = s[0];   // the region's own order, not yours (slice 5)
-    let h = '<div data-always="1"><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_COL[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div>" + foreignRow(s[1], !!s[14]) + remakeRow(sel, s) + movesRow(sel) + enclosureRow(sel) + learnRow(sel) + "</div>";
+    let h = '<div data-always="1"><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_WORD[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div>" + foreignRow(s[1], !!s[14]) + remakeRow(sel, s) + movesRow(sel) + enclosureRow(sel) + learnRow(sel) + "</div>";
     h += '<div class="stats">' + [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"], [pct(s[8]), "ruling class income"], [s[13].toFixed(2), "strain"], [s[12].toFixed(2), "resonance"], [pct(s[15]), "want"], [s[6].toFixed(2), "clarity"], [s[7].toFixed(2), "organisation"]].map(([b, l]) => "<div><b>" + b + "</b><span>" + rich(l) + "</span></div>").join("") + "</div>";
     if (d.acts && d.acts.length && started) h += '<div class="acts"><div class="muted">' + rich("Act here, this month. Each rests a while before it can be used in this region again.") + '</div><div class="decs">' + world.acts.map(([name, cost, rest, fx, help], k) => { const w = d.acts[k], poor = F.seat.funds < cost; return '<button data-act="' + k + '"' + (w > 0 || poor ? " disabled" : "") + ' title="' + esc(help) + '"><span>' + esc(name) + "</span><small>" + esc(fx) + "</small><small>" + (cost > 0 ? "costs " + cost : "free") + " · " + (w > 0 ? "ready in " + w + " mo" : "rests " + rest + " mo") + "</small></button>"; }).join("") + "</div></div>";
     const rr = readRegion(sel);
@@ -81,7 +81,7 @@
     const tot = d.ds.reduce((a, x) => a + x[2], 0) || 1;
     h += "<div><h3>The capital, " + tt("district", "district by district") + "</h3><div style=\"display:grid;gap:0.5em\">" + d.ds.map(x => {
       const col = x[4] > 0.5 ? C("red") : x[4] > 0.2 ? C("orange") : C("aqua");
-      return '<div class="district"><div class="dh"><b>' + esc(x[0]) + "</b><span>" + Math.round(x[2]).toLocaleString() + '</span></div><div class="dg" style="color:' + col + '">' + esc(x[1].repeat(Math.max(1, Math.round(x[2] / tot * 50)))) + '</div><div class="muted">' + pct(x[4]) + " poor · income " + x[3].toFixed(2) + " · unrest " + pct(x[5]) + "</div></div>";
+      return '<div class="district"><div class="dh"><b>' + esc(x[0]) + "</b><span>" + Math.round(x[2]).toLocaleString() + '</span></div><div class="dg" style="color:' + wordInk(col) + '">' + esc(x[1].repeat(Math.max(1, Math.round(x[2] / tot * 50)))) + '</div><div class="muted">' + pct(x[4]) + " poor · income " + x[3].toFixed(2) + " · unrest " + pct(x[5]) + "</div></div>";
     }).join("") + "</div></div>";
     h += hegemonyHTML(sel);
     if (d.insts.length) h += "<div><h3>Institutions</h3><div class=\"muted\">" + d.insts.map(x => esc(x[0]) + " (" + pct(x[1]) + ")").join(" · ") + "</div></div>";
@@ -159,8 +159,19 @@
   }
   $("events").addEventListener("click", e => toggleLeg(e, renderLegends));
   $("events").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, renderLegends)) e.preventDefault(); });
+  const TICKED = { world: null, n: 0, day: 0 };
   function renderTick() {
-    const e = F.ev.filter(mineLine()).pop() || F.ev[F.ev.length - 1];
+    // (item 973: at the fourth speed a drought across the sea took the line from your own strike
+    // within days. A line of yours stands a season before the world's news may follow it, and the
+    // weather over other realms' fields is left to the legends.)
+    // (read from the list of all that has come, for at the fast speeds several days' news arrive
+    // between two drawings and the newest day alone would miss your own)
+    const day = F.y * 360 + F.mo * 30 + (F.d || 0), later = TICKED.world === world && TICKED.n <= events.length && !!$("tick").querySelector(".y");
+    const news = later ? events.slice(TICKED.n) : events, own = news.filter(mineLine()).pop();
+    if (!later) TICKED.day = -90; else if (own) TICKED.day = day;
+    TICKED.world = world; TICKED.n = events.length;
+    const held = day >= TICKED.day && day - TICKED.day < 90;
+    const e = own || (held ? null : news.filter(x => x[2] !== 22).pop());
     if (e) $("tick").innerHTML = '<span class="y">Y ' + e[0] + "</span>" + rich(strip(e[3]));
   }
   // ---------- an open page holds still (item 388) ----------
@@ -306,7 +317,7 @@
     holdStill($("pane-" + tab), () => {
       renderTicker();
       renderAlerts();
-      if (F.seat) $("who").innerHTML = '<span class="chip" style="background:' + MODE_COL[F.seat.mode] + '">' + rulerTT(F.seat.ruler) + "</span>";
+      if (F.seat) $("who").innerHTML = '<span class="chip" style="background:' + MODE_WORD[F.seat.mode] + '">' + rulerTT(F.seat.ruler) + "</span>";
       // (item 851: with the clock running the map is drawn at the next frame, not inside the beat, so the
       // beat's own work and the map's fall on two frames and neither is held as long; paused, at once)
       if (timer) mapSoon(); else drawMap();
@@ -490,7 +501,7 @@
       (started ? "" : '<div class="res whose"><span class="k">You picked</span><span class="v">' + esc(F.pn[s.polity]) + "</span></div>") +
       cell("treasury", "Treasury", n0(now.treasury), p ? now.treasury - p.treasury : null, true, dn, spark((trend() || { t: [] }).t, true, false, "Treasury")) +
       cell("line", s.line, n0(now.line), p ? now.line - p.line : null, true, dn, spark(s.series.slice(-11).map(x => x[1]), true, false, s.line)) +
-      cell("food store", narrow ? "Food" : "Food in store", (now.food < 1 ? '<span style="color:var(--hunger, var(--instab-hunger))">' : "<span>") + now.food.toFixed(1) + "</span>" + unit(now.food < 1 ? "months, thin" : "months"), p ? now.food - p.food : null, true, x => x.toFixed(1)) +
+      cell("food store", narrow ? "Food" : "Food in store", (now.food < 1 ? '<span style="color:var(--hunger-t)">' : "<span>") + now.food.toFixed(1) + "</span>" + unit(now.food < 1 ? "months, thin" : "months"), p ? now.food - p.food : null, true, x => x.toFixed(1)) +
       cell("total product", "Product", n0(now.output) + unit("a month"), p ? now.output - p.output : null, true, dn) +
       // (before a game the card covers the rest of the row, and gives the people and the regions itself)
       (!started ? "" :
@@ -499,7 +510,7 @@
       cell("hunger", "Want", pc(now.hunger), p ? now.hunger - p.hunger : null, false, pp, spark(trendOf(6), false, true, "Want")) +
       cell("unrest", "Unrest", pc(now.unrest), p ? now.unrest - p.unrest : null, false, pp, spark(trendOf(2), false, true, "Unrest")) +
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
-      (F.wars.some(w => w.mine) ? '<div class="res ico"><span class="k ik" style="color:var(--conflict)">' + iconTT("war", "At war") + '</span><span class="v" style="color:var(--perf-down)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : "")));
+      (F.wars.some(w => w.mine) ? '<div class="res ico"><span class="k ik" style="color:var(--conflict-t)">' + iconTT("war", "At war") + '</span><span class="v" style="color:var(--perf-down-t)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : "")));
     // a realm with long figures can outgrow the one-row bar on a narrow frame: the cells then sit
     // closer, and if that is not enough their lines are cut short and then go (item 960), so no figure is cut off at the bar's end
     { const tk = $("ticker"); tk.classList.remove("tight", "tighter", "tightest"); for (const c of ["tight", "tighter", "tightest"]) if (tk.scrollWidth > tk.clientWidth + 1) tk.classList.add(c); }
@@ -696,7 +707,7 @@
   function renderPins() {
     const el = $("pins"), s = F && F.seat; if (!el) return;
     if (!started || !s || s.over) { if (!el.hidden) el.hidden = true; return; }
-    const groups = [], row = (sub, ic, name, fig, col, mark) => '<button type="button" data-alert="' + sub + '">' + (mark || icon(ic)) + '<span class="ins">' + esc(name) + "</span>" + (fig ? "<b" + (col ? ' style="color:var(--' + col + ')"' : ' class="fig"') + ">" + esc(fig) + "</b>" : "") + "</button>";
+    const groups = [], row = (sub, ic, name, fig, col, mark) => '<button type="button" data-alert="' + sub + '">' + (mark || icon(ic)) + '<span class="ins">' + esc(name) + "</span>" + (fig ? "<b" + (col ? ' style="color:var(--' + col + '-t)"' : ' class="fig"') + ">" + esc(fig) + "</b>" : "") + "</button>";
     const wars = (F.wars || []).filter(w => w.mine);
     if (wars.length) groups.push(["war", "War", wars.length, wars.map(w => { const them = (w.mine > 0 ? w.b : w.a)[0], f = Math.round(w.score * w.mine * 100); const wl = w.sup ? [w.sup[0][0], w.sup[1][0]] : null; return row("war", "war", F.pn[them], (f > 0 ? "+" : "") + f, f >= 0 ? "perf-up" : "perf-down") + (wl ? '<span class="pinwill" title="' + esc("Will to fight: yours " + wl[0] + ", theirs " + wl[1]) + '"><i style="width:' + wl[0] / 2 + '%"></i><u style="width:' + wl[1] / 2 + '%"></u></span>' : ""); })]);
     if (s.bill) { const l = s.laws.find(x => x[0] === s.bill.law); if (l) groups.push(["laws", "Bill", 1, [row("laws", "laws", l[1], (s.bill.progress < 0 ? "−" : "") + Math.abs(Math.round(Math.min(1, s.bill.progress) * 100)) + "%" + (billCourse(s.bill).now < 0 ? " ↓" : ""))]]); }
