@@ -38,3 +38,11 @@ reacts to".
 
 Page only. Test: `node tools/page/rock.js` (24 checks). Hook: `window.strataRock`
 (`updates`, `all`, `state`, `as(version)`).
+
+## 888: the Update labels' tips open
+
+Raven, 23 Dec: "we get a question cursor on the main menu major Update titles, but clicking or
+mouseover both do nothing". The tip was opening, under the title menu's own ground, where every tip
+on that menu had been since item 559. Tips on the title menu now stand over it: an Update's label
+says its fossil, what begins its stage, and what the Update brought, and it locks as
+any tip does. An `UPDATES` entry takes a few words for that (`brought`).

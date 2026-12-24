@@ -8,12 +8,12 @@
   // label says the version being played. Under the Updates lies plain basement.
   //
   // To lay the next bed, add ONE entry to the end of UPDATES: the stage's name, the first version
-  // that carries it, the fossil, a few words on what it is, and its drawing. In a drawing "." is
+  // that carries it, the fossil, a few words on what it is, a few on what the Update brought, and its drawing. In a drawing "." is
   // bare rock and 1, 2, 3 are relief, low to high; every row is the same length. The bed's hue and
   // grain follow from its place in the list. A patch keeps its Update's bed: the bed on top is the
   // last entry whose version is not above VERSION.
   const UPDATES = [
-    { name: "Fortunian", v: "0.147.0", fossil: "Treptichnus pedum", kind: "a feeding burrow: a gallery with a run of probes pushed up from it", sprite: [
+    { name: "Fortunian", v: "0.147.0", fossil: "Treptichnus pedum", kind: "a feeding burrow: a gallery with a run of probes pushed up from it", brought: "the first public build", sprite: [
       "..................333..333...33...",
       ".............33..233..233...333...",
       "........33..33..222..222...222...3",
@@ -24,7 +24,7 @@
       "...2222222111111111111111222222...",
       ".22221111................11111222.",
       ".111..........................111."] },
-    { name: "Wuliuan", v: "0.200.0", fossil: "Oryctocephalus indicus", kind: "a trilobite", sprite: [
+    { name: "Wuliuan", v: "0.200.0", fossil: "Oryctocephalus indicus", kind: "a trilobite", brought: "banks, credit, the rate of profit and the trusts", sprite: [
       "......22222......",
       "....222222222....",
       "...22223332222...",
@@ -150,7 +150,7 @@
     const fs = parseFloat(getComputedStyle(el).fontSize) || 14, now = ROCK.as || VERSION;
     ROCK.tags.classList.toggle("under", cw < 46 * fs);
     ROCK.tags.innerHTML = beds.filter(b => b.u && (b.y0 + b.y1) / 2 < H).map(b => '<span class="bed' + (b.cur ? " cur" : "") + '" data-bed="' + esc(b.name) + '" tabindex="0" style="top:' + Math.round((b.y0 + b.y1) / 2 * P) + 'px" title="' +
-      esc(b.u.fossil + ", " + b.u.kind + ". The " + b.name + " stage of the rock record begins where it first appears. " + (b.cur ? "This is Strata " + now + ", of the " + b.name + " Update." : "The " + b.name + " Update began at Strata " + b.u.v + ".")) + '"><span class="ins">' + esc(b.name) + '</span> <span class="fig">' + esc(b.cur ? now : b.u.v) + "</span></span>").join("");
+      esc(b.u.fossil + ", " + b.u.kind + ". The " + b.name + " stage of the rock record begins where it first appears. " + "The " + b.name + " Update, from Strata " + b.u.v + (b.u.brought ? ", brought " + b.u.brought : "") + ".") + '"><span class="ins">' + esc(b.name) + '</span> <span class="fig">' + esc(b.cur ? now : b.u.v) + "</span></span>").join("");
     return true;
   }
   // where the torch's light gives out it gives out in hatching: one set of lines goes dark first,
