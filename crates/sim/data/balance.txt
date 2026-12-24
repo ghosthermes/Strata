@@ -144,7 +144,6 @@ port_draws_people = 0.055
 # Arrivals at the gates, Set them to work: what it takes from the wage (-0.15)
 arrivals_work_wage = -0.21
 
-
 # ---- The last act (dilemmas.rs, item 820) ----
 # The order of the seat would fall, and the fall waits a year on the ruler's answer.
 # Fighting for the order is a throw against the capital's own figures: this much, more for rulers
@@ -187,3 +186,9 @@ prog_quiet_want = 0.15
 prog_quiet_unrest = 0.25
 # A line aim does not count in a year that closes with unrest at or over this.
 prog_line_unrest = 0.5
+
+# ---- A new hand on the seat (player.rs, lever_bounds) ----
+# 1: the floor an inherited law sets on a lever drags the lever up to it when the seat is taken.
+# 0: it only keeps the lever from going lower than it stands. Council seats found under a Binding
+# plan went from 39% want to 77% within three years with nothing touched. (1; item 1007)
+inherited_floors = 0

@@ -661,9 +661,17 @@ impl Sim {
                 if b.max && b.value < hi {
                     hi = b.value.max(lo);
                     law_hi = Some(l);
-                } else if !b.max && b.value > lo {
-                    lo = b.value.min(hi);
-                    law_lo = Some(l);
+                } else if !b.max {
+                    // (item 1007) a law found on the books keeps the lever from going lower than it
+                    // stands, and climbs with it to the law's own floor. It does not drag it there:
+                    // rulers nobody plays are not held to a law's floors (`rulers::floors_on`), so the
+                    // realm jumped to a floor it had never kept in the year a seat was taken.
+                    let dragged = crate::balance::sheet().inherited_floors >= 1.0 || !s.inherited.contains(&l);
+                    let floor = if dragged { b.value } else { b.value.min(s.levers.get(k).copied().unwrap_or(d.default)) };
+                    if floor > lo {
+                        lo = floor.min(hi);
+                        law_lo = Some(l);
+                    }
                 }
             }
         }

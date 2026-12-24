@@ -641,7 +641,15 @@ fn occupation(k: ClassKind, r: &Region, rng: &mut Rng) -> String {
 }
 
 impl Sim {
-    pub fn new(world: World, seed: u64) -> Self {
+    pub fn new(mut world: World, seed: u64) -> Self {
+        // (item 1000: the map's names as they are read. The generator's own spelling is what the
+        // map's fingerprint is taken over, so it is eased here, after the map is made.)
+        for g in world.regions.iter_mut() {
+            g.name = names::ease(&g.name);
+        }
+        for c in world.cultures.iter_mut() {
+            c.name = names::ease(&c.name);
+        }
         let mut rng = Rng::new(seed ^ 0x5EED_1A55);
         let mut regions = Vec::new();
         let mut polities = Vec::new();
