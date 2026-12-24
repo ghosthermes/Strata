@@ -464,7 +464,7 @@
   const rgbs = (c, k) => "rgb(" + Math.round(c[0] * k) + "," + Math.round(c[1] * k) + "," + Math.round(c[2] * k) + ")";
   // a drawing unit as the works' signs take it (10-map.js workMarks), so a town stands beside a
   // mine at the same scale
-  const livUnit = () => Math.max(1, Math.round(Math.min(cw, chh) / 3.2));
+  const livUnit = () => Math.max(1, Math.round(markCell() / 3.2));
   // where a town's houses stand round its middle, in units, and how far the town reaches up
   const TOWN_UP = 3;
   // how far the town standing on a tile reaches from its middle as it was last drawn, in units:
@@ -546,23 +546,27 @@
   // everything built, laid out on the sheet: for each town its pictures, and the works on the land
   function builtPlan(near, works) {
     livingNow();
-    const shops = works ? shopsNow() : null, fwd = FLIP ? -1 : 1;
+    // (item 901: a turned copy of the plane lays its towns out turned, as it is seen on the flat map.
+    // On a projected map every mark is righted wherever its copy lies, and which copy a town is
+    // drawn from changes as the view moves, so there one layout serves every copy and a town
+    // keeps its buildings where they stand.)
+    const mc = markCell(), turned = FLIP && !pjOn(), shops = works ? shopsNow() : null, fwd = turned ? -1 : 1;
     const u = livUnit(), p = Math.max(1, Math.round(u / 2)), pl = Math.max(1, p - 1), lane = Math.max(2, Math.round(TOWN_LANE * u)), row = Math.round(TOWN_ROW * u), gap = Math.max(1, lane >> 1);
-    const key = [near, works, FLIP, u, cw, chh, WAY.shopKey, works ? F.lv.map(l => l ? l[1] + "." + l[2] : "").join(",") : ""].join("|");
+    const key = [near, works, turned, u, mc, WAY.shopKey, works ? F.lv.map(l => l ? l[1] + "." + l[2] : "").join(",") : ""].join("|");
     // (item 851: the plan was kept for one reading of the world only, and the world is read again at
     // every beat, so every town was laid out again five times a second at the top speed. It is kept
     // now for as long as what it is laid out from stands: the works ordered, the towns with their
     // houses and orders, and each region's order.)
     const sig = (F.wk || []).map(w => w[0] + ":" + w[1]).join(",") + "|" + LIV.towns.map(t => t.join(":")).join(",") + "|" + F.r.map(r => r ? r[0] : "-").join("");
     if (LIV.lay && LIV.lay.w === world && LIV.lay.sig === sig && LIV.lay.key === key) { LIV.lay.F = F; LIV.kept = (LIV.kept || 0) + 1; return LIV.lay; }
-    const S = sheetNew(), at = i => [fwd * (i % W + 0.5) * cw, fwd * (((i / W) | 0) + 0.5) * chh];
+    const S = sheetNew(), at = i => [fwd * (i % W + 0.5) * mc, fwd * (((i / W) | 0) + 0.5) * mc];
     let passed = 0;   // places left empty because the ground was another's
     const take = (X, Y) => (x, y, g) => { const R = groundAt(X + x, Y + y, g); if (!sheetFree(S, R, gap)) { passed++; return false; } sheetTake(S, R); return true; };
     // first the realms' works going up or standing (10-map.js workMarks: the signs of what was
     // ordered built, each at its own cell), since those say where a thing is; then the works on
     // the land, each at its tile; one whose ground is another's stands a little along
     // (a picture's size is the same by day and by night, so the day's is measured)
-    const land = [], signs = [], spx = Math.max(1, Math.round(Math.min(cw, chh) / 6.4));
+    const land = [], signs = [], spx = Math.max(1, Math.round(mc / 6.4));
     (F.wk || []).forEach((w, n) => {
       if (!WORK_SIGN[w[1]]) return;
       const c = workSprite(w[1], 5, false, spx, false), g = picGround(c), [X, Y] = at(w[0]), free = take(X, Y);
@@ -606,8 +610,8 @@
   }
   function livingTowns(ctx) {
     LIV.queue = []; LIV.pics = []; LIV.plan = []; LIV.reach = new Map();
-    if (cw < TOWN_NEAR || !GR) return;
-    const u = livUnit(), near = cw >= HOUSES_NEAR, works = cw >= BUILD_NEAR && !!F.lv, p = Math.max(1, Math.round(u / 2));
+    if (markCell() < TOWN_NEAR || !GR) return;
+    const u = livUnit(), near = markCell() >= HOUSES_NEAR, works = markCell() >= BUILD_NEAR && !!F.lv, p = Math.max(1, Math.round(u / 2));
     const lay = builtPlan(near, works), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, fwd = FLIP ? -1 : 1;
     LIV.towns.forEach(([i, houses, mode, seat], n) => {
       const plan = lay.towns[n]; if (!plan) return;
@@ -1088,13 +1092,13 @@
   }
   // the mines and fuel works, and the shops beside the towns, drawn with the towns
   function livingWorks(ctx) {
-    if (cw < BUILD_NEAR || !GR || !F.lv) { builtDraw(ctx); return; }
+    if (markCell() < BUILD_NEAR || !GR || !F.lv) { builtDraw(ctx); return; }
     // (item 743: a mine or a fuel works out on the land is drawn a step smaller than a town's
     // blocks. At the towns' own unit one works stood as large as the town beside it, since a town
     // at the middle zooms is a single block; the movers were scaled down for the same reason.)
     const u = livUnit(), pt = Math.max(1, Math.round(u / 2)), p = Math.max(1, pt - 1), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, marks = markSites();
     LIV.worksPx = [pt, p];
-    const fwd = FLIP ? -1 : 1, lay = builtPlan(cw >= HOUSES_NEAR, true);
+    const fwd = FLIP ? -1 : 1, lay = builtPlan(markCell() >= HOUSES_NEAR, true);
     // (each stands with the middle of its picture over its tile's middle, half a unit down, or a
     // little along where that ground was another's: builtPlan)
     for (const [i, kind, mode, lx, ly] of lay.land) {
@@ -1549,7 +1553,7 @@
   const PICKET_SHARE = 0.05, PICKET_MAX = 10;
   const PICKETS = { drawn: 0 };
   const picketCount = r => { const out = F.r[r] ? F.r[r][18] || 0 : 0; return out > 0.004 ? Math.min(PICKET_MAX, Math.ceil(out / PICKET_SHARE - 1e-9)) : 0; };
-  const picketsOn = () => LOOP && started && !!GR && !!F && !chartOn() && !!SL[4] && cw >= TOWN_NEAR && F.r.some((s, r) => picketCount(r) > 0);
+  const picketsOn = () => LOOP && started && !!GR && !!F && !chartOn() && !!SL[4] && markCell() >= TOWN_NEAR && F.r.some((s, r) => picketCount(r) > 0);
   // where a region's pickets stand: its largest town but the seat's, or the seat's where it has
   // only the one
   function picketTown(r) {
@@ -1592,7 +1596,7 @@
   const DEBATE_BENCHES = 9, DEBATE_STALL = 0.02;
   const DEBATES = { drawn: 0 };
   const debateAyes = b => Math.max(0, Math.min(DEBATE_BENCHES, Math.round(DEBATE_BENCHES * (b[1] + 0.5) / 1.5)));
-  const debatesOn = () => LOOP && started && !!GR && !!F && !chartOn() && !!SL[3] && cw >= TOWN_NEAR && (F.bl || []).length > 0;
+  const debatesOn = () => LOOP && started && !!GR && !!F && !chartOn() && !!SL[3] && markCell() >= TOWN_NEAR && (F.bl || []).length > 0;
   // where a seat's house stands: its seat's town, or its seat where the town is not drawn
   function debateTown(r) {
     livingNow();
@@ -1675,10 +1679,10 @@
   function livingFloats(ctx) {
     if (!floatsOn()) return;
     const age = still ? FLOAT_RISE : Math.min(FLOAT_RISE, Math.max(0, TRADE.t - FLOAT.t0)), k = age / FLOAT_RISE, ease = 1 - (1 - k) * (1 - k);
-    const px = cw >= TOWN_NEAR * 2 ? 16 : 12, font = px + "px " + C("font-display"), u = livUnit();
+    const px = markCell() >= TOWN_NEAR * 2 ? 16 : 12, font = px + "px " + C("font-display"), u = livUnit();
     const n = new Map();
     for (const [r, words, col] of FLOAT.list) {
-      if (!(F.r[r] && F.r[r][14]) && cw < TOWN_NEAR) continue;
+      if (!(F.r[r] && F.r[r][14]) && markCell() < TOWN_NEAR) continue;
       const line = n.get(r) || 0; n.set(r, line + 1);
       const [x, y] = world.regions[r].cap;
       upright(ctx, Math.round((x + 0.5) * cw), Math.round((y + 0.5) * chh), () => {

@@ -26,7 +26,7 @@ async function play(b, era, seed) {
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE + (seed ? '#world=' + seed + '&era=' + era : ''));
   await p.waitForSelector('#begin', { timeout: 60000 });
-  const e = seed ? null : await p.$(`[data-era="${era}"]`); if (e) { await e.click(); await p.waitForTimeout(1200); }
+  const e = seed ? null : await p.$(`[data-era="${era}"]`); if (e) { await e.click(); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1200); }
   await p.click('#begin'); await p.waitForTimeout(500);
   await p.click('#speed [data-s="5"]');  // Raven plays at speed 5: a month in 60 ms
   const start = yearOf(await p.$eval('#year', x => x.textContent));

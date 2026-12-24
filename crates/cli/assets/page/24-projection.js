@@ -179,6 +179,12 @@
     return [Math.atan2(p[2], p[1]), Math.asin(Math.max(-1, Math.min(1, p[0])))];
   }
   // the scale's bounds: the whole world in the box, and as near as the play map zooms
+  // The pixels a tile that marks are sized and laid out by. Mercator draws its plane finer the
+  // farther north or south the view stands, so there the plane's own pixels a tile change as the
+  // view moves: towns were laid out again and their buildings grew, shrank and changed places on a
+  // pan, and stood too large for the land nearer the equator, out over the sea (items 900, 901).
+  // There marks go by the pixels a tile at the equator, which only the zoom changes.
+  function markCell() { return PJ && PJ.on && PJ.mode === 2 && PJ.cell ? Math.min(PJ.cell, cw) : Math.min(cw, chh); }
   function pjSmin() { return PJ.mode === 0 ? 0.38 * Math.min(PJ.sw, PJ.sh) : Math.max(PJ.sw / (2 * Math.PI), PJ.mode === 1 ? PJ.sh / Math.PI : 0) * 0.98; }
   const pjSmax = () => cw0 * zoomMax() / pjTileAngle();
   function pjClamp() {
@@ -236,6 +242,7 @@
     let kept = !tight && !!K && K.S === PJ.S && K.mode === PJ.mode && K.sw === PJ.sw && K.sh === PJ.sh && K.dpr === dpr && v0 >= K.x0 && w0 >= K.y0 && v1 <= K.x1 && w1 <= K.y1;
     if (kept && panned && !PJ.pend && (!K.roomy || v0 - K.lx < K.x0 || w0 - K.ly < K.y0 || v1 + K.lx > K.x1 || w1 + K.ly > K.y1)) kept = false;
     const roomy = !tight && !!panned && !!K;
+    PJ.cell = Math.max(1 / PJ_STEP, Math.floor(Math.max(0.5, PJ.S * a) * PJ_STEP) / PJ_STEP);   // (a tile's pixels where the projection is true to scale: markCell)
     let cwP;
     if (kept) { x0 = K.x0; y0 = K.y0; x1 = K.x1; y1 = K.y1; cwP = K.cw; }
     else {
@@ -688,8 +695,10 @@ void main() {
     const key = [w, h, PJ.mode, PJ.lon0, PJ.lat0, PJ.S, B.ox, B.oy, B.cw, B.pbw, B.pbh, rx, ry, W, H].join("|");
     if (key !== G.key) {
       G.key = key; gl.useProgram(G.pA); const u = G.uA;
-      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, G.T[5]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, G.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.T[5], 0);
+      // (item 859: the sheet of places is the screen's size. It was made anew for every frame of a turn or a zoom; it is made when that size changes, and drawn over whole otherwise)
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, G.T[5]);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, G.fb);
+      if (G.tw !== w || G.th !== h) { G.tw = w; G.th = h; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.T[5], 0); }
       gl.uniform1i(u("uMode"), PJ.mode); gl.uniform1f(u("uLon0"), PJ.lon0); gl.uniform1f(u("uLat0"), PJ.lat0); gl.uniform1f(u("uS"), PJ.S); gl.uniform1f(u("uDpr"), dpr); gl.uniform1f(u("uCw"), B.cw);
       gl.uniform2f(u("uBox"), PJ.sw, PJ.sh); gl.uniform2f(u("uPB"), B.pbw, B.pbh); gl.uniform2f(u("uO"), B.ox, B.oy); gl.uniform2f(u("uRef"), rx, ry); gl.uniform2f(u("uWH"), W, H);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -699,7 +708,7 @@ void main() {
     const sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none" && SEA_GL.cv.width > 1;
     const src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; });
+    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); /* (item 859: the light's canvas may be larger than the box; its top left part is taken) */ if (k === 1 && SEA_GL.uw && (c.width !== SEA_GL.uw || c.height !== SEA_GL.uh)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SEA_GL.uw, SEA_GL.uh, 0, gl.RGBA, gl.UNSIGNED_BYTE, c); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; });
     // (?bench: a layer the card holds that was drawn for another box than the one this frame is placed by shows the
     // wrong lands for a frame: items 844, 846. Counted per layer, and none may ever be counted.)
     if (BENCH) { const bk = B.ox + "|" + B.oy + "|" + B.cw; PJ.off = PJ.off || [0, 0, 0, 0]; src.forEach((c, k) => { if (c && PJ.has[k] && PJ.has[k] !== bk) { PJ.off[k]++; PJ.early = (PJ.early || 0) + 1; } }); }

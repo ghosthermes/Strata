@@ -55,7 +55,7 @@ async function sweep(p, where, cap) {
     for (const [id, name] of [['set-sound', 'the Sound card'], ['set-view', 'the View card'], ['set-theme', 'the Theme card']]) { if (!(await p.$('#' + id))) continue; await p.click('#' + id); await p.waitForTimeout(300); total += await sweep(p, name);
       const back = await p.$('#card button[id*="back"], #card button[id*="done"], #card button[id*="close"]'); if (back) await back.click(); else await p.evaluate(() => window.__strata.title()); await p.waitForTimeout(200); if (!(await p.$('#set-sound'))) { await p.evaluate(() => window.__strata.title()); await p.click('#titleset'); await p.waitForTimeout(200); } }
     await p.evaluate(() => window.__strata.title()); await p.click('#newgame').catch(() => {}); await p.waitForTimeout(600); }
-  await p.waitForSelector('#begin'); await p.click('[data-era="160"]'); await p.waitForTimeout(1500); await p.click('#begin'); await p.waitForTimeout(900);
+  await p.waitForSelector('#begin'); await p.click('[data-era="160"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500); await p.click('#begin'); await p.waitForTimeout(900);
   await p.evaluate(() => { for (let m = 0; m < 4; m++) window.__strata.month(); });
   // the keyboard: the same answer on focus
   await p.evaluate(() => strataPanel.open('realm', 'budget')); await p.waitForTimeout(300);

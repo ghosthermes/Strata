@@ -707,6 +707,11 @@
   document.addEventListener("keydown", e => {
     if (!started || !$("card").hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (e.key === "Escape" && panelOpen && $("modemenu").hidden && !document.querySelector(".tip")) { closePanel(); return; }
+    // (item 882) Ghosthermes, 23 Dec: "pressing esc should bring up the mini main menu". With nothing
+    // left to shut (no page, no tooltip, no map menu, no tutorial note; a card returned above), Esc
+    // opens the menu, which stops the clock; Esc again shuts it, as it shuts any card. The other
+    // Esc listeners are not let hear this press, or the card's own would shut the menu as it opens.
+    if (e.key === "Escape" && !panelOpen && $("modemenu").hidden && !document.querySelector(".tip") && !(typeof TUT !== "undefined" && TUT.cur) && !e.repeat) { e.stopImmediatePropagation(); e.preventDefault(); menuCard(); return; }
     // (F5 stays the browser's: it loads the page again)
     const f = /^F([1-46-9])$/.exec(e.key); if (f && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { const b = $("rail").children[RAIL_F.indexOf(+f[1])]; if (b && !b.hidden) { e.preventDefault(); b.click(); } }
   }, true);
