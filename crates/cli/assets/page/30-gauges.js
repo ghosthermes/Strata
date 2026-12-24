@@ -41,7 +41,16 @@
   // one hue, four tones: deep, body, light, glint ("2 tone (but the same hue)", with a dark to seat it and a glint for the edge)
   const gaRgb = c => { const m = String(c).match(/[\d.]+/g); if (m && m.length >= 3 && !/^#/.test(c)) return m.slice(0, 3).map(Number); const h = String(c).replace("#", ""); return h.length >= 6 ? [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)) : [200, 160, 80]; };
   const gaMix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-  const gaRamp = c => { const h = gaRgb(c); return [gaMix(h, [18, 14, 13], 0.62), gaMix(h, [18, 14, 13], 0.22), gaMix(h, [233, 220, 194], 0.28), gaMix(h, [255, 246, 220], 0.62)]; };
+  // (a hue that ends in "!" asks for a harder step between the tones: the thin bars of the box of
+  // contradictions, where the two tones of one liquid must still be told apart at a glance)
+  const gaRamp = c => { const h = gaRgb(c), hi = String(c).endsWith("!"); return hi ? [gaMix(h, [18, 14, 13], 0.72), gaMix(h, [18, 14, 13], 0.34), gaMix(h, [240, 228, 204], 0.42), gaMix(h, [255, 248, 226], 0.82)] : [gaMix(h, [18, 14, 13], 0.62), gaMix(h, [18, 14, 13], 0.22), gaMix(h, [233, 220, 194], 0.28), gaMix(h, [255, 246, 220], 0.62)]; };
+  // The streaks of a liquid, worked out once: 512 columns by 32 rows, the last columns eased into
+  // the first so the strip can run round. A liquid reads its streak by a look-up, not by noise.
+  let gaStrip = null; const GA_SP = 512, GA_SR = 32;
+  function gaStreaks() { if (gaStrip) return gaStrip; gaStrip = new Float32Array(GA_SP * GA_SR);
+    const n = (x, y) => gaNoise(x * 0.07, y * 0.6) * 0.7 + gaNoise(x * 0.19 + 5, y * 0.9) * 0.3;
+    for (let y = 0; y < GA_SR; y++) for (let x = 0; x < GA_SP; x++) { const w = x > GA_SP - 48 ? (x - (GA_SP - 48)) / 48 : 0; gaStrip[y * GA_SP + x] = n(x, y) * (1 - w) + n(x - GA_SP, y) * w; }
+    return gaStrip; }
   const gaWell = c => gaMix(gaRgb(c), [11, 8, 7], 0.88);
 
   // the liquid in a bar: streaks and a sprung end
@@ -60,11 +69,12 @@
         if (!T || !W) return; if (!img) { img = g.createImageData(W, H); was = ""; }
         const D = img.data, a = Math.abs(rt) * k, end = Math.max(0, Math.min(W, (pos == null ? lv * W : pos) + (a > 0.05 ? Math.sin(pump * 6.283) * 0.9 * a : 0)));
         const now = end.toFixed(2) + "|" + off.toFixed(2) + "|" + hue; if (now === was) return; was = now;   // (a liquid at rest is not painted again)
+        const strip = gaStreaks();
         for (let y = 0; y < H; y++) { const round = H > 3 && (y === 0 || y === H - 1) ? 1 : 0;
           for (let x = 0; x < W; x++) { const p = (y * W + x) * 4, e = end - round; let c;
             if (x >= e) c = well;
             else if (x >= e - 1.5 && end < W - 0.5) c = T[3];
-            else { const sx = x - off * (round ? 0.5 : 1), f = gaNoise(sx * 0.07, y * 0.6) * 0.7 + gaNoise(sx * 0.19 + 5, y * 0.9) * 0.3 + (GA_BAYER[(y & 3) * 4 + (x & 3)] - 0.5) * 0.18; c = y === H - 1 && H > 3 ? T[0] : f > 0.56 ? T[2] : T[1]; }
+            else { const sx = Math.floor(x - off * (round ? 0.5 : 1)), f = strip[(y & 31) * GA_SP + (((sx % GA_SP) + GA_SP) % GA_SP)] + (GA_BAYER[(y & 3) * 4 + (x & 3)] - 0.5) * 0.18; c = y === H - 1 && H > 3 ? T[0] : f > 0.56 ? T[2] : T[1]; }
             D[p] = c[0]; D[p + 1] = c[1]; D[p + 2] = c[2]; D[p + 3] = 255; } }
         g.putImageData(img, 0, 0);
       } };
@@ -76,9 +86,9 @@
   // wider and brighter the further past, with a second strand from one and a half. One charge
   // that eases, on a clock that stops with the game's and holds its picture there.
   function gaArc() {
-    let W = 0, H = 0, img = null, T = null, well = null, hue = "", e = null, t = 0, pos = null, was = "", near = 0;
+    let W = 0, H = 0, img = null, T = null, well = null, hue = "", e = null, t = 0, pos = null, was = "", near = 0, base = null;
     return { smooth: 1,
-      size(w, h) { if (w !== W || h !== H) { W = w; H = h; img = null; } },
+      size(w, h) { if (w !== W || h !== H) { W = w; H = h; img = null; base = null; } },
       step(lv, rt, k, dt, c) {
         if (c !== hue) { hue = c; T = gaRamp(c); well = gaWell(c); }
         if (rt > 0) near = rt;   // (rt carries the nearness while the clock runs; a stopped clock sends 0 and the last one holds)
@@ -91,6 +101,7 @@
         if (!T || !W) return; if (!img) { img = g.createImageData(W, H); was = ""; }
         const D = img.data, end = pos == null ? lv * W : pos, mid = (H - 1) / 2, on = e > 0.02;
         const now = end.toFixed(2) + "|" + t.toFixed(3) + "|" + e.toFixed(3) + "|" + hue; if (now === was) return; was = now;
+        if (!base) { base = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) base[y * W + x] = gaNoise(x * 0.09, y * 0.7 + 4) + (GA_BAYER[(y & 3) * 4 + (x & 3)] - 0.5) * 0.2 > 0.6 ? 1 : 0; }
         for (let x = 0; x < W; x++) {
           const f1 = on ? mid + ((gaNoise(x * 0.06 - t * 1.7, 2.3) - 0.5) * 2 * (mid - 0.5) + (gaNoise(x * 0.21 + t * 3.1, 7.7) - 0.5) * 1.6) * e : -9;
           const f2 = e > 0.67 ? mid - ((gaNoise(x * 0.05 + t * 1.3, 5.1) - 0.5) * 2 * (mid - 0.5)) * e : -9, pulse = on ? gaNoise(x * 0.035 - t * 2.6, 11) : 0;
@@ -98,9 +109,56 @@
             if (x >= end) c = well;
             else if (x >= end - 1 && end < W - 0.5) c = T[3];
             else { const d1 = Math.abs(y - f1), d2 = Math.abs(y - f2);
-              c = d1 < 0.6 ? (pulse > 0.36 ? T[3] : T[2]) : d2 < 0.6 ? T[2] : (d1 < 1.7 && b < e * 0.8) ? T[2] : y === H - 1 && H > 3 ? T[0] : gaNoise(x * 0.09, y * 0.7 + 4) + (b - 0.5) * 0.2 > 0.6 ? (on ? T[0] : T[2]) : T[1]; }
+              c = d1 < 0.6 ? (pulse > 0.36 ? T[3] : T[2]) : d2 < 0.6 ? T[2] : (d1 < 1.7 && b < e * 0.8) ? T[2] : y === H - 1 && H > 3 ? T[0] : base[y * W + x] ? (on ? T[0] : T[2]) : T[1]; }
             D[p] = c[0]; D[p + 1] = c[1]; D[p + 2] = c[2]; D[p + 3] = 255; } }
         g.putImageData(img, 0, 0);
+      } };
+  }
+  // Clarity (the exploited's, in the box of contradictions): a light along the bar. Low, it is a
+  // wide dim haze with no edge. As clarity rises the haze draws in to a hard bright beam with a
+  // dark margin either side. A faint shimmer runs along it only while the figure is moving.
+  function gaLight() {
+    let W = 0, H = 0, img = null, T = null, well = null, hue = "", pos = null, off = 0, was = "";
+    return { smooth: 1,
+      size(w, h) { if (w !== W || h !== H) { W = w; H = h; img = null; } },
+      step(lv, rt, k, dt, c) { if (c !== hue) { hue = c; T = gaRamp(c); well = gaWell(c); }
+        if (pos == null || Math.abs(lv * W - pos) > W * 0.6) pos = lv * W; pos += (lv * W - pos) * Math.min(1, dt * 4); if (Math.abs(lv * W - pos) < 0.05) pos = lv * W;
+        off += rt * k * dt * 26; },
+      draw(g, lv) {
+        if (!T || !W) return; if (!img) { img = g.createImageData(W, H); was = ""; }
+        const end = pos == null ? lv * W : pos, now = end.toFixed(2) + "|" + off.toFixed(1) + "|" + hue; if (now === was) return; was = now;
+        const D = img.data, mid = (H - 1) / 2, sharp = Math.max(0, Math.min(1, lv)), core = 0.16 + 0.2 * (1 - sharp), spread = 0.04 + 0.95 * (1 - sharp) * (1 - sharp);
+        for (let y = 0; y < H; y++) { const d = Math.abs(y - mid) / Math.max(1, mid), fall = d <= core ? 1 : Math.max(0, 1 - (d - core) / spread);
+          for (let x = 0; x < W; x++) { const p = (y * W + x) * 4, b = GA_BAYER[(y & 3) * 4 + (x & 3)]; let c;
+            if (x >= end) c = well;
+            else if (x >= end - 1 && end < W - 0.5) c = T[3];
+            else { const v = fall * (0.55 + 0.45 * sharp) * (0.88 + 0.12 * Math.sin((x - off) * 0.21)); c = v > 0.78 ? T[3] : v > 0.34 + b * 0.3 ? T[2] : v > 0.06 + b * 0.22 ? T[1] : T[0]; }
+            D[p] = c[0]; D[p + 1] = c[1]; D[p + 2] = c[2]; D[p + 3] = 255; } }
+        g.putImageData(img, 0, 0);
+      } };
+  }
+  // Organisation (the exploited's): cells. Low, they are few and lie where they fell, out of line.
+  // As organisation rises more of them stand, and they close up into even ranks and files. They
+  // shuffle only while the figure is moving.
+  function gaCells() {
+    let W = 0, H = 0, T = null, well = null, hue = "", pos = null, off = 0, was = "";
+    const css = a => "rgb(" + a.join(",") + ")";
+    return { smooth: 1,
+      size(w, h) { if (w !== W || h !== H) { W = w; H = h; was = ""; } },
+      step(lv, rt, k, dt, c) { if (c !== hue) { hue = c; T = gaRamp(c); well = gaWell(c); }
+        if (pos == null || Math.abs(lv * W - pos) > W * 0.6) pos = lv * W; pos += (lv * W - pos) * Math.min(1, dt * 4); if (Math.abs(lv * W - pos) < 0.05) pos = lv * W;
+        off += Math.abs(rt) * k * dt * 5; },
+      draw(g, lv) {
+        if (!T || !W) return; const end = Math.round(pos == null ? lv * W : pos), beat = Math.floor(off), now = end + "|" + beat + "|" + hue + "|" + lv.toFixed(3); if (now === was) return; was = now;
+        const order = Math.max(0, Math.min(1, lv)), loose = (1 - order) * (1 - order), S = H >= 12 ? 4 : 3, rows = Math.max(1, Math.floor((H - 1) / (S + 1))), y0 = Math.round((H - rows * (S + 1) + 1) / 2);
+        g.fillStyle = css(well); g.fillRect(0, 0, W, H); g.fillStyle = css(T[0]); g.fillRect(0, 0, end, H);
+        for (let cx = 0; cx * (S + 1) + 1 < end; cx++) for (let r = 0; r < rows; r++) {
+          const h1 = gaHash(cx, r * 7 + 1), h2 = gaHash(cx + 91, r * 13 + beat), h3 = gaHash(cx * 3 + 17, r + beat * 5);
+          if (h1 > 0.3 + 0.7 * order) continue;                                                  // (fewer stand where there is less of it)
+          const x = cx * (S + 1) + 1 + Math.round((h2 - 0.5) * 2 * (S + 1) * loose), y = y0 + r * (S + 1) + Math.round((h3 - 0.5) * 2 * S * loose);
+          if (x + S > end || x < 0) continue;
+          g.fillStyle = css(T[2]); g.fillRect(x, y, S, S); g.fillStyle = css(T[3]); g.fillRect(x, y, S, 1); g.fillStyle = css(T[1]); g.fillRect(x, y + S - 1, S, 1); }
+        if (end > 1 && end < W) { g.fillStyle = css(T[3]); g.fillRect(end - 1, 0, 1, H); }
       } };
   }
   // The tall glass: where a page has given it room (the layout thread's .jglass slot on Budget),
@@ -159,7 +217,7 @@
         if (c !== hue) { hue = c; T = gaRamp(c); }
         const end = Math.round(lv * W), hot = lv < 0.08 ? 0 : lv; lit = hot;
         for (let x = 0; x < W; x++) heat[(H + 1) * W + x] = heat[H * W + x] = x < end && hot ? (Math.random() < 0.5 ? 0.7 + 0.3 * Math.random() : 0.2 * Math.random()) : 0;
-        const cool = 0.05 / Math.max(0.1, hot) / k;
+        const cool = 0.05 / Math.max(0.1, hot) / k * Math.min(1, 7 / H);   // (a taller bar lets its flame stand taller)
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const b = (y + 1) * W, v = (heat[b + Math.max(0, x - 1)] + heat[b + x] + heat[b + Math.min(W - 1, x + 1)] + heat[b + W + x]) / 4 - cool * Math.random() * 1.6; heat[y * W + x] = v > 0 ? v : 0; }
       },
       draw(g, lv, rt, k) {
@@ -254,9 +312,10 @@
   function gaFeed(pick) {   // (GA.force: the bench's stand-in levels, to look at a motif the realm in hand does not show)
     if (GA.feedAt !== GA.n.frames) { GA.feedAt = GA.n.frames; GA.feed = [];
       for (const m of document.querySelectorAll("#pane-realm .feeding .meter.juicy")) { const bar = m.querySelector(".bar"), i = bar && bar.firstElementChild, t = m.querySelector(".tt[data-t]"); if (!i || !t || !bar.clientWidth) continue;
-        const term = t.dataset.t, lv = GA.force && GA.force[term] != null ? GA.force[term] : gaPct(i); if (lv < 0.02) continue;
+        const term = t.dataset.t, kind = term === "hunger" ? "want" : term === "unrest" ? "unrest" : term === "strain" ? "strain" : m.querySelector('.tt[data-t="clarity"]') ? "clarity" : m.querySelector('.tt[data-t="organisation"]') ? "organisation" : "rest";
+        const lv = GA.force && GA.force[kind] != null ? GA.force[kind] : GA.force && GA.force[term] != null ? GA.force[term] : gaPct(i); if (lv < 0.02) continue;
         const dir = +m.style.getPropertyValue("--dir") || 0, dur = parseFloat(m.style.getPropertyValue("--dur")) || 1.6;
-        GA.feed.push({ kind: term === "hunger" ? "want" : term === "unrest" ? "unrest" : term === "strain" ? "strain" : "rest", f: { key: "fd:" + m.dataset.k, el: bar, cell: 2, hide: i, quiet: m, lv, rt: dir * (0.25 + 0.75 * Math.max(0, Math.min(1, (1.6 - dur) / 1.2))), hue: m.style.getPropertyValue("--col").trim() || C("orange") } }); } }
+        GA.feed.push({ kind, f: { key: "fd:" + m.dataset.k, el: bar, hide: i, quiet: m, lv, rt: dir * (0.25 + 0.75 * Math.max(0, Math.min(1, (1.6 - dur) / 1.2))), hue: (m.style.getPropertyValue("--col").trim() || C("orange")) + "!" } }); } }
     return GA.feed.filter(x => x.kind === pick).map(x => x.f);
   }
   const GA_PLACES = [
@@ -272,8 +331,12 @@
     { id: "feed-unrest", make: gaBurn, find: () => gaFeed("unrest") },
     // the worst strain carries plasma once its region stands at the line where a crisis can break,
     { id: "feed-strain", make: gaArc, find() { const fs = gaFeed("strain"); if (!fs.length) return fs; const R = GA.force && GA.force.near != null ? { near: GA.force.near } : strainAt(); for (const f of fs) f.rt = Math.max(0.001, R ? R.near : 0); return fs; } },
-    // and the rest (encirclement, caste, unsold goods, reeling, the exploited's clarity and
-    // organisation) are a calm liquid that stands still until the figure moves
+    // the exploited's clarity is a light that sharpens as it rises,
+    { id: "feed-clarity", make: gaLight, find: () => gaFeed("clarity") },
+    // their organisation is cells that close into ranks,
+    { id: "feed-organisation", make: gaCells, find: () => gaFeed("organisation") },
+    // and the rest (encirclement, caste, unsold goods, reeling) are a calm liquid that stands still
+    // until the figure moves
     { id: "feed-rest", make: gaLine, find: () => gaFeed("rest") },
     // the market: a good's supply bar, as full as need is met, streaming by what is left over or short
     { id: "market", make: gaLine, find() { const s = F.seat, mk = s && s.market; if (!mk) return [];
