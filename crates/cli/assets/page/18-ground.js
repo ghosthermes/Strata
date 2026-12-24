@@ -1198,10 +1198,31 @@ void main(){
   function seaTick(now) {
     SEA_GL.raf = 0;
     if (!SEA_GL.ok || !timer || document.hidden || !LOOP || GL !== "terrain") { SEA_GL.last = 0; return; }
-    if (SEA_GL.last) SEA_GL.t += Math.min(0.1, (now - SEA_GL.last) / 1000);
+    if (SEA_GL.last) SEA_GL.t += Math.min(0.25, (now - SEA_GL.last) / 1000);
     seasonTurn(SEA_GL.last ? now - SEA_GL.last : 0); SEA_GL.last = now; seaPaint();
-    SEA_GL.raf = requestAnimationFrame(t => setTimeout(() => seaTick(performance.now()), 30));
+    // (item 981) Thesis: the light is painted thirty times a second, whatever the machine. Counter:
+    // where the browser has no graphics card to draw with, each painting costs more than a frame, and
+    // the light alone held the whole page to half its frames: the pointer, the pages and the drag with
+    // it. Synthesis: the two frames after a painting are timed, and where they run long, painting after
+    // painting, the next one waits longer, `most` ms at the longest. The swell and the sun keep
+    // their own pace, only shown in fewer steps; where frames come on time nothing changes.
+    const at = performance.now();
+    SEA_GL.raf = requestAnimationFrame(t1 => {
+      requestAnimationFrame(t2 => seaRested(performance.now() - at, t2 - t1));
+      setTimeout(() => seaTick(performance.now()), SEA_REST.wait);
+    });
   }
+  // two: what two frames after a painting take, eased, a single hold counting for no more than
+  // `top`; beats: the last gaps between frames, whose least is the screen's own beat, so a screen
+  // (or a laptop saving its battery) that shows thirty frames a second is not taken for a slow one
+  const SEA_REST = { two: 33, beats: [], wait: 30, least: 30, most: 120, top: 120, ease: 0.1 };
+  function seaRested(two, beat) {
+    const R = SEA_REST; R.two += (Math.min(R.top, two) - R.two) * R.ease;
+    R.beats.push(beat); if (R.beats.length > 30) R.beats.shift();
+    const over = R.two - 2.2 * Math.max(16.7, Math.min(...R.beats));
+    R.wait = Math.max(R.least, Math.min(R.most, R.least + over * 10));
+  }
+  if (BENCH) BENCH.seaRest = (two, beat, n = 1) => { if (two) for (let i = 0; i < n; i++) seaRested(two, beat); return { two: SEA_REST.two, beat: Math.min(...SEA_REST.beats), wait: SEA_REST.wait }; };
   setInterval(() => { if (SEA_GL.ok && timer && !SEA_GL.raf && LOOP && GL === "terrain") SEA_GL.raf = requestAnimationFrame(seaTick); }, 500);
   if (BENCH) BENCH.sea = () => ({ ok: SEA_GL.ok, t: SEA_GL.t });
   // (what one painting of the light costs, in milliseconds, a pixel read back so each is finished)
