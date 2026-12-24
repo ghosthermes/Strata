@@ -301,3 +301,33 @@ fn the_lamp_societies_want_schooling_made_law() {
     }
     assert!(seats >= 2);
 }
+
+/// Item 1007: a council seat found under a Binding plan went from 39% want to 77% within three
+/// years, because the law's floor dragged the plan's lever up to a share the realm had never set aside.
+#[test]
+fn an_inherited_floor_holds_a_lever_and_does_not_drag_it() {
+    let law = |key: &str| strata_sim::laws::laws().iter().position(|l| l.id == key).unwrap();
+    let mut sim = Sim::new(generate(1, 24), 1);
+    for y in 1..=160 {
+        sim.step(y);
+    }
+    let home = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == Mode::Communal && sim.polities[sim.regions[i].polity].capital_region == i).expect("a council realm at year 160");
+    let enacted = &mut sim.polities[sim.regions[home].polity].purse.enacted;
+    enacted.clear();
+    enacted.push(law("plan_first"));
+    sim.take_seat(home, 161);
+    let k = strata_sim::player::levers(Mode::Communal).iter().position(|d| d.name == "Plan investment").unwrap();
+    let stood = sim.seat.as_ref().unwrap().levers[k];
+    assert!(stood < 0.245, "the plan's lever rests under the law's floor");
+    sim.step(161);
+    assert_eq!(sim.seat.as_ref().unwrap().levers[k], stood, "nobody ordered it, so it stands");
+    // the law still bites: it cannot be ordered lower, and what is raised stays raised up to the floor
+    sim.set_lever(k, 0.0);
+    sim.step(162);
+    assert_eq!(sim.seat.as_ref().unwrap().levers[k], stood, "the law keeps it from going lower");
+    for b in sim.lever_bounds(k).iter() {
+        assert_eq!((b.0, b.2), (stood, Some(law("plan_first"))));
+    }
+    sim.seat.as_mut().unwrap().levers[k] = 0.3;
+    assert_eq!(sim.lever_bounds(k).unwrap().0, 0.245, "above the law's floor, the floor is the law's");
+}

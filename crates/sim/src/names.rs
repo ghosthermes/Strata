@@ -81,11 +81,18 @@ impl Culture {
             suffix: f.suffix.to_vec(),
             surname_first: rng.chance(0.4),
         };
-        c.name = c.word(rng);
+        c.name = c.coin(rng);
         c
     }
 
+    /// A word as it is read: coined, then eased (`ease`).
     pub fn word(&self, rng: &mut Rng) -> String {
+        ease(&self.coin(rng))
+    }
+
+    /// A word as the dice give it. The map keeps its names in this form, because a map's
+    /// fingerprint is taken over them (`world::fingerprint`) and old saves are checked by it.
+    fn coin(&self, rng: &mut Rng) -> String {
         let mut s = String::new();
         let mut parts = vec![
             self.onset[rng.usize(self.onset.len())],
@@ -114,12 +121,34 @@ impl Culture {
     }
 
     pub fn place(&self, rng: &mut Rng) -> String {
-        format!("{}{}", self.word(rng), self.suffix[rng.usize(self.suffix.len())])
+        format!("{}{}", self.coin(rng), self.suffix[rng.usize(self.suffix.len())])
     }
 
     pub fn person(&self, rng: &mut Rng) -> String {
         format!("{} {}", self.word(rng), self.word(rng))
     }
+}
+
+/// A name as it is read (item 1000). Syllables that meet can write one letter three times or
+/// more ("haa", "a" and "ir" gave Haaair, the first word of the first world a new player opens);
+/// it is written twice at most: Haair. No dice are rolled, so nothing else in the world moves.
+pub fn ease(name: &str) -> String {
+    let mut out = String::with_capacity(name.len());
+    let (mut last, mut run) = (' ', 0);
+    for c in name.chars() {
+        let low = c.to_ascii_lowercase();
+        run = if low == last { run + 1 } else { 1 };
+        last = low;
+        if run <= 2 {
+            out.push(c);
+        }
+    }
+    if out.len() == name.len() {
+        return out;
+    }
+    // (a letter fewer may spell what `mend` keeps off the map; the suffix is left alone)
+    let (word, rest) = out.split_at(out.find(' ').unwrap_or(out.len()));
+    format!("{}{}", cap(&mend(word)), rest)
 }
 
 /// Syllables thrown together now and then spell a word nobody wants on a map. Such a word has
@@ -162,7 +191,35 @@ pub fn word(rng: &mut Rng) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::mend;
+    use super::{ease, mend, Culture, FAMILIES};
+    use crate::rng::Rng;
+
+    #[test]
+    fn no_name_writes_a_letter_three_times() {
+        assert_eq!(ease("Haaair"), "Haair");
+        assert_eq!(ease("Haaaan Reach"), "Haan Reach");
+        assert_eq!(ease("Taarab Ford"), "Taarab Ford");
+        let mut rng = Rng::new(1000);
+        for k in 0..400 {
+            let c = Culture::new(&mut rng, k % FAMILIES.len());
+            for _ in 0..50 {
+                let w = c.word(&mut rng).to_lowercase().into_bytes();
+                assert!(w.windows(3).all(|x| x[0] != x[1] || x[1] != x[2]), "{}", String::from_utf8_lossy(&w));
+            }
+        }
+    }
+
+    /// The eased name costs no dice and the map keeps the coined one, so a map's fingerprint and
+    /// every later throw are what they were.
+    #[test]
+    fn easing_a_name_rolls_no_dice() {
+        let c = Culture::new(&mut Rng::new(7), 3);
+        let (mut a, mut b) = (Rng::new(9), Rng::new(9));
+        for _ in 0..200 {
+            assert_eq!(ease(&c.coin(&mut a)), c.word(&mut b));
+        }
+        assert_eq!(a.f64().to_bits(), b.f64().to_bits());
+    }
 
     #[test]
     fn unfortunate_words_are_mended_and_others_left_alone() {
