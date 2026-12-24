@@ -12,6 +12,9 @@
   // kind of thing the game itself writes; a script put where a year belongs ran in the page.)
   function storyRestore(m) {
     if (!m || typeof m !== "object") return;
+    // (item 1000: the story so far was kept with the names as they were spelled then, "Haaair"; it
+    // is read with a letter twice at most, as the engine writes them now: `names::ease`)
+    m = JSON.parse(JSON.stringify(m).replace(/([a-z])\1\1+/gi, (s, c) => s[0] + c.toLowerCase()));
     const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {}, num = x => typeof x === "number" && Number.isFinite(x), here = r => Number.isInteger(r) && r >= 0 && r < world.regions.length;
     const face = f => Array.isArray(f) && f.length > 5 && f.every((x, i) => i === 0 || i === 4 ? typeof x === "string" : x === null || num(x)) ? f : null;
     threads = {};

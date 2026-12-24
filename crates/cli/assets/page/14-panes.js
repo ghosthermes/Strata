@@ -136,6 +136,8 @@
   // and one row for each of Marx's six (Capital III ch. 14): the engine's figure this year,
   // which way that figure pushed the rate since last year, and a button to what moves it.
   const RATEWIN = "rate of profit";
+  // (the last has two halves, Ghosthermes, 24 Dec: capital content with interest stays out of the
+  // levelling and lifts the general rate, but the rate shown above is taken after interest)
   // each: name, [the figure, what it counts], +1 where a rise in the figure lifts the rate, where to go
   // (Ghosthermes, 23 Dec: "not clear as to what descriptor applies to what number. add some ui
   // badging to correlate": every figure stands in its own badge, with what it counts beside it)
@@ -145,7 +147,7 @@
     ["Cheaper constant capital", v => [v + "%", "of the usual price of tools"], -1, () => '<button data-sub-go="market">Market</button>'],
     ["Relative overpopulation", v => [(v / 10).toFixed(1) + "%", "of wage workers without work"], 1, () => '<button data-sub-go="laws">Laws</button>'],
     ["Trade and capital abroad", v => [Math.round(v) + (Math.round(v) === 1 ? " level" : " levels"), "of plant held abroad"], 1, () => '<button data-sub-go="laws">Laws</button>'],
-    ["Capital that settles for interest", v => [(v / 10).toFixed(1) + "%", "of the surplus paid as interest"], 1, () => '<button data-sub-go="laws">Laws</button>'],
+    ["Capital that settles for interest", v => [(v / 10).toFixed(1) + "%", "of the surplus paid as interest"], 1, () => '<button data-sub-go="laws">Laws</button>', ["general rate", "what works keep"]],
   ];
   const leverGo = (s, name) => s.levers.some(l => l[0] === name) ? '<button data-sub-go="' + leverHome(name) + '" data-lever-go="' + esc(name) + '">' + esc(name) + "</button>" : "";
   // last year's figures, kept by the page while it is open (a loaded game shows no arrows its first year)
@@ -165,9 +167,9 @@
     rateNote();
     const num = x => (x / 10).toFixed(1), prev = rateSeen && rateSeen.prev;
     const tone = R[0] < R[1] ? "bad" : R[0] >= R[2] ? "good" : "";
-    const six = RATE6.map(([name, word, sign, go], k) => {
+    const six = RATE6.map(([name, word, sign, go, halves], k) => {
       const v = R[3 + k], d = prev ? (v - prev[3 + k]) * sign : 0, [fig, counts] = word(v);
-      const way = !prev || d === 0 ? '<i class="muted">' + (prev ? "held" : "–") + "</i>" : d > 0 ? '<i class="good">▲ lifted the rate</i>' : '<i class="bad">▼ lowered the rate</i>';
+      const way = !prev || d === 0 ? '<i class="muted">' + (prev ? "held" : "–") + "</i>" : halves ? "<span>" + halves.map((h, j) => (d > 0) === (j === 0) ? '<i class="good">▲ ' + h + "</i>" : '<i class="bad">▼ ' + h + "</i>").join("<br>") + "</span>" : d > 0 ? '<i class="good">▲ lifted the rate</i>' : '<i class="bad">▼ lowered the rate</i>';
       return '<div data-rate6="' + k + '"><b class="rbadge">' + esc(fig) + '</b><span class="r6n"><span>' + esc(name) + "</span><small>" + esc(counts) + "</small></span>" + way + '<span class="row">' + go(s) + "</span></div>";
     }).join("");
     // one scale for the rate and the two rates it is read against: each has a pin on the scale
