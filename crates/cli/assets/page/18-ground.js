@@ -1037,7 +1037,10 @@ void main(){
   // still, painted once, and stays on the canvas.
   // (the switch covers every layer moved by the second phase: tools/page/compare.js draws both ways)
   const OLDMAP = { all: /[?&]oldmap\b/.test(location.search) };
-  if (BENCH) BENCH.oldMap = v => { OLDMAP.all = !!v; sparkStill = ""; GSAME.key = null; if (pjOn()) { PJ.dirty |= 31; mapSoon(); } };
+  // (the View card's row "Globe's drawing" turns it too, for a card the new drawing does not suit)
+  const OLDMAP_ASKED = OLDMAP.all;
+  function oldMapSet(v) { v = !!v; if (OLDMAP.all === v) return; OLDMAP.all = v; if (!started) return; sparkStill = ""; GSAME.key = null; if (pjOn()) { PJ.dirty |= 31; mapSoon(); } }
+  if (BENCH) BENCH.oldMap = v => { oldMapSet(!v); oldMapSet(v); };
   function lightHome() {
     const G = PJ && PJ.on && PJ.gl; if (!G || OLDMAP.all || G.light === null) return null;
     if (!G.light) try { G.light = Object.assign(lightMake(G.gl, 11, true), { fb: G.gl.createFramebuffer(), tw: 0, th: 0 }); } catch (e) { G.light = null; console.warn("light on its own canvas:", e.message); }

@@ -45,7 +45,14 @@ const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
   await B(() => { document.getElementById('card').hidden = true; }); await p.click('#brand'); await p.waitForTimeout(300); await p.click('#m-view'); await p.waitForTimeout(300);
   await p.click('[data-vw=sharp][data-v="2"]'); await p.waitForTimeout(300);
   check(await p.$eval('[data-vw=sharp][data-v="2"]', e => e.getAttribute('aria-pressed') === 'true') && (await B(() => window.STRATA_BENCH.sharp())).k === 2, 'the View card sets it');
+  // the globe's old drawing, on the same card
+  await p.click('[data-vw=old][data-v="1"]'); await p.waitForTimeout(1500);
+  check(!(await B(() => window.STRATA_BENCH.squares())).on && !(await B(() => window.STRATA_BENCH.stamps())).on, 'the View card turns the old drawing on');
   await open(); check((await B(() => window.STRATA_BENCH.sharp())).k === 2, 'and it is kept for the next visit');
+  await B(() => window.STRATA_BENCH.projSet('globe')); await p.waitForTimeout(1500);
+  check(!(await B(() => window.STRATA_BENCH.stamps())).on, 'so is the old drawing');
+  await B(() => { document.getElementById('card').hidden = true; }); await p.click('#brand'); await p.waitForTimeout(300); await p.click('#m-view'); await p.waitForTimeout(300); await p.click('[data-vw=old][data-v="0"]'); await p.waitForTimeout(1500);
+  check((await B(() => window.STRATA_BENCH.stamps())).on && (await B(() => window.STRATA_BENCH.squares())).on, 'and the new one comes back');
   check(errs.length === 0, 'no script error' + (errs.length ? ' ' + JSON.stringify(errs) : ''));
   await b.close(); console.log(failed ? `sharp: ${failed} FAILED` : 'sharp: all pass'); process.exit(failed ? 1 : 0);
 })();

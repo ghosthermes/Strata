@@ -1841,14 +1841,14 @@
   // (24-projection.js, Raven 12 Dec: a preview alone was "kinda useless"); the night can be
   // softer; and the interface takes a text size, a denser layout and a calm mode with less
   // motion. Kept on this device.
-  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1, corona: 2, sharp: 0 };
+  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1, corona: 2, sharp: 0, old: 0 };
   try { Object.assign(VIEW, JSON.parse(localStorage.getItem("strata-view") || "{}")); } catch (e) {}
   function viewApply() {
     const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis); snug();
     document.body.classList.toggle("dense", !!VIEW.dense); document.body.classList.toggle("calm", !!VIEW.calm);
     try { localStorage.setItem("strata-view", JSON.stringify(VIEW)); } catch (e) {}
   }
-  viewApply();
+  viewApply(); oldMapSet(OLDMAP_ASKED || VIEW.old);
   const PROJS = [["", "The play map's own"], ["globe", "Globe"], ["plain", "Plain rectangle"], ["mercator", "Mercator"]];
   function projPick(k) { VIEW.proj = k; viewApply(); pjSet(VIEW.proj); }
   function viewCard() {
@@ -1868,13 +1868,15 @@
       '<div class="row"><span class="muted">' + esc("Globe's corona") + "</span>" + opt("corona", 0, "Off") + opt("corona", 1, "Faint") + opt("corona", 2, "As made") + opt("corona", 3, "Blazing") + opt("corona", 4, "Aether") + "</div>" +
       '<div class="row"><span class="muted">' + esc("Map sharpness") + "</span>" + opt("sharp", 0, "By itself") + opt("sharp", 1, "Full") + opt("sharp", 2, "Half") + "</div>" +
       '<div class="muted small">' + esc("Half draws light, sea and globe in larger dots, for slow machines. By itself changes to half after eight slow seconds." + (!VIEW.sharp && SHARP.low ? " It is at half now." : "")) + "</div>" +
+      '<div class="row"><span class="muted">' + esc("Globe's drawing") + "</span>" + opt("old", 0, "New") + opt("old", 1, "Old") + "</div>" +
+      '<div class="muted small">' + esc("The new drawing leaves more to the graphics card. If the globe looks wrong or runs worse, try the other.") + "</div>" +
       (world && world.geo ? '<h3>Names on the map</h3><div class="row">' + opt("geo", 1, "Realms, seas, ranges and rivers") + opt("geo", 0, "Realms only") + "</div>" : "") +
       '<h3>Day and night</h3><div class="row">' + opt("soft", 0, "Full dark") + opt("soft", 1, "Softer") + '</div><div class="row"><span class="muted">Pointer light</span>' + opt("lamp", 1, "On") + opt("lamp", 0, "Off") + '</div><div class="muted small">' + esc("How long a day lasts, or no night at all, is set in the menu.") + "</div>" +
       '<h3>Interface</h3><div class="row"><span class="muted">Text</span>' + opt("uis", 0.9, "Smaller") + opt("uis", 1, "As made") + opt("uis", 1.15, "Larger") + opt("uis", 1.3, "Largest") + "</div>" +
       '<div class="row"><span class="muted">Layout</span>' + opt("dense", 0, "Roomy") + opt("dense", 1, "Dense") + "</div>" +
       '<div class="row"><span class="muted">Motion</span>' + opt("calm", 0, "As made") + opt("calm", 1, "Calm") + "</div>" +
       '<div class="row"><button id="vw-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
-    c.querySelectorAll("[data-vw]").forEach(b => b.onclick = () => { const k = b.dataset.vw; VIEW[k] = +b.dataset.v; viewApply(); fit(); render(); drawMap(); viewCard(); });
+    c.querySelectorAll("[data-vw]").forEach(b => b.onclick = () => { const k = b.dataset.vw; VIEW[k] = +b.dataset.v; viewApply(); if (k === "old") oldMapSet(VIEW.old); fit(); render(); drawMap(); viewCard(); });
     c.querySelectorAll("[data-proj]").forEach(b => b.onclick = () => { projPick(b.dataset.proj); viewCard(); });
     $("vw-back").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }

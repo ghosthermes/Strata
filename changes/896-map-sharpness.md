@@ -17,3 +17,4 @@ dots, for slow machines; by itself the game goes to half after eight slow second
 - **By itself** draws full until play runs under 27 frames a second for eight seconds on end, then half
   until the page is opened again or a choice is made. The frame meter's report says when it is at half.
 - **Tests.** `tools/page/sharp.js`.
+- **Globe's drawing: New or Old**, a row on the View card, for a graphics card that the new drawing (items 890 to 894) does not suit. No machine here has a card, so the old one stays within reach for this Update.
