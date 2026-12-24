@@ -95,12 +95,13 @@
     // the limit
     const c = (F.risks || []).find(x => x[0] === s.region);
     if (c) {
-      // (the core strip's own pick when a layer is past its mark, so the strip and the agenda name
-      // one contradiction; under the mark, the limit the capital is nearest)
-      const pick = window.strataCore ? strataCore.pick() : null, top = c[6].slice().sort((a, b) => b[1] - a[1])[0];
-      const level = Math.max(riskLevel(c), pick ? (pick.tension >= 1 ? 2 : 1) : 0), col = [C("green"), C("orange"), C("red")][level], word = ["Calm", "Tense", "Breaking"][level];
-      const name = pick ? pick.name : top && top[0], at = Math.min(1, pick ? pick.tension : top ? top[1] : 0);
-      if (name) rows.push(row('data-ev="strain:' + c[0] + '"', word + " · " + name, pct(at), at, col, word + ". Nearest its limit" + (pick ? " in your realm" : "") + ": " + name + ", at " + pct(at) + "." + (pick && top ? " In the capital: " + top[0] + ", at " + pct(Math.min(1, top[1])) + "." : "") + " Press for what can be done."));
+      // (the core strip's reading of the realm, so the strip and the agenda name one contradiction
+      // alike: its pick past the mark, and under it the hottest of the three that can end an order)
+      const top = c[6].slice().sort((a, b) => b[1] - a[1])[0], core = window.strataCore, read = core && core.read(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
+      const k = !read ? -1 : read.pick >= 0 ? read.pick : [1, 2, 3].reduce((a, b) => read.t[b] > read.t[a] ? b : a, 1);
+      const name = k >= 0 ? core.layers()[k] : top && top[0], at = Math.min(1, k >= 0 ? read.t[k] : top ? top[1] : 0);
+      const level = Math.max(riskLevel(c), at >= 1 ? 2 : at >= 0.8 ? 1 : 0), col = [C("green"), C("orange"), C("red")][level], word = ["Calm", "Tense", "Breaking"][level];
+      if (name) rows.push(row('data-ev="strain:' + c[0] + '"', word + " · " + name, pct(at), at, col, word + ". Nearest its limit: " + name + ", at " + pct(at) + "." + (k >= 0 && top ? " In the seat's own region: " + top[0] + ", at " + pct(Math.min(1, top[1])) + "." : "") + (c[9] && at < 1 ? " Heading for its limit: " + c[9] + ", in about two years at this pace." : "") + " Press for what can be done."));
     }
     // what is gathering
     const open = Object.values(threads).filter(t => t.open && !/^strain:/.test(t.key) && F.y - t.y <= 12 && (t.reg < 0 || (F.r[t.reg] && F.r[t.reg][14]) || /^war:/.test(t.key))).sort((a, b) => b.y - a.y)[0];

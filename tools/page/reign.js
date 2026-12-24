@@ -109,6 +109,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const before = await p.evaluate(() => { const s = window.__strata.frame().seat; return { mode: s.mode, reigns: s.reigns.length, pending: !!s.pending }; });
   if (!before.pending) {
     check('the order put in question raises a last act', (await T('lastAct')) === 1, null);
+    check('and offers no standing answer, since it is always asked', await p.evaluate(() => { const c = document.querySelector('.dil.last'); return !!c && !c.querySelector('[data-stand]'); }), null);
     const q = await p.evaluate(() => window.__strata.frame().seat.pending);
     check('it holds the clock, and is not a rising', q && q.last === true && q.major === true && q.rising === false, q);
     check('three answers: a throw with its odds, a handover with its treasury, a peaceful end', q.options.length === 3 && /^\d+ in 100 the order holds/.test(q.options[0][2][0]) && /the next order starts with \d+/.test(q.options[1][2][0]) && /in peace/.test(q.options[2][2][0]) && q.options[2][1] === 0, q.options);
