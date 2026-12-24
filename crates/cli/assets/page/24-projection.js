@@ -216,6 +216,7 @@
   // Lay the play map's own view (vx, vy, zoom, cw, ox, oy and the box PB) under the projection.
   // A centre or zoom set from outside (a seat taken, a realm framed, a region tapped in the
   // viewer) is taken as the projection's new centre and scale first.
+  const PJ_ZOOM = [0.5, 2];   // (item 932: how far the screen's scale may run from its box's before a new box is cut mid-zoom)
   const PJ_SNAP = 256, PJ_HOLD = 0.72;   // (item 932: the plane's size in pixels goes in such steps, and one this much smaller keeps the last size)
   const PJ_STEP = 16, PJ_ROOM = 0.15, PJ_ROOMY = 0.6, PJ_FREE = 2600, PJ_LEAD = 0.35, PJ_REST = 14;
   let PJ_WAIT = 1500;
@@ -260,7 +261,12 @@
     // whole: pjPaint, PJ.show. When the turning rests the box is cut close again, so a tick of the
     // clock draws no more than it must.)
     const panned = PJ.panned, tight = PJ.cut; PJ.panned = PJ.cut = 0;
-    let kept = !tight && !!K && K.S === PJ.S && K.mode === PJ.mode && K.sw === PJ.sw && K.sh === PJ.sh && K.dpr === dpr && v0 >= K.x0 && w0 >= K.y0 && v1 <= K.x1 && w1 <= K.y1;
+    // (item 932: a zoom stays in its box while the screen's world lies inside it and the scale is within PJ_ZOOM of the
+    // box's own. Each notch of the wheel cut a new box, drew every layer again and remade seven surfaces: on Ghosthermes'
+    // card a hold of a tenth to four tenths of a second a notch. The card reads the same plane larger or smaller meanwhile,
+    // and the box is cut once, to the pixel, when the zoom rests.)
+    const sameS = !!K && (K.S === PJ.S || (!PJ.exact && PJ.S >= K.S * PJ_ZOOM[0] && PJ.S <= K.S * PJ_ZOOM[1]));
+    let kept = !tight && !!K && sameS && K.mode === PJ.mode && K.sw === PJ.sw && K.sh === PJ.sh && K.dpr === dpr && v0 >= K.x0 && w0 >= K.y0 && v1 <= K.x1 && w1 <= K.y1;
     if (kept && panned && !PJ.pend && (!K.roomy || v0 - K.lx < K.x0 || w0 - K.ly < K.y0 || v1 + K.lx > K.x1 || w1 + K.ly > K.y1)) kept = false;
     const roomy = !tight && !!panned && !!K;
     PJ.cell = Math.max(1 / PJ_STEP, Math.floor(Math.max(0.5, PJ.S * a) * PJ_STEP) / PJ_STEP);   // (a tile's pixels where the projection is true to scale: markCell)
@@ -343,7 +349,8 @@
     PJ.pend = 0; PJ.dirty = 31;
   }
   function pjZoom(f, px, py) {
-    const S0 = PJ.S; PJ.S *= f; pjClamp(); if (PJ.S === S0 || px == null || PJ.mode === 0) return;
+    const S0 = PJ.S; PJ.S *= f; pjClamp(); if (PJ.S !== S0 && !PJ.exact) PJ.panned = 1;   // (a zoom is a move: its box is cut with room, and close again at rest)
+    if (PJ.S === S0 || px == null || PJ.mode === 0) return;
     // (on a flat projection the spot under the pointer stays under it)
     const X = (px - PJ.sw / 2), Y = (PJ.sh / 2 - py);
     PJ.lon0 += X / S0 - X / PJ.S;
@@ -1025,7 +1032,7 @@ void main() {
     else if (!want && pjOn()) pjSet("");
     if (pjOn()) skyLive();
     // (the turning has rested: the layers are drawn for the new angle, item 843, in a box cut close again if the turn's was a roomy one)
-    if (pjOn() && PJ.rest && --PJ.rest === 0) { if (PJ.keep && PJ.keep.roomy) { PJ.cut = 1; reView(); } else mapSoon(); }
+    if (pjOn() && PJ.rest && --PJ.rest === 0) { if (PJ.keep && (PJ.keep.roomy || PJ.keep.S !== PJ.S)) { PJ.cut = 1; reView(); } else mapSoon(); }
     if (pjOn() && PJ.pend && performance.now() - PJ.pend > PJ_WAIT) pjReady(performance.now() - PJ.boxAt > Math.min(PJ_WAIT, 400));   // (a box that will not come whole is shown as it stands)
     // (while a new box is drawn the old one is read at the new angle and scale; where it no longer holds all the
     // screen shows, as after a zoom outward, the picture is left as it stands for the frame or two the new one takes)
