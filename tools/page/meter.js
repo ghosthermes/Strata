@@ -49,6 +49,17 @@ const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
   await p.waitForTimeout(4000);
   const back = await p.evaluate(() => window.STRATA_BENCH.proj().pb.join('x'));
   check(!/projold|projnomap/.test(tr.cls) && tr.vis === 'hidden hidden hidden visible' && Math.abs(+back.split('x')[0] - p0[0]) < p0[0] * 0.2, `(931) at the end everything is put back (${tr.vis}; plane ${back})`);
+  // (932) the globe moved by itself: a row a leg, new boxes told apart by size, and the view comes back
+  await p.evaluate(() => window.STRATA_BENCH.meterTourK(0.12)); await p.evaluate(() => { const t = document.querySelector('#meter textarea'); if (t) t.remove(); });
+  const home = await p.evaluate(() => { const q = window.STRATA_BENCH.proj(); return [q.lon0, q.lat0, q.S]; });
+  await p.click('#meter [data-mt="tour"]'); await p.waitForTimeout(500);
+  check(await p.evaluate(() => window.__strata.meter().touring), '(932) "Move the globe by itself" starts on the globe');
+  for (let k = 0; k < 240 && await p.evaluate(() => window.__strata.meter().touring); k++) await p.waitForTimeout(500);
+  const tour = await p.evaluate(() => ({ rep: (document.querySelector('#meter textarea') || {}).value || '', at: (() => { const q = window.STRATA_BENCH.proj(); return [q.lon0, q.lat0, q.S]; })() }));
+  const legs = (tour.rep.split('the globe moved by itself')[1] || '').split("the globe's parts tried")[0].split('\n').filter(l => /frames\/s/.test(l));
+  check(legs.length === 13 && /turning east\s+\d+ frames\/s .* new boxes \d+, of a new size \d+ · plane \d+x\d+/.test(legs[1]) && /a zoom keeps its box/.test(tour.rep), `(932) the report gains a row for each of the thirteen legs (${legs.length})`);
+  check(/new boxes of a new size: \d+/.test(tour.rep) && /new boxes of the same size: \d+/.test(tour.rep), '(932) new boxes are told apart by whether the plane took a new size');
+  check(tour.at.every((v, i) => Math.abs(v - home[i]) < 1e-9), '(932) the view comes back to where it was');
   await p.evaluate(() => window.STRATA_BENCH.projSet(''));
   await p.click('#meter [data-mt="off"]');
   check(await p.evaluate(() => !document.querySelector('#meter') && !window.__strata.meter().on && JSON.parse(localStorage.getItem('strata-view')).meter === 0), 'Turn off puts it away and is kept');
