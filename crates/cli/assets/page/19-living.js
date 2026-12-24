@@ -116,7 +116,7 @@
     if (!nightOn() || !NIGHT.lit) return;
     const px = Math.max(1.5, Math.min(4, cw / 4)), z = px / cw, key = NIGHT.built + "|" + z;
     if (NIGHT.pathKey !== key) {
-      const p = new Path2D();
+      const p = new SumPath();
       for (const i of NIGHT.lit) p.rect(i % W + 0.5 - z / 2, ((i / W) | 0) + 0.5 - z / 2, z, z);
       NIGHT.path = p; NIGHT.pathKey = key;
     }

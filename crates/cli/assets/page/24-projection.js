@@ -302,7 +302,7 @@
     mapBW = PJ.pbw; mapBH = PJ.pbh;
     ox = mapBW / 2 - vx * cw; oy = mapBH / 2 - vy * chh;
     const mw = Math.round(mapBW * dpr), mh = Math.round(mapBH * dpr);
-    if (map.width !== mw || map.height !== mh) { map.width = mw; map.height = mh; }
+    if (map.width !== mw || map.height !== mh) { map.width = mw; map.height = mh; MREC.key = ""; }
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     PJ.set = [vx, vy, zoom];
     // (the layers are drawn for the new box on the next frame: until then the old picture stays)

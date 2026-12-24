@@ -24,7 +24,7 @@
     cw0 = Math.min(bw / W, bh / (H * ASP)); view(bw, bh);
     if (fitDue) fitRealm();
     map.width = Math.round(mapBW * dpr); map.height = Math.round(mapBH * dpr);
-    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0); MREC.key = "";
   }
   // place the map for the current zoom and centre, held so no edge of the land comes past the
   // box's edge (a map smaller than the box sits in the middle)
@@ -191,10 +191,12 @@
     MAPN.drawn++;
     spPal();
     if (!F) return;
-    if (pjOn()) { PJ.dirty |= 4; pjStamp(2); PJ.signs = new Map(); }   // (the names are handed over afresh: item 766)
+    // (item 894: on a projected map the layer's drawings are told to a stand-in first, 38-maplayer.js, and drawn and sent only where they differ)
+    const rec = mrecOn(); if (!rec) MREC.key = "";
+    if (pjOn()) { PJ.dirty |= rec ? 16 : 4; pjStamp(2); PJ.signs = new Map(); }   // (the names are handed over afresh: item 766)
     strataSync();
     const tdm = BENCH ? performance.now() : 0;
-    const ctx = mctx, bw = mapBW, bh = mapBH;
+    const ctx = rec ? mrecBegin() : mctx, bw = mapBW, bh = mapBH;
     ctx.clearRect(0, 0, bw, bh);
     shadeColors();
     if (LOOP) groundDraw();
@@ -297,6 +299,7 @@
     if (started) causeMarks(ctx, wire && overlay === "causes");
     if (SL[3]) atlasNames(ctx);
     });
+    if (rec && mrecEnd()) PJ.dirty |= 4;
     // (item 886, Raven: "some of the map modes have explainer text that might be superfluous
     // claudeslop") the key is swatches with a word or two; what a view means is in its tooltip.
     // A figure's chart shows the two ends of its scale, faint and full.
@@ -625,7 +628,7 @@
         if (holes && grain < Math.max(0, un - 0.15) * 0.75) { if (un > 0.6 && grain < 0.05) { g.globalAlpha = 0.9; g.fillStyle = red; g.fillRect(bx * B, by * B, B - (B > 2 ? 1 : 0), B - (B > 2 ? 1 : 0)); } continue; }
         g.globalAlpha = 0.22 + 0.42 * wt[r]; g.fillStyle = cols[r]; g.fillRect(bx * B, by * B, B - (B > 2 ? 1 : 0), B - (B > 2 ? 1 : 0));
       }
-      chartSplot = { cv, key, w: nx * B, h: ny * B };
+      cv.ver = (cv.ver || 0) + 1; chartSplot = { cv, key, w: nx * B, h: ny * B };
     }
     const sm = ctx.imageSmoothingEnabled;
     // (where the plate is drawn, item 686, the wash, the realms' edges and the pick are in it)
@@ -815,7 +818,7 @@
     frontBands().forEach(([fore, back, deep, d, p, q]) => {
       if (!deep) return;
       movedLine.add(p + ":" + q);
-      const hatch = new Path2D(), eF = new Path2D(), eB = new Path2D(), in_ = 0.3;
+      const hatch = new SumPath(), eF = new SumPath(), eB = new SumPath(), in_ = 0.3;
       d.forEach((n, i) => {
         if (n >= deep) return;
         const cx = i % W, cy = (i / W) | 0;
@@ -837,7 +840,7 @@
     });
     (F.wars || []).forEach(w => (w.lines || []).forEach(([p, q]) => {
       const scorch = Math.min(0.75, 0.35 + 0.13 * (w.age || 0)), dot = Math.max(1, Math.round(cw / 3));
-      const edges = [new Path2D(), new Path2D()];
+      const edges = [new SumPath(), new SumPath()];
       [[p, q, 0], [q, p, 1]].forEach(([me, foe, k]) => F.r.forEach((rr, a) => { if (rr[1] !== me) return; F.r.forEach((ss, b) => { if (ss[1] !== foe) return;
         (borderCells.get(a + ":" + b) || []).forEach(([cx, cy]) => {
           // scorched ground: a checker of ash on the cell
