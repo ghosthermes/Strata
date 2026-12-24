@@ -1,11 +1,9 @@
-# 1000 to 1006: engine faults from the playtest of 24 December
+# 1001 to 1006: engine faults from the playtest of 24 December
 
 For the first patch after Wuliuan. The words on the page change; no world, map print, checksum,
 save or pinned figure does. Nothing needs re-pinning. (1005 and 1006 are measured here and not built.)
 
-- 1000, names. Two parts of a name could meet on the same letter three times over ("Haaair").
-  No name now writes a letter more than twice running. The rolls and the world's print are taken from the
-  word as it was, so old saves open on the same map with the name mended, the story so far included.
+- 1000, names, went into Wuliuan with 1007 (PR 229).
 - 1001, a movement's Support counted people it had no part in. Fixed on the page in PR 213.
 - 1002, a commune voting an arms levy was filed as war news, though no war was on. It has a kind of its
   own (`EventKind::Ringed`, 24 on the page): banner "Arms levy", the warning sound, and in your own
