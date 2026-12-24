@@ -559,7 +559,7 @@
         else if (R.n % 2) { a = R.hi + lane; R.hi = a + w; } else { a = R.lo - lane - w; R.lo = a; }
         R.n++;
         const x = a - r * row, y = Math.round(a / 2 + r * row / 2) + up;
-        if (!free || free(x, y, it.g)) { out.push([it, x, y, r, a]); j++; break; }
+        if (!free || free(x, y, it.g, it)) { out.push([it, x, y, r, a]); j++; break; }
       }
     }
     return out;
@@ -616,7 +616,12 @@
       if (near) { for (const [k, c] of blocks) pics.push({ q: ["works", k, c], g: wg(k, c) }); for (let h = 0; h < Math.min(6, houses); h++) pics.push({ q: ["house"], g: hg }); }
       else if (blocks.length) { const top = blocks.slice().sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]; pics.push({ q: ["works", top[0], top[1]], g: wg(top[0], top[1]) }); }
       else pics.push({ q: ["house"], g: hg });
-      const [X, Y] = at(i); towns[n] = townPlan(pics, lane, row, u, take(X, Y));
+      // (item 900; Raven, 23 Dec: "some of my city's buildings appear on the sea". A place whose
+      // ground's middle lies on water, the sea's or a lake's, is not taken: the picture tries the
+      // town's next place, as it does where the ground is another's. The seat's own mark stays.)
+      const [X, Y] = at(i), free = take(X, Y), inv = pjOn() ? pjMarkTiles(i) : (mx, my) => [fwd * mx / cw, fwd * my / chh], x0 = i % W + 0.5, y0 = ((i / W) | 0) + 0.5;
+      const dry = (x, y, g, it) => { if (!inv || it.q[0] === "sign") return true; const t = inv(x + (g[0] + g[1]) / 2, y + (g[0] - g[1]) / 4), j = planeTile(x0 + t[0], y0 + t[1]); return GR.h8[j] > 0 && !GR.lake[j]; };
+      towns[n] = townPlan(pics, lane, row, u, (x, y, g, it) => dry(x, y, g, it) && free(x, y, g));
     }
     LIV.laid = (LIV.laid || 0) + 1;
     return (LIV.lay = { F, w: world, sig, key, towns, land, signs, spx, taken: S.n, passed });
@@ -758,6 +763,8 @@
   // ?bench: what the living map holds, for tools/page/living.js
   if (BENCH) BENCH.worksPx = () => LIV.worksPx || null;
   // ?bench: every town picture as it stands: [town, kind, row, place along the row, width, depth, screen x, screen y]
+  // (bench: on the flat map, how many of the towns' pictures other than a seat's mark stand with their ground's middle on water, of how many)
+  if (BENCH) BENCH.townsWet = () => { if (pjOn() || !LIV.lay) return [-1, 0]; let wet = 0, all = 0; const f = LIV.lay.key.split("|")[2] === "true" ? -1 : 1; LIV.towns.forEach(([i], n) => (LIV.lay.towns[n] || []).forEach(([it, x, y]) => { if (it.q[0] === "sign") return; all++; const g = it.g, j = planeTile(i % W + 0.5 + f * (x + (g[0] + g[1]) / 2) / cw, ((i / W) | 0) + 0.5 + f * (y + (g[0] - g[1]) / 4) / chh); if (!(GR.h8[j] > 0 && !GR.lake[j])) wet++; })); return [wet, all]; };
   if (BENCH) BENCH.townRows = sizes => townPlan(sizes.map(g => ({ g })), 10, 28, 7).map(x => x.slice(1));
   if (BENCH) BENCH.builtLeft = () => { const l = LIV.lay; if (!l) return null; let got = 0; LIV.towns.forEach((t, n) => { if (!l.towns[n]) return; got += l.towns[n].length; }); return { taken: l.taken, towns: got, land: l.land.length, moved: l.land.filter(x => x[5]).length, passed: l.passed }; };
   if (BENCH) BENCH.builtPass = () => { drawMap(); return (LIV.passed || []).slice(); };
