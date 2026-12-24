@@ -40,4 +40,5 @@ module.exports = '&balance=' + [
   'rival_shrine_unity:0.05',
   'port_draws_people:0.045',
   'arrivals_work_wage:-0.15',
+  'inherited_floors:1',
 ].join(',');
