@@ -2,7 +2,7 @@
   // the terms and their words live in text/glossary.txt; qm and the goods add more at run time
   const G = {};
   for (const [k, e] of Object.entries(TEXT.glossary)) G[k] = [e.title, ...e.text];
-  const ALIAS = { "war goals": "war goal", "regime change": "change of order", "subject realms": "subject realm", "overlord": "subject realm", "bound to the soil": "bound villages", "rotors": "rotor", "laws": "law", "bill": "law", "principal": "principal contradiction", "dilemmas": "dilemma", "reigns": "reign", "the cadre": "cadre", "strip": "class strips", "districts": "district", "polities": "polity", "organization": "organisation", "the realm": "realm", "your realm": "realm", "your line": "line", "unions": "union", "militias": "militia", "encircled": "encirclement", "ringed": "encirclement", "blockaded": "blockade", "weariness": "war-weariness", "war weariness": "war-weariness", "mode": "mode of production", "modes of production": "mode of production", "aims": "aim", "means of production": "tools", "tools a head": "tools", "seats": "seat", "exploited": "the exploited", "the banks": "bank law", "bank runs": "bank run", "the trusts": "a few houses" };
+  const ALIAS = { "war goals": "war goal", "regime change": "change of order", "subject realms": "subject realm", "overlord": "subject realm", "bound to the soil": "bound villages", "rotors": "rotor", "laws": "law", "bill": "law", "principal": "principal contradiction", "dilemmas": "dilemma", "reigns": "reign", "the cadre": "cadre", "strip": "class strips", "districts": "district", "polities": "polity", "organization": "organisation", "the realm": "realm", "your realm": "realm", "your line": "line", "unions": "union", "militias": "militia", "encircled": "encirclement", "ringed": "encirclement", "blockaded": "blockade", "weariness": "war-weariness", "war weariness": "war-weariness", "mode": "mode of production", "modes of production": "mode of production", "aims": "aim", "means of production": "tools", "tools a head": "tools", "seats": "seat", "exploited": "the exploited", "the banks": "bank law", "bank runs": "bank run", "countertendency": "countertendencies", "the ring": "encirclement", "the trusts": "a few houses" };
   // ("capital" also names a realm's chief region, and "seat" a place in a bloc, so these are put where they
   // are meant, never found in a sentence)
   const NOAUTO = ["capital", "seat", "seats", "the hour", "order-tributary", "order-capitalist", "order-communal", "order-collapsed"];
@@ -68,7 +68,10 @@
   // A standing paragraph of explanation becomes a "?" beside its heading: hover or tap for it.
   // Thesis: the page should explain itself. Counter-case: a paragraph on every block is read once
   // and then only takes room. So the words stay, one hover away, as in Victoria 3.
-  const qm = (title, text) => { const k = "why:" + String(title).toLowerCase(); G[k] = [title, text]; return '<span class="tt qm" data-t="' + esc(k) + '" tabindex="0" role="button" aria-label="' + esc("About: " + title) + '">?</span>'; };
+  // a "?" note past 300 letters shows its first sentences, 90 letters at least, and folds the rest
+  const foldNote = t => { const m = t && t.length > 300 && t.match(/^.{90,}?[.!?] (?=[A-Z])/s); return m ? [m[0].trim(), t.slice(m[0].length)] : [t]; };
+  // (item 954: a list of paragraphs shows its first and folds the rest under "more", as an entry does)
+  const qm = (title, text) => { const k = "why:" + String(title).toLowerCase(); G[k] = [title].concat(Array.isArray(text) ? text : foldNote(text)); return '<span class="tt qm" data-t="' + esc(k) + '" tabindex="0" role="button" aria-label="' + esc("About: " + title) + '">?</span>'; };
 
   // ---------- live figures: what feeds a number, right now ----------
   // A term's tooltip explains the idea. Where the term is also a number on the screen, the
@@ -136,6 +139,8 @@
   const TIP_HINTS = 3; let tipsSeen = 0;
   try { tipsSeen = +localStorage.getItem("strata-tips") || 0; } catch (e) {}
   function tipHint(level) { if (level > 0 || tipsSeen >= TIP_HINTS) return false; tipsSeen++; try { localStorage.setItem("strata-tips", tipsSeen); } catch (e) {} return true; }
+  // (item 950: every paragraph after the first is under "more". Only the second was, so sixteen entries
+  // of three paragraphs or more, war goals and the peace table among them, had words nobody could read)
   function openTip(el, lockNow, anchor) {
     const key = el.dataset.t, g = G[key]; if (!g) return;
     if (el.id === "modebtn" && !$("modemenu").hidden) return;   // (item 973: the button's own tip opened upward over the menu it had just opened)
@@ -148,7 +153,7 @@
     d.className = "tip" + (key.startsWith("own:") ? " own" : "");   // (a control's own note never covers its neighbours: item 518)
     d.id = "tip-" + (++tipSeq); d._trigger = el; el.setAttribute("aria-describedby", d.id);
     d.dataset.level = level; d.dataset.key = key; d.setAttribute("role", "tooltip");
-    d.innerHTML = '<div class="lockbar"></div>' + (g[0] ? "<h4>" + icon(key) + esc(g[0]) + "</h4>" : "") + "<div>" + rich(g[1]) + "</div>" + chainHTML(key) + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + rich(g[2]) + "</div></details>" : "") + (tipHint(level) ? '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>" : "");
+    d.innerHTML = '<div class="lockbar"></div>' + (g[0] ? "<h4>" + icon(key) + esc(g[0]) + "</h4>" : "") + "<div>" + rich(g[1]) + "</div>" + chainHTML(key) + '<div class="tiplive">' + trendHTML(key) + liveHTML(key) + "</div>" + (g[2] ? '<details class="more"><summary>more</summary><div>' + g.slice(2).map(t => "<p>" + rich(t) + "</p>").join("") + "</div></details>" : "") + (tipHint(level) ? '<div class="hint">' + (matchMedia("(hover: hover)").matches ? "hold still while the bar fills, or middle-click, and it locks; hover an underlined word for more" : "tap an underlined word for more; tap outside to close") + "</div>" : "");
     fr.appendChild(d); tips[level] = d; drawTrend(d.querySelector(".tipchart"));
     if (lockNow) d.classList.add("locked");
     // Timer lock, as in Victoria 3 (Raven, 4 Dec 10:55 AM PT): the bar fills for TIP_LOCK_MS while

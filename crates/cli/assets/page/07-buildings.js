@@ -37,7 +37,7 @@
   }
   function buildingsHTML(plant, i, mine, mk) {
     const [rows, counted, jobs, struck, owned] = plant, [HANDS, SITES, QUEUE] = world.plantK, full = F.build && F.build.sites.length >= QUEUE, theirs = !mine && F.sel && F.sel.i === i ? F.sel.theirs : null;
-    let h = "<div><h3>" + tt("buildings", "Buildings") + (mine ? qm("Buildings", "Each level gives room to " + HANDS + " hands (a Fuel works or Mine level, " + world.plantK[5] + "). Hands with room in a building turn out more than twice what hands working at home do, and people drift toward buildings with room. Your people keep half of every trade housed by themselves; what you order goes beyond that. An order joins your realm's queue; builders work " + SITES + " sites at a time." + (F.seat && F.seat.mode === 0 ? " Under the lords this cuts both ways: what you build is counted in your line beside the granary, and wears slower than grain rots, but tools outgrowing the old order is what ends it." : "")) : "") + "</h3>" +
+    let h = "<div><h3>" + tt("buildings", "Buildings") + (mine ? qm("Buildings", "Each level gives room to " + HANDS + " hands (a Fuel works or Mine level, " + world.plantK[5] + "). Hands with room in a building turn out more than twice what hands working at home do, and people drift toward buildings with room. Your people keep half of every trade housed by themselves; what you order goes beyond that. An order joins your realm's queue; builders work " + (F.build && F.build.at || SITES) + " sites at a time." + (F.seat && F.seat.mode === 0 ? " Under the lords this cuts both ways: what you build is counted in your line beside the granary, and wears slower than grain rots, but tools outgrowing the old order is what ends it." : "")) : "") + "</h3>" +
       (mine ? "" : '<div class="muted">' + rich("You do not rule here, so you cannot order anything. Its owners build at the usual pace: room for half the hands in every trade. Its rulers order more out of a small share of what their treasury takes in (about a thirtieth), for whatever the realm is short of.") + (theirs ? " " + rich("Their treasury holds " + theirs[0].toLocaleString() + (theirs[1].length ? ", and " + theirs[1].length + (theirs[1].length === 1 ? " level is" : " levels are") + " on order here." : ", and nothing is on order here.") + handWords(theirs[2]) + lawsWords(theirs[3], theirs[4])) : "") + "</div>") +
       (struck > 0.005 ? '<div class="readout" style="color:var(--orange-t)">' + rich("A strike is on: " + Math.round(struck * 100) + " of every hundred hands with room in a building here are out over a cause, and while they are out their places turn out nothing. Everyone else works as before, and your building sites are not touched: what you have on order goes on rising. It lasts until the cause is answered or wears itself down, and a year at most: then the strike fund is dry and the strikers go back to work.") + ' <button class="linkish" data-sub-go="causes">Causes</button></div>' : "") + ownersLine(owned, "All buildings here are held by") + abroadLine(plant[5]) + '<div class="works">';
     h += workforceHTML(rows, i) + (mine ? wforeBox() : "");
@@ -54,13 +54,13 @@
       // (each building's picture, as the map draws it, under the region's order's roofs: item 229)
       return '<details class="work"><summary class="wh wrap"><span>' + buildingIcon(g, F.r[i] ? F.r[i][0] : 4) + nb + " ×" + lvl + (cap >= 0 ? ' <small class="tth" data-t="' + esc(regTip("Room in the ground", roomWords(g, world.regions[i].name, cap))) + '">of ' + cap + "</small>" : "") + (q ? ' <small style="color:var(--yellow-t)">+' + q + " on order</small>" : "") + "</span><small>" + esc(world.goods[g]) + " · " + (trade ? tradeTip(trade, i) + " · " : "") + Math.round(hands).toLocaleString() + " hands · " + pct(housed) + " housed" + (m ? " · price " + m[2].toFixed(2) + (m[3] > 0.1 ? ' · <span style="color:var(--red-t)">short ' + pct(m[3]) + "</span>" : "") : "") + (bar ? ' · <span class="bad">' + tt(bar.toLowerCase(), "barred by law") + "</span>" : "") + '</small><span class="gbar" title="how full the building is" style="width:5em"><i style="width:' + Math.round(staffed * 100) + "%;background:var(--" + col + ')"></i></span></summary>' +
         '<small class="muted">' + esc(help + " At home this trade is " + home + ".") + '</small><small>' + esc(state.replace(/^./, c => c.toUpperCase()) + ". ") + '<span class="' + (yld >= 1.02 ? "good" : yld < 0.98 ? "bad" : "") + '">' + esc("Output ×" + yld.toFixed(2)) + "</span>" + esc(" against half its hands housed.") + (scale > 1.005 ? " " + tt("economy of scale", "Scale") + esc(" +" + Math.round((scale - 1) * 100) + "% a housed hand.") : "") + "</small>" + (lvl > 0 ? ownersLine(own) : "") +
-        (mine ? '<div class="decs"><button data-order="' + g + "," + i + '"' + (no ? " disabled" : "") + "><span>Order one more</span><small>" + (landFull ? esc(GROUND_FULL[g].toLowerCase()) : bar ? "the " + esc(bar) + " forbids it" : cost + " a month for " + months + " months") + '</small></button><button data-order="' + g + "," + i + '" data-times="5"' + (no ? " disabled" : "") + "><span>Order five</span><small>" + cost + " a month each, " + SITES + " at a time</small></button>" + ownDeals(g, i, lvl, own, sale, buy) + "</div>" : "") + "</details>";
+        (mine ? '<div class="decs"><button data-order="' + g + "," + i + '"' + (no ? " disabled" : "") + "><span>Order one more</span><small>" + (landFull ? esc(GROUND_FULL[g].toLowerCase()) : bar ? "the " + esc(bar) + " forbids it" : cost + " a month for " + months + " months") + '</small></button><button data-order="' + g + "," + i + '" data-times="5"' + (no ? " disabled" : "") + "><span>Order five</span><small>" + cost + " a month each, " + (F.build && F.build.at || SITES) + " at a time</small></button>" + ownDeals(g, i, lvl, own, sale, buy) + "</div>" : "") + "</details>";
     }).join("");
     return h + "</div>" + (counted && jobs ? jobsHTML(jobs, i) : "") + "</div>";
   }
   // who works how: what has been built decides the relation people work under
   const JOBS_NOTE = [
-    "Under the lords, built-up trades other than farming are towns, and towns are traders: they grow in number and in what they take from the land. Lords have never liked rich traders.",
+    "Under the lords, built-up trades other than farming are towns, and towns are traders: they grow in number and in what they take from the land. Rich traders owe the lords less.",
     "Under capital, a trade moved into buildings is a trade whose masters and smallholders have become hands: fewer work on their own account, more live by a wage or wait for one. Where the estates of the old order still hold buildings and are paid rent for them, some of those who own are landlords: they dwindle as the estates' plant wears out and capital's replaces it.",
     "Under the councils, plant needs offices: the cadre grows with what it has to run, and a larger cadre is a step toward a caste.",
     "Under the Directorate, plant needs offices: the cadre grows with what it has to run."];
@@ -111,7 +111,7 @@
   // The owners' own building (item 302, Victoria 3's investment pool): what they put by and
   // what they have on order with it. Not the treasury's, and not hers to order or strike.
   const OWNER_NAMES = ["the realm", "capital", "the estates", "those who work it"];
-  const POOLS_HELP = TEXT.help.pools.text.join(" ");
+  const POOLS_HELP = TEXT.help.pools.text;
   function poolsHTML(b) {
     const P = b.pools; if (!P) return "";
     const [pools, put, raised, sites] = P, has = pools.some((v, k) => k > 0 && v >= 0.5) || sites.length || raised;
@@ -125,7 +125,7 @@
     const none = F.seat && (F.seat.mode === 2 || F.seat.mode === 3), head = none ? "Left by former owners" : "The owners' building";
     return '<div><h3>' + tt("pools", head) + qm(head, POOLS_HELP) + "</h3>" +
       '<div class="stats tiles">' + tiles + "</div>" +
-      (eaten ? '<div class="rbadges"><span class="rbadge" style="--c:var(--orange)" title="' + esc("Their pool is full and nothing here is short enough to build for: what they put by now is eaten.") + '">pool full: what they put by is eaten</span></div>' : "") +
+      (eaten ? '<div class="rbadges"><span class="rbadge" style="--c:var(--orange)" title="' + esc("Nothing here is short enough to build for.") + '">pool full: what they put by is eaten</span></div>' : "") +
       (sites.length ? '<div class="works">' + sites.map(([i, g, o, done, months]) => '<div class="work"><div class="wh wrap"><span>' + (typeof worksPlate === "function" ? worksPlate(world.buildings[g][0]) + " " : "") + "<b>" + esc(world.buildings[g][0]) + "</b> in " + esc(world.regions[i].name) + "</span><small>" + done.toFixed(1) + " of " + months + " months · " + esc(OWNER_NAMES[o]) + "'s</small></div><div class=\"gbar\" style=\"width:100%\"><i style=\"width:" + Math.round(done / months * 100) + '%;background:var(--aqua)"></i></div></div>').join("") + "</div>" : "") + "</div>";
   }
   // A realm nobody plays keeps a statute book of its own (0.54): what is in force there, and
@@ -308,7 +308,7 @@
     // (item 571: the builders work more sites at once the more regions the realm holds)
     const [HANDS, , QUEUE] = world.plantK, SITES = b.at || world.plantK[1], s = F.seat, full = b.sites.length >= QUEUE;
     const hcol = v => v >= 0.95 ? "green" : v >= 0.5 ? "yellow" : "orange", mode = s && F.r[s.region] ? F.r[s.region][0] : 4;
-    let h = '<div style="min-width:0"><h3>' + tt("construction", "Construction") + qm("Construction", "Your realm's builders work " + SITES + " sites at a time, in the order shown, and more as the realm holds more regions. A site is paid for month by month and eats tools, ore and fuel; short of those it stands half idle. The queue holds " + QUEUE + " orders. ▲ builds an order first, ✕ strikes it. Works (granary, road, port, workshop quarter, school, fort) do not wait in this queue: each region raises up to two of its own at a time, and they are listed here under the sites while they rise.") + "</h3>";
+    let h = '<div style="min-width:0"><h3>' + tt("construction", "Construction") + qm("Construction", "Your realm's builders work " + SITES + " sites at a time, in the order shown, and more as the realm holds more regions. A site is paid for month by month and eats tools, ore and fuel; short of those it stands half idle. The queue holds " + QUEUE + " orders. ▲ builds an order first, ✕ strikes it. Works (granary, road, port, workshop quarter, school, fort, waterworks) do not wait in this queue: each region raises up to two of its own at a time, and they are listed here under the sites while they rise.") + "</h3>";
     // works rising anywhere in the realm belong in this box too (0.36: they were begun from here and then nowhere to be seen)
     const rising = []; for (const [i, ws] of b.works || []) ws.forEach((w, k) => { if (w[1] >= 0) rising.push([i, k, w[1], w[2]]); });
     h += '<div class="lh2"><span>sites at work <b>' + Math.min(SITES, b.sites.length) + " of " + SITES + "</b></span><span>on order <b" + (full ? ' style="color:var(--red-t)"' : "") + ">" + b.sites.length + " of " + QUEUE + "</b></span><span>works rising <b>" + rising.length + "</b></span></div>";
@@ -389,7 +389,7 @@
     // row with its own Build, Halt or reason (every control of the old rows kept). A work the
     // treasury cannot pay dims, and stays on the list.
     if (b.works && b.works.length) {
-      h += '<div style="min-width:0"><h3>' + tt("works", "Works of your realm") + qm("Works of your realm", "Granary, road, port, workshop quarter, school and fort: lasting things a region builds once, up to three of each. Pick one on the list to see it in full; Raise begins one where there is least of it, and each region's row has its own Build. A work is paid for month by month and eats tools, ore and fuel while it rises; a region raises two at a time. A region's own page shows the same list.") + "</h3>";
+      h += '<div style="min-width:0"><h3>' + tt("works", "Works of your realm") + qm("Works of your realm", "Granary, road, port, workshop quarter, school, fort and waterworks: lasting things a region builds once, up to three of each. Pick one on the list to see it in full; Raise begins one where there is least of it, and each region's row has its own Build. A work is paid for month by month and eats tools, ore and fuel while it rises; a region raises two at a time. A region's own page shows the same list.") + "</h3>";
       const rows = world.works.map(([name, months, cost, fx, help], k) => {
         const rs = b.works.map(([i, ws]) => [i, ws[k]]), lvl = rs.reduce((a, [, w]) => a + w[0], 0), rising = rs.filter(([, w]) => w[1] >= 0).length;
         const can = rs.filter(([, w]) => w[1] < 0 && !w[3]).sort((x, y) => x[1][0] - y[1][0])[0], poor = s.funds < cost;
@@ -441,7 +441,7 @@
   // Trade policy is a law since 0.63 (item 253, Victoria 3's trade laws). A border's stance: 0 open, 1 tariff, 2 closed, 3 mercantile.
   const STANCE_WORD = ["open", "tariff", "closed", "imports cut"];
   // what each trade law does, at a glance, by its stance: [words, good for you?]
-  const TRADE_FX = [[["shortages filled from abroad", 1], ["no customs revenue", 0]], [["treasury takes 15%", 1], ["own works +12%", 1], ["trade cut to a quarter, both ways", 0], ["dearer stalls, as far as you import", 0]], [["own works +12%", 1], ["nothing crosses", 0], ["merchants ruined", 0]], [["exports go out freely", 1], ["treasury takes 15% of imports", 1], ["own works +12%", 1], ["imports cut to a quarter", 0]]];
+  const TRADE_FX = [[["shortages filled from abroad", 1], ["no customs revenue", 0]], [["treasury takes 15%", 1], ["own works +20%", 1], ["trade cut to a quarter, both ways", 0], ["dearer stalls, as far as you import", 0]], [["own works +20%", 1], ["nothing crosses", 0], ["merchants ruined", 0]], [["exports go out freely", 1], ["treasury takes 15% of imports", 1], ["own works +20%", 1], ["imports cut to a quarter", 0]]];
   const CUSTOM_WORDS = ["lords take tolls at every border", "capital keeps every door open", "the councils trade freely with their own kind and warily with owners", "the plan trades with its own kind and shuts out the market"];
   function marketCtl(s) {
     const hand = s.hand && world.handK, net = hand ? s.hand.reduce((a, [l], g) => a + handYear(g, l, s), 0) : 0, broke = s.funds <= 0 && hand && s.hand.some(x => x[0] > 0);
@@ -456,7 +456,7 @@
   }
   // Capital abroad (item 40, Victoria 3's foreign investment): where your capital may build
   // abroad, where theirs may build in your land, and what each holds.
-  const ABROAD_HELP = TEXT.help.abroad.text.join(" ");
+  const ABROAD_HELP = TEXT.help.abroad.text;
   function capitalAbroad(s) {
     const C = s.capital; if (!C) return "";
     const [fund, mean, raised, sites, exports, most, rows] = C;
