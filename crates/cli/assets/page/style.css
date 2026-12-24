@@ -1207,7 +1207,7 @@ details.rread > div { margin-top: 0.3em; }
 .feeding .meter > span > .ml { flex: 1 1 auto; min-width: 0; }
 .feeding .meter > span > b { margin-left: auto; flex: none; white-space: nowrap; display: inline-flex; align-items: baseline; gap: 0.3em; }
 .feeding .meter { align-content: end; }
-.feeding .meter > .go { float: none; justify-self: end; font-size: 0.9em; line-height: 1.2; } .feeding .meter .bar { height: 0.95em; }
+.feeding .meter > .go { float: none; justify-self: end; font-size: 0.9em; line-height: 1.2; } .feeding .meter .bar { height: 1.3em; }
 .rfeeds > small { color: var(--dim); font-size: 0.9em; opacity: 0.8; }
 /* (item 559) the title menu: the start card's box, alone on the page's ground, over everything
    but the loading plate. It joins the window role; nothing here is a new recipe. */
