@@ -248,7 +248,7 @@
     // side and kept for as long as the screen's world lies inside it: while it is kept nothing is
     // drawn or sent, the card only reads the same plane at a new angle. reView draws the layers
     // again when the turning rests, to set the marks upright.)
-    const stretch = PJ.mode === 2 ? Math.min(4, 1 / Math.max(0.2, Math.cos(PJ.lat0))) : 1, cap = Math.min(PJ.maxTex || 4096, 4096) / dpr;
+    const stretch = PJ.mode === 2 ? Math.min(4, 1 / Math.max(0.2, Math.cos(PJ.lat0))) : 1, cap = Math.min(PJ.maxTex || 4096, 4096) / dpr * (PJ.capK || 1);   // (PJ.capK: the meter's trial draws the plane smaller, item 931)
     const v0 = x0 - 4, w0 = y0 - 4, v1 = x1 + 4, w1 = y1 + 4, K = PJ.keep, seen = [x0, y0, x1, y1];
     // (item 844; Raven, 23 Dec: "the globe still extreme flickers if you move it for more than like
     // a couple seconds with wasd. it flickers on mouse drag too". On held keys the kept box ran
@@ -266,7 +266,7 @@
     let cwP;
     if (kept) { x0 = K.x0; y0 = K.y0; x1 = K.x1; y1 = K.y1; cwP = K.cw; }
     else {
-      cwP = Math.max(0.5, PJ.S * a * stretch);
+      cwP = Math.max(0.5, PJ.S * a * stretch * (PJ.capK || 1));
       // (room to spare: up to PJ_ROOM of the span on each side, and never so much that the plane must be drawn coarser to fit)
       // (a turn's box takes PJ_ROOMY of the span, or where the plane is small on the screen as much as PJ_FREE pixels hold: far out that is the whole world and more)
       const room = (lo, hi) => Math.max(0, Math.min(roomy ? Math.max(PJ_ROOMY * (hi - lo), (PJ_FREE / dpr / cwP - (hi - lo)) / 2) : PJ_ROOM * (hi - lo), (cap / cwP - (hi - lo)) / 2 - PJ_STEP)), mx = room(v0, v1), my = room(w0, w1);
@@ -728,7 +728,7 @@ void main() {
     const sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none" && SEA_GL.cv.width > 1;
     const src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); /* (item 859: the light's canvas may be larger than the box; its top left part is taken) */ if (k === 1 && SEA_GL.uw && (c.width !== SEA_GL.uw || c.height !== SEA_GL.uh)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SEA_GL.uw, SEA_GL.uh, 0, gl.RGBA, gl.UNSIGNED_BYTE, c); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; });
+    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width || (PJ.hold & (1 << k))) return;   /* (PJ.hold: the meter's trial keeps a layer back, item 931) */ gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); /* (item 859: the light's canvas may be larger than the box; its top left part is taken) */ if (k === 1 && SEA_GL.uw && (c.width !== SEA_GL.uw || c.height !== SEA_GL.uh)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SEA_GL.uw, SEA_GL.uh, 0, gl.RGBA, gl.UNSIGNED_BYTE, c); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; });
     // (?bench: a layer the card holds that was drawn for another box than the one this frame is placed by shows the
     // wrong lands for a frame: items 844, 846. Counted per layer, and none may ever be counted.)
     if (BENCH) { const bk = B.ox + "|" + B.oy + "|" + B.cw; PJ.off = PJ.off || [0, 0, 0, 0]; src.forEach((c, k) => { if (c && PJ.has[k] && PJ.has[k] !== bk) { PJ.off[k]++; PJ.early = (PJ.early || 0) + 1; } }); }
