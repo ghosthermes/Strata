@@ -425,7 +425,7 @@
     }
     if (key === "line") cap += '<div class="muted">' + rich(F.seat.lineHelp) + "</div>";
     // the realm's people counted by class (item 459), uppermost first
-    if (key === "people count" && (F.cls || []).length) cap += cfRows(F.cls.slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]).map(c => cfClass(c[0], c[1], { hungry: c[2] < 1 ? c[1] : 0 })), { cls: "small", room: 16 });
+    if (key === "people count" && (F.cls || []).length) { const unit = peopleUnit(F.cls.reduce((a, c) => a + c[1], 0)); cap += cfRows(F.cls.slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]).map(c => cfClass(c[0], c[1], { hungry: c[2] < 1 ? c[1] : 0 })), { cls: "small", unit }) + cfKey(unit); }
     return '<div class="tiptrend"><canvas class="chart tipchart" data-k="' + esc(key) + '" aria-label="' + esc(key + " over time") + '"></canvas>' + cap + "</div>";
   }
   function drawTrend(c) {
@@ -462,12 +462,14 @@
     if (shown) { x.setLineDash([5, 4]); x.strokeStyle = C("yellow"); x.lineWidth = 1; x.beginPath(); x.moveTo(pl, py(nextAim)); x.lineTo(w - pr, py(nextAim)); x.stroke(); x.setLineDash([]); x.fillStyle = C("yellow"); x.textAlign = "right"; x.fillText("aim " + Math.round(nextAim).toLocaleString(), w - pr - 3, py(nextAim) + (py(nextAim) < 16 ? 11 : -3)); }
   }
   // the top bar's people as a counted row (items 459 and 456): a dozen figures at most, each
-  // class in its tone and mark, uppermost first; the unit is in the row's label for a reader
+  // class in its tone and mark, uppermost first. The cell's tooltip
+  // says what the marks mean, on the same unit (item 1094)
+  const peopleUnit = pop => cfUnit(pop, 12);
   function peopleRow(pop) {
     if (!(pop > 0)) return "";
-    const unit = cfUnit(pop, 12), cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]);
+    const unit = peopleUnit(pop), cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]);
     const rows = cs.length ? cs.map(c => cfRow(c[1], unit, Object.assign(cfClass(c[0], c[1], { hungry: c[2] < 1 ? c[1] : 0 }), { scale: 1 }))) : [cfRow(pop, unit, { scale: 1 })];
-    return '<span class="cfticker" title="' + esc(cfUnitWords(unit)) + '">' + rows.join("") + "</span>";
+    return '<span class="cfticker">' + rows.join("") + "</span>";
   }
   // (item 1090) drawn a second time when the row is too full for whole figures
   function renderTicker() { if (!F || !F.seat) return; drawTicker(); if (fitTicker()) { drawTicker(); fitTicker(); } }
