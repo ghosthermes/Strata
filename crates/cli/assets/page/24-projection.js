@@ -216,6 +216,7 @@
   // Lay the play map's own view (vx, vy, zoom, cw, ox, oy and the box PB) under the projection.
   // A centre or zoom set from outside (a seat taken, a realm framed, a region tapped in the
   // viewer) is taken as the projection's new centre and scale first.
+  const PJ_SNAP = 256, PJ_HOLD = 0.72;   // (item 932: the plane's size in pixels goes in such steps, and one this much smaller keeps the last size)
   const PJ_STEP = 16, PJ_ROOM = 0.15, PJ_ROOMY = 0.6, PJ_FREE = 2600, PJ_LEAD = 0.35, PJ_REST = 14;
   let PJ_WAIT = 1500;
   function pjView() {
@@ -264,7 +265,8 @@
     const roomy = !tight && !!panned && !!K;
     PJ.cell = Math.max(1 / PJ_STEP, Math.floor(Math.max(0.5, PJ.S * a) * PJ_STEP) / PJ_STEP);   // (a tile's pixels where the projection is true to scale: markCell)
     let cwP;
-    if (kept) { x0 = K.x0; y0 = K.y0; x1 = K.x1; y1 = K.y1; cwP = K.cw; }
+    let pw = 0, ph = 0;
+    if (kept) { x0 = K.x0; y0 = K.y0; x1 = K.x1; y1 = K.y1; cwP = K.cw; pw = K.pw || 0; ph = K.ph || 0; }
     else {
       cwP = Math.max(0.5, PJ.S * a * stretch * (PJ.capK || 1));
       // (room to spare: up to PJ_ROOM of the span on each side, and never so much that the plane must be drawn coarser to fit)
@@ -275,6 +277,18 @@
       // the plane's pixels a tile: as fine as the screen needs at the centre, held so PB fits a texture
       cwP = Math.min(cwP, cap / (x1 - x0), cap / (y1 - y0));
       cwP = Math.max(1 / PJ_STEP, Math.floor(cwP * PJ_STEP) / PJ_STEP);
+      // (item 932; Ghosthermes' trial of 23 Dec: left alone the globe ran at 57 to 60 frames a second, and every long
+      // hold fell where the plane had a new size. A box was cut to the pixel, so each zoom step and each new box of a
+      // turn gave the three layer canvases and the card's four sheets another size, and all seven were made anew, tens
+      // of megabytes each. The box's size in pixels now goes in steps of PJ_SNAP, and one a little smaller than the
+      // last keeps the last one's size (down to PJ_HOLD of it): the box takes in that much more of the plane on its
+      // far sides, so the canvases and sheets are drawn over, not remade. The screen shows the same picture.)
+      if (!PJ.exact) {
+        const top = Math.round(cap * dpr), fit = (need, was) => { const n = Math.ceil(need * dpr - 1e-6), s = was && n <= was && n >= was * PJ_HOLD ? was : Math.ceil(n / PJ_SNAP) * PJ_SNAP; return Math.max(n, Math.min(s, top)); };
+        const dw = fit((x1 - x0) * cwP, PJ.devW), dh = fit((y1 - y0) * cwP, PJ.devH);
+        if (dw !== PJ.devW || dh !== PJ.devH) PJ.sizes = (PJ.sizes || 0) + 1;
+        PJ.devW = dw; PJ.devH = dh; pw = dw / dpr; ph = dh / dpr; x1 = x0 + pw / cwP; y1 = y0 + ph / cwP;
+      } else { const dw = Math.round(Math.ceil((x1 - x0) * cwP) * dpr), dh = Math.round(Math.ceil((y1 - y0) * cwP) * dpr); if (dw !== PJ.devW || dh !== PJ.devH) PJ.sizes = (PJ.sizes || 0) + 1; PJ.devW = dw; PJ.devH = dh; }
     }
     zoom = cwP / cw0; cw = cwP; chh = cw;
     vx = (x0 + x1) / 2; vy = (y0 + y1) / 2;
@@ -286,10 +300,10 @@
       if (PJ.show) { PJ.show.dx -= vx - bx; PJ.show.dy -= vy - by; }
       seen[0] += vx - bx; seen[2] += vx - bx; seen[1] += vy - by; seen[3] += vy - by;
       PJ.shift = PJ.shift || [0, 0]; PJ.shift[0] -= vx - bx; PJ.shift[1] -= vy - by;   // (where the first plane's corner now lies)
-      PJ.keep = { x0: x0 + vx - bx, y0: y0 + vy - by, x1: x1 + vx - bx, y1: y1 + vy - by, cw: cwP, S: PJ.S, mode: PJ.mode, sw: PJ.sw, sh: PJ.sh, dpr, roomy, lx: PJ.lead[0], ly: PJ.lead[1] };
+      PJ.keep = { x0: x0 + vx - bx, y0: y0 + vy - by, x1: x1 + vx - bx, y1: y1 + vy - by, cw: cwP, pw, ph, S: PJ.S, mode: PJ.mode, sw: PJ.sw, sh: PJ.sh, dpr, roomy, lx: PJ.lead[0], ly: PJ.lead[1] };
     }
     PJ.kept = kept; PJ.seen = seen;
-    PJ.pbw = Math.ceil((x1 - x0) * cw); PJ.pbh = Math.ceil((y1 - y0) * cw);
+    PJ.pbw = pw || Math.ceil((x1 - x0) * cw); PJ.pbh = ph || Math.ceil((y1 - y0) * cw);
     mapBW = PJ.pbw; mapBH = PJ.pbh;
     ox = mapBW / 2 - vx * cw; oy = mapBH / 2 - vy * chh;
     const mw = Math.round(mapBW * dpr), mh = Math.round(mapBH * dpr);
@@ -1040,8 +1054,9 @@ void main() {
     return true;
   }
   if (BENCH) BENCH.projWait = ms => { PJ_WAIT = ms; };
-  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, off: (PJ.off || [0, 0, 0, 0]).slice(), pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
+  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, off: (PJ.off || [0, 0, 0, 0]).slice(), pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, sizes: PJ.sizes || 0, exact: !!PJ.exact, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
   if (BENCH) BENCH.sky = () => { skyBuild(); const c = document.createElement("canvas"); c.width = SKY.w; c.height = SKY.h; const o = new Uint8ClampedArray(SKY.w * SKY.h * 4), [f, bd, ll, nn] = SKY.px; for (let i = 0; i < o.length; i++) o[i] = (i & 3) === 3 ? 255 : Math.max(Math.min(255, f[i] + bd[i]), ll[i], nn[i]); c.getContext("2d").putImageData(new ImageData(o, SKY.w, SKY.h), 0, 0); return c.toDataURL(); };
+  if (BENCH) BENCH.projExact = v => { PJ.exact = !!v; PJ.devW = PJ.devH = 0; };
   if (BENCH) BENCH.projSet = n => { VIEW.proj = n; return pjSet(n); };
   // a tile's centre on the screen (CSS pixels in the box), or null
   if (BENCH) BENCH.projAt = i => { if (!pjOn()) return null; const p = pjToSphere((i % W + 0.5) / W * 2, (((i / W) | 0) + 0.5) / H * PJ_HT); return pjLLScreen(Math.atan2(p[2], p[1]), Math.asin(p[0])); };
