@@ -45,6 +45,7 @@ ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('strata-view')).proj==='
 // item 849 (Raven, 23 Dec, with a picture of leaning towers: "isometric graphics seem to be getting skewed instead of being signpost
 // 2ds in globe mode"): the ground was laid on the sphere in strips a little out of step, which sliced a building into a lean
 {const t=await p.evaluate(()=>STRATA_BENCH.tear());ok(t<0.05,'the plane lies on the sphere whole: two points a hundredth of a tile apart land no farther than '+t.toFixed(3)+' of a tile from one another')}
+{const [k,far]=await p.evaluate(()=>STRATA_BENCH.kink(165.3,200)),[k2]=await p.evaluate(()=>STRATA_BENCH.kink(247.5,143.2));ok(k>0.1&&far<0.31&&k2<k,'the lines where the unfolding bends are known to the page: by a corner the plane turns '+k.toFixed(2)+' rad across one, at an edge\'s middle '+k2.toFixed(2))}
 // item 766: on a projected map the names are flat signposts over it, none lettered on the bent plane
 for(const mode of ['globe','plain','mercator']){
   await p.evaluate(m=>STRATA_BENCH.projSet(m),mode);await p.waitForTimeout(1200);
