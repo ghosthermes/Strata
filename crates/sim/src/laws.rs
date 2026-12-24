@@ -435,7 +435,7 @@ impl Sim {
     pub fn class_sides(&self) -> [String; 3] {
         let Some(s) = &self.seat else { return [String::new(), String::new(), String::new()] };
         let r = &self.regions[s.region];
-        [r.ruling().map(|c| format!("the {}", r.classes[c].kind.name())).unwrap_or_else(|| ruler_name(s.mode()).to_string()), r.exploited().map(|c| format!("the {}", r.classes[c].kind.name())).unwrap_or_else(|| "the people".into()), "the middle layers".to_string()]
+        [r.ruling().map(|c| r.classes[c].kind.named()).unwrap_or_else(|| ruler_name(s.mode()).to_string()), r.exploited().map(|c| r.classes[c].kind.named()).unwrap_or_else(|| "the people".into()), "the middle layers".to_string()]
     }
 
     /// The classes of the realm with their clout (item 305, after Victoria 3's interest
@@ -589,7 +589,7 @@ impl Sim {
         s.spend(crate::player::B_POLITICS, PROPOSE_COST);
         s.bill = Some(Bill { law: l, since: year, progress: 0.0, backing: 0.0, pushed: false, push_left: 0, repeal: false });
         let i = s.region;
-        let text = format!("Year {}: {} put the {} before {}.", year, cap(ruler_name(s.mode())), laws()[l].label, self.regions[i].name);
+        let text = format!("Year {}: {} put {} before {}.", year, cap(ruler_name(s.mode())), laws()[l].named(), self.regions[i].name);
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
         true
     }
@@ -604,7 +604,7 @@ impl Sim {
         s.spend(crate::player::B_POLITICS, PROPOSE_COST);
         s.bill = Some(Bill { law: l, since: year, progress: 0.0, backing: 0.0, pushed: false, push_left: 0, repeal: true });
         let i = s.region;
-        let text = format!("Year {}: {} moved to repeal the {} at {}.", year, cap(ruler_name(s.mode())), laws()[l].label, self.regions[i].name);
+        let text = format!("Year {}: {} moved to repeal {} at {}.", year, cap(ruler_name(s.mode())), laws()[l].named(), self.regions[i].name);
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
         true
     }
@@ -628,7 +628,7 @@ impl Sim {
         let Some(s) = self.seat.as_mut() else { return false };
         let Some(b) = s.bill.take() else { return false };
         let i = s.region;
-let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal { "repeal of the " } else { "" }, laws()[b.law].label, self.regions[i].name);
+let text = format!("Year {}: {} was withdrawn at {}.", year, bill_words(&laws()[b.law], b.repeal), self.regions[i].name);
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
         true
     }
@@ -769,7 +769,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         for j in self.realm() {
             self.chunk_apply(j, None, &back);
         }
-        let text = format!("Year {}: The {} was repealed at {}.", year, law.label, self.regions[i].name);
+        let text = format!("Year {}: {} was repealed at {}.", year, cap(&law.named()), self.regions[i].name);
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
         let s = self.seat.as_mut().unwrap();
         s.enacted.retain(|&x| x != l);
@@ -860,9 +860,9 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         for g in s.leagues.iter_mut().filter(|g| !g.shown && g.strength >= LEAGUE_SHOWN) {
             g.shown = true;
             news.push(if g.keep {
-                format!("The {} closed ranks to keep the {}, which the bill on the table would strike.", g.class.name(), laws()[g.law].label)
+                format!("{} closed ranks to keep {}, which the bill on the table would strike.", cap(&g.class.named()), laws()[g.law].named())
             } else {
-                format!("The {} formed a league to see the {} made law.", g.class.name(), laws()[g.law].label)
+                format!("{} formed a league to see {} made law.", cap(&g.class.named()), laws()[g.law].named())
             });
         }
         for t in news {
@@ -962,7 +962,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         if on { s.bloc.push(kind) } else { s.bloc.retain(|&k| k != kind) }
         s.bloc_since = year;
         let i = s.region;
-        let text = if on { format!("Year {year}: The {} were taken into the governing bloc.", kind.name()) } else { format!("Year {year}: The {} were let go from the governing bloc.", kind.name()) };
+        let text = if on { format!("Year {year}: {} joined the governing bloc.", cap(&kind.named())) } else { format!("Year {year}: {} let {} go from the governing bloc.", cap(ruler_name(self.regions[i].mode)), kind.named()) };
         self.event(year, Some(i), EventKind::Decision, text, vec![]);
         true
     }
@@ -980,7 +980,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         }
         let i = s.region;
         self.seat.as_mut().unwrap().promised.push((l, year + PROMISE_YEARS));
-        self.event(year, Some(i), EventKind::Decision, format!("Year {year}: {} promised the {} within {} years.", cap(ruler_name(mode)), laws()[l].label, PROMISE_YEARS), vec![]);
+        self.event(year, Some(i), EventKind::Decision, format!("Year {year}: {} promised {} within {} years.", cap(ruler_name(mode)), laws()[l].named(), PROMISE_YEARS), vec![]);
         true
     }
 
@@ -1022,7 +1022,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
                 s.broken.retain(|b| b.0 != *c);
                 s.broken.push((*c, year + BROKEN_YEARS));
             }
-            self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: The {} was promised and never put on the table.{}", laws()[l].label, if classes.is_empty() { "" } else { " Those who waited for it are organising to win it themselves." }), vec![]);
+            self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: {} was promised and never put on the table.{}", cap(&laws()[l].named()), if classes.is_empty() { "" } else { " Those who waited for it are organising to win it themselves." }), vec![]);
         }
     }
 
@@ -1079,7 +1079,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
                 let s = self.seat.as_mut().unwrap();
                 s.bloc.retain(|&x| x != k);
                 s.bloc_since = year;
-                self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: The {} walked out of the governing bloc. The realm is ruled against their interest, and they no longer back the government.", k.name()), vec![]);
+                self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: {} walked out of the governing bloc. The realm is ruled against their interest, and they no longer back the government.", cap(&k.named())), vec![]);
             }
         }
     }
@@ -1111,7 +1111,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
         let side = |c: Option<usize>| c.map(|c| r0.classes[c].kind).and_then(|k| cl.iter().find(|x| x.0 == k)).map(|x| self.class_stance(x.0, x.2, bill.law) * turn).unwrap_or(0.0);
         let stance = [side(r0.ruling()), side(r0.exploited())];
         // who sank it: the class that pulled hardest against it
-        let sank = cl.iter().filter(|c| c.1 >= MARGINAL).map(|c| (c.0, c.1 * self.class_stance(c.0, c.2, bill.law) * turn)).min_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|c| format!("the {}", c.0.name()));
+        let sank = cl.iter().filter(|c| c.1 >= MARGINAL).map(|c| (c.0, c.1 * self.class_stance(c.0, c.2, bill.law) * turn)).min_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|c| c.0.named());
         // the fight itself: whoever is against it reacts while it is on the table
         for j in self.realm() {
             let r = &mut self.regions[j];
@@ -1135,7 +1135,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
             self.seat.as_mut().unwrap().bill = None;
         } else if progress <= -0.5 {
             let who = sank.unwrap_or_else(|| self.class_sides()[0].clone());
-            let text = format!("Year {}: The {}{} was defeated at {}. {} would not have it.", year, if bill.repeal { "repeal of the " } else { "" }, law.label, self.regions[i].name, cap(&who));
+            let text = format!("Year {}: {} was defeated at {}. {} would not have it.", year, bill_words(law, bill.repeal), self.regions[i].name, cap(&who));
             self.event(year, Some(i), EventKind::Decision, text, vec![]);
             self.seat.as_mut().unwrap().bill = None;
         } else if let Some(b) = self.seat.as_mut().unwrap().bill.as_mut() {
@@ -1146,6 +1146,24 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
                 b.pushed = b.push_left > 0;
             }
         }
+    }
+}
+
+/// A bill as a sentence opens with it: the law, or its repeal.
+fn bill_words(law: &Law, repeal: bool) -> String {
+    if repeal { format!("The repeal of {}", law.named()) } else { cap(&law.named()) }
+}
+
+impl Law {
+    /// The law's name inside a sentence. An act, a charter or a bank takes "the"; a freedom or a
+    /// policy does not: "the Central bank", but "Free banking" and "Closed borders".
+    pub fn named(&self) -> String {
+        let words: Vec<&str> = self.label.split(' ').collect();
+        let (first, last) = (words[0], words[words.len() - 1]);
+        let the = matches!(first, "Charter" | "Right" | "Peace" | "Law" | "Rotation" | "Thaw")
+            || matches!(last, "law" | "act" | "decree" | "bank" | "list" | "plan" | "day" | "week" | "charter" | "tax" | "right" | "church")
+            || self.label == "State press";
+        if the { format!("the {}", self.label) } else { self.label.clone() }
     }
 }
 
@@ -1437,7 +1455,7 @@ impl Sim {
         }
         self.polities[p].purse.enacted.push(l);
         let cap = self.polities[p].capital_region;
-        let text = format!("Year {}: In {}, {} carried the {}.", year, self.polities[p].name, ruler_name(self.regions[cap].mode), law.label);
+        let text = format!("Year {}: In {}, {} carried {}.", year, self.polities[p].name, ruler_name(self.regions[cap].mode), law.named());
         self.event(year, Some(cap), EventKind::Organisation, text, vec![]);
     }
 }
@@ -1451,4 +1469,23 @@ fn material(e: &Effect) -> bool {
 pub fn inherit_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("STRATA_INHERIT").map(|x| x != "off").unwrap_or(true))
+}
+
+#[cfg(test)]
+mod named {
+    use super::*;
+
+    /// Every law's name reads as a name inside a sentence, with "the" only where it wants one.
+    #[test]
+    fn a_law_takes_the_only_where_it_wants_it() {
+        let named = |label: &str| laws().iter().find(|l| l.label == label).unwrap_or_else(|| panic!("no law {label}")).named();
+        for label in ["Free banking", "Closed borders", "Votes for all", "Freedom of the press", "Papers", "Toleration", "Laissez-faire"] {
+            assert_eq!(named(label), label);
+        }
+        for label in ["Central bank", "Combination act", "Charter of the commons", "Right to combine", "State press", "Ten-hour day"] {
+            assert_eq!(named(label), format!("the {label}"));
+        }
+        assert_eq!(ClassKind::Capital.named(), "capital");
+        assert_eq!(ClassKind::Landlords.named(), "the landlords");
+    }
 }

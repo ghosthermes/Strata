@@ -30,7 +30,7 @@
     for (const x of cs.slice(0, 4)) sit.push('<button class="linkish" data-ev="cause:' + x[1] + "/" + x[2] + '"><b>' + esc(x[3]) + '</b></button> <span class="chip" style="background:var(--' + RUNG_COL[x[5]] + '-t)">' + RUNGS[x[5]] + '</span> in <button class="linkish" data-goto="' + x[2] + '">' + esc(world.regions[x[2]].name) + "</button>");
     if (cs.length) sit.push((cs.length > 4 ? cs.length - 4 + " more. " : "") + '<button class="linkish" data-sub-go="causes">All causes</button>');
     if (key === "unrest") for (const a of alertsNow().filter(a => /Crisis|rising/.test(a[1]))) sit.push('<b style="color:var(--' + a[0] + '-t)">' + esc(a[1]) + '.</b> <button class="linkish" data-sub-go="' + a[2] + '">See why</button>');
-    if (s.bill) { const l = s.laws.find(x => x[0] === s.bill.law); sit.push(rich("On the table: " + (s.bill.repeal ? "the repeal of the " : "the ") + (l ? l[1] : "bill") + ".") + ' <button class="linkish" data-sub-go="laws">Laws</button>'); }
+    if (s.bill) { const l = s.laws.find(x => x[0] === s.bill.law); sit.push(rich("On the table: " + (s.bill.repeal ? "repeal of " : "") + (l ? l[1] : "bill") + ".") + ' <button class="linkish" data-sub-go="laws">Laws</button>'); }
     const act = (n, label) => '<button data-figact="' + n + "," + w0 + '"' + (s.funds < world.acts[n][1] ? " disabled" : "") + ' title="' + esc(world.acts[n][3]) + '">' + label + " " + wn + " · " + world.acts[n][1] + "</button>";
     const can = key === "hunger"
       ? act(0, "Send grain to") + '<button data-goto="' + w0 + '" data-gosub="buildings">Build farms in ' + wn + "</button>" + leverLinks(s) + '<button data-sub-go="market">Market</button>'

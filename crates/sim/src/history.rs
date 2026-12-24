@@ -2228,7 +2228,7 @@ impl Sim {
         if p.unrest_years >= 3 && !r.has(InstKind::Militia) && matches!(mode, Mode::Tributary | Mode::Capitalist | Mode::Directorate) {
             let ruler = r.ruling().map(|c| r.classes[c].kind).unwrap_or(ClassKind::Lords);
             let f = self.figure(i, ruler, Sub::Vanguard, year);
-            let cause = format!("after {} restless years frightened the {}", p.unrest_years, ruler.name());
+            let cause = format!("after {} restless years frightened {}", p.unrest_years, ruler.named());
             self.found(i, InstKind::Militia, year, vec![f], cause);
         }
         let r = &self.regions[i];
