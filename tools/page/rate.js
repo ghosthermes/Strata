@@ -44,6 +44,12 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const figs = await win.locator('.rate6 > div b').allInnerTexts();
   ok(figs.every(t => /\d|no plant/.test(t)), `each row carries its figure (${figs.join(' | ')})`);
   ok(await win.locator('.rate6 > div button').count() === 6, 'each row has a button to what moves it');
+  // (23 Dec: every figure stands in a badge beside what it counts, under column heads, and the
+  // two rates the rate is read against each have a pin on the scale and a tile of their own)
+  const tied = await win.evaluate(w => ({ rows: [...w.querySelectorAll('.rate6 > div')].every(r => { const g = r.querySelector('b.rbadge'), n = r.querySelector('.r6n small'); return !!g && !!n && n.textContent.length > 5 && g.getBoundingClientRect().right <= n.getBoundingClientRect().left + 1; }),
+    heads: [...w.querySelectorAll('.rate6h span')].map(x => x.textContent).join('|'), pins: w.querySelectorAll('.ratescale i').length, tiles: w.querySelectorAll('.live > div').length, stand: (w.querySelector('.ratestand .rbadge') || {}).textContent || '' }));
+  ok(tied.rows && tied.heads.split('|').length === 4, `each figure is a badge with what it counts beside it, under four column heads (${tied.heads})`);
+  ok(tied.pins === tied.tiles + 1 && tied.tiles >= 2 && tied.stand.length > 10, `the floor and the pace each have a pin and a tile, and a badge says where the rate stands (${tied.stand})`);
   await p.waitForTimeout(900);
   ok(await day() === d1, 'the clock holds still while it is open');
   if (shot) await p.screenshot({ path: shot + '-rate.png' });

@@ -1216,19 +1216,25 @@
   // the cheapest way from seat to seat over the region's own land and the open sea
   function seaWays(j) {
     const want = j.l.filter(l => l[2] && !TRADE.sea.has(l[0] * 1000 + l[1]));
+    TRADE.seaJ = j;
     if (!want.length || TRADE.seaIdle) return;
     TRADE.seaIdle = 1;
     (window.requestIdleCallback || setTimeout)(() => {
       TRADE.seaIdle = 0; if (!GR || !started) return;
       const sites = townSites(), wet = j => GR.h8[j] <= 0 && !GR.lake[j];
       const cost = (i, j, diag) => (diag ? 1.41 : 1) * (wet(j) ? 0.5 : wayCost(i, j, false));
-      for (const [a, b] of want) {
+      // (item 933; Ghosthermes' self-moving run of 23 Dec: one frame of 1933 ms just after a game opened, and the browser
+      // named an idle task for it. Every sea way then wanted was found in this one task, each a search over the world's
+      // waters, and the page stood still for all of them together. One way is found a task now, and the next in the
+      // next idle task: the same ways, found in the same order.)
+      for (const [a, b] of want.slice(0, 1)) {
         const st = wayTree(sites[a][0], q => wet(q) || landOf(q, a, b), sites[b][0], cost), p = wayBack(st, sites[b][0]);
         // a ship sails from shore to shore: the legs over land to the seats are left to the carts
         let k0 = -1, k1 = -1; if (p) for (let k = 0; k < p.length; k++) if (wet(p[k])) { if (k0 < 0) k0 = k; k1 = k; }
         TRADE.sea.set(a * 1000 + b, k1 - k0 >= 2 ? carPath(p.slice(Math.max(0, k0 - 1), k1 + 2)) : null);
       }
-      TRADE.cars = null;
+      // (the ships set out when the last of the ways is found, as they did; until then the next is found in the next idle task)
+      if (want.length > 1 && TRADE.seaJ) setTimeout(() => { if (TRADE.seaJ) seaWays(TRADE.seaJ); }, 150); else TRADE.cars = null;   // (a breath between two searches, so the frames between them are drawn)
     });
   }
   // the caravans of this week: [way, good, forward, phase, kind, tiles a second, lane] (kind: 0
