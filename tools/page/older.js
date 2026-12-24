@@ -36,9 +36,9 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('the kept game is set aside as it was', (await store('strata-save-old')) === kept && /Kept Realm/.test(await store('strata-save-old-meta')), 0);
   await p.click('#drift-on'); await monthOn('strata-save');
   check('playing on here leaves the game set aside alone', (await store('strata-save-old')) === kept && (await store('strata-save')) !== kept, 0);
-  const mine = await store('strata-save');
   // the title menu offers it, and the older build opens it
   await p.goto('about:blank'); await p.goto(MAIN); await p.waitForSelector('#oldgame', { timeout: 120000 });
+  const mine = await store('strata-save');   // (read here: a game left running is kept as its page goes, item 990)
   check('the title menu offers the older game by its realm', /Kept Realm/.test(await p.$eval('#oldgame', x => x.textContent)) && /0\.155/.test(await p.$eval('#oldgame', x => x.textContent)), 0);
   await p.click('#oldgame'); await p.waitForSelector('#tonew', { timeout: 120000 });
   check('it opens the second file of the same folder', /\/legacy\/0\.155\.html$/.test(new URL(p.url()).pathname), p.url());
