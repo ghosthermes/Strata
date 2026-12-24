@@ -172,7 +172,7 @@
     titleAt = settingsCard;
     c.innerHTML = '<div><h2>Settings</h2><div class="decs">' +
       '<button id="set-theme"><span>Theme</span><small>colours of the whole screen, the map included</small></button>' +
-      '<button id="set-view"><span>View</span><small>the world as a globe or a flat map, a softer night, text size, layout and motion</small></button>' +
+      '<button id="set-view"><span>View</span><small>the world as a globe or a flat map, a softer night, interface size, layout and motion</small></button>' +
       '<button id="set-sound"><span>Sound</span><small>volume, the bassline, and what is heard</small></button></div>' +
       '<div class="row">' + tutToggle() + '</div><div class="row"><button id="set-back" aria-pressed="true">Back</button></div></div>';
     $("set-theme").onclick = themeCard; $("set-view").onclick = viewCard; $("set-sound").onclick = soundCard;

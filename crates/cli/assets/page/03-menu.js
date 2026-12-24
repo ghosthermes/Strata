@@ -78,7 +78,7 @@
   const LOGO_WORD = [0, 1, 2, 3, 1, 3];
   function drawLogo() {
     const cv = $("logo"); if (!cv) return;
-    const fs = parseFloat(getComputedStyle($("frame")).getPropertyValue("--fs")) || 14, dpr = window.devicePixelRatio || 1;
+    const fst = getComputedStyle($("frame")), fs = (parseFloat(fst.getPropertyValue("--fs")) || 14) * (document.body.classList.contains("snugger") ? 1 : parseFloat(fst.getPropertyValue("--uis")) || 1), dpr = window.devicePixelRatio || 1;
     const q = Math.max(2, Math.round(fs * 0.21 * dpr)), gap = 2, cols = LOGO_WORD.reduce((a, g) => a + LOGO[g][0].length + gap, -gap);
     cv.width = cols * q; cv.height = 10 * q; cv.style.width = cv.width / dpr + "px"; cv.style.height = cv.height / dpr + "px";
     const h3 = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), g = cv.getContext("2d"), fg = h3(C("fg")), dim = h3(C("faint")), mix = t => "rgb(" + fg.map((v, i) => Math.round(v + (dim[i] - v) * t)).join(",") + ")";

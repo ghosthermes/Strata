@@ -45,21 +45,39 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   // (item 969) the largest text of the View card, on the narrowest screen and on a common one
   for (const w of [1280, 1600]) {
     await p.setViewportSize({ width: w, height: Math.round(w * 9 / 16) });
-    await p.evaluate(() => { document.getElementById('frame').style.setProperty('--uis', 1.3); window.dispatchEvent(new Event('resize')); }); await p.waitForTimeout(300);
+    await p.evaluate(() => { __strata.uiSize(1.3); }); await p.waitForTimeout(300);
     const wide = await p.evaluate(() => ['market', 'war', 'overview', 'build'].filter(s => { strataPanel.open('realm', s); const e = document.getElementById('pane-realm'); return e.scrollWidth > e.clientWidth + 1; }));
     check(w + ', largest text: no page is wider than its panel', !wide.length, wide);
     const cut = await p.evaluate(() => { strataPanel.open('realm', 'laws'); const tk = document.getElementById('ticker'), end = tk.getBoundingClientRect().right; return [...[...document.querySelectorAll('#paneltabs button')].filter(e => e.scrollWidth > e.clientWidth + 1), ...[...tk.querySelectorAll('.res')].filter(e => e.getBoundingClientRect().right > end + 1)].map(e => e.dataset.fig || e.textContent); });
     check(w + ', largest text: the pages of politics and the top bar are read whole', !cut.length, cut);
   }
+  // (item 1091) the interface size slider: from its largest the way back can be seen and pressed, and
+  // no page is wider than its panel at either end
+  for (const w of [1280, 1600, 1920, 2560, 3840]) {
+    await p.setViewportSize({ width: w, height: Math.round(w * 9 / 16) }); await p.waitForTimeout(250);
+    const got = [];
+    for (const end of ['End', 'Home']) {
+      await p.evaluate(() => strataPanel.close()); await p.click('#menubtn'); await p.click('#m-view'); await p.focus('#vw-uis'); await p.keyboard.press(end); await p.waitForTimeout(300);
+      const at = await p.evaluate(() => { const r = document.getElementById('vw-uis0').getBoundingClientRect(), c = document.getElementById('card'), s = c.querySelector(':scope > div'); return { size: document.getElementById('frame').style.getPropertyValue('--uis'), said: document.querySelector('#vw-uis + output').textContent, seen: r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, wide: s.scrollWidth - s.clientWidth }; });
+      if (Math.round(at.size * 100) + '%' !== at.said || !at.seen || at.wide > 1) got.push([end, at]);
+      await p.evaluate(() => { document.getElementById('card').hidden = true; });
+      const wide = await p.evaluate(() => ['overview', 'build', 'budget', 'market', 'causes', 'classes', 'laws', 'hegemony', 'war'].filter(s => { strataPanel.open('realm', s); const e = document.getElementById('pane-realm'); return e.scrollWidth > e.clientWidth + 1; }));
+      if (wide.length) got.push([end, at.size, wide]);
+      await p.evaluate(() => strataPanel.close()); await p.click('#menubtn', { timeout: 5000 }); await p.click('#m-view', { timeout: 5000 }); await p.click('#vw-uis0', { timeout: 5000 }); await p.waitForTimeout(200);
+      if (await p.evaluate(() => document.getElementById('frame').style.getPropertyValue('--uis')) !== '1') got.push([end, 'Reset does not put it back']);
+      await p.evaluate(() => { document.getElementById('card').hidden = true; });
+    }
+    check(w + ': the interface size goes to both its ends and back', !got.length, got);
+  }
   // (item 1090, Ghosthermes at 1920 wide: "some top bar graphics start to get weird, cut off,
   // overlapping") the whole top bar on every width and text size, small figures and then great ones
-  await p.evaluate(() => { document.getElementById('frame').style.setProperty('--uis', 1); strataPanel.close(); });
+  await p.evaluate(() => { __strata.uiSize(1); strataPanel.close(); });
   for (const great of [false, true]) {
     if (great) await p.evaluate(() => __strata.topGreat());
     for (const w of [1280, 1600, 1920, 2560, 3840]) {
       await p.setViewportSize({ width: w, height: Math.round(w * 9 / 16) });
       const bad = [];
-      for (const u of [0.9, 1, 1.15, 1.3]) {
+      for (const u of [0.8, 0.9, 1, 1.15, 1.3, 2]) {
         await p.evaluate(u => __strata.uiSize(u), u); await p.waitForTimeout(700);
         const got = await p.evaluate(() => {
           const box = e => e.getBoundingClientRect(), T = box(document.getElementById('top')), tk = document.getElementById('ticker'), end = box(tk).right, out = [];
