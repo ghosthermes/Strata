@@ -390,7 +390,7 @@
   }
   $("modebtn").onclick = () => modeMenu($("modemenu").hidden);
   $("modemenu").onclick = e => { const sh = e.target.closest("[data-shape]"); if (sh) { projPick(sh.dataset.shape); modeMenu(true); return; } const b = e.target.closest("[data-mode]"); if (!b) return; $("overlay").value = b.dataset.mode; $("overlay").onchange(); modeMenu(false); $("modebtn").focus({ preventScroll: true }); };
-  document.addEventListener("pointerdown", e => { if (!$("modemenu").hidden && !e.target.closest("#modemenu, #modebtn")) modeMenu(false); }, true);
+  document.addEventListener("pointerdown", e => { if (!$("modemenu").hidden && !e.target.closest("#modemenu, #modebtn, #tutor")) modeMenu(false); }, true);
   document.addEventListener("keydown", e => {
     if ($("modemenu").hidden) return;
     if (e.key === "Escape") { modeMenu(false); $("modebtn").focus({ preventScroll: true }); return; }

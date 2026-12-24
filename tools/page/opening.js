@@ -36,6 +36,13 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.mouse.move(1100, 500, { steps: 4 }); await p.waitForTimeout(600);
   check('and shuts when the pointer leaves', await tips() === 0, await tips());
 
+  // a card shut in the quarter second its button's tip was waiting (971): the tip opened at the corner, on nothing
+  await p.click('#menubtn'); await p.waitForTimeout(400);
+  const x = await p.$eval('#card .xclose', b => { const q = b.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
+  await p.mouse.move(x[0], x[1], { steps: 2 }); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(700);
+  check('a card shut before its button\'s tip came leaves no tip behind', await p.evaluate(() => document.querySelector('#card').hidden) && await tips() === 0, await tips());
+  await p.mouse.move(1100, 500, { steps: 4 }); await p.waitForTimeout(500);
+
   // ---- the starting speed (655)
   const sp = await p.$eval('#speed [aria-current]', x => x.dataset.s);
   check('a game starts at speed 3', sp === '3', sp);
