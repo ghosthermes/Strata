@@ -57,7 +57,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     check(w + ': a tab opens its page', await p.evaluate(() => strataPanel.at()) === 'realm:laws', null);
     await p.click('#panelwide'); await p.waitForTimeout(250);
     let side = await box('#side');
-    check(w + ': the square puts the page back beside the map', !(await p.evaluate(() => document.body.classList.contains('panelfull'))) && side.w < fr.w * 0.5 && await p.$eval('#panelwide', e => e.getAttribute('aria-pressed')) === 'false' && await p.$eval('#paneltitle', e => e.textContent) === 'Laws', side);
+    check(w + ': the square puts the page back beside the map', !(await p.evaluate(() => document.body.classList.contains('panelfull'))) && side.w < fr.w * 0.5 && await p.$eval('#panelwide', e => e.getAttribute('aria-pressed')) === 'false' && await p.$eval('#paneltitle', e => e.textContent) === 'Politics', side);   // (item 881: the four politics pages share one mark and one name, wide or beside the map)
     await p.click('#panelwide'); await p.waitForTimeout(200);
     await p.evaluate(() => strataPanel.open('realm', 'build')); await p.waitForTimeout(250);
     side = await box('#side');

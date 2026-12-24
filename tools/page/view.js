@@ -144,6 +144,13 @@ await p.evaluate(()=>STRATA_BENCH.projSet(''));
   for(let i=0;i<14;i++){await p.mouse.wheel(0,-300);await p.waitForTimeout(80)}await p.waitForTimeout(500);
   const near=await p.evaluate(()=>[STRATA_BENCH.panPace(),STRATA_BENCH.proj().S]);
   ok(far[0]/far[1]>1.2&&far[0]/far[1]<1.3&&near[0]>2*far[0]&&near[0]/near[1]<1,'held keys turn the globe calmly far out ('+(far[0]/far[1]*57.3).toFixed(0)+' degrees a second) and move it a box in about a second close in ('+near[0].toFixed(0)+' px a second)')}
+ // items 900, 901 (Raven, 23 Dec, on Mercator: "some of my city's buildings appear on the sea. some buildings redraw before my eyes,
+ // even while still", "the building redraw sometimes moves the buildings around"): Mercator draws its plane finer as the view goes
+ // north or south, and buildings were sized and laid out by that; now only the zoom sets their size
+ {await p.evaluate(()=>STRATA_BENCH.projSet('mercator'));await p.waitForTimeout(2500);
+  const rd=()=>p.evaluate(()=>[STRATA_BENCH.townStep()[2],STRATA_BENCH.proj().cw,STRATA_BENCH.proj().lat0]);const a=await rd();
+  await p.keyboard.down(a[2]>0?'s':'w');await p.waitForTimeout(1500);await p.keyboard.up(a[2]>0?'s':'w');await p.waitForTimeout(2500);const c=await rd();
+  ok(c[0]===a[0]&&Math.abs(c[2]-a[2])>0.05,'on Mercator a pan north or south leaves the buildings their size (unit '+a[0]+' and '+c[0]+', the plane drawn at '+a[1]+' then '+c[1]+' px a tile)')}
  await p.close()}
 ok(!errs.length,'no page errors '+errs.join(';'));
 await b.close();process.exit(bad?1:0)})();
