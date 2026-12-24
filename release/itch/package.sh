@@ -14,6 +14,7 @@
 set -e
 root=$(cd "$(dirname "$0")/../.." && pwd)
 page="$root/docs/index.html"
+grep -qi "<meta charset" "$page" || { echo "docs/index.html has no charset line: copy out/game/strata.html, not out/game/index.html"; exit 1; }
 ver=$(grep -o 'VERSION *= *"[0-9.]*"' "$root/crates/cli/assets/page/01-core.js" | grep -o '[0-9][0-9.]*')
 [ -n "$ver" ] || { echo "no VERSION in page/01-core.js"; exit 1; }
 grep -qF "VERSION = \"$ver\"" "$page" || { echo "docs/index.html is not build $ver: rebuild and copy first"; exit 1; }
