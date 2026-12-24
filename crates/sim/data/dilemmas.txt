@@ -959,7 +959,7 @@ cooldown = 15
 voice = ruling reaction
 title = The town keeps runaways
 text = The wardens of the free market at {region} enter newcomers on the town roll and ask no lord's leave. Villages have lost their ploughmen to the town since the charter, and the lords want them fetched back.
-option = Fetch them back | 30 | bound +0.12, tools -0.05, militia +0.1, info +0.08 | Riders fetched the runaways out of the town at {region} and back to their villages.
+option = Fetch them back | 30 | bound +0.16, tools -0.08, militia +0.1, info +0.08 | Riders fetched the runaways out of the town at {region} and back to their villages.
 option = A year and a day makes them free | 0 | tools +0.09, ruling.org -0.09, tribute -0.05 | A year and a day on the town roll at {region} was made enough to be free.
 option = Leave it to the lords and the wardens | 0 | ruling.org -0.05, info +0.064 | The lords and the wardens of {region} were left to argue over the runaways.
 
@@ -971,7 +971,7 @@ voice = ruling aware
 title = The new works run at half
 text = The works put up for the investors at {region} stand idle half the week. Other owners built for the same orders in the same season.
 option = Shut the old works and run the new | 0 | tools +0.08, w -0.08, hunger +0.05, ex.org +0.06 | The old works at {region} were shut, and their orders sent to the new.
-option = Keep both open on short time | 60 | w +0.06, hunger -0.08, ruling.org -0.08 | Both works at {region} were kept open on short time at the treasury's cost.
+option = Keep both open on short time | 60 | w +0.08, hunger -0.14, ruling.org -0.08 | Both works at {region} were kept open on short time at the treasury's cost.
 option = Wait for orders | 0 | w -0.05, info +0.08 | The new works at {region} waited for orders.
 
 [dividend_again]
@@ -981,7 +981,7 @@ cooldown = 15
 voice = ruling reaction
 title = The investors expect it every year
 text = A dividend was paid out at {region} in a good year. The investors have borrowed against the next one, and ask that it be paid out of the repair fund.
-option = Pay it out of the repair fund | -80 | tools -0.08, info +0.096, hunger +0.05 | A dividend was paid at {region} out of the repair fund.
+option = Pay it out of the repair fund | -80 | tools -0.08, info +0.096, hunger +0.09 | A dividend was paid at {region} out of the repair fund.
 option = Spend the fund on repairs | 0 | tools +0.09, ruling.org -0.12 | The repair fund at {region} was spent on repairs, and the investors went without.
 option = Pay a part of it | 0 | tools -0.04, ruling.org -0.04, info +0.048 | Part of a dividend was paid at {region}, and part of the repairs were done.
 
@@ -1015,7 +1015,7 @@ voice = ex vanguard
 title = The copyists come home
 text = The copyists taken in the raid at {region} have served their terms. They have been given beds in the same hostels, and the younger hands ask them how the copying was done.
 option = Send them to another province | 30 | ex.org -0.1, info +0.08, hunger +0.04 | The copyists of {region} were sent on to another province.
-option = Give them work in the print shop | 0 | info +0.16, hunger -0.08, ruling.org -0.06 | The copyists of {region} were given work in the state print shop.
+option = Give them work in the print shop | 0 | info +0.16, hunger -0.14, ex.org +0.08, ruling.org -0.06 | The copyists of {region} were given work in the state print shop.
 option = Have them watched | 0 | ex.org +0.06, ruling.org +0.03 | The copyists of {region} were left in the hostels and watched.
 
 [desks_empty]
