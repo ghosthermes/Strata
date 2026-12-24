@@ -111,8 +111,48 @@
     return woodcut("ring", { camps, set, pigment: wcInk("red", "orange", "yellow"), say: (own === 1 ? "One camp, for the one owning realm on the border" : "A camp for each of the " + own + " owning realms on the border") + (own > 6 ? ", six at the most" : "") + ". The ring stands at " + pct(r[17]) + ": " + set + " of ten lengths of stakes are set." },
       key, "The commune of " + world.regions[reg].name + " ringed: its hall under the banner, camps on the hills, stakes across the fields");
   }
+  // ---- more of the questions (item 949) ----
+  // grain in store, in months: the realm's own figure, as the Want window reads it
+  const wcMonths = () => { const m = ((F.seat || {}).market || [])[GRAIN()]; return m ? m[6] : -1; };
+  function wcGranary(reg, key) {
+    const r = F.r[reg], had = wcMonths(), months = Math.round(had * 10) / 10; if (!r || !(had >= 0)) return "";
+    const hungry = r[15] * r[2]; if (!(hungry >= 1)) return "";
+    const head = cfUnit(hungry, 24);
+    return woodcut("granary", { hungry: Math.round(hungry), head, months: Math.min(12, months), pigment: wcInk("yellow", "orange", "red"), say: (months >= 0.5 ? "A full bay for each month of grain in the realm's store" + (months > 12.5 ? ", twelve at the most" : "") : "Every bay is empty: the realm has not half a month of grain in store") + ". Each head is " + cfNum(head) + " of the " + cfNum(hungry) + " going hungry here." },
+      key, "The granary at " + world.regions[reg].name + " by night: the hungry at its barred doors with torches, " + months.toFixed(1) + " months of grain in the realm's store");
+  }
+  function wcFields(reg, key) { const r = F.r[reg]; return r ? wcHarvest(r[15], wcMonths(), r[15] * r[2], key) : ""; }
+  // the region's hands that are out (the picket lines' own figure), as so many of twenty
+  function wcOut(reg, key) {
+    const r = F.r[reg]; if (!r || !(r[18] > 0)) return "";
+    const out = Math.max(1, Math.min(20, Math.round(r[18] * 20)));
+    return woodcut("strike", { out, head: 1, level: wcWorks(r), lit: +(1 - Math.min(1, r[18])).toFixed(2), risen: false, pigment: wcInk("red", "orange", "yellow"), say: "Of every twenty hands in the buildings here, " + out + (out === 1 ? " is" : " are") + " out. The lit windows are the share still at work." },
+      key, "The works of " + world.regions[reg].name + ": " + pct(r[18]) + " of the hands in its buildings are out and stand before them");
+  }
+  // the dead of the realm's own side, in the war that has cost it the most, or (worst) the one going worst
+  function wcFront(reg, key, worst) {
+    const w = (F.wars || []).filter(w => w.mine && w.dead && w.dead[0] >= 1).sort((a, b) => worst ? a.score * a.mine - b.score * b.mine : b.dead[0] - a.dead[0])[0]; if (!w) return "";
+    const dead = w.dead[0], head = cfUnit(dead, 24), sc = Math.round(w.score * w.mine * 100);
+    return woodcut("front", { dead: Math.round(dead), head, pigment: wcInk("red", "orange", "yellow"), say: "Each cross is " + cfNum(head) + " of the " + cfNum(dead) + " dead on your side. The war score is " + (sc > 0 ? "+" : sc < 0 ? "\u2212" : "") + Math.abs(sc) + "." },
+      key, "The front, from the graves behind it: " + cfNum(dead) + " dead on your side");
+  }
+  function wcArrivals(reg, key) {
+    const came = movesOf(reg)[0]; if (!(came >= 1)) return "";
+    const head = cfUnit(came, 22);
+    return woodcut("arrivals", { came: Math.round(came), head, pigment: wcInk("blue", "red", "orange"), say: "Each head is " + cfNum(head) + " of the " + cfNum(came) + " who came here from other regions last year." },
+      key, "Before the gates of " + world.regions[reg].name + ": " + cfNum(came) + " who came from other regions last year, with what they could carry");
+  }
+  function wcGlut(reg, key) {
+    const o = (F.seat || {}).overhang; if (!(o > 0)) return "";
+    const full = Math.max(1, Math.min(20, Math.round(o * 20)));
+    return woodcut("glut", { full, pigment: wcInk("blue", "red", "orange"), say: "Where they are worst in your realm, unsold goods stand at " + pct(o) + " of what the market can bear: " + (full === 20 ? "all twenty bays are full." : full + " of twenty bays " + (full === 1 ? "is" : "are") + " full.") },
+      key, "A warehouse with " + full + " of its twenty bays full, and an empty cart at the doors");
+  }
   const WC_ASK = { "The assembly against the cadre": wcHall, "The assemblies want the plan": wcHall, "The congress asks you to the floor": wcHall, "The assemblies have rewritten the plan": wcHall, "Ringed by enemies": wcRing,
-    "The banks call in their loans": wcRun, "A trust corners the market": wcTrust, "The skilled trades want a union of their own": wcApart, "The strong farms buy out the ruined": wcSold };
+    "The banks call in their loans": wcRun, "A trust corners the market": wcTrust, "The skilled trades want a union of their own": wcApart, "The strong farms buy out the ruined": wcSold,
+    "The villages march on the granary": wcGranary, "The march has reached the granary": wcGranary, "A lean year in the villages": wcFields, "A fat year": wcFields, "Shortages at the commons": wcFields,
+    "The works are out": wcOut, "Strikes the ban cannot reach": wcOut, "Arrivals at the gates": wcArrivals, "Warehouses full, buyers gone": wcGlut,
+    "The war has gone on too long": wcFront, "A peace party meets in the open": wcFront, "The front is giving way": (reg, key) => wcFront(reg, key, true), "The front has turned": wcFront, "The assemblies want a say in the war": wcFront };
   // the cut at the head of a question card (09-danger.js dilHTML): none where no scene is drawn for it
   function wcAsk(p) { const f = WC_ASK[p.title]; try { return f ? f(p.region, "ask:" + p.title + "/" + p.region + "|" + F.y) : ""; } catch (e) { return ""; } }
   // for the page tests (tools/page/counted.js, share.js): cut a scene, draw a row, read the link
