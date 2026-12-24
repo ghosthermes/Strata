@@ -984,7 +984,9 @@
     const n = rows[0].length, m = rows.length, Wf = n * p, Dp = D * p, off = Math.floor(Dp / 2) + 1;
     const cwid = Wf + Dp + 2, chgt = off + m * p + Math.floor(Wf / 2) + 2;
     const c = document.createElement("canvas"); c.width = cwid; c.height = chgt;
-    const x = c.getContext("2d"), im = x.createImageData(cwid, chgt), d = im.data;
+    // (item 864: these pictures are also read back as image addresses for the pages, which on a
+    // graphics card waits on the card; `READ` has the browser keep them in memory. Same pixels.)
+    const x = c.getContext("2d", READ), im = x.createImageData(cwid, chgt), d = im.data;
     const put = (X, Y, rgb) => { if (X < 0 || Y < 0 || X >= cwid || Y >= chgt) return; const o = (Y * cwid + X) * 4; d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; d[o + 3] = 255; };
     const sh = (rgb, f) => rgb.map(v => Math.min(255, Math.round(v * f)));
     const fy = X => off + Math.floor(X / 2);   // the near face's top, at column X: it falls toward the near corner
