@@ -215,7 +215,7 @@ voice = Engine
 title = Movements
 text = A movement is a cause whose demand is on the whole realm: an easier take, open or shut borders, peace, a law.
 text = It has a chapter in each region where its grievance stands, and a chapter with a quarter strength founds another in any region of the realm where the same grievance waits, next door or not.
-text = Its chapters stand on one ladder. The strongest steps up when it has the strength a lone cause needs (35 to strike, 70 to rise), and the rung it reaches is the movement's. Every other chapter then comes out at half that, a rung at a time, six months after its last step. A chapter marked sitting out has been bought or spent, or is waiting on its bill.
+text = Its chapters stand on one ladder. The strongest steps up when it has the strength a lone cause needs (35 to strike, 70 to rise), and the rung it reaches is the movement's. Only bread, the take, peace and the working day are risen for, unless an adventurer leads. Every other chapter then comes out at half that, a rung at a time, six months after its last step. A chapter marked sitting out has been bought or spent, or is waiting on its bill.
 text = Conceding answers every chapter at once. Pensions and soldiers go chapter by chapter, each with its own odds.
 
 [movement support]
@@ -229,13 +229,13 @@ title = Causes
 text = A cause is people below the state organised around one demand. It needs a grievance to be born and grows while the grievance stays sharp. You can concede, buy off its leader, or repress it.
 text = Grievances: hunger, what is taken, a shut border, cheap imports, a long war, no school (they want schooling made law), no road.
 text = Three more grow out of what you build past the usual half: grown towns under the lords want their Charter, hands gathered under roofs want the Ten-hour day (the Thaw under a Directorate), and under the councils a grown office meets a league that wants the Rotation of delegates. Those three want a law: conceding puts its bill on the table, the cause waits and pushes the bill, and once the law is in force that grievance is gone for good.
-text = A cause gains strength faster where its class is already organised. Unanswered, it climbs: a petition does nothing but ask; a strike raises unrest, and a strike over bread, the take, a war or one of those three laws leaves buildings standing empty; a rising raises it fast and teaches people to organise.
+text = A cause gains strength faster where its class is already organised. Unanswered, it climbs: a petition does nothing but ask; a strike raises unrest, and a strike over bread, the take, a war or one of those three laws leaves buildings standing empty; a rising, over bread, the take, a war or hours, raises it fast and teaches people to organise.
 text = Buying or breaking the leader only buys time: while the grievance lasts, someone else takes it up. Meet the demand, or remove the grievance, and it ends. Other realms have causes too.
 
 [buildings]
 voice = Engine
 title = Buildings
-text = Where the work is done. Every good has a building: farm, fuel works, mine, weaving mill, forge, arsenal, atelier, archive. Each level gives room to 100 hands, and hands with room in a building turn out more than twice what hands working at home do.
+text = Where the work is done. Every good has a building: farm, fuel works, mine, weaving mill, forge, arsenal, atelier, archive. Each level gives room to 100 hands, or 150 in the pits, and hands with room in a building turn out more than twice what hands working at home do.
 text = People drift toward buildings with room, so what you build decides what your realm makes, past what the market alone would ask for. Owners, lords and communes keep up the usual pace by themselves: room for half of every trade. What you order is what goes beyond that. A growing people outgrows what was built for it.
 text = Every realm runs on the same rule. Other rulers keep a treasury as you do and order buildings out of a small share of what it takes in, and a strike empties their buildings as it does yours. What a ruler ordered stands through a change of order and through a conquest.
 
@@ -244,7 +244,7 @@ voice = Engine
 title = Who works how
 text = What you build decides the relation people work under. Half of every trade housed is the usual world; past that, the classes shift. Under capital those working on their own account become wage hands. Under the lords the traders of the towns grow. Under councils and the Directorate the cadre grows with the plant it runs.
 text = Buildings standing short of hands take on the unwaged. And people gathered under one roof organise faster than people scattered in cottages: what a ruler builds also builds the people who will one day answer her.
-text = The classes you swell also count for more when a bill is weighed: the middle counts a fifth at its usual size, and up to twice that when your towns or small owners have doubled.
+text = The classes you swell gain clout by their numbers, and clout moves bills.
 
 [pools]
 voice = Engine
@@ -261,7 +261,7 @@ text = Order from the Build page: open a building's row and press + beside a reg
 [works]
 voice = Engine
 title = Works
-text = Lasting things a region builds: granary, road, port, workshop quarter, school, fort. Up to three of each. Each is drawn on the map on the spot where it stands: light when finished, dotted yellow while it is going up, grey in other realms.
+text = Lasting things a region builds: granary, road, port, workshop quarter, school, fort, waterworks. Up to three of each. Each is drawn on the map on the spot where it stands: light when finished, dotted yellow while it is going up, grey in other realms.
 text = A work is paid for week by week until it is finished (a quarter of its monthly price each week) and draws tools, ore and fuel from the region's market, so building in a shortage is slow and makes the shortage worse. Halt one and it keeps what was done. Other realms build too, according to who rules them. Each work is wanted by one class and paid for by another.
 
 [methods]
@@ -284,7 +284,7 @@ text = Rights can also be won at a peace table, or named as what a war is for. A
 voice = Engine
 title = Trade policy
 text = A law. Free trade opens every border; Mercantilism lets exports out freely and cuts imports to a quarter, taxed; Protectionism lays a tariff both ways, so about a quarter crosses and your treasury takes 15% of it; Isolationism shuts every border.
-text = Only a trade law keeps a customs house. Behind a tariff, mercantilism or a shut border your works turn out 12% more, and the stalls pay the toll on what still comes from abroad.
+text = Only a trade law keeps a customs house. Behind a tariff, mercantilism or a shut border your works turn out 20% more, and the stalls pay the toll on what still comes from abroad.
 text = With no trade law, custom rules by who rules you: lords take tolls, capital keeps every door open, the Directorate shuts out the market, the councils trade freely with their own kind. Custom takes no revenue and shelters nothing.
 text = Under capital free trade is the custom: a tariff law or mercantilism can be passed, and repealing it opens the doors again. The lords can pass any of the four. The councils and the Directorate have no trade laws yet: their plan trades by custom. Other realms pass trade laws too, by what their classes believe.
 text = A border carries only what its warier side allows. Embargoing one neighbour is yours to do at once; trade inside your own realm is never taxed. The Open Gates and Home Goods movements want a trade law, and conceding to them puts it on the table.
@@ -314,7 +314,7 @@ voice = Engine
 title = War and peace
 text = You decide the politics of war: declare it, call others in, make peace. You do not move armies. The economy fights: strength is people, tools, the state's share of output and how organised a society is, and an angry rear fights badly.
 text = The side that declares names what the war is for. Each pair of enemy realms that touch has its own line, moved by battles toward whoever is stronger there. At either end of a line the side pushing occupies a region across it, or frees one of its own. Land held is not land owned: only the peace moves a border. The map draws each line as a trench on the side being pushed back, and held land with ticks in the occupier's colour.
-text = Declaring costs nothing. Within half a year 3 of every hundred people are under arms and make nothing, so the land or the works lose their hands. The lords draw the peasants; capital draws the unwaged and the workers; a commune draws everyone alike.
+text = Declaring costs no money, though most goals cost infamy. Within half a year 3 of every hundred working hands are under arms, at the usual call-up, and make nothing, so the land or the works lose their hands. The lords draw the peasants; capital draws the unwaged and the workers; a commune draws everyone alike.
 text = The army buys arms, coal and ore in the realm's own markets, which pulls hands to the arsenals and the pits, away from bread and tools. Short of fuel it fights up to three tenths weaker, short of ore a fifth. Soldiers are paid by the year from the treasury. The army stands down over a year of peace.
 text = Every other ruler fights by the same rule: they declare, call up, pay their soldiers from their own treasury, carry their weariness, write letters and give in. Their wars spark on the map too. And a realm that takes provinces gathers infamy.
 
@@ -349,7 +349,7 @@ voice = Engine
 title = Laws
 text = A law is a bill that has to be fought through. Each month it moves by the clout of the classes for it, minus those against, plus a quarter of the way for each year you pay to push it.
 text = The fight changes people even if the bill fails.
-text = A law in force binds your own hand: it sets a floor or a ceiling on one of your levers, and the barred settings stay barred while it stands. Every year a tenth of what it did to the mood, to organisation and clarity, and to wages or tribute is done again. What it built or broke is done once.
+text = Many laws bind your own hand: they set a floor or a ceiling on a lever or two, and the barred settings stay barred while the law stands. Every year a tenth of what it did to the mood, to organisation and clarity, and to wages or tribute is done again. What it built or broke is done once.
 text = To be rid of a law you must repeal it, which is a bill like any other with the sides turned round. Every law answers a question, and there is one law to a question: carry a rival and the law in force on that question is struck the same day. Where no law is in force, custom rules and nothing binds you.
 text = Laws come in three kinds: reform, reaction and acceleration.
 
@@ -358,7 +358,7 @@ voice = Engine
 title = Levers
 text = The standing settings of your rule, five steps each. An order is taken at once, but what is in force turns toward it day by day: about a season for one step when nobody stands in the way.
 text = Somebody usually does. A turn that bears on the ruled is dragged by how organised and clear they are; a turn that eases them is dragged by how organised your own rulers are. At full strength either can make it take three times as long.
-text = Each lever sits on the page of the thing it moves: investment with Build, the take with Books, hours and shares with Classes, armed men with Causes.
+text = Each lever sits on the page of the thing it moves: investment with Build, the take with Books, hours and shares with Classes, armed men with Movements.
 text = The marker on the strip under the steps shows what is in force now; the strip's colours are a forecast for each setting against leaving the lever as it is (green better, red worse, yellow a trade). A law in force can bar the far settings of a lever altogether.
 
 [encirclement]
@@ -389,24 +389,24 @@ voice = Engine
 title = Subject realms
 text = A realm beaten in war can be made a subject of the winner in place of losing land. It keeps its own rulers, its order and its borders.
 text = A subject pays its overlord a fifth of what its treasury takes in, year after year. It declares no wars of its own and is called into its overlord's. Whoever attacks a subject meets its overlord too, and whoever attacks an overlord meets its subjects.
-text = Neither may declare war on the other, with one exception: a subject may throw its overlord off. It is free at once and at war with the realm it was sworn to. A subject nobody plays does so once its arms are four fifths of its overlord's.
+text = Neither may declare war on the other, with one exception: a subject may throw its overlord off. It is free at once and at war with the realm it was sworn to. A subject nobody plays has one chance in ten of doing so each year, once its arms are four fifths of its overlord's.
 text = A subject holds no subjects of its own. If its overlord's realm ends, it is free.
 
 [peace table]
 voice = Engine
 title = The peace table
-text = Where a war is ended. A peace is a set of concessions, each with a weight: a realm humbled (25), reparations (35), a province (50), a subject realm (70), a small realm annexed whole (90).
-text = A side can ask as much as its position commands: a hundred times the front as it stands for that side, and a point for every point the other side's will to fight has fallen under 60. A province, a realm's freedom or the realm itself is given up only with the front at +50 or better for the side that asks.
+text = Where a war is ended. A peace is a set of concessions, each with a weight: a realm humbled (25), investment rights (30), reparations (35), a province (50), a subject realm (70), a change of order (80), a small realm annexed whole (90).
+text = A side can ask as much as its position commands: the war score as it stands for that side, and a point for every point the other side's will to fight has fallen under 60. A province, a realm's freedom, its order or the realm itself can be asked for only with the war score at +50 or better. With a province goes every other region the winner's armies hold, save the loser's last.
 text = A subject realm keeps its rulers and borders, pays tribute and fights its overlord's wars. Only a realm of two regions or fewer can be annexed whole, and nothing else can be asked with it.
 text = A white peace asks nothing of either side. The side that was declared on signs one while it is not winning. The side that declared came for something: it signs once the front has turned against it by 15, its will to fight is 50 or under, or the war has lasted eight years.
-text = Humbled: the loser's rulers lost a war in front of their own people. Their organisation falls by 10 in every region they rule, which is what holds an order up when a crisis comes, and the truce holds ten years.
+text = Humbled: the loser's rulers lost a war in front of their own people. Their organisation (the commoners', under the councils) falls by 10 in every region they rule, which is what holds an order up when a crisis comes, and the truce holds ten years.
 text = Reparations: the loser pays the winner twice its own soldiers' pay each year the truce holds, out of its treasury.
-text = A side whose will to fight reaches zero gives in: it is humbled and gives up a province without being asked, and pays as well if the front was lost too. Every ruler makes peace by this rule.
+text = A side whose will to fight reaches zero gives in and is humbled. If it was declared on, it gives what was named; if it declared, a province. It pays as well if the front was lost. Every ruler makes peace by this rule.
 
 [war-weariness]
 voice = Engine
 title = War-weariness
-text = Every realm carries its wars, yours and the others alike: one year of weariness for each year at war, slept off at half that pace in peace.
+text = Every realm carries its wars, yours and the others alike: one year of weariness for each year at war, slept off at half that pace in peace. A higher call-up tires them faster, and so does an enemy waging attrition.
 text = A rested people rallies to a new war for two years. A weary one does not, and its unrest climbs faster the more years it carries.
 
 [will to fight]
@@ -420,15 +420,15 @@ text = A ruler still worn from its last war does not declare a new one. The War 
 [truce]
 voice = Engine
 title = Truce
-text = After a peace, neither side may declare war on the other for five years.
+text = After a peace, neither side may declare war on the other for five years, or ten if one was humbled.
 
 [ground rent]
 voice = Engine
 title = Ground rent
 text = What the estates are paid for land they own and others work. It exists only under capital, and only where estates of the old order still hold farms, fuel works or mines: capital that rises under lords finds the land already owned.
-text = It has two parts. Land richer than the poorest land in use anywhere yields more for the same work, and whoever owns the ground takes the difference. And even the poorest ground pays a twentieth of what it yields, because it is owned and can be withheld.
-text = Rent is taken before profit is counted. It comes off capital's surplus, so the more the estates hold, the less there is to plough back into new plant, and the landlords eat what they are paid: none of it is invested.
-text = It fades without anyone taking anything: old plant wears out of the estates' hands and new plant is capital's. A change of order that does not suffer estates ends it at a stroke.
+text = It has three parts. Land richer than the poorest land in use anywhere yields more for the same work, and whoever owns the ground takes the difference. And even the poorest ground pays a twentieth of what it yields, because it is owned and can be withheld. Every nineteen years the leases are renewed, and the owner charges for what the tenant built.
+text = Rent is taken before profit is counted. It comes off capital's surplus, so the more the estates hold, the less there is to plough back into new plant, and the landlords eat what they are paid: none of it is invested. A Land value tax takes half the rent for the treasury. Land to the nation takes all of it, from every owner.
+text = It fades without anyone taking anything: old plant wears out of the estates' hands and new plant is capital's. Land to the nation passes a tenth of the estates' works to the realm each year. A change of order that does not suffer estates ends it at a stroke.
 
 [landlords]
 voice = Engine
@@ -441,7 +441,7 @@ text = They eat the rent and plough none of it back. They rule beside capital, a
 voice = Engine
 title = What the owners drew
 text = Under capital, what is made over wages and the realm's take is the owners'. Ground rent comes off first, to the estates. Of the profit that is left, a part is ploughed back and the rest is drawn by capital and eaten. The Books page shows each line for last year.
-text = None of it is your treasury's money but one line: what the realm's own buildings draw, the levels your treasury paid for. That is paid to your treasury by the day, as the take is, and shows in the books as dividends. Other rulers are paid theirs the same way. Capital eats only what its own plant draws.
+text = Your treasury draws what the realm's own buildings earn, the levels it paid for, and any rent a land law gives it. The realm's own draw is paid by the day, as the take is, and shows in the books as dividends. Other rulers are paid theirs the same way. Capital eats only what its own plant draws.
 
 [held by]
 voice = Engine
@@ -449,7 +449,7 @@ title = Who owns it
 text = Every level of a building is somebody's: the realm's, capital's, the estates', or the people's who work in it.
 text = An order founds ownership in its own image. Under lords the usual pace of building builds for the estates, under capital for capital, under a Directorate for the state, under the councils for those who do the work. Every level a treasury pays for, yours or another ruler's, is the realm's.
 text = What was founded outlasts the order. A change of order takes only from owners the new order does not suffer: councils take from capital and the estates, a Directorate takes everything, lords take from capital and from those who work. Capital takes nothing from the estates, so capital that rises under lords finds the land already owned: landlords. Old plant wears out of private hands and new plant is the founding owner's, so their share shrinks with the years.
-text = Under capital, ground rent goes to the estates, profit to capital, and what the realm's own levels draw to the realm's treasury. Owners build with their own pools too.
+text = Under capital, ground rent goes to the estates, profit to capital, and what the realm's own levels draw to the realm's treasury. A land law can send half the rent or all of it to the treasury. Owners build with their own pools too.
 text = A building's levels can change hands without a revolution. On the Build page you can sell the realm's levels to the owner whose pool can pay, at what the books say they are worth, or buy the private owners out from your treasury.
 text = The laws on who may own decide what is allowed: under Laissez-faire the realm may hold nothing and sells a building a year; under the Public enterprise act it buys out at half the price; under the Co-operative act what the realm builds is handed to those who work it, and their share of the profit is the wage earners'.
 text = Owners remember a buy-out for five years in their approval. Other rulers sell when their treasury runs short and buy out when it is full under that act.
@@ -474,14 +474,14 @@ voice = Engine
 title = The lines
 text = One line for each pair of enemy realms that touch, from −100 (they are pushing into you) to +100 (you into them).
 text = Each side's strength goes to its lines by the people living on each. Battles come about once a month on a line; the stronger side wins more of them, and each moves the line a step and kills on both sides, the loser three of every four.
-text = At either end, the side pushing occupies a region across the line, or frees one of its own, and the line settles back a third of the way. An occupied region turns out half, and the army that holds it takes a tenth of what it pays its own realm.
+text = At either end, the side pushing occupies a region across the line, or frees one of its own, and the line settles back to about 35. An occupied region turns out half, and the army that holds it takes a tenth of what it pays its own realm.
 
 [call-up]
 voice = Engine
 title = Call-up
 text = How many of the realm's working hands are under arms, in five steps from Stand down (0.9 in 100) to Total (7.2 in 100); Partial, 3 in 100, is where a realm stands unless told otherwise.
 text = A higher step makes the army stronger and wears the people out faster, and the soldiers come out of their own classes' work, by the levy of the order.
-text = General is what the reserves used to be. The setting holds in peace too: a realm stood down looks weaker to its neighbours.
+text = The setting holds in peace too: a realm stood down looks weaker to its neighbours.
 
 [who pays]
 voice = Engine
@@ -562,8 +562,8 @@ text = So what keeps the councils: a cadre kept poor, assemblies kept organised 
 [infamy]
 voice = Engine
 title = Infamy
-text = What the neighbours remember. A realm gathers it the day it declares a war for something that is taken: one for a province, one for a subject, one for each region of a realm annexed.
-text = Land taken that was never named, by a breakthrough or by the side declared on, is counted when it changes hands. It sheds one in twenty years.
+text = What the neighbours remember. A realm gathers it the day it declares a war for something that is taken: one for a province, one for a subject, one for each region of a realm annexed, one for a change of order, a half for investment rights.
+text = Land taken that was never named, by a breakthrough or by the side declared on, is counted when it changes hands. In a war for land, each region held adds a tenth a year; raiding adds a half, terror one. A realm sheds one in twenty years.
 text = At 2 its neighbours begin to act. In each year it is at war, a neighbour of it that is at peace may join whoever it is fighting: 40 chances in 100 at 2, and 40 more for each point above. The strongest such neighbour comes first.
 text = It is the same for every realm. A feared neighbour is easier to fight, because others come in beside you. A realm that takes and takes ends up fighting everyone around it at once.
 
@@ -843,8 +843,8 @@ text = Amend a creed two whole steps from what its class believes and the faithf
 voice = Engine
 title = Who owns the voice
 text = The state sets the line only in what it owns. Under capital, capital raises presses of its own, the church temples of its own, and the movement of the ruled its own halls, each staffed and paid by its owner and preaching its owner's creed.
-text = The laws decide who may own. Press licensing lets capital keep one press a region and pays the state for it; Freedom of the press lets capital and the movement print; a State press shuts every press but the state's.
-text = An established church is the state's and its tithe the treasury's; Toleration lets the church raise its own, kept by a tithe on the faithful; Separation gives it the temples and the state none.
+text = The laws decide who may own. Press licensing lets capital keep one press a region; Freedom of the press lets capital and the movement print; a State press shuts every press but the state's.
+text = An established church is the state's, and its tithe is paid in working time; Toleration lets the church raise its own, kept by a tithe on the faithful; Separation gives it the temples and the state none.
 text = The Right to combine makes the movement's halls legal; the Combination act shuts them.
 
 [hegemony]
@@ -883,8 +883,8 @@ text = Each holds a creed. A new order inherits the old one's intellectuals, who
 voice = Engine
 title = Apparatus
 text = Where ideology is made: the temple, the press, the courts, the party, the workers' hall, the festival, and the school.
-text = Each stands at a level in a region, staffed by intellectuals, and acts only on what people learn of their conditions and on the pull of the ruling creed, more strongly the more open the hour. Propaganda fails on the hungry: its pull falls with their want.
-text = Each runs in a line: Censored, Guided, Customary, Lenient or Open. Censored doubles the propaganda and lets no news through; Open lets everything through and preaches nothing.
+text = Each stands at a level in a region, staffed by intellectuals, and most act on what people learn of their conditions and on the pull of the ruling creed, more strongly the more open the hour. Courts, party, halls and festivals do more besides. Propaganda fails on the hungry: its pull falls with their want.
+text = Each runs in a line: Censored, Guided, Customary, Lenient or Open. Censored triples the propaganda and lets two fifths of the usual news through; Open lets everything through and preaches nothing.
 
 # The map's views of the realms (item 519): what each one draws, read from the view's button,
 # its row in the menu, and the map's key. The views of the ground have theirs above (ground-*).

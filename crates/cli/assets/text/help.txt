@@ -26,7 +26,7 @@ text = Capital decides this, not the ruler: your realm asks and grants by the sa
 [league]
 voice = Engine
 text = A class with clout and organisation presses for the one law its creed wants most, and closes ranks behind a law it backs when a bill on the table would strike it. A movement grows with its class's clout and organisation while its reason stands, and fades when the law is won or lost.
-text = At full strength it moves a bill by 15 a year, for or against, and all of them together by no more than 40. Ignoring one costs nothing yet. Movements from below that want a law are under Causes.
+text = At full strength it moves a bill by 15 a year, for or against, and all of them together by no more than 40. Ignoring one costs nothing yet. Movements from below that want a law are on the Movements page.
 
 [clout]
 voice = Engine
@@ -50,10 +50,10 @@ voice = Engine
 text = How long a side can make its people carry the war. It starts at 100. Six come off for every year of war carried: every realm carries every war it has not slept off (a year at war adds a year, a year of peace sheds half of one). The front adds up to 15 for the side ahead and takes up to 30 from the side behind. Each province lost takes 15, unrest at home takes up to 40, and unpaid soldiers take 20.
 text = Each class also tires by its own: 4 points for every hundredth of its people dead, and 2.5 for every hundredth under arms. The side's will weighs its classes by their say: their people, by half again their organisation, and the ruling class twice over.
 text = Each order draws its army by its own levy: the peasants march for the lords, the unwaged and the workers fill capital's ranks, the commune raises one militia. The soldiers' work stops where they worked, on the land or in the works, and officers die at four tenths the rate of their men.
-text = The side that runs low writes first: at 50 or less it offers a peace with nothing changing hands unless you are already winning, and at 25 or less, with the front against it, it offers a province, though never its last. A side at 60 or more that is breaking your front names its price.
-text = At zero a side gives in: the province the terms name passes to the other side and the war ends, and nobody is asked. A realm that gives in with one region left is annexed and is gone, yours included. If both sides reach zero together, both armies go home and nothing changes hands.
+text = The side that runs low writes first: at 50 or less it offers a peace with nothing changing hands unless your war score is +50 or better, and at 25 or less, with the front against it, it offers a province, though never its last. A side at 60 or more that is breaking your front names its price.
+text = At zero a side gives in, and nobody is asked. The side declared on gives what the war was for. The side that declared gives a province. Either is humbled. A realm that gives up its last region is gone, yours included. If both sides reach zero together, both armies go home and nothing changes hands.
 
 [cost]
 voice = Engine
-text = Each year at war costs the treasury its upkeep and lives in the provinces on the front. Unrest across your realm grows with the years of war carried, after a short rally at the start. An empty treasury costs a quarter of your army. The ruled of the losing side grow clearer about who sent them.
+text = Each year at war costs lives in the provinces on the front, and its upkeep. The treasury pays that if you borrow for the war. Unrest across your realm grows with the years of war carried, after a short rally at the start. Then an empty treasury costs a quarter of your army. The ruled of the losing side grow clearer about who sent them.
 text = Upkeep is 12 a year for the first region under your flag and 6 for each other one, because soldiers are raised in all of them. That count takes in regions that fly your flag but keep another order, which the Regions figure at the top leaves out.

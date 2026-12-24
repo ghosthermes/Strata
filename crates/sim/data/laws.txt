@@ -785,7 +785,7 @@ bank = central
 # (the money owners lose the lever the debt gave them, and the state's own bank discounts the
 # works' bills in a slump, so plant is kept that the houses would have called in)
 effects = tools +0.18, ruling.org -0.08
-text = The bank of issue is the state's own. The realm may owe 24 months of its income at 3%, and half the interest comes back to the treasury. The money owners block it until a bank run breaks in the realm: for 10 years after one, capital backs it.
+text = The bank of issue is the state's own. The realm may owe 24 months of its income, at the Discount rate you set (3% at first), and half the interest comes back to the treasury. The money owners block it until a bank run breaks in the realm: for 10 years after one, capital backs it.
 done = The bank of issue at {region} was made the state's own. Half of what the realm pays in interest comes home.
 
 # Company law (item 511, the Capital expansion's second law group): who answers for a works'

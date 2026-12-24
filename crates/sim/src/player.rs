@@ -68,7 +68,7 @@ pub fn levers(mode: Mode) -> Vec<LeverDef> {
         Mode::Tributary => vec![
             lv("Tribute", 0.05, 0.35, 0.14, 1.0, "Share of the harvest taken from the villages. Fills the granary; hunger follows."),
             lv("Retainers", 0.0, 0.9, 0.3, 1.0, "Share of the take spent on armed men. Repression rises; the granary fills slower."),
-            lv("Relief", 0.0, 0.5, 0.25, -1.0, "Share of the take handed back in hard years. Softens famine; costs the granary."),
+            lv("Relief", 0.0, 0.5, 0.25, -1.0, "Share of the take handed back to the villages: all of it in a famine, seven tenths in other years. Softens famine; costs the granary."),
         ],
         Mode::Capitalist => vec![
             lv("Wage pressure", 0.0, 1.0, 0.0, 1.0, "Push wages down. Profits and investment rise; strikes and clarity follow, and a squeeze on demand."),
