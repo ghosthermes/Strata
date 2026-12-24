@@ -59,12 +59,14 @@ const PAGE_PARTS: &[(&str, &str)] = &[
     ("32-meter.js", include_str!("../assets/page/32-meter.js")),
     ("33-rock.js", include_str!("../assets/page/33-rock.js")),
     ("34-holds.js", include_str!("../assets/page/34-holds.js")),
-    ("35-stamps.js", include_str!("../assets/page/35-stamps.js")),
-    ("36-squares.js", include_str!("../assets/page/36-squares.js")),
+    ("35-keys.js", include_str!("../assets/page/35-keys.js")),
+    ("36-stamps.js", include_str!("../assets/page/36-stamps.js")),
+    ("37-squares.js", include_str!("../assets/page/37-squares.js")),
     ("gauges.css", include_str!("../assets/page/gauges.css")),
     ("hover.css", include_str!("../assets/page/hover.css")),
     ("figures.css", include_str!("../assets/page/figures.css")),
     ("22-figures.js", include_str!("../assets/page/22-figures.js")),
+    ("23-woodblock.js", include_str!("../assets/page/23-woodblock.js")),
     ("23-woodcut.js", include_str!("../assets/page/23-woodcut.js")),
 ];
 

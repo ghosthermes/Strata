@@ -151,7 +151,7 @@ void main() {
   // the ground laid into the projection's own sheet, from pjPaint
   function squaresPaint() {
     const P = SQ.plan, G = PJ.gl.sq, gl = G.gl, u = G.u, T0 = PJ.gl.T[0], terr = P.GL === "terrain", lit = GSAME.lit, id = gsId;
-    const tint = SL[3] ? gtint() : null, wx = SL[0] ? weatherLayer() : null, night = SL[0] && !lit ? nightLayer() : null, base = gbase();
+    const tint = SL[3] ? gtint() : null, wx = SL[0] ? weatherLayer() : null, night = terr && SL[0] && !lit ? nightLayer() : null, base = gbase();
     const living = terr && !chartOn() && cw >= FIELDS_NEAR && F && F.lv, fields = living && SL[1] ? (fieldPaths(), WAY.fieldCls) : null, roads = living && cw >= ROADS_NEAR && SL[2] ? wayPaths() : null;
     sqSheet("tIdx", P.key, g => { g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.pixelStorei(g.UNPACK_ALIGNMENT, 2); g.texImage2D(g.TEXTURE_2D, 0, g.R16I, P.ncx, P.ncy * 2, 0, g.RED_INTEGER, g.SHORT, P.idx); g.pixelStorei(g.UNPACK_ALIGNMENT, 4); });
     sqSheet("tBase", "b" + id(base), sqPic(base));

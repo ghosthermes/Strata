@@ -27,5 +27,5 @@ Where the design was wrong, and what was done instead:
 - It did not name the roads. They are lines drawn by the page, as wide as the screen's pixels ask,
   so they are still sent as one clear sheet when a box is cut or a road is built.
 
-Files: `page/36-squares.js` (new), `page/18-ground.js`, `page/19-living.js`, `page/24-projection.js`,
+Files: `page/37-squares.js` (new), `page/18-ground.js`, `page/19-living.js`, `page/24-projection.js`,
 `tools/page/compare.js`.

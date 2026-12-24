@@ -18,5 +18,5 @@ list, and carts, ships and houses of debate stand crisp where they used to be sl
   bent with the plane and straightened again, so its edges are whole pixels, as on the flat map.
 - `?oldmap` keeps the old way. The flat map is not touched.
 
-Files: `page/35-stamps.js` (new), `page/10-map.js`, `page/18-ground.js`, `page/24-projection.js`,
+Files: `page/36-stamps.js` (new), `page/10-map.js`, `page/18-ground.js`, `page/24-projection.js`,
 `tools/page/compare.js`.

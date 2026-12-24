@@ -35,8 +35,11 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('and does not repeat how a tip works', two.length === 2 && two[1][4] === 0, two);
   await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.mouse.move(640, 500);
   // ---- the seat's figures, levers and contradictions
-  const seps = await p.$$eval('#card .hard .badges > *', xs => xs.map(x => getComputedStyle(x, '::after').content));
-  check('the seat\'s figures have a point between them (' + seps.length + ')', seps.length >= 5 && seps.slice(0, -1).every(c => /·/.test(c)) && !/·/.test(seps[seps.length - 1]), seps);
+  // (item 966) the point goes before a figure, and the row hides it at a line's start, so that no line ends on one
+  const seps = await p.$$eval('#card .hard .badges > *', xs => xs.map(x => [getComputedStyle(x, '::before').content, getComputedStyle(x, '::after').content]));
+  const hid = await p.$eval('#card .hard .badges', e => { const c = getComputedStyle(e); return [parseFloat(c.marginLeft), c.clipPath, parseFloat(getComputedStyle(e.firstElementChild, '::before').width)]; });
+  check('the seat\'s figures have a point between them (' + seps.length + ')', seps.length >= 5 && seps.slice(1).every(c => /·/.test(c[0])) && seps.every(c => !/·/.test(c[1])), seps);
+  check('and no point shows at a line\'s start', hid[0] === -12 && hid[2] === 12 && / 11px\)$/.test(hid[1]), hid);
   const levers = await p.$$eval('#card .order .lv', xs => xs.map(x => [x.textContent, x.querySelector('.at').textContent]));
   check('each lever says where it stands (' + levers.map(l => l[0]).join(', ') + ')', levers.length >= 2 && levers.every(l => l[1].length > 1), levers);
   const rows = await p.$$eval('#card .feeds li .fig', xs => xs.map(x => x.getBoundingClientRect().height));
@@ -67,13 +70,13 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.keyboard.press('Escape'); await p.mouse.move(640, 500);
   check('the map-mode button names the mode in force', /Mode of production/.test(await p.$eval('#modebtn', x => x.textContent)), null);
   await p.click('#modebtn');
-  const menu = await p.$$eval('#modemenu [data-mode]', xs => xs.map(x => [x.dataset.mode, !!x.querySelector('.sw'), x.querySelector('small').textContent.length, getComputedStyle(x.querySelector('.sw')).backgroundImage + getComputedStyle(x.querySelector('.sw')).backgroundColor]));
-  check('its menu lists every mode with a swatch and a line on what it shows (' + menu.length + ')', menu.length >= 13 && menu.every(m => m[1] && m[2] > 5) && new Set(menu.map(m => m[3])).size >= menu.length - 2, menu);
+  const menu = await p.$$eval('#modemenu [data-mode]', xs => xs.map(x => [x.dataset.mode, !!x.querySelector('.sw'), (x.querySelector('small') || { textContent: x.dataset.t || '' }).textContent.length, getComputedStyle(x.querySelector('.sw')).backgroundImage + getComputedStyle(x.querySelector('.sw')).backgroundColor]));
+  check('its menu lists every mode with a swatch, and a line or a tip on what it shows (' + menu.length + ')', menu.length >= 13 && menu.every(m => m[1] && m[2] > 5) && new Set(menu.map(m => m[3])).size >= menu.length - 2, menu);
   const cols = await p.$$eval('#modemenu .col h4', xs => xs.map(x => x.textContent));
   check('in two named columns (' + cols.join(', ') + ')', cols.length === 2, cols);
   await p.click('#modemenu [data-mode="hunger"]');
   const after = await p.evaluate(() => [document.querySelector('#overlay').value, document.querySelector('#modemenu').hidden, document.querySelector('#modebtn').textContent, document.querySelector('#key').textContent]);
-  check('picking a mode sets the map, shuts the menu and renames the button', after[0] === 'hunger' && after[1] && /Want/.test(after[2]) && /in want/.test(after[3]), after);
+  check('picking a mode sets the map, shuts the menu and renames the button', after[0] === 'hunger' && after[1] && /Want/.test(after[2]) && /destitute/.test(after[3]), after);
   await p.click('#modebtn'); await p.keyboard.press('Escape');
   check('Escape shuts the menu', await p.$eval('#modemenu', x => x.hidden), null);
   await p.selectOption('#overlay', 'mode');

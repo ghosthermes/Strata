@@ -22,12 +22,12 @@
   const hegCol = h => h >= 0.6 ? "green" : h >= ORGANIC_H ? "yellow" : "red";
   const ORGANIC_H = 0.35;
   // the map's Hegemony view: each seat stained in the colour of the order its ruled read
-  // toward, as strongly as they withhold consent; red where the old cannot rule and the new
+  // toward, as strongly as they withhold consent; orange where the old cannot rule and the new
   // cannot be born
   function hegStain(r) {
     const h = hegAll()[r];
     if (!h || h[1] === null) return [C("faint"), 0.06];
-    if (h[4]) return [C("red"), 0.95];
+    if (h[4]) return [C("orange"), 0.95];   // (item 978: red is the communal order's here)
     return [h[6] !== null ? MODE_COL[h[6]] : MODE_COL[F.r[r][0]], Math.min(1, 0.06 + 1.1 * (1 - h[0]))];
   }
   function hegemonyHTML(r) {
@@ -114,7 +114,7 @@
     h += ls.map(([l, base, now, core, name]) => {
       const p = CONG.pick.find(x => x[0] === l), q = p ? p[1] : 0, bar = v => '<i style="flex:' + ((v + 1) / 2).toFixed(3) + ';background:var(--class-1)"></i><i style="flex:' + ((1 - v) / 2).toFixed(3) + ';background:var(--class-3)"></i>';
       const steps = open ? [-2, -1, 1, 2].map(s => '<button data-amend="' + l + ":" + s + '" aria-pressed="' + (q === s) + '"' + (core && s * base < 0 ? " disabled" : "") + ">" + (s > 0 ? "+" : "\u2212") + (Math.abs(s) === 2 ? "1" : "\u00bd") + "</button>").join("") : "";
-      return '<div class="strow" title="' + esc((core ? "Core law: cannot be amended against the order. " : "") + "The creed said " + base.toFixed(2) + ", now " + now.toFixed(2)) + '"><span>' + esc(name) + (core ? " \u26bf" : "") + "</span><b>" + now.toFixed(2) + (Math.abs(now - base) > 0.001 ? " <small>was " + base.toFixed(2) + "</small>" : "") + '</b><span class="lean" style="flex:1">' + bar(now) + "</span>" + (steps ? '<span class="lineset">' + steps + "</span>" : "") + "</div>";
+      return '<div class="strow" title="' + esc((core ? "Core law: cannot be amended against the order. " : "") + "The creed said " + base.toFixed(2) + ", now " + now.toFixed(2)) + '"><span>' + esc(name) + (core ? " <small>core</small>" : "") + "</span><b>" + now.toFixed(2) + (Math.abs(now - base) > 0.001 ? " <small>was " + base.toFixed(2) + "</small>" : "") + '</b><span class="lean" style="flex:1">' + bar(now) + "</span>" + (steps ? '<span class="lineset">' + steps + "</span>" : "") + "</div>";
     }).join("");
     if (open) h += '<div class="row"><button data-congress="1"' + (CONG.pick.length ? "" : " disabled") + ">Call the congress" + (CONG.pick.length ? " \u00b7 " + CONG.pick.length + " amendment" + (CONG.pick.length > 1 ? "s" : "") : "") + "</button></div>";
     return h;
