@@ -288,24 +288,24 @@
     if (started) causeMarks(ctx, wire && overlay === "causes");
     if (SL[3]) atlasNames(ctx);
     });
-    let items;
+    // (item 886, Raven: "some of the map modes have explainer text that might be superfluous
+    // claudeslop") the key is swatches with a word or two; what a view means is in its tooltip.
+    // A figure's chart shows the two ends of its scale, faint and full.
+    let items; const faint = c => "color-mix(in srgb, " + c + " 30%, transparent)", ends = (c, lo, hi) => [[faint(c), lo], [c, hi]];
     if (overlay === "realm") items = [[S("own"), "your realm"]];
-    else if (overlay === "causes") items = [[C("yellow"), "petition"], [C("orange"), "strike"], [C("red"), "rising"], [C("fg"), "lines show whose example a cause followed"]];
+    else if (overlay === "causes") items = [[C("yellow"), "petition"], [C("orange"), "strike"], [C("red"), "rising"]];
     else if (overlay === "mode") items = MODES.map((m, i) => [MODE_COL[i], m]);
     else if (overlay === "principal") items = world.rotors.map((m, i) => [ROT_COL[i], m]);
-    else if (overlay === "unrest") items = [[S("instab-unrest"), "brighter is angrier"]];
-    else if (overlay === "hunger") items = [[S("instab-hunger"), "brighter is deeper in want"]];
-    else if (overlay === "strain") items = [[S("instab-strain"), "brighter is nearer to breaking"]];
-    else if (overlay === "hegemony") items = [[C("fg"), "stained in the colour of the order the ruled read toward, stronger as they withhold consent"], [C("red"), "organic crisis"]];
-    else if (overlay === "concentration") items = [[C("yellow"), "brighter where fewer houses hold more of the plant"]];
-    else if (overlay === "strength") items = [[S("conflict"), "brighter realms are stronger in arms"]];
+    else if (overlay === "unrest") items = ends(S("instab-unrest"), "quiet", "near rising");
+    else if (overlay === "hunger") items = ends(S("instab-hunger"), "provided for", "destitute");
+    else if (overlay === "strain") items = ends(S("instab-strain"), "slack", "near breaking");
+    else if (overlay === "hegemony") items = ends(C("fg"), "consent", "withheld").concat([[C("red"), "organic crisis"]]);
+    else if (overlay === "concentration") items = ends(C("yellow"), "many houses", "cartel ground");
+    else if (overlay === "strength") items = ends(S("conflict"), "weak", "strong");
     else if (overlay === "culture") items = world.cultures.map((n, c) => [POL_COL[(c * 3 + 1) % POL_COL.length], n]);
-    else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
     else items = [];
-    // (in a figure's chart the borders take each region's order's colour)
-    if (started && ["unrest", "hunger", "strain", "strength", "principal", "hegemony", "concentration"].includes(overlay)) items.push([C("line2"), "borders in each order's colour"]);
     if (overlay === "trade") items = null;
-    const keyHTML = groundMode() && overlay !== "terrain" ? groundKey(overlay) : !items ? tradeKey() : items.map(([c, l], i) => '<span><i style="background:' + c + '"></i>' + (overlay === "mode" ? tt(MODE_TT[i], l) : esc(l)) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (wire ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
+    const keyHTML = groundMode() && overlay !== "terrain" ? groundKey(overlay) : !items ? tradeKey() : items.map(([c, l], i) => '<span><i style="background:' + c + '"></i>' + (overlay === "mode" ? tt(MODE_TT[i], l) : esc(l)) + "</span>").join(" ") + (overlay === "realm" ? " <span>◆ seat</span> <span>♛ your seat</span> " + (wire ? "" : '<span class="wkkey">' + tt("works", "works") + "</span>") : "");
     // (the key is written only when it changes: a write each frame of a pan made the page
     // work out its styles again before the next frame's colours could be read)
     if (keyHTML !== lastKey) { lastKey = keyHTML; $("key").innerHTML = keyHTML; }

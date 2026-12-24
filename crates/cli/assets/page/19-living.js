@@ -1523,7 +1523,7 @@
   function tradeKey() {
     // (each good is its sign alone, but the one shown, which carries its name: the key is one line)
     const pick = (world.goods || []).map((n, g) => '<button type="button" class="badge" data-tradeg="' + g + '" aria-pressed="' + (g === TRADE.g) + '" aria-label="' + esc(n) + '" title="' + esc(n) + '" style="--b:var(--' + GOOD_INK[g] + ')">' + GOOD_GLYPH[g] + (g === TRADE.g ? " " + esc(n) : "") + "</button>").join("");
-    return '<span class="tgoods">' + pick + "</span> " + [["red", "short"], ["orange", "dear"], ["aqua", "cheap"]].map(([c, l]) => '<span><i style="background:var(--' + c + ')"></i>' + l + "</span>").join(" ") + " <span>rays: wider is more, dashed by sea, marks run to the buyer</span>";
+    return '<span class="tgoods">' + pick + "</span> " + [["red", "short"], ["orange", "dear"], ["aqua", "cheap"]].map(([c, l]) => '<span><i style="background:var(--' + c + ')"></i>' + l + "</span>").join(" ");
   }
   $("key").addEventListener("click", e => { const b = e.target.closest("[data-tradeg]"); if (!b) return; TRADE.g = +b.dataset.tradeg; drawMap(); });
   // a region's line in the map's tooltip, in the Trade chart
