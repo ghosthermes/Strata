@@ -2091,6 +2091,12 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             let (ln, ld) = line_name(mode);
             let open = sim.open_decisions(game.year + 1);
             let cl = sim.clout();
+            // The class a cause stands on (item 989). One carried over from another order may name a
+            // class that order had and this one has not: the exploited class carries it from there.
+            let base = |c: &strata_sim::causes::Cause| {
+                let r = &sim.regions[c.region];
+                r.class(c.class).or_else(|| r.exploited()).map(|k| &r.classes[k])
+            };
             // (item 512: the rate of profit and Marx's six countertendencies for a seat under
             // capital, `Sim::profit_reading`; rates and shares in 1000, the pace and the two
             // prices in 100, holdings abroad in levels)
@@ -2274,7 +2280,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     list(sim.neighbours_of(me).iter(), |&q| format!("[{},{},{},{},{},{}]", q, s.border.get(&q).map(|x| *x as i32).unwrap_or(-1), sim.stance_toward(q, me, &modes), modes[q].index(), sim.at_war(me, q), sim.stance_toward(me, q, &modes)))
                 },
                 list(sim.causes.iter().enumerate().filter(|(_, c)| sim.ruled(c.region)), |(k, c)| format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     c.id,
                     c.kind.index(),
                     c.region,
@@ -2287,7 +2293,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     esc(sim.grievance_at(c.kind, c.region)),
                     esc(c.kind.demand_words()),
                     num(sim.buy_cost(c), 0),
-                    esc(c.class.name()),
+                    esc(base(c).map(|b| b.kind).unwrap_or(c.class).name()),
                     c.face.index(),
                     esc(&format!("{}: {}", strata_sim::causes::creeds()[c.creed].name, strata_sim::causes::creeds()[c.creed].words)),
                     c.backer.map(|b| esc(&sim.polities[b].name)).unwrap_or_else(|| "null".into()),
@@ -2306,7 +2312,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     sim.body_rung(k),
                     if sim.follows(k) { 1 } else if sim.wide_at(c.kind, c.region) && c.rung < sim.body_rung(k) && !sim.stands(k) { 2 } else { 0 },
                     // what sending soldiers against it costs (item 574)
-                    num(sim.repress_cost(c), 0)
+                    num(sim.repress_cost(c), 0),
+                    // the people of its class in its region, whose turnout its strength is (item 989)
+                    num(base(c).map(|b| b.share * sim.regions[c.region].pop).unwrap_or(0.0), 0)
                 )),
                 {
                     // causes across the border, which the player may back

@@ -1,0 +1,1 @@
+- The pacing test puts a stop down to the year the clock stands in. A stop at the turn of the year could be counted to the year before, which failed a pull request by timing alone. A crowded year now names its stops. (1028)
