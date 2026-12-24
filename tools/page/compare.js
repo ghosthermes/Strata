@@ -19,6 +19,9 @@ const OUT = process.env.COMPARE_OUT, ONLY = process.env.COMPARE_ONLY || '';
 // Before 893 every view was the same to the last bit. The count of pixels not equal to the bit is told beside it.)
 // (item 892: near, the movers are stamped upright in whole pixels, where the old way bent each one with the plane and
 // straightened it again. Their edges differ, and nothing else may: MOVERS is about a quarter of a hundredth of the picture)
+// (The window is one whose map is an even number of pixels each way, 600 by 506. The plane is centred in the map: at an odd
+// width every pixel's middle falls just on the line between two dots, as at LINES above, and both drawings round it by chance.)
+const ROOM = { width: 1030, height: 600 };
 const SHADE = 4;
 const MOVERS = 700;
 // (item 893: at these sizes of tile many a pixel's middle lies just on the line between two dots of the ground, and the
@@ -28,9 +31,10 @@ const LINES = 2900;
 // So each projected view is compared bare, by the rules above, and then with them on by squares of BLOCK pixels: a mark that
 // is gone, misplaced or of another colour changes the mean of its square by more than TONE, a sharper edge does not.)
 const BLOCK = 8, TONE = 16, BLOCKS = 5;
-// (closest, one town of a view may stand on a fold of the plane, where the old way set a mark by a reckoning some pixels out)
+// (closest, one town of a view may stand on a fold of the plane, where the old way set a mark by a reckoning some pixels out:
+// 28 squares in this window, all of them that one town, looked at 24 Dec 2026)
 const VIEWS = [
-  ['globe, whole', 'globe', 0.5, { allow: LINES }], ['globe, near', 'globe', 3, { allow: LINES }], ['globe, close', 'globe', 9, { allow: MOVERS }], ['globe, closest', 'globe', 16, { allow: MOVERS, marks: 24 }],
+  ['globe, whole', 'globe', 0.5, { allow: LINES }], ['globe, near', 'globe', 3, { allow: LINES }], ['globe, close', 'globe', 9, { allow: MOVERS }], ['globe, closest', 'globe', 16, { allow: MOVERS, marks: 32 }],
   ['globe, by night', 'globe', 3, { night: true, allow: LINES }], ['globe, in winter', 'globe', 3, { month: 0, allow: LINES }], ['globe, with the lantern', 'globe', 5, { lamp: true, allow: MOVERS }],
   ['mercator', 'mercator', 4, {}], ['plain', 'plain', 4, {}], ['flat', '', 4, {}],
 ];
@@ -39,7 +43,7 @@ const VIEWS = [
   const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) failed++; };
   const views = VIEWS.filter(v => v[0].includes(ONLY));
   const lane = async mine => {
-    const p = await (await b.newContext({ viewport: { width: 1000, height: 600 } })).newPage(); p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
+    const p = await (await b.newContext({ viewport: ROOM })).newPage(); p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
     await p.goto(PAGE + '?bench#world=1015&era=80'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.click('#begin'); await p.waitForTimeout(600);
     const B = (f, a) => p.evaluate(f, a);
     await B(() => {

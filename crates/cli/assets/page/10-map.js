@@ -196,7 +196,7 @@
     if (pjOn()) { PJ.dirty |= rec ? 16 : 4; pjStamp(2); PJ.signs = new Map(); }   // (the names are handed over afresh: item 766)
     strataSync();
     const tdm = BENCH ? performance.now() : 0;
-    const ctx = rec ? mrecBegin() : mctx, bw = mapBW, bh = mapBH, apart = namesApart(bw, bh);   // (names keep the screen's own dots when the map has larger ones: item 896)
+    const ctx = rec ? mrecBegin() : mctx, bw = mapBW, bh = mapBH, apart = namesApart(bw, bh), lwd = (w, dots) => apart ? Math.max(w, dots * sharpK()) : w;   // (with larger dots the names keep the screen's own, and a border is never so thin that a dot only half takes its colour: item 1092)
     ctx.clearRect(0, 0, bw, bh);
     shadeColors();
     if (LOOP) groundDraw();
@@ -263,8 +263,8 @@
         // kept in tile units and drawn at the copy's scale (a looping map's tiles are square)
         const { pe, re } = gpaths(); ctx.save(); ctx.scale(cw, chh); ctx.lineCap = "round";
         ctx.globalAlpha = 0.9; ctx.lineWidth = 1 / cw; ctx.strokeStyle = C("line2"); ctx.stroke(re);
-        ctx.globalAlpha = 0.55; ctx.lineWidth = 3.4 / cw; ctx.strokeStyle = "#000"; ctx.stroke(pe);
-        ctx.globalAlpha = 0.8; ctx.lineWidth = 1.3 / cw; ctx.strokeStyle = C("fg"); ctx.stroke(pe);
+        ctx.globalAlpha = 0.55; ctx.lineWidth = lwd(3.4, 2) / cw; ctx.strokeStyle = "#000"; ctx.stroke(pe);
+        ctx.globalAlpha = 0.8; ctx.lineWidth = lwd(1.3, 0.8) / cw; ctx.strokeStyle = C("fg"); ctx.stroke(pe);
         ctx.restore();
       } else {
       const pe = new Path2D(), re = new Path2D();
@@ -292,8 +292,8 @@
     if (started && !wire && LOOP) {
       const own = gownPath(), picked = sel >= 0 && !(own && GR.ownN === 1 && F.r[sel] && F.r[sel][14]);
       ctx.save(); ctx.scale(cw, chh); ctx.lineCap = "round"; ctx.lineJoin = "round";
-      if (own) { ctx.globalAlpha = 0.6; ctx.strokeStyle = "#000"; ctx.lineWidth = 4 / cw; ctx.stroke(own); ctx.globalAlpha = 1; ctx.strokeStyle = S("own"); ctx.lineWidth = 2 / cw; ctx.stroke(own); }
-      if (picked) { const p = gselPath(); ctx.lineCap = "butt"; ctx.globalAlpha = 0.75; ctx.strokeStyle = "#000"; ctx.lineWidth = 3.4 / cw; ctx.stroke(p); ctx.globalAlpha = 1; ctx.setLineDash([6 / cw, 5 / cw]); ctx.strokeStyle = S("sel"); ctx.lineWidth = 2 / cw; ctx.stroke(p); }
+      if (own) { ctx.globalAlpha = 0.6; ctx.strokeStyle = "#000"; ctx.lineWidth = lwd(4, 2.6) / cw; ctx.stroke(own); ctx.globalAlpha = 1; ctx.strokeStyle = S("own"); ctx.lineWidth = lwd(2, 1.4) / cw; ctx.stroke(own); }
+      if (picked) { const p = gselPath(); ctx.lineCap = "butt"; ctx.globalAlpha = 0.75; ctx.strokeStyle = "#000"; ctx.lineWidth = lwd(3.4, 2.4) / cw; ctx.stroke(p); ctx.globalAlpha = 1; ctx.setLineDash([6 / cw, 5 / cw]); ctx.strokeStyle = S("sel"); ctx.lineWidth = lwd(2, 1.4) / cw; ctx.stroke(p); }
       ctx.restore();
     }
     else if (started && !wire) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

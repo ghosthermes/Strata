@@ -3,6 +3,8 @@
   const BENCH = /[?&]bench\b/.test(location.search) ? { boot: [], frameBytes: 0, worldBytes: 0, wasmBytes: () => X.memory.buffer.byteLength } : null;
   if (BENCH) { window.STRATA_BENCH = BENCH; BENCH.made = MADE; BENCH.sum = () => worldSum(); }   // (made: worlds made beside the page, item 865)
   const read = () => { if (BENCH) BENCH.frameBytes = X.out_len(); return JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len()))); };
+  // where each good came from and went at the last market (items 525 and 529), or null before a game
+  const flowPull = () => { try { X.flows_json(); const j = read(); return j && j.g ? j : null; } catch (e) { return null; } };
 
   const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
   const MODE_COL = [C("yellow"), C("blue"), C("red"), C("purple"), C("gray")];
