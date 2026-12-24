@@ -134,9 +134,21 @@
     if (e.type === "keydown") { const again = box.querySelector('[data-ev="' + k + '"]'); if (again) again.focus(); }
     return true;
   }
+  // Whose history a line is (item 972). Every ruler's laws, works and wars are written with the
+  // same marks as the player's, and "Your realm" had let all of them in: a new player's own
+  // legends opened on roads and ports finished in realms across the sea. A line is yours if it
+  // stands in a region you rule, if it is a law or a work of a region you ruled in this sitting
+  // (a lost seat keeps its history), or if it is a war or a peace that names your realm.
+  const HELD = { world: null, set: new Set() };
+  function mineLine() {
+    if (HELD.world !== world) { HELD.world = world; HELD.set = new Set(); }
+    const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0)); for (const i of realm) HELD.set.add(i);
+    // (a realm's name changes its first word with its order: "Fiefs Ouva", then "Combine Ouva")
+    const me = F.seat && !F.seat.over && F.pn[F.seat.polity] ? F.pn[F.seat.polity].replace(/^\S+ (?=\S)/, "") : "";
+    return e => realm.has(e[1]) || (e[2] === 19 && (e[1] < 0 || HELD.set.has(e[1]))) || ((e[2] === 20 || e[2] === 21) && !!me && e[3].includes(me));
+  }
   function renderLegends() {
-    const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
-    const keep = e => lfilter === "all" || (lfilter === "sel" ? e[1] === sel : (realm.has(e[1]) || e[2] === 19 || e[2] === 15 || e[2] === 20 || e[2] === 21));
+    const mine = mineLine(), keep = e => lfilter === "all" || (lfilter === "sel" ? e[1] === sel : mine(e) || e[2] === 15);
     const list = []; events.forEach((e, k) => { if (keep(e)) list.push(k); });
     // A chronicle (item 355): the year stands once in the margin, at the first line written under
     // it, with a rule above; a year in which one of your reigns began is headed with the order
@@ -148,8 +160,7 @@
   $("events").addEventListener("click", e => toggleLeg(e, renderLegends));
   $("events").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, renderLegends)) e.preventDefault(); });
   function renderTick() {
-    const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
-    const e = F.ev.filter(e => realm.has(e[1]) || e[2] === 19).pop() || F.ev[F.ev.length - 1];
+    const e = F.ev.filter(mineLine()).pop() || F.ev[F.ev.length - 1];
     if (e) $("tick").innerHTML = '<span class="y">Y ' + e[0] + "</span>" + rich(strip(e[3]));
   }
   // ---------- an open page holds still (item 388) ----------
@@ -490,8 +501,8 @@
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
       (F.wars.some(w => w.mine) ? '<div class="res ico"><span class="k ik" style="color:var(--conflict)">' + iconTT("war", "At war") + '</span><span class="v" style="color:var(--perf-down)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : "")));
     // a realm with long figures can outgrow the one-row bar on a narrow frame: the cells then sit
-    // closer, so no figure is cut off at the bar's end
-    { const tk = $("ticker"); tk.classList.remove("tight"); if (tk.scrollWidth > tk.clientWidth + 1) tk.classList.add("tight"); }
+    // closer, and if that is not enough their lines are cut short and then go (item 960), so no figure is cut off at the bar's end
+    { const tk = $("ticker"); tk.classList.remove("tight", "tighter", "tightest"); for (const c of ["tight", "tighter", "tightest"]) if (tk.scrollWidth > tk.clientWidth + 1) tk.classList.add(c); }
   }
   // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
   const SUBS_DEF = {
