@@ -14,8 +14,8 @@ text = 1 to 5: speed
 voice = Engine
 title = Your realm in figures
 text = These figures are read again as the days pass. Rest the pointer on one to see what moves it.
-text = Hold still: the box locks
-text = Underlined word: more
+text = Hold still: its box locks, so you can move into it
+text = Underlined word: opens another
 
 [region]
 voice = Engine
