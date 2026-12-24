@@ -9,8 +9,6 @@ other projected maps the borders, fronts and marks are drawn again only when one
 - **The layer stands still.** Its drawings run against a stand-in that writes their calls down and
   sums them. Where the sum is the last one's, nothing is drawn and nothing is sent. Otherwise the
   calls are played onto the canvas in order, so the picture is the same.
-
-
 - **The towns and marks are lists.** What still changed the layer was small and frequent: the lamps of
   the dark side as the sun moves, the towns, the works, the seats and the arms. On the projected maps
   they are now two lists of stamps, one under the borders and one over them, and the lamps are a sheet
