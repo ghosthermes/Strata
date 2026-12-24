@@ -15,4 +15,6 @@ Which questions come up was counted over 96 simulated reigns (`cargo run --relea
 
 Three older scenes were worked over after a look at all of them side by side: the strike's works have brick, pilasters and window frames; the trust's yard is paved and shaded; the farms for sale have people and sheaves in them.
 
+On a short window (item 986) the picture was squeezed to 240 pixels without smoothing, which broke its lines. It is now 280 wide and smoothed.
+
 Page only: no engine change, no titles changed, each picture cut once and kept. The captions had a second review; six were corrected. Checks: tools/page/counted.js.
