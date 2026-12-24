@@ -215,7 +215,7 @@ voice = Engine
 title = Movements
 text = A movement is a cause whose demand is on the whole realm: an easier take, open or shut borders, peace, a law.
 text = It has a chapter in each region where its grievance stands, and a chapter with a quarter strength founds another in any region of the realm where the same grievance waits, next door or not.
-text = Its chapters stand on one ladder. The strongest steps up when it has the strength a lone cause needs (35 to strike, 70 to rise), and the rung it reaches is the movement's. Only bread, the take, peace and the working day are risen for, unless an adventurer leads. Every other chapter then comes out at half that, a rung at a time, six months after its last step. A chapter marked sitting out has been bought or spent, or is waiting on its bill.
+text = Its chapters stand on one ladder. The strongest steps up when it has the strength a lone cause needs (35 to strike, 70 to rise), and the rung it reaches is the movement's. Every other chapter then comes out at half that, a rung at a time, six months after its last step. Only bread, the take, peace and the working day are risen for, unless an adventurer leads. A chapter marked sitting out has been bought or spent, or is waiting on its bill.
 text = Conceding answers every chapter at once. Pensions and soldiers go chapter by chapter, each with its own odds.
 
 [movement support]
@@ -229,7 +229,7 @@ title = Causes
 text = A cause is people below the state organised around one demand. It needs a grievance to be born and grows while the grievance stays sharp. You can concede, buy off its leader, or repress it.
 text = Grievances: hunger, what is taken, a shut border, cheap imports, a long war, no school (they want schooling made law), no road.
 text = Three more grow out of what you build past the usual half: grown towns under the lords want their Charter, hands gathered under roofs want the Ten-hour day (the Thaw under a Directorate), and under the councils a grown office meets a league that wants the Rotation of delegates. Those three want a law: conceding puts its bill on the table, the cause waits and pushes the bill, and once the law is in force that grievance is gone for good.
-text = A cause gains strength faster where its class is already organised. Unanswered, it climbs: a petition does nothing but ask; a strike raises unrest, and a strike over bread, the take, a war or one of those three laws leaves buildings standing empty; a rising, over bread, the take, a war or hours, raises it fast and teaches people to organise.
+text = A cause gains strength faster where its class is already organised. Unanswered, it climbs: a petition does nothing but ask; a strike raises unrest, and a strike over bread, the take, a war or one of those three laws leaves buildings standing empty; a rising raises it fast and teaches people to organise. Only bread, the take, a war and hours are risen for, unless an adventurer leads.
 text = Buying or breaking the leader only buys time: while the grievance lasts, someone else takes it up. Meet the demand, or remove the grievance, and it ends. Other realms have causes too.
 
 [buildings]
@@ -396,12 +396,12 @@ text = A subject holds no subjects of its own. If its overlord's realm ends, it 
 voice = Engine
 title = The peace table
 text = Where a war is ended. A peace is a set of concessions, each with a weight: a realm humbled (25), investment rights (30), reparations (35), a province (50), a subject realm (70), a change of order (80), a small realm annexed whole (90).
-text = A side can ask as much as its position commands: the war score as it stands for that side, and a point for every point the other side's will to fight has fallen under 60. A province, a realm's freedom, its order or the realm itself can be asked for only with the war score at +50 or better. With a province goes every other region the winner's armies hold, save the loser's last.
+text = A side can ask as much as its position commands: the war score as it stands for that side, and a point for every point the other side's will to fight has fallen under 60. A province, a realm's freedom, its order or the realm itself can be asked for only with the war score at +50 or better. With a province goes every other region the winner's armies hold, save the loser's capital.
 text = A subject realm keeps its rulers and borders, pays tribute and fights its overlord's wars. Only a realm of two regions or fewer can be annexed whole, and nothing else can be asked with it.
 text = A white peace asks nothing of either side. The side that was declared on signs one while it is not winning. The side that declared came for something: it signs once the front has turned against it by 15, its will to fight is 50 or under, or the war has lasted eight years.
 text = Humbled: the loser's rulers lost a war in front of their own people. Their organisation (the commoners', under the councils) falls by 10 in every region they rule, which is what holds an order up when a crisis comes, and the truce holds ten years.
 text = Reparations: the loser pays the winner twice its own soldiers' pay each year the truce holds, out of its treasury.
-text = A side whose will to fight reaches zero gives in and is humbled. If it was declared on, it gives what was named; if it declared, a province. It pays as well if the front was lost. Every ruler makes peace by this rule.
+text = A side whose will to fight reaches zero gives in and is humbled. If it was declared on, it gives what was named; if it declared, a province. Where a province is due and the winner neither holds one nor stands at +50, the war goes on. It pays as well if the front was lost. Every ruler makes peace by this rule.
 
 [war-weariness]
 voice = Engine
@@ -563,7 +563,7 @@ text = So what keeps the councils: a cadre kept poor, assemblies kept organised 
 voice = Engine
 title = Infamy
 text = What the neighbours remember. A realm gathers it the day it declares a war for something that is taken: one for a province, one for a subject, one for each region of a realm annexed, one for a change of order, a half for investment rights.
-text = Land taken that was never named, by a breakthrough or by the side declared on, is counted when it changes hands. In a war for land, each region held adds a tenth a year; raiding adds a half, terror one. A realm sheds one in twenty years.
+text = Land taken at a peace and never named, or taken by the side declared on, is counted when it changes hands. In a war for land, each region held adds a tenth a year; raiding adds a half, terror one. A realm sheds one in twenty years.
 text = At 2 its neighbours begin to act. In each year it is at war, a neighbour of it that is at peace may join whoever it is fighting: 40 chances in 100 at 2, and 40 more for each point above. The strongest such neighbour comes first.
 text = It is the same for every realm. A feared neighbour is easier to fight, because others come in beside you. A realm that takes and takes ends up fighting everyone around it at once.
 

@@ -15,7 +15,7 @@
     { const cr = F.seat.credit; t.owed = Math.max(0, -F.seat.treasury); t.limit = cr ? cr[1] : 0; t.debt = cr && cr[1] > 0 && !(cr[2] > 0) ? t.owed / cr[1] : 0; }
     t.losing = Math.max(0, ...F.wars.filter(w => w.mine).map(w => -w.score * w.mine));
     t.spent = Math.max(0, ...F.wars.filter(w => w.mine && w.fold[0][0] >= 0).map(w => 1 - w.sup[0][0] / 100));
-    t.spentLast = F.wars.some(w => w.mine && w.fold[0][0] >= 0 && w.fold[0][1]);
+    t.spentLast = F.wars.some(w => w.mine && w.fold[0][0] >= 0 && w.fold[0][1] && (w.mine > 0 || (w.goal || 1) & 33));
     const hit = [];
     for (const d of DANGER) {
       const v = t[d[0]], a = alarm[d[0]] || (alarm[d[0]] = { on: false, y: -99 });
