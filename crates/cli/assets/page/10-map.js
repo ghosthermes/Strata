@@ -24,7 +24,7 @@
     cw0 = Math.min(bw / W, bh / (H * ASP)); view(bw, bh);
     if (fitDue) fitRealm();
     map.width = Math.round(mapBW * dpr); map.height = Math.round(mapBH * dpr);
-    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0); MREC.key = "";
   }
   // place the map for the current zoom and centre, held so no edge of the land comes past the
   // box's edge (a map smaller than the box sits in the middle)
@@ -64,7 +64,7 @@
     // (item 843: a projected map turning inside its kept box draws nothing; the layers are drawn
     // again a moment after the turning rests, which sets the marks upright for the new angle)
     // (the rest is counted in frames, so a slow machine, which gains most, is not drawing again mid-turn)
-    if (pjOn() && PJ.kept) { PJ.rest = PJ_REST; return; }
+    if (pjOn() && PJ.kept) { PJ.rest = PJ_REST; if (STAMPS[2].n && stampsOn() && stampFar(2)) mapSoon(); return; }
     if (PJ) PJ.rest = 0;
     mapSoon();
   }
@@ -191,16 +191,46 @@
     MAPN.drawn++;
     spPal();
     if (!F) return;
-    if (pjOn()) { PJ.dirty |= 4; pjStamp(2); PJ.signs = new Map(); }   // (the names are handed over afresh: item 766)
+    // (item 894: on a projected map the layer's drawings are told to a stand-in first, 38-maplayer.js, and drawn and sent only where they differ)
+    const rec = mrecOn(); if (!rec) MREC.key = "";
+    if (pjOn()) { PJ.dirty |= rec ? 16 : 4; pjStamp(2); PJ.signs = new Map(); }   // (the names are handed over afresh: item 766)
     strataSync();
     const tdm = BENCH ? performance.now() : 0;
-    const ctx = mctx, bw = mapBW, bh = mapBH;
+    const ctx = rec ? mrecBegin() : mctx, bw = mapBW, bh = mapBH;
     ctx.clearRect(0, 0, bw, bh);
     shadeColors();
     if (LOOP) groundDraw();
     const line = (x1, y1, x2, y2, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1; };
     const wire = chartOn();
     document.body.classList.toggle("wire", wire);
+    // what stands over the lines: the seats, the works' signs, each realm's arms, the causes
+    const marks = ctx => {
+      if (MREC.bare) return;
+      const fs = Math.max(8, Math.min(chh, cw0 * 1.5 * 1.8) * 0.95);
+      ctx.font = "600 " + fs + "px " + C("mono");
+      if (SL[3]) world.regions.forEach((g, r) => {
+        const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
+        if (!seen(x * cw, y * chh, 24)) return;
+        // near enough that the seat's own town is drawn in its tile, the mark stands over the town
+        // (over as the copy is seen: a turned copy's top is its bottom)
+        const over = LOOP && started && markCell() >= HOUSES_NEAR, up = over ? townUp(y * W + x) * livUnit() + fs * 0.6 : 0, my = (y + 0.5) * chh + (FLIP ? up : -up);
+        if (over) { ctx.fillStyle = C("deep"); upright(ctx, x * cw + cw / 2, my, () => ctx.fillRect(-fs / 2 - 1, -fs / 2 - 1, fs + 2, fs + 2)); }
+        else if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
+        ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
+        // (item 505: before a game, seen from far off, every region's seat at full ink is white
+        // speckle over the whole world; they stand back until the view is close)
+        if (!started && zoom < 1.3 && !seatHere) ctx.globalAlpha = 0.4;
+        upright(ctx, x * cw + cw / 2, my, () => ctx.fillText(seatHere ? "♛" : "◆", 0, 1));
+        ctx.globalAlpha = 1;
+      });
+      if (started && !wire && SL[1]) workMarks(ctx);
+      // each realm's strength in arms, at its seat or its fronts (the living map, 0.101.0)
+      if (LOOP && started && !wire && SL[3]) livingArmies(ctx);
+      if (started) causeMarks(ctx, wire && overlay === "causes");
+    };
+    // (item 894: on a projected map the towns, the works and these marks are lists the card stamps, 36-stamps.js, and
+    // the lamps of the dark side a sheet it reads. A chart keeps its marks among its lines.)
+    const card = rec && stampsOn();
     // every copy of the world the box shows (one, on a flat map)
     forCopies(ctx, bw, bh, () => {
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -212,9 +242,9 @@
     for (let gy = 5; gy < H; gy += 5) { const Y = Math.round(gy * chh) + 0.5; ctx.moveTo(0, Y); ctx.lineTo(W * cw, Y); }
     ctx.stroke(); ctx.restore(); }
     // the lights on the night side, under the borders (the living map, 0.100.0)
-    if (LOOP && SL[1] && GL === "terrain") nightLights(ctx);
+    if (LOOP && SL[1] && GL === "terrain" && !card) nightLights(ctx);
     // the towns, under the borders (the living map, 0.101.0)
-    if (LOOP && started && !wire && SL[1]) { livingTowns(ctx); livingWorks(ctx); }
+    if (LOOP && started && !wire && SL[1] && !card && !MREC.bare) { livingTowns(ctx); livingWorks(ctx); }
     // Before a game the map is the ground itself with each order's colour washed flat over its
     // land (item 489; Raven's card, 15 Dec: "Colour wash over terrain"; the outside review of 16 Dec
     // took the dither chart for "a placeholder texture" and missed the geography under it). The
@@ -274,29 +304,14 @@
       if (!o(i + W, y + 1 < H)) line(x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh, S("sel"), 2, 1);
       if (!o(i - W, y > 0)) line(x * cw, y * chh, (x + 1) * cw, y * chh, S("sel"), 2, 1);
     }
-    const fs = Math.max(8, Math.min(chh, cw0 * 1.5 * 1.8) * 0.95);
-    ctx.font = "600 " + fs + "px " + C("mono");
-    if (SL[3]) world.regions.forEach((g, r) => {
-      const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
-      if (!seen(x * cw, y * chh, 24)) return;
-      // near enough that the seat's own town is drawn in its tile, the mark stands over the town
-      // (over as the copy is seen: a turned copy's top is its bottom)
-      const over = LOOP && started && markCell() >= HOUSES_NEAR, up = over ? townUp(y * W + x) * livUnit() + fs * 0.6 : 0, my = (y + 0.5) * chh + (FLIP ? up : -up);
-      if (over) { ctx.fillStyle = C("deep"); upright(ctx, x * cw + cw / 2, my, () => ctx.fillRect(-fs / 2 - 1, -fs / 2 - 1, fs + 2, fs + 2)); }
-      else if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
-      ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
-      // (item 505: before a game, seen from far off, every region's seat at full ink is white
-      // speckle over the whole world; they stand back until the view is close)
-      if (!started && zoom < 1.3 && !seatHere) ctx.globalAlpha = 0.4;
-      upright(ctx, x * cw + cw / 2, my, () => ctx.fillText(seatHere ? "♛" : "◆", 0, 1));
-      ctx.globalAlpha = 1;
-    });
-    if (started && !wire && SL[1]) workMarks(ctx);
-    // each realm's strength in arms, at its seat or its fronts (the living map, 0.101.0)
-    if (LOOP && started && !wire && SL[3]) livingArmies(ctx);
-    if (started) causeMarks(ctx, wire && overlay === "causes");
+    if (!card || wire) marks(ctx);
     if (SL[3]) atlasNames(ctx);
     });
+    if (rec && mrecEnd()) PJ.dirty |= 4;
+    if (card) {
+      stampLayer(1, SL[1] ? c => { if (GL === "terrain") nightSeats(c); if (LOOP && started && !wire && !MREC.bare) { livingTowns(c); livingWorks(c); } } : null);
+      stampLayer(2, wire ? null : c => { c.textAlign = "center"; c.textBaseline = "middle"; marks(c); });
+    }
     // (item 886, Raven: "some of the map modes have explainer text that might be superfluous
     // claudeslop") the key is swatches with a word or two; what a view means is in its tooltip.
     // A figure's chart shows the two ends of its scale, faint and full.
@@ -672,7 +687,7 @@
           out[o] = v - t > 96 ? core[r] : ink[r];
         }
       }
-      c2.putImageData(img, 0, 0);
+      c2.putImageData(img, 0, 0); cv.ver = (cv.ver || 0) + 1;   // (drawn afresh in place: item 894)
     } else stainSheets.splice(stainSheets.indexOf(sh), 1);
     stainSheets.unshift(sh);
     const q = g * cw / sh.cw; ctx.imageSmoothingEnabled = false; ctx.drawImage(sh.cv, sh.x * q, sh.y * q, sh.nx * q, sh.ny * q);
@@ -871,7 +886,7 @@
     frontBands().forEach(([fore, back, deep, d, p, q]) => {
       if (!deep) return;
       movedLine.add(p + ":" + q);
-      const hatch = new Path2D(), eF = new Path2D(), eB = new Path2D(), in_ = 0.3;
+      const hatch = new SumPath(), eF = new SumPath(), eB = new SumPath(), in_ = 0.3;
       d.forEach((n, i) => {
         if (n >= deep) return;
         const cx = i % W, cy = (i / W) | 0;
@@ -892,8 +907,9 @@
       ctx.lineCap = "butt";
     });
     (F.wars || []).forEach(w => (w.lines || []).forEach(([p, q]) => {
-      const scorch = Math.min(0.75, 0.35 + 0.13 * (w.age || 0)), dot = Math.max(1, Math.round(cw / 3));
-      const edges = [new Path2D(), new Path2D()];
+      // (item 894: in steps of a hundredth, under one shade, so a front that only grew a few days older is the same drawing)
+      const scorch = Math.round(100 * Math.min(0.75, 0.35 + 0.13 * (w.age || 0))) / 100, dot = Math.max(1, Math.round(cw / 3));
+      const edges = [new SumPath(), new SumPath()];
       [[p, q, 0], [q, p, 1]].forEach(([me, foe, k]) => F.r.forEach((rr, a) => { if (rr[1] !== me) return; F.r.forEach((ss, b) => { if (ss[1] !== foe) return;
         (borderCells.get(a + ":" + b) || []).forEach(([cx, cy]) => {
           // scorched ground: a checker of ash on the cell
@@ -1049,20 +1065,24 @@
     // and on a projected map sent to the card, twenty times a second, paused or not. It is the
     // bursts that keep it moving. With reduced motion the fronts' steady pixels are drawn as before.)
     const fighting = SL[4] && (bursts.length || (still && F.wars.length)), cars = tradeFlowOn() || tradeCarsOn() || picketsOn() || debatesOn() || floatsOn() || walkersOn();
+    // (item 892: on a projected map the same drawings make a list the card stamps, and this canvas is not touched)
+    const rec = stampsOn(), draws = [], over = f => rec ? draws.push(f) : forCopies(sctx, bw, bh, () => f(sctx));
     // the caravans alone, paused and with the view where it was, are left as they were drawn: an
     // open page holds still, and its canvas need not be painted again
     // (item 843: the same holds with no caravan at all. An empty layer was painted, and on a projected
     // map sent to the card, twenty times a second. And while a projected map is being turned the
     // layer waits: it is drawn for the new angle when the turn rests.)
-    const hold = !fighting && !sparks.length ? [pjOn() ? (PJ.rest ? "turning" : PJ.lon0 + ":" + PJ.lat0) : "", cars, TRADE.t, TRADE.g, SL[2], vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, MOVES.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), (F.bl || []).map(b => b.slice(0, 4).join(":")).join(","), FLOAT.key, Math.min(FLOAT_RISE, TRADE.t - FLOAT.t0) >= FLOAT_RISE, SL.join("")].join("|") : "";
+    const hold = !fighting && !sparks.length ? [pjOn() ? (rec ? "card" : "") + (PJ.rest ? "turning" + (rec && stampFar() ? STAMP.at : "") : PJ.lon0 + ":" + PJ.lat0 + ":" + PJ.S) : "", cars, TRADE.t, TRADE.g, SL[2], vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, MOVES.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), (F.bl || []).map(b => b.slice(0, 4).join(":")).join(","), FLOAT.key, Math.min(FLOAT_RISE, TRADE.t - FLOAT.t0) >= FLOAT_RISE, SL.join("")].join("|") : "";
     if (hold && hold === sparkStill) return;
     sparkStill = hold;
-    if (pjOn()) { PJ.dirty |= 8; pjStamp(3); }
+    if (pjOn() && !rec) { PJ.dirty |= 8; pjStamp(3); }
+    if (!rec) {
     if (sp.width !== Math.round(bw * dpr) || sp.height !== Math.round(bh * dpr)) { sp.width = Math.round(bw * dpr); sp.height = Math.round(bh * dpr); }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, bw, bh);
+    }
     // the caravans (item 91), the walkers (item 418), the picket lines and the debates at the seats (item 63), under the fronts' smoke
-    TRADE.drawn = 0; TRADE.flow = 0; TRADE.at = []; PICKETS.drawn = 0; DEBATES.drawn = 0; FLOAT.drawn = 0; MOVES.drawn = 0; if (cars) forCopies(sctx, bw, bh, () => { tradeFlow(sctx); tradeCaravans(sctx); livingWalkers(sctx); livingPickets(sctx); livingDebates(sctx); livingFloats(sctx); });
-    if (!fighting && !sparks.length) return;
+    TRADE.drawn = 0; TRADE.flow = 0; TRADE.at = []; PICKETS.drawn = 0; DEBATES.drawn = 0; FLOAT.drawn = 0; MOVES.drawn = 0; if (cars) over(c => { tradeFlow(c); tradeCaravans(c); livingWalkers(c); livingPickets(c); livingDebates(c); livingFloats(c); });
+    if (!fighting && !sparks.length) { if (rec) stampList(draws); return; }
     // each front: the cells on one side of the border flare in that side's colour
     F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => {
       // (no standing smoke since item 532: a front that the engine has not moved holds still. Battles
@@ -1075,19 +1095,20 @@
       sparks.forEach(s => { s.x += s.vx; s.y += s.vy; });
     }
     const px = Math.max(2.5, cw * 0.7);
-    forCopies(sctx, bw, bh, () => {
+    over(c => {
     if (still) { // no motion: mark the fronts with steady pixels instead
-      F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => [[ra, rb], [rb, ra]].forEach(([p, q]) => { sctx.fillStyle = MODE_COL[F.r[p][0]]; (borderCells.get(p + ":" + q) || []).forEach(([x, y], k) => { if (k % 2 === 0) sctx.fillRect(x * cw + cw / 4, y * chh + chh / 4, px, px); }); })));
+      F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => [[ra, rb], [rb, ra]].forEach(([p, q]) => { c.fillStyle = MODE_COL[F.r[p][0]]; (borderCells.get(p + ":" + q) || []).forEach(([x, y], k) => { if (k % 2 === 0) c.fillRect(x * cw + cw / 4, y * chh + chh / 4, px, px); }); })));
     }
     sparks.forEach(s => {
       if (!seen(s.x * cw, s.y * chh, 8)) return;
       const a = (1 - s.age / s.life) * s.peak, q = px * s.size;
-      sctx.globalAlpha = s.kind === 4 && s.age % 2 ? a * 0.5 : a;
-      sctx.fillStyle = s.kind === 4 ? CRACKLE()[Math.min(2, (s.age / s.life * 3) | 0)] : s.col;
-      sctx.fillRect(Math.round(s.x * cw), Math.round(s.y * chh), q, q);
+      c.globalAlpha = s.kind === 4 && s.age % 2 ? a * 0.5 : a;
+      c.fillStyle = s.kind === 4 ? CRACKLE()[Math.min(2, (s.age / s.life * 3) | 0)] : s.col;
+      c.fillRect(Math.round(s.x * cw), Math.round(s.y * chh), q, q);
     });
-    sctx.globalAlpha = 1;
+    c.globalAlpha = 1;
     });
+    if (rec) stampList(draws);
   }
   requestAnimationFrame(sparkFrame);
   // conquests elsewhere in the world flare once, in the conqueror's colour
