@@ -132,12 +132,21 @@ await p.evaluate(()=>STRATA_BENCH.projSet(''));
  ok(z.boxes-a.boxes>=5&&z.early===0&&!z.pend,'start screen globe: through zooms and a turn the sheet is never sent under a box it was not painted for ('+(z.boxes-a.boxes)+' boxes, '+z.early+' early)');
  // every layer, in a game too: zooms, a drag, held keys, and zooming through a turn (a second box cut while the first is drawn)
  await p.click('#begin');await p.waitForTimeout(500);for(let i=0;i<4&&!(await p.$eval('#card',c=>c.hidden));i++){const go=await p.$('#card #goon');if(go)await go.click().catch(()=>{});else await p.keyboard.press('Escape');await p.waitForTimeout(200)}await p.evaluate(()=>{try{strataPanel.close()}catch(e){}});await p.waitForTimeout(2000);
- await p.keyboard.press('Space');await p.mouse.move(m.x+m.width/2,m.y+m.height/2);const g0=await p.evaluate(()=>STRATA_BENCH.proj());
+ await p.keyboard.press('Space');await p.mouse.move(m.x+m.width/2,m.y+m.height/2);
+ // (item 932: a zoom now stays in its box; this check wants many boxes cut through a turn, so it runs the old way, a box a zoom step)
+ await p.evaluate(()=>STRATA_BENCH.projExact(true));const g0=await p.evaluate(()=>STRATA_BENCH.proj());
  for(const d of [-300,-300,300,300,-300]){await p.mouse.wheel(0,d);await p.waitForTimeout(500)}
  await p.mouse.down();for(let k=1;k<=30;k++){await p.mouse.move(m.x+m.width/2+k*8,m.y+m.height/2+Math.sin(k/6)*100);await p.waitForTimeout(30)}await p.mouse.up();
  for(let i=0;i<8;i++){await p.keyboard.down('d');await p.mouse.wheel(0,i%2?300:-300);await p.waitForTimeout(500);await p.keyboard.up('d')}await p.waitForTimeout(2500);
- const g=await p.evaluate(()=>STRATA_BENCH.proj());
+ const g=await p.evaluate(()=>STRATA_BENCH.proj());await p.evaluate(()=>STRATA_BENCH.projExact(false));
  ok(g.boxes-g0.boxes>=8&&g.off.every(n=>n===0),'globe in a running game: no frame is placed by one box while a layer holds another ('+(g.boxes-g0.boxes)+' boxes, off '+g.off.join(',')+')');
+ // item 932 (Raven's trial, 23 Dec: the globe is smooth left alone and every long hold falls at a new box): a zoom keeps its box
+ // while the scale stays near the box's own, and the box is cut close once the zoom rests
+ {await p.waitForTimeout(1500);const z0=await p.evaluate(()=>STRATA_BENCH.proj());
+  for(let i=0;i<3;i++){await p.mouse.wheel(0,-100);await p.waitForTimeout(350)}const z1=await p.evaluate(()=>STRATA_BENCH.proj());
+  await p.waitForTimeout(3000);for(let i=0;i<40&&(await p.evaluate(()=>STRATA_BENCH.proj().pend));i++)await p.waitForTimeout(500);const z2=await p.evaluate(()=>STRATA_BENCH.proj());
+  ok(z1.S>z0.S*1.3&&z1.boxes-z0.boxes<=1&&z1.off.every(n=>n===0),'(932) three notches of zoom cut at most one box ('+(z1.boxes-z0.boxes)+'), where each cut one');
+  ok(z2.boxes>z1.boxes&&!z2.roomy&&!z2.pend&&z2.off.every(n=>n===0),'(932) at rest the box is cut close for the new scale ('+(z2.boxes-z1.boxes)+' more, roomy '+z2.roomy+', waiting '+z2.pend+', off '+z2.off.join(',')+')');}
  // item 885 (Raven, 23 Dec: "the wasd panning speed (at least for globe mode) is too fast at maximum zoom out, and appropriate
  // and the more zoomed in levels"): far out the keys' pace follows the globe's size, close in it is the box's as before
  {const far=await p.evaluate(()=>{document.querySelector('#mapzoom [data-z="0"]').click();return [STRATA_BENCH.panPace(),STRATA_BENCH.proj().S]});

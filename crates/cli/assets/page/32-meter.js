@@ -125,7 +125,7 @@
     if (tr.i >= MT_TOUR.length) {
       if (tr.open) tr.ev.push(tr.open);
       const tell = (name, a) => { const w = a.map(e => e.worst).sort((x, y) => x - y); return name + ": " + a.length + (a.length ? " · the longest frame after each, mid " + mtQ(w, 0.5).toFixed(0) + ", worst " + w[w.length - 1].toFixed(0) + " ms · plane about " + (a.reduce((x, e) => x + e.mp, 0) / a.length).toFixed(1) + " million pixels" : ""); };
-      MT.tourOut = "\nthe globe moved by itself (" + (PJ.exact ? "plane cut to the pixel" : "plane sizes in steps") + "):\n  " + tr.rows.join("\n  ") + "\n  " + tell("new boxes of a new size", tr.ev.filter(e => e.fresh)) + "\n  " + tell("new boxes of the same size", tr.ev.filter(e => !e.fresh));
+      MT.tourOut = "\nthe globe moved by itself (" + (PJ.exact ? "a new box at every zoom step" : "a zoom keeps its box") + "):\n  " + tr.rows.join("\n  ") + "\n  " + tell("new boxes of a new size", tr.ev.filter(e => e.fresh)) + "\n  " + tell("new boxes of the same size", tr.ev.filter(e => !e.fresh));
       mtTourStop(); const b = MT.el && MT.el.querySelector('[data-mt="copy"]'); if (b) b.click(); return;
     }
     mtLeg(tr, now);
