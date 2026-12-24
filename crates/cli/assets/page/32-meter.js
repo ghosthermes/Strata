@@ -15,11 +15,11 @@
   // what the browser itself says held the page (its own count of long frames: scripts by name,
   // then layout and painting). What is left over is time the page waited on the card.
   const MT_SLOW = 50;
-  const MT = { depth: 0, fr: [0, 0, 0, 0, 0, 0], top: 0, frSent: 0, frBox: 0, obs: null,
+  const MT = { beats: 0, skip: 0, tr: null, tryOut: "", depth: 0, fr: [0, 0, 0, 0, 0, 0], top: 0, frSent: 0, frBox: 0, obs: null,
     on: false, el: null, raf: 0, last: 0, secAt: 0, frames: [], secs: [], cur: null, sent0: null, t0: 0 };
   const MT_KINDS = ["beat", "page", "map", "movers", "light", "globe"], MT_KEEP = 30;
   const mtNew = () => ({ f: [], k: MT_KINDS.map(() => [0, 0, 0]), sent: [0, 0, 0, 0], card: [[0, 0, 0], [0, 0, 0]], slow: { n: 0, ms: 0, k: [0, 0, 0, 0, 0, 0], top: 0, sent: 0, box: 0 }, held: { n: 0, ms: 0, script: 0, lay: 0, by: {} } });   // per kind: calls, ms, the longest
-  function mtTime(kind, f) { return function () { if (!MT.on) return f.apply(this, arguments); const t = performance.now(); MT.depth++; try { return f.apply(this, arguments); } finally { const d = performance.now() - t, k = MT.cur.k[kind]; MT.depth--; MT.fr[kind] += d; if (!MT.depth) MT.top += d; if (d > 0.05) { k[0]++; k[1] += d; if (d > k[2]) k[2] = d; } } }; }
+  function mtTime(kind, f) { return function () { if (!MT.on) return f.apply(this, arguments); if (!kind) MT.beats++; const t = performance.now(); MT.depth++; try { return f.apply(this, arguments); } finally { const d = performance.now() - t, k = MT.cur.k[kind]; MT.depth--; MT.fr[kind] += d; if (!MT.depth) MT.top += d; if (d > 0.05) { k[0]++; k[1] += d; if (d > k[2]) k[2] = d; } } }; }
   // (item 858) Raven, 23 Dec, of a whole globe filling a 1920 by 1080 window: "performance is still
   // pretty rough but it is better", while every timed kind of script was small. What the page asks
   // of the card is not script: the calls return at once and the card does the work after. Where the
@@ -58,6 +58,45 @@
   const mtCardRows = S => { const told = [0, 1].map(i => mtCards[i] && mtCards[i].ext); if (!told[0] && !told[1]) return mtCards[0] || mtCards[1] ? "\n(this browser does not tell the card's own time)" : "";
     return "\nthe card's own time: " + MT_CARD.map((name, i) => told[i] ? name + " " + S.card[i][1].toFixed(0) + " ms/s · " + S.card[i][0].toFixed(0) + "/s · each " + S.card[i][2].toFixed(1) + " · longest " + S.card[i][3].toFixed(0) : "").filter(Boolean).join("; "); };
   seaPaint = mtCardTime(1, seaPaint); pjPaint = mtCardTime(0, pjPaint);
+  // (item 931) Raven, 24 Dec, with two reports from the globe: "globe mode gets the worst performance for sure",
+  // "i wonder if its vestigial code?" In both, most of each slow frame was time no script and no draw call
+  // owned: the page waiting on the browser's own handling of the plane's layers. Thesis: the cost is the big
+  // layers copied to the card many times a second. Counter: a smaller plane in another browser ran worse, so
+  // it may be the drawing of them, or the browser composing them unseen, and none of that can be timed on a
+  // machine without a card. Synthesis: the meter tries each part on the machine the game is played on. The
+  // trial holds one part back at a time for a few seconds (a layer not sent, not drawn, the plane at half
+  // size, the layers shown to the browser's painter as before item 906) and writes the frames each way.
+  // The picture is wrong while it runs and is put right when it ends. Nothing is sent anywhere.
+  const MT_TRY = [["as it is", {}], ["as before 906, layers painted unseen", { cls: "projold" }], ["map layer kept from the painter too", { cls: "projnomap" }],
+    ["movers not sent", { hold: 8 }], ["movers not drawn", { hold: 8, skip: 8 }], ["light not sent", { hold: 2 }], ["light not drawn", { hold: 2, skip: 2 }],
+    ["map not sent", { hold: 4 }], ["map and ground not drawn", { hold: 5, skip: 4 }], ["nothing sent", { hold: 15 }], ["half-size layers", { cap: 0.5 }]];
+  let MT_TRY_MS = 5000, MT_TRY_SETTLE = 1000;
+  if (BENCH) BENCH.meterTryMs = (ms, settle) => { MT_TRY_MS = ms; MT_TRY_SETTLE = settle; };   // (the page test's: a short trial)
+  function mtTrySet(c) {
+    MT.skip = c.skip || 0; if (!PJ) return;
+    PJ.hold = c.hold || 0; document.body.classList.toggle("projold", c.cls === "projold"); document.body.classList.toggle("projnomap", c.cls === "projnomap");
+    const k = c.cap || 1; if ((PJ.capK || 1) !== k) { PJ.capK = k; if (PJ.on) { PJ.keep = null; PJ.cut = 1; reView(); } }
+    if (PJ.on) { PJ.dirty |= 31; mapSoon(); }
+  }
+  const mtTryOpen = (tr, now) => { tr.t0 = now; tr.f = []; tr.beats0 = MT.beats; tr.sent0 = PJ && PJ.sent ? PJ.sent.slice() : [0, 0, 0, 0]; tr.live = false; };
+  function mtTryStart() { if (MT.tr || !MT.on || !PJ || !PJ.on) return false; MT.tr = { i: 0, rows: [] }; MT.tryOut = ""; mtTrySet(MT_TRY[0][1]); mtTryOpen(MT.tr, performance.now()); return true; }
+  function mtTryStop() { if (!MT.tr) return; MT.tr = null; mtTrySet({}); }
+  function mtTryStep(now, gap) {
+    const tr = MT.tr, el = MT.el && MT.el.querySelector("pre");
+    if (!PJ || !PJ.on) { mtTryStop(); return; }
+    // (each way first settles: a new box is drawn whole before its frames are counted)
+    if (!tr.live) { if (now - tr.t0 < MT_TRY_SETTLE || (PJ.pend && now - tr.t0 < 6000)) return; mtTryOpen(tr, now); tr.live = true; return; }
+    tr.f.push(gap);
+    if (el && !MT.el.querySelector("textarea")) el.textContent = "Trying the globe's parts, " + (tr.i + 1) + " of " + MT_TRY.length + ": " + MT_TRY[tr.i][0] + ".\nLeave the map and the clock as they are. The picture is put right at the end.";
+    if (now - tr.t0 < MT_TRY_MS) return;
+    const f = tr.f.sort((a, b) => a - b), secs = (now - tr.t0) / 1000, sent = PJ.sent ? PJ.sent.map((v, i) => (v - tr.sent0[i]) / secs) : [0, 0, 0, 0];
+    tr.rows.push(MT_TRY[tr.i][0].padEnd(38) + (f.length / secs).toFixed(0).padStart(3) + " frames/s · 19 in 20 under " + mtQ(f, 0.95).toFixed(0).padStart(3) + " · worst " + f[f.length - 1].toFixed(0).padStart(3) + " · over 50 ms " + (f.filter(x => x > MT_SLOW).reduce((a, x) => a + x, 0) / secs).toFixed(0).padStart(3) + " ms/s · beats " + ((MT.beats - tr.beats0) / secs).toFixed(1) + "/s · sent " + sent.map(v => v.toFixed(0)).join(" ") + " · plane " + PJ.pbw + "x" + PJ.pbh);
+    tr.i++;
+    if (tr.i >= MT_TRY.length) { MT.tryOut = "\nthe globe's parts tried, " + MT_TRY_MS / 1000 + " s each (sent: shade light map movers):\n  " + tr.rows.join("\n  "); mtTryStop(); const b = MT.el && MT.el.querySelector('[data-mt="copy"]'); if (b) b.click(); return; }
+    mtTrySet(MT_TRY[tr.i][1]); mtTryOpen(tr, now);
+  }
+  const mtSkip = (bit, f, keep) => function () { if (MT.skip & bit) { if (keep) requestAnimationFrame(keep()); return; } return f.apply(this, arguments); };
+  drawMap = mtSkip(4, drawMap); seaPaint = mtSkip(2, seaPaint); sparkFrame = mtSkip(8, sparkFrame, () => sparkFrame);
   stepYear = mtTime(0, stepYear); render = mtTime(1, render); drawMap = mtTime(2, drawMap); sparkFrame = mtTime(3, sparkFrame); seaPaint = mtTime(4, seaPaint); pjPaint = mtTime(5, pjPaint);
   const mtQ = (a, q) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))] : 0;
   function mtSum(secs) {
@@ -106,7 +145,7 @@
     const S = mtSum(MT.secs), dpr = window.devicePixelRatio || 1;
     return ["Strata " + VERSION + " frame meter, last " + MT.secs.length + " s",
       "window " + innerWidth + "x" + innerHeight + " @" + dpr + " · map " + Math.round(mapBW) + "x" + Math.round(mapBH) + " · tile " + (+cw).toFixed(1) + " px · view " + (VIEW.proj || "own") + " · speed " + speed + (timer ? " running" : " paused") + (F ? " · year " + (F.y + 1) : ""),
-      "card: " + (MT.card || (MT.card = mtCard())), mtWhere(), mtLine(S), mtRows(S)].join("\n");
+      "card: " + (MT.card || (MT.card = mtCard())), mtWhere(), mtLine(S), mtRows(S)].join("\n") + MT.tryOut;
   }
   function mtFrame(now) {
     if (!MT.on) { MT.raf = 0; return; }
@@ -116,25 +155,27 @@
     // (the work timed since the last frame began fell in the frame that has just ended)
     if (gap > MT_SLOW) { const w = MT.cur.slow; w.n++; w.ms += gap; w.top += Math.min(gap, MT.top); MT.fr.forEach((v, i) => w.k[i] += v); if (sentN !== MT.frSent) w.sent++; if (boxN !== MT.frBox) w.box++; }
     try { mtCardRead(); } catch (e) {}
+    if (MT.tr && gap) mtTryStep(now, gap);
     MT.fr.fill(0); MT.top = 0; MT.frSent = sentN; MT.frBox = boxN;
     if (now - MT.secAt < 1000) return;
     // a second is closed: what the projection sent in it, then the box reads it
     const sent = PJ && PJ.sent ? PJ.sent.slice() : [0, 0, 0, 0]; MT.cur.sent = sent.map((v, i) => v - (MT.sent0 ? MT.sent0[i] : v)); MT.sent0 = sent;
     MT.cur.f.sort((a, b) => a - b); MT.secs.push(MT.cur); if (MT.secs.length > MT_KEEP) MT.secs.shift();
     const S = mtSum([MT.cur]); MT.cur = mtNew(); MT.secAt = now;
-    if (MT.el && !MT.el.querySelector("textarea")) MT.el.querySelector("pre").textContent = mtLine(S) + "\n" + mtRows(S);
+    if (MT.el && !MT.tr && !MT.el.querySelector("textarea")) MT.el.querySelector("pre").textContent = mtLine(S) + "\n" + mtRows(S);
   }
   function mtSet(on) {
     MT.on = !!on;
-    if (!MT.on) { if (MT.el) { MT.el.remove(); MT.el = null; } if (MT.obs) { MT.obs.disconnect(); MT.obs = null; } seaTm = null; return; }
+    if (!MT.on) { mtTryStop(); if (MT.el) { MT.el.remove(); MT.el = null; } if (MT.obs) { MT.obs.disconnect(); MT.obs = null; } seaTm = null; return; }
     if (!MT.obs) try { if ((PerformanceObserver.supportedEntryTypes || []).includes("long-animation-frame")) { MT.obs = new PerformanceObserver(mtHeld); MT.obs.observe({ type: "long-animation-frame" }); } } catch (e) { MT.obs = null; }
     seaTm = { n: 0, sized: 0, ms: [0, 0, 0], max: [0, 0, 0], long: [0, 0, 0] };
     MT.cur = mtNew(); MT.secs = []; MT.last = 0; MT.secAt = performance.now(); MT.sent0 = null;
     if (!MT.el) {
       const el = MT.el = document.createElement("div"); el.id = "meter"; el.className = "toast";
-      el.innerHTML = '<pre>Measuring.</pre><div class="row"><button type="button" data-mt="copy">Copy the report</button><button type="button" data-mt="off">Turn off</button></div>';
+      el.innerHTML = '<pre>Measuring.</pre><div class="row"><button type="button" data-mt="copy">Copy the report</button><button type="button" data-mt="try" title="On a globe or another projection: holds back one part of the map at a time, about a minute in all, and adds the frames each way to the report.">Try the globe\'s parts</button><button type="button" data-mt="off">Turn off</button></div>';
       el.onclick = e => {
         const b = e.target.closest("[data-mt]"); if (!b) return;
+        if (b.dataset.mt === "try") { const t0 = el.querySelector("textarea"); if (t0) t0.remove(); if (!mtTryStart() && !MT.tr) { b.textContent = "Open the globe first"; setTimeout(() => { b.textContent = "Try the globe's parts"; }, 2500); } return; }
         if (b.dataset.mt === "off") { VIEW.meter = 0; viewApply(); mtSet(false); return; }
         // the report stands in the box, picked out, whether or not the browser lets the page copy it
         let t = el.querySelector("textarea"); if (!t) { t = document.createElement("textarea"); t.readOnly = true; el.insertBefore(t, el.querySelector(".row")); }
@@ -157,5 +198,6 @@
     row.querySelectorAll("[data-meter]").forEach(b => b.onclick = () => { VIEW.meter = +b.dataset.meter; viewApply(); mtSet(VIEW.meter); viewCard(); });
   };
   if (VIEW.meter) mtSet(true);
-  window.__strata.meter = () => ({ on: MT.on, secs: MT.secs.length, report: MT.on ? mtReport() : "", sum: MT.on ? mtSum(MT.secs) : null });
+  window.__strata.meterTry = () => mtTryStart();
+  window.__strata.meter = () => ({ trying: !!MT.tr, on: MT.on, secs: MT.secs.length, report: MT.on ? mtReport() : "", sum: MT.on ? mtSum(MT.secs) : null });
   window.__strata.meterSet = on => { VIEW.meter = on ? 1 : 0; mtSet(on); };
