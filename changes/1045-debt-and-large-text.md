@@ -1,0 +1,4 @@
+- The warning that a realm is close to default goes to the Books. It had offered six things to buy, and told you to ease your levers, which lowers the take the limit follows. (1045)
+- At the Largest text size the year's closing card no longer covers the first letters of the news. (1046)
+- A province's name is written whole on the Realm page; the seat's badge goes under it when both do not fit. (1047)
+- A card that comes in January gives the year on the clock. It had given the year before. (1048)

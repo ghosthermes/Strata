@@ -36,22 +36,25 @@
   }
   function dangerCard(hit, t) {
     const s = F.seat, re = new RegExp(hit.map(d => d[4].source).join("|"), "i"), atWar = hit.some(d => d[0] === "losing" || d[0] === "spent");
-    let h = '<div class="danger"><h3>Year ' + (F.mo ? F.y + 1 : F.y) + " · " + esc(F.pn[s.polity]) + "</h3>";
+    // (item 1045: a realm close to default was offered six things to buy, and told to ease its levers,
+    // which lowers the very take the limit follows. It goes to the Books)
+    const owing = hit.every(d => d[0] === "debt");
+    let h = '<div class="danger"><h3>Year ' + (F.mo || F.d ? F.y + 1 : F.y) + " · " + esc(F.pn[s.polity]) + "</h3>";
     for (const d of hit) h += "<h2>" + esc(d[2]) + "</h2>" + (d[0] === "losing" || d[0] === "spent" ? runupHTML(Object.keys(threads).filter(k => /^war:/.test(k) && F.wars.some(w => w.mine && (w.a.concat(w.b)).includes(+k.slice(4)))), -1) : "") + "<div>" + rich(d[3](t)) + ' <span class="muted">' + rich(d[5]) + "</span></div>";
     // (item 1030: a war being lost was answered with newsfeeds to buy and virgin land to plough, and
     // the way to peace stood below them, out of sight. Only what helps the war is listed, and the
     // War page is the first button)
-    const helps = decsHTML(s, "all", re, atWar);
-    if (helps || !atWar || s.pending && s.pending.answer < 0) h += "<h3>What you can do</h3>";
+    const helps = decsHTML(s, "all", re, atWar || owing);
+    if (helps || !(atWar || owing) || s.pending && s.pending.answer < 0) h += "<h3>What you can do</h3>";
     if (s.pending && s.pending.answer < 0) h += dilHTML(s.pending, true);
     h += helps;
     const l0 = s.levers[0];
-    if (!atWar) h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line.") + "</div>";
-    h += atWar ? '<div class="row beginrow"><button id="tolev" aria-pressed="true">Open the War page</button><button id="goon2">Carry on</button></div>'
+    if (!atWar && !owing) h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line.") + "</div>";
+    h += atWar || owing ? '<div class="row beginrow"><button id="tolev" aria-pressed="true">Open the ' + (atWar ? "War" : "Books") + ' page</button><button id="goon2">Carry on</button></div>'
       : '<div class="row"><button id="tolev">Go to ' + l0[0] + '</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't warn me about this again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
-    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = atWar ? "war" : leverHome(F.seat.levers[0][0]); showTab("realm"); };
+    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = atWar ? "war" : owing ? "budget" : leverHome(F.seat.levers[0][0]); showTab("realm"); };
     $("goon2").onclick = () => { $("card").hidden = true; play(); };
     for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { for (const d of hit) alarm[d[0]].mute = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
   }
@@ -83,7 +86,7 @@
   }
   function risingCard(c) {
     const [id, kind, reg, name, leader, rung, str, g, line, why, want, buy] = c;
-    let h = '<div class="danger"><h3>Year ' + (F.mo ? F.y + 1 : F.y) + " · " + esc(world.regions[reg].name) + "</h3>" + wcStrike(c, "cause:" + kind + "/" + reg + "|" + F.y) + "<h2>" + esc(name) + " has risen</h2>" + whoHTML(c[17], "leads it.") + runupHTML(["cause:" + kind + "/" + reg], reg) + "<div>" + rich("It grew out of " + why + ". It wants " + want + ". A rising drives unrest up every month and teaches people to organise; after about a year it burns out and starts again from a petition, angrier.") + "</div>";
+    let h = '<div class="danger"><h3>Year ' + (F.mo || F.d ? F.y + 1 : F.y) + " · " + esc(world.regions[reg].name) + "</h3>" + wcStrike(c, "cause:" + kind + "/" + reg + "|" + F.y) + "<h2>" + esc(name) + " has risen</h2>" + whoHTML(c[17], "leads it.") + runupHTML(["cause:" + kind + "/" + reg], reg) + "<div>" + rich("It grew out of " + why + ". It wants " + want + ". A rising drives unrest up every month and teaches people to organise; after about a year it burns out and starts again from a petition, angrier.") + "</div>";
     h += '<div class="row beginrow"><button id="tocause" aria-pressed="true">Answer it</button><button id="goon2">Carry on</button></div>';
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't pause for risings again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
