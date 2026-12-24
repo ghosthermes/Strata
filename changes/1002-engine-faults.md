@@ -1,6 +1,6 @@
 # 1001 to 1006: engine faults from the playtest of 24 December
 
-For the first patch after Wuliuan. The words on the page change; no world, map print, checksum,
+The words on the page change; no world, map print, checksum,
 save or pinned figure does. Nothing needs re-pinning. (1005 and 1006 are measured here and not built.)
 
 - 1000, names, went into Wuliuan with 1007 (PR 229).
