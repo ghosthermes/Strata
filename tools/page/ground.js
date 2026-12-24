@@ -78,6 +78,11 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const shore = await p.evaluate(() => STRATA_BENCH.shore());
   ok(shore.wet === 0, `every tile of a region is drawn as land or lake (${shore.wet} as sea)`);
   ok(shore.drawn > 0.2 * shore.all && shore.drawn < 0.9 * shore.all, `a share of the smallest streams is drawn (${shore.drawn} of ${shore.all} tiles)`);
+  // items 977 and 979: your land has its line whatever is picked, its ink is read, and names stand clear
+  const mine = await p.evaluate(async () => { const B = STRATA_BENCH; B.projSet(''); B.look(B.seatTile(), 4); await new Promise(r => setTimeout(r, 900)); return { own: B.ownLine(), names: B.lettered(), ink: B.inkOf('rgb(235, 219, 178)') }; });
+  ok(mine.own.line && mine.own.lands >= 1, `your realm is outlined (${mine.own.lands} regions)`);
+  ok(mine.ink.join() === '235,219,178', `an ink given as rgb() is read as that ink (${mine.ink.join(', ')})`);
+  ok(mine.names[0] >= 1 && mine.names[1] >= 1 && mine.names[2] * 3 <= mine.names[0], `near, realms and regions are both lettered (${mine.names[0]} and ${mine.names[1]}), few names over a town or a flag (${mine.names[2]})`);
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close();
   process.exit(failed ? 1 : 0);

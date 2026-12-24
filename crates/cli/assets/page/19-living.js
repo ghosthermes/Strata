@@ -733,6 +733,20 @@
   // the banners, over the works: a pole in the land's ivory and a flag in the realm's own
   // order's colour, your own with a gilt finial (a pale flag would read as a white one), and
   // near, a pip for every ARMY_PIP of its strength under the flag, in rows of five
+  // where the towns and the armies' flags stand on the sheet, for the names to keep off (item 979)
+  const armyOff = (i, pw, wide) => Math.max(cw / 2, (townSide(i) + 0.6) * livUnit()) + pw + 2 + wide;
+  function mapThings() {
+    // each as it is seen, from its tile's middle: left, top, right, bottom (a turned copy's sheet is turned with it)
+    const out = [], u = livUnit(), k = FLIP ? -1 : 1, put = (i, l, t, r, b) => { const x = (i % W + 0.5) * cw, y = (((i / W) | 0) + 0.5) * chh; if (seen(x, y, 300)) out.push([x + Math.min(k * l, k * r), y + Math.min(k * t, k * b), x + Math.max(k * l, k * r), y + Math.max(k * t, k * b)]); };
+    if (markCell() >= HOUSES_NEAR && LIV.reach) for (const [i, R] of LIV.reach) put(i, -R[0] * u, -R[2] * u, R[1] * u, R[3] * u);
+    if (cw >= ARMY_NEAR && LIV.armies) {
+      const b = Math.max(1.5, cw / 4), pips = cw >= PIPS_NEAR, st = Math.max(2, Math.round(b * 0.6)) + 3, pw = Math.max(1, Math.round(b / 2)), wide = Math.max(3 * b, pips ? 5 * st : 0);
+      for (const [i] of LIV.armies) { const off = armyOff(i, pw, wide); put(i, -off - 2, -5 * b - 2, -off + wide + pw, 0); }
+    }
+    if (debatesOn()) for (const b of F.bl) { const i = debateTown(b[0]), cy = (townUp(i) + 2) * u; put(i, -4 * u, -cy - 2.6 * u, 4 * u, -cy + 2.5 * u); }
+    if (picketsOn()) F.r.forEach((_, r) => { const n = picketCount(r); if (!n) return; const i = picketTown(r); if (i >= 0) { const y0 = (townDown(i) + 0.5) * u; put(i, -n * u, y0 - 2.6 * u, n * u + u, y0 + 2 * u); } });
+    return out;
+  }
   function livingArmies(ctx) {
     if (cw < ARMY_NEAR || !GR) return;
     livingNow();
@@ -741,7 +755,7 @@
     // the seat's mark and its town stay clear
     const q = Math.max(2, Math.round(b * 0.6)), st = q + 3, pw = Math.max(1, Math.round(b / 2));
     for (const [i, m, p] of LIV.armies) {
-      const off = Math.max(cw / 2, (townSide(i) + 0.6) * livUnit()) + pw + 2 + Math.max(3 * b, pips ? 5 * st : 0);
+      const off = armyOff(i, pw, Math.max(3 * b, pips ? 5 * st : 0));
       const x = i % W, y = (i / W) | 0, col = MODE_COL[polMode(p)] || C("fg");
       upright(ctx, Math.round((x + 0.5) * cw + (FLIP ? off : -off)), Math.round(y * chh + chh / 2), () => {
         LIV.drawn[1]++;

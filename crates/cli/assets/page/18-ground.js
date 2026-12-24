@@ -166,7 +166,7 @@
         const wt = L[3][i];
         return wt === 7 ? [30, 40, 46] : wt === 4 ? [214, 222, 210] : wt === 6 ? [235, 228, 210] : wt === 3 ? [69, 133, 136] : wt === 2 ? [131, 165, 152] : wt === 5 ? [177, 98, 134] : wt === 1 ? gramp([[80, 73, 69], [104, 157, 106]], L[6][i] / 255) : [60, 56, 54];
       }
-      case "rock": return gdim(GROCK[L[2][i]] || GROCK[0], land ? 1 : 0.7);
+      case "rock": { const c = GROCK[L[2][i]] || GROCK[0]; return land ? c : GROCK[0].map((v, k) => (v * 0.75 + c[k] * 0.25) * 0.5); }
       case "fertility": return land ? (lk ? [40, 50, 56] : gramp(GFERT, GR.fert[i] / 255)) : [30, 38, 44];
       case "deposits": {
         const c = land ? (lk ? [40, 50, 56] : [62, 57, 54]) : [30, 38, 44], r = L[7][i], a = L[8][i] / 255;
@@ -484,7 +484,7 @@
     const lit = GL === "terrain" && SL[0] && !!seaGL(), terr = GL === "terrain";
     // (each is asked as the drawing asks it, since asking is also what builds it)
     const tint0 = started ? gtint() : null, wx0 = started ? weatherLayer() : null, night0 = nightLayer();
-    const tiles = SL[3] ? tint0 : null, wx = SL[0] ? wx0 : null, night = SL[0] && !lit ? night0 : null;
+    const tiles = SL[3] ? tint0 : null, wx = SL[0] ? wx0 : null, night = terr && SL[0] && !lit ? night0 : null;
     const living = terr && started && !chartOn() && cw >= FIELDS_NEAR && F && F.lv;
     return [gsId(GR), gsId(GR.chunks), shc.width, shc.height, bw, bh, dpr, ox, oy, cw, chh, GL, started, SL.join(""), lit, theme, FLIP, copies(bw, bh).join(";"),
       tiles ? gsId(tiles) + ":" + GR.tintKey : "", wx ? gsId(wx) + ":" + wxSame() : "", night ? gsId(night) + ":" + NIGHT.built + ":" + VIEW.soft : "",
@@ -562,7 +562,8 @@
       if (wx && SL[0]) g.drawImage(wx, 0, 0, W, H, 0, 0, W * s, H * s);
       // (a softer night, item 428: the dark at half strength, the lights as they are)
       // (where the ground is lit on the graphics card the dark is laid there, so a lamp can push it back: item 681)
-      if (night && SL[0] && !lit) { g.globalAlpha = VIEW.soft ? 0.5 : 1; g.drawImage(night, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
+      // (item 978: nor over a view of the ground's own figures, whose colours must be the key's)
+      if (night && SL[0] && !lit && GL === "terrain") { g.globalAlpha = VIEW.soft ? 0.5 : 1; g.drawImage(night, 0, 0, W, H, 0, 0, W * s, H * s); g.globalAlpha = 1; }
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     // the lit ground over the drawn one (item 455), or the drawn one alone
@@ -589,29 +590,63 @@
   function gpaths() {
     const key = F.r.map(s => s[1]).join(",");
     if (GR.paths && GR.pathKey === key) return GR.paths;
-    const pe = new Path2D(), re = new Path2D(), E = gedges();
+    const E = gedges(), pe = [], re = [];
     // (the coast is drawn with the ground, so only borders between regions are kept here)
-    for (let k = 0; k < E.length; k += 6) {
-      const a = E[k], b = E[k + 1], x1 = E[k + 2], y1 = E[k + 3], x2 = E[k + 4], y2 = E[k + 5];
-      if (F.r[a][1] !== F.r[b][1]) { pe.moveTo(x1, y1); pe.lineTo(x2, y2); continue; }
-      const qx = (x2 - x1) / 4, qy = (y2 - y1) / 4; re.moveTo(x1 + qx, y1 + qy); re.lineTo(x2 - qx, y2 - qy);
-    }
-    GR.paths = { pe, re }; GR.pathKey = key;
+    for (let k = 0; k < E.length; k += 6) (F.r[E[k]][1] !== F.r[E[k + 1]][1] ? pe : re).push(E[k + 2], E[k + 3], E[k + 4], E[k + 5]);
+    GR.paths = { pe: gline(pe), re: gline(re, true) }; GR.pathKey = key;
     return GR.paths;
+  }
+  // (item 977) Thesis: a border is drawn where it runs, along the sides of the tiles. Counter: a
+  // border that runs aslant came out as a flight of stairs, the loudest line on the map and one no
+  // atlas draws. Synthesis: where a line turns a lone corner on dry land it is cut across from the
+  // middle of one side to the middle of the next, so a slant reads as a slant. Where three lands
+  // meet, and along the water, whose edge is the tiles' own, it keeps the corner. E: sides of
+  // tiles, four numbers each; dashes: only the middle half of every piece, for a province line.
+  function gline(E, dashes, joined) {
+    const VW = W + 1, at = new Uint8Array(VW * (H + 1)), p = new Path2D(), dirOf = (x1, y1, x2, y2) => x2 > x1 ? 1 : x2 < x1 ? 4 : y2 > y1 ? 2 : 8;
+    for (let k = 0; k < E.length; k += 4) { const d = dirOf(E[k], E[k + 1], E[k + 2], E[k + 3]); at[E[k + 1] * VW + E[k]] |= d; at[E[k + 3] * VW + E[k + 2]] |= d === 1 ? 4 : d === 2 ? 8 : d === 4 ? 1 : 2; }
+    const dry = (x, y) => { for (let q = 0; q < 4; q++) { const yy = y - (q >> 1); if (yy < 0 || yy >= H) return false; const i = yy * W + (((x - (q & 1)) % W) + W) % W; if (GR.h8[i] <= 0 || GR.lake[i]) return false; } return true; };
+    // a lone corner: two ways out, at right angles
+    const turn = (x, y) => { const m = at[y * VW + x]; return (m === 3 || m === 6 || m === 12 || m === 9) && dry(x, y); };
+    const seg = (x1, y1, x2, y2) => { if (dashes) { const qx = (x2 - x1) / 4, qy = (y2 - y1) / 4; x1 += qx; y1 += qy; x2 -= qx; y2 -= qy; } if (joined) { S.push([x1, y1, x2, y2]); return; } p.moveTo(x1, y1); p.lineTo(x2, y2); }, S = [];
+    for (let k = 0; k < E.length; k += 4) {
+      let [x1, y1, x2, y2] = [E[k], E[k + 1], E[k + 2], E[k + 3]]; const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, a = turn(x1, y1), b = turn(x2, y2);
+      if (a && b) continue; if (a) { x1 = mx; y1 = my; } if (b) { x2 = mx; y2 = my; } seg(x1, y1, x2, y2);
+    }
+    for (let y = 0, o = 0; y <= H; y++) for (let x = 0; x < VW; x++, o++) if (at[o] && turn(x, y)) { const m = at[o]; seg(x + (m & 1 ? 0.5 : -0.5), y, x, y + (m & 2 ? 0.5 : -0.5)); }
+    if (!joined) return p;
+    // (an outline is laid end to end, so a dash runs on from piece to piece)
+    const ends = new Map(), key = (x, y) => 2 * y * (4 * W) + 2 * x, put = (k, n) => { const l = ends.get(k); if (l) l.push(n); else ends.set(k, [n]); }, used = new Uint8Array(S.length);
+    S.forEach((q, n) => { put(key(q[0], q[1]), n); put(key(q[2], q[3]), n); });
+    for (let n = 0; n < S.length; n++) {
+      if (used[n]) continue; used[n] = 1; const [ax, ay] = S[n]; let [, , x, y] = S[n]; p.moveTo(ax, ay); p.lineTo(x, y);
+      for (;;) { const m = (ends.get(key(x, y)) || []).find(k => !used[k]); if (m === undefined) break; used[m] = 1; const q = S[m]; if (q[0] === x && q[1] === y) { x = q[2]; y = q[3]; } else { x = q[0]; y = q[1]; } if (x === ax && y === ay) { p.closePath(); break; } p.lineTo(x, y); }
+    }
+    return p;
+  }
+  // the outline of the lands `inside` picks, along the water too
+  function goutline(inside) {
+    const E = [];
+    for (let i = 0; i < W * H; i++) {
+      if (!inside(world.region[i])) continue;
+      const x = i % W, y = (i / W) | 0;
+      if (!inside(world.region[gnb(i, 1)])) E.push(x + 1, y, x + 1, y + 1);
+      if (!inside(world.region[gnb(i, 3)])) E.push(x, y, x, y + 1);
+      if (!inside(world.region[gnb(i, 2)])) E.push(x, y + 1, x + 1, y + 1);
+      if (!inside(world.region[gnb(i, 0)])) E.push(x, y, x + 1, y);
+    }
+    return gline(E, false, true);
   }
   function gselPath() {
     if (GR.selPath && GR.selKey === sel) return GR.selPath;
-    const p = new Path2D();
-    for (let i = 0; i < W * H; i++) {
-      if (world.region[i] !== sel) continue;
-      const x = i % W, y = (i / W) | 0;
-      if (world.region[gnb(i, 1)] !== sel) { p.moveTo(x + 1, y); p.lineTo(x + 1, y + 1); }
-      if (world.region[gnb(i, 3)] !== sel) { p.moveTo(x, y); p.lineTo(x, y + 1); }
-      if (world.region[gnb(i, 2)] !== sel) { p.moveTo(x, y + 1); p.lineTo(x + 1, y + 1); }
-      if (world.region[gnb(i, 0)] !== sel) { p.moveTo(x, y); p.lineTo(x + 1, y); }
-    }
-    GR.selPath = p; GR.selKey = sel;
-    return p;
+    GR.selPath = goutline(r => r === sel); GR.selKey = sel;
+    return GR.selPath;
+  }
+  // your own realm's outline, kept until its lands change (null when every land is another's)
+  function gownPath() {
+    const key = F.r.map((s, r) => s[14] ? r : "").join(",");
+    if (GR.ownKey !== key) { GR.ownKey = key; GR.ownN = F.r.filter(s => s[14]).length; GR.ownPath = GR.ownN ? goutline(r => r >= 0 && !!F.r[r][14]) : null; }
+    return GR.ownPath;
   }
   // each realm's tiles, gathered once per change of realms: where its name goes. On a looping map
   // a realm can straddle the seam, so each region is counted from the realm's first region, the

@@ -129,7 +129,7 @@ body:not(.zoomed) #mapzoom [data-z="0"] { display: none; }
 #strata button[aria-pressed="true"] { color: var(--fg); text-decoration: none; }
 #strata button:hover { color: var(--yellow); }
 .maptools { display: flex; flex-wrap: wrap; gap: 0.3em 0.8em; align-items: center; padding: 0.3em 0.6em; font-size: 0.75em; color: var(--dim); }
-.maptools i { display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.3em; }
+.maptools i { display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.3em; box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 28%, transparent); }   /* (item 978: a hairline, so a dark ink shows on the dark bar) */
 /* the key keeps two lines whatever the mode shows, so changing the map's mode never moves the map (rule 388) */
 .maptools { flex-wrap: nowrap; align-items: flex-start; }
 #key { flex: 1 1 0; min-width: 0; height: 2.7em; line-height: 1.35; overflow: hidden; } #key > span { white-space: nowrap; }
