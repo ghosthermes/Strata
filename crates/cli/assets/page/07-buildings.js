@@ -122,7 +122,7 @@
     const eaten = !sites.length && pools.some((v, k) => k > 0 && v >= 0.5 && v >= 4.9 * put[k]);
     // (item 1025: councils and a Directorate have no owners' pool. What stands there is what former owners
     // left half built, or raised before the order changed, so it is named for that)
-    const none = F.seat && (F.seat.mode === 2 || F.seat.mode === 3), head = none ? "Begun by former owners" : "The owners' building";
+    const none = F.seat && (F.seat.mode === 2 || F.seat.mode === 3), head = none ? "Left by former owners" : "The owners' building";
     return '<div><h3>' + tt("pools", head) + qm(head, POOLS_HELP) + "</h3>" +
       '<div class="stats tiles">' + tiles + "</div>" +
       (eaten ? '<div class="rbadges"><span class="rbadge" style="--c:var(--orange)" title="' + esc("Nothing here is short enough to build for.") + '">pool full: what they put by is eaten</span></div>' : "") +
@@ -517,7 +517,8 @@
     // on a phone the banners sit over the map and must not reach down over the tabs; when there
     // are too many, the oldest goes, unless it is the one being read
     const most = matchMedia("(orientation: portrait)").matches ? 2 : 3, box = $("toasts");
-    while (box.children.length > most) ([...box.children].find(c => c._held == null) || box.firstChild).remove();
+    while (box.children.length > most) ([...box.children].find(c => c._held == null && !c._pin) || box.firstChild).remove();
+    return t;
   }
   // A popup on a clock holds while the mouse is on it (Raven, 4 Dec 2026, 3:38 PM PT: "the year
   // end card popup doesnt persist if moused over"), as Victoria 3's toasts do. Thesis: a card

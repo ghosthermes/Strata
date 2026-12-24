@@ -97,9 +97,13 @@
     return out.sort((a, b) => b.can - a.can || b.score - a.score);
   }
   // ----- openings acted on: kept by game on this device, answered a year later -----
+  // (item 994) The peace table's demands are buttons marked data-deal as well, and each one pressed was
+  // written down here as a trade in a good that does not exist: the Market page then stopped with an
+  // error, and a year on the clock with it. Only an opening is an opening, and what is on the device is read again so.
+  const wmDealSound = d => !!d && ["buy", "sell", "make"].includes(d.kind) && d.g >= 0 && d.g < world.goods.length && Number.isFinite(d.p0) && (!d.done || Number.isFinite(d.p1));
   function wmDeals() {
     const k = wmGame();
-    if (WMK.dealsKey !== k) { WMK.dealsKey = k; WMK.deals = []; try { const d = JSON.parse(localStorage.getItem("strata-deals") || "null"); if (d && d.k === k && Array.isArray(d.v)) WMK.deals = d.v; } catch (e) {} }
+    if (WMK.dealsKey !== k) { WMK.dealsKey = k; WMK.deals = []; try { const d = JSON.parse(localStorage.getItem("strata-deals") || "null"); if (d && d.k === k && Array.isArray(d.v)) WMK.deals = d.v.filter(wmDealSound); } catch (e) {} }
     return WMK.deals;
   }
   const wmDealsKeep = () => { try { localStorage.setItem("strata-deals", JSON.stringify({ k: WMK.dealsKey, v: WMK.deals })); } catch (e) {} };
@@ -109,6 +113,7 @@
     const b = e.target.closest && e.target.closest("[data-deal]"); if (!b || !F || !F.seat || F.seat.over) return;
     const R = wmRead(); if (!R) return;
     const [kind, g, q] = b.dataset.deal.split(","), d = { kind, g: +g, q: +q, at: wmMonth(), y: F.y, p0: R.mine[2][+g], pq0: +b.dataset.pq || 0, door0: +b.dataset.door || 0 };
+    if (!wmDealSound(d)) return;
     const deals = wmDeals(); if (deals.some(o => !o.done && o.kind === d.kind && o.g === d.g && o.q === d.q)) return;
     d.f0 = Math.max(0, wmFlow(R, d)); deals.push(d); if (deals.length > 12) deals.shift(); wmDealsKeep();
   }, true);

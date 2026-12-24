@@ -57,11 +57,11 @@
     if ($("m-wx")) $("m-wx").onchange = e => { wxOn = e.target.checked; save(); WX.key = ""; drawMap(); };
     $("m-lvup").onchange = e => { lvupOn = e.target.checked; save(); if (!lvupOn) { const l = $("lvup"); l.hidden = true; l._held = l._next = null; } };
     if ($("m-quit")) $("m-quit").onclick = () => {
-      autosave(); plogNote("QUIT");
+      leaveKept(); plogNote("QUIT");
       window.close();
       setTimeout(() => { const q = $("m-quit"); if (q && !window.closed) { q.disabled = true; q.insertAdjacentHTML("beforeend", "<small>Your game is kept. You can close this tab now.</small>"); } }, 400);
     };
-    $("m-main").onclick = () => { plogNote("LEFT FOR THE MAIN MENU"); PL.run = null; autosave(); started = false; sel = -1; if (lastSave()) { blank = true; titleCard(); } else making("Back to the start", () => { boot(-1); startCard(); render(); }); };
+    $("m-main").onclick = () => { plogNote("LEFT FOR THE MAIN MENU"); PL.run = null; leaveKept(); started = false; sel = -1; if (lastSave()) { blank = true; titleCard(); } else making("Back to the start", () => { boot(-1); startCard(); render(); }); };
   }
   $("brand").onclick = menuCard; $("menubtn").onclick = menuCard;
   // The logo (art slice 6, item 461; gate D, Raven's card 8 Dec: "redraw as a core sample"): the

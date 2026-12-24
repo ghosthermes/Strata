@@ -3,8 +3,8 @@
     ["hunger", 0.40, "Want is spreading", t => Math.round(t.hunger * 100) + "% of your working people are living on less than counts as enough here. People in want turn angry within a few years.", /land \+|tribute −|wages \+|relief|ration|grain/i, "Ease what you take, or clear more land."],
     ["unrest", 0.45, "The streets are angry", t => "Unrest stands at " + Math.round(t.unrest * 100) + "%. An angry people organise, and an organised people can overturn you.", /unrest −/i, "Give something back, or lower the lever that takes the most."],
     ["overhang", 0.6, "The warehouses are filling", t => "Unsold goods stand at " + Math.round(t.overhang * 100) + "% of what the market can bear. Wages held down cannot buy back what the works turn out. Once the pile and the idle hands stand at their limit two years running, a crash clears it: mass layoffs, wrecked tools and anger.", /wages \+/i, "Ease wage pressure and the pile drains a few points a year. Hold it and the crash comes."],
-    ["losing", 0.5, "The war is being lost", t => "Your front is breaking. If it breaks, the enemy occupies a region and holds it until the peace." + (t.alone ? " It is the only one you hold." : ""), /army \+|militia \+/i, "Make peace in the War tab while terms are still on offer."],
-    ["spent", 0.8, "Your will to fight is nearly spent", t => "It stands at " + Math.round((1 - t.spent) * 100) + " of 100. " + (t.spentFront ? "At zero your realm gives in as soon as the front is lost" : "At zero your realm gives in") + (t.spentLast ? ", and with one region left that is the end of it: the realm is annexed." : " and the war ends without your word. If they declared it, you give what they named. If you declared it, you lose a province."), /unrest −/i, "Make peace in the War tab while the terms are still yours to choose."],
+    ["losing", 0.5, "The war is being lost", t => "Your front is breaking. If it breaks, " + (t.alone ? "the enemy holds your last region, and the realm can be annexed whole." : "the enemy occupies a region and holds it until the peace."), /army \+|militia \+/i, "Make peace on the War page while terms are still on offer."],
+    ["spent", 0.8, "Your will to fight is nearly spent", t => "It stands at " + Math.round((1 - t.spent) * 100) + " of 100. " + (t.spentFront ? "At zero your realm gives in as soon as the front is lost" : "At zero your realm gives in") + (t.spentLast ? ", and with one region left that is the end of it: the realm is annexed." : " and the war ends without your word. If they declared it, you give what they named. If you declared it, you lose a province."), /unrest −/i, "Make peace on the War page while the terms are still yours to choose."],
     // (playtest fault 668: a realm whose building orders borrowed to the limit defaulted when its take fell, with only a chronicle line. Victoria 3 warns as the credit limit nears)
     ["debt", 0.7, "The realm is close to default", t => "You owe " + Math.round(t.owed).toLocaleString() + " of the " + Math.round(t.limit).toLocaleString() + " the lenders allow. Past that the realm defaults: the creditors take its works and credit is shut for years. The limit follows your yearly take, so it falls when the take falls.", /tribute \+|taxes \+|treasury \+/i, "Strike building orders you cannot pay for, or raise what you take."],
     ["strain", 2.5, "The order is under strain", t => "Strain in your worst region is " + t.strain.toFixed(2) + ". Stored pressure like this breaks suddenly, as strikes, revolts or a crisis.", /unrest −|clarity −|organisation −/i, "Cool the pressure now, while you still choose how."],
@@ -35,16 +35,20 @@
     return hit.length ? [hit, t] : null;
   }
   function dangerCard(hit, t) {
-    const s = F.seat, re = new RegExp(hit.map(d => d[4].source).join("|"), "i");
-    let h = '<div class="danger"><h3>Year ' + F.y + " · " + esc(F.pn[s.polity]) + "</h3>";
+    const s = F.seat, re = new RegExp(hit.map(d => d[4].source).join("|"), "i"), atWar = hit.some(d => d[0] === "losing" || d[0] === "spent");
+    let h = '<div class="danger"><h3>Year ' + (F.mo ? F.y + 1 : F.y) + " · " + esc(F.pn[s.polity]) + "</h3>";
     for (const d of hit) h += "<h2>" + esc(d[2]) + "</h2>" + (d[0] === "losing" || d[0] === "spent" ? runupHTML(Object.keys(threads).filter(k => /^war:/.test(k) && F.wars.some(w => w.mine && (w.a.concat(w.b)).includes(+k.slice(4)))), -1) : "") + "<div>" + rich(d[3](t)) + ' <span class="muted">' + rich(d[5]) + "</span></div>";
-    h += "<h3>What you can do</h3>";
+    // (item 1030: a war being lost was answered with newsfeeds to buy and virgin land to plough, and
+    // the way to peace stood below them, out of sight. Only what helps the war is listed, and the
+    // War page is the first button)
+    const helps = decsHTML(s, "all", re, atWar);
+    if (helps || !atWar || s.pending && s.pending.answer < 0) h += "<h3>What you can do</h3>";
     if (s.pending && s.pending.answer < 0) h += dilHTML(s.pending, true);
-    h += decsHTML(s, "all", re);
+    h += helps;
     const l0 = s.levers[0];
-    h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line.") + "</div>";
-    const atWar = hit.some(d => d[0] === "losing" || d[0] === "spent");
-    h += '<div class="row"><button id="tolev">' + (atWar ? "Open the War tab" : "Go to " + l0[0]) + '</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
+    if (!atWar) h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line.") + "</div>";
+    h += atWar ? '<div class="row beginrow"><button id="tolev" aria-pressed="true">Open the War page</button><button id="goon2">Carry on</button></div>'
+      : '<div class="row"><button id="tolev">Go to ' + l0[0] + '</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't warn me about this again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
     $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = atWar ? "war" : leverHome(F.seat.levers[0][0]); showTab("realm"); };
@@ -186,7 +190,7 @@
   function waitLook() { const w = $("waiting"); if (!w) return; w.hidden = !(waitingDil() && $("card").hidden); if (!w.hidden) { const left = 12 - F.mo; w.textContent = "Decide: " + F.seat.pending.title + (blockingDil() ? "" : " · " + left + " mo left"); w.classList.toggle("urgent", F.seat.pending.major || left <= 3); } }
   new MutationObserver(() => {
     const c = $("card"), box = c.firstElementChild;
-    if (!c.hidden && box && !c.classList.contains("start") && !box.querySelector(".xclose")) {
+    if (!c.hidden && box && !c.classList.contains("start") && !box.querySelector(".xclose") && !box.classList.contains("drift")) {
       const x = document.createElement("button"); x.className = "xclose"; x.textContent = "×"; x.title = "Close"; x.setAttribute("aria-label", "Close");
       x.onclick = () => { if (started) c.hidden = true; else startCard(); }; box.prepend(x);
       evDress(c, box);
@@ -211,6 +215,6 @@
   document.addEventListener("click", e => { const wr = e.target.closest("[data-war]"); if (wr && !wr.disabled && X.declare_war(+wr.dataset.war)) { closeFrom(0); toast("War declared on the <b>" + esc(F.pn[+wr.dataset.war]) + "</b>.", "ok"); pull(); subSel.realm = "war"; showTab("realm"); render(); } });
   document.addEventListener("click", e => { const ab = e.target.closest("[data-act]"); if (ab && !ab.disabled) { if (X.act(+ab.dataset.act, sel)) { toast("<b>" + esc(world.acts[+ab.dataset.act][0]) + "</b> in " + esc(world.regions[sel].name) + ": " + esc(world.acts[+ab.dataset.act][3]), "ok"); pull(); render(); } return; } });
   document.addEventListener("click", e => { const b = e.target.closest("[data-stand]"); if (!b || !F.seat || !F.seat.pending) return; X.stand_for(+b.dataset.stand); F.seat.pending.stand = +b.dataset.stand; for (const x of document.querySelectorAll("[data-stand]")) x.setAttribute("aria-pressed", x.dataset.stand === b.dataset.stand); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("card").hidden && !$("card").classList.contains("start") && !$("card").querySelector("#plog-yes, #plog-no")) { if (started) $("card").hidden = true; else startCard(); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("card").hidden && !$("card").classList.contains("start") && !$("card").querySelector("#plog-yes, #plog-no, .drift")) { if (started) $("card").hidden = true; else startCard(); } });
   function flash(e) { $("tick").innerHTML = '<span class="y">Y ' + e[0] + '</span>' + rich("Paused: " + strip(e[3])); }
 

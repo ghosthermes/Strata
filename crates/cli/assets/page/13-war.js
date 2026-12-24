@@ -530,7 +530,10 @@
     const laid = who => text.split(/(?<=\.) /).slice(1).some(t => t.startsWith("The " + who + " ") && /^The .*? (must live under|was humbled before|became a subject of|must open its land|pays the) /.test(t));
     const theirs = laid(w.name), mine = laid(me);
     const names = ix => ix.map(i => world.regions[i].name).join(", ");
-    const out = won.length && !lost.length ? ["Won", "good"] : lost.length && !won.length ? ["Lost", "bad"] : gave > 0 ? ["Won", "good"] : gave < 0 ? ["Lost", "bad"] : theirs && !mine ? ["Won", "good"] : mine && !theirs ? ["Lost", "bad"] : ["No land changed hands", ""];
+    const taker = text.includes("The " + w.name + " was annexed whole by the ") ? text.split("The " + w.name + " was annexed whole by the ")[1].split(".")[0] : "";
+    const out = won.length && !lost.length ? ["Won", "good"] : lost.length && !won.length ? ["Lost", "bad"] : gave > 0 ? ["Won", "good"] : gave < 0 ? ["Lost", "bad"] : theirs && !mine ? ["Won", "good"] : mine && !theirs ? ["Lost", "bad"]
+      // (item 1033: beside an overlord who annexed them whole, the card said no land had changed hands)
+      : taker ? ["Annexed by the " + taker, ""] : ["No land changed hands", ""];
     const how = both ? "Neither side could carry it further" : gave > 0 ? "Their will to fight gave out" : gave < 0 ? "Your will to fight gave out" : end.by === "took" ? "You took their offer" : end.by === "put" ? "They signed your terms" : end.by === "gone" ? "Their realm is no more" : end.by === "turned" ? "Your front turned on its officers" : end.by === "theirs turned" ? "Their front turned on its officers" : end.by === "reign" ? "A new hand on your seat ends its wars" : w.led ? "Signed by the " + w.led + ", who led your side" : "Signed at the table";
     const months = Math.max(1, Math.round(w.age * 12)), n0 = x => Math.round(x).toLocaleString();
     const row = (k, v, tone) => "<div><span>" + k + '</span><b class="' + (tone || "") + '">' + v + "</b></div>";

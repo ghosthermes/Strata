@@ -79,6 +79,8 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('the theme picked on the menu is the game\'s', (await p.evaluate(() => JSON.parse(localStorage.getItem('strata-game')).theme)) === pack0, pack0);
   check('and it plays on', (await p.evaluate(() => __strata.frame().d + 30 * __strata.frame().mo + 360 * __strata.frame().y)) > kept.f.d + 30 * kept.f.mo + 360 * kept.f.y, 0);
   // an autosave from before this build has no line beside it: Continue is still there, its year counted
+  // (taken away on the title menu: a page left with a game running keeps it, line and all, item 990)
+  await p.goto('about:blank'); await p.goto(PAGE); await p.waitForSelector('#continue', { timeout: 60000 });
   await p.evaluate(() => { localStorage.removeItem('strata-save-meta'); });
   await p.goto('about:blank'); await p.goto(PAGE); await p.waitForSelector('#continue', { timeout: 60000 });
   const old = await p.$$eval('#continue .badge', xs => xs.map(x => x.textContent));

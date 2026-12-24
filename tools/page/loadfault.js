@@ -19,9 +19,11 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 180000 });
   await p.click('#begin'); await p.waitForTimeout(300);
   await p.click('#play'); await p.waitForFunction(() => !!localStorage.getItem('strata-save'), null, { timeout: 120000 }); await p.click('#play'); await p.waitForTimeout(300);
-  const kept = await p.evaluate(() => localStorage.getItem('strata-save')), was = await p.evaluate(() => __strata.frame().y);
+  const was = await p.evaluate(() => __strata.frame().y);
   const again = async () => { await p.goto('about:blank'); await p.goto(PAGE); await p.waitForSelector('#continue', { timeout: 180000 }); };
-  await again(); await p.click('#continue'); await plateDown();
+  // (read on the title menu: the days lived since the month closed are kept as the page goes, item 990)
+  await again(); const kept = await p.evaluate(() => localStorage.getItem('strata-save'));
+  await p.click('#continue'); await plateDown();
   check('Continue opens the game just kept', await p.evaluate(y => document.getElementById('card').hidden && __strata.frame().y === y, was), 0);
   // a fault partway through: the map-mode box the load sets is gone
   await again(); await p.evaluate(() => document.getElementById('overlay').remove());

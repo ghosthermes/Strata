@@ -392,11 +392,13 @@
     }
   }
   // ---------- dilemmas and crises: a pause always comes with something to do ----------
-  const BAD_UP = new Set(["unrest", "clarity", "organisation", "cadre privilege", "war weariness"]);
+  const BAD_UP = new Set(["unrest", "clarity", "organisation", "cadre privilege", "war weariness", "bread prices"]);
+  // (item 1032: dearer bread, idle hands and a split among the rulers were painted as gains)
+  const BAD_DOWN = new Set(["wages", "land", "people", "tools", "the front", "the bill", "rulers' unity", "hands at work", "militia"]);
   function fxHTML(list) {
     return '<span class="fx">' + list.map(f => {
       const m = f.match(/^(.*) ([+−])(.*)$/); if (!m) return '<span class="decree">' + esc(f) + "</span>";
-      const k = keyOf(m[1]), up = m[2] === "+", bad = BAD_UP.has(m[1]) ? up : !up && ["wages", "land", "people", "tools", "the front", "the bill"].includes(m[1]) ? true : false;
+      const k = keyOf(m[1]), up = m[2] === "+", bad = BAD_UP.has(m[1]) ? up : !up && BAD_DOWN.has(m[1]);
       return '<span class="' + (bad ? "up" : "down") + '">' + (k ? tt(k, m[1]) : esc(m[1])) + " " + m[2] + m[3] + "</span>";
     }).join("") + "</span>";
   }
