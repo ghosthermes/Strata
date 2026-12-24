@@ -65,7 +65,7 @@ fn build(sim: &mut Sim) {
     }
 }
 
-fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run> {
+fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32, prog: Option<usize>) -> Option<Run> {
     // the conqueror governs as the steward does, and makes war as the warlord does
     // the late rescuer squeezes until unrest passes 60%, then puts the levers back and governs as the steward does
     // the builder governs as the steward does and keeps the building sites busy; the idle builder only builds
@@ -75,8 +75,8 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
     let mut sim = base.clone();
     let home = seat_for(&sim, mode)?;
     sim.take_seat(home, start + 1);
-    // `PROG=1` takes the order's second programme for the first reign (item 821); unset, none is taken
-    if let Some(k) = std::env::var("PROG").ok().and_then(|x| x.parse::<usize>().ok()) {
+    // the programme taken for the first reign (item 821); with none, the line is scored and nothing bent
+    if let Some(k) = prog {
         sim.choose_programme(k, start + 1);
     }
     let me0 = sim.player_polity().unwrap();
@@ -343,11 +343,16 @@ fn main() {
         });
         // `YEARS=200` plays past the usual hundred, to see whether a long reign still meets anything
         let years: i32 = std::env::var("YEARS").ok().and_then(|x| x.parse().ok()).unwrap_or(100);
-        for bot in [Bot::Idle, Bot::IdleBuilder, Bot::Steward, Bot::Builder, Bot::Levier, Bot::Sumptuary, Bot::Patron, Bot::Conqueror, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::LateRescue, Bot::Warlord] {
+        // `PROG=1` plays the order's second programme, `PROG=0,1,2` each of the three in turn; unset, none is taken
+        let progs: Vec<Option<usize>> = std::env::var("PROG").map(|x| x.split(',').map(|k| k.trim().parse().ok()).collect()).unwrap_or_else(|_| vec![None]);
+        for (prog, bot) in progs.iter().flat_map(|&p| [Bot::Idle, Bot::IdleBuilder, Bot::Steward, Bot::Builder, Bot::Levier, Bot::Sumptuary, Bot::Patron, Bot::Conqueror, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::LateRescue, Bot::Warlord].map(|b| (p, b))) {
             // `BOTS=Builder,Steward` plays only those
+            // `OWN=1` plays each programme as the ruler who would take it (the builder its line, the
+            // reformer its settlement, the conqueror its hold) and as the steward
+            if std::env::var("OWN").is_ok() && bot != Bot::Steward && Some(bot) != prog.map(|k| [Bot::Builder, Bot::Reform, Bot::Conqueror][k]) { continue; }
             if let Ok(only) = std::env::var("BOTS") { if !only.split(',').any(|x| x == format!("{bot:?}")) { continue; } }
             let runs: Vec<Run> = std::thread::scope(|sc| {
-                let hs: Vec<_> = bases.chunks(bases.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().filter_map(|b| play(b, start, mode, bot, years)).collect::<Vec<Run>>())).collect();
+                let hs: Vec<_> = bases.chunks(bases.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().filter_map(|b| play(b, start, mode, bot, years, prog)).collect::<Vec<Run>>())).collect();
                 hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
             });
             if runs.is_empty() { continue; }
@@ -356,6 +361,7 @@ fn main() {
             let mut fr: Vec<i32> = runs.iter().map(|r| r.first_reign).collect(); fr.sort();
             println!("{:<12} {:<9} {:>3} | {:>4.0} {:>3} {:>4} ({:>2}-{:>3}) {:>8.0} {:>7.1} {:>6.1} {:>5.1} {:>+7.1} {:>5.1} {:>6.1} {:>+6.1} {:>7.1} {:>4}",
                 mode.name(), format!("{:?}", bot), runs.len(), fr.iter().sum::<i32>() as f64 / n, fr[fr.len() / 4], fr[fr.len() / 2], fr[0], fr[fr.len() - 1], avg(&|r| r.peak), avg(&|r| r.reigns as f64), avg(&|r| r.dilemmas as f64) / 10.0, avg(&|r| r.laws as f64), avg(&|r| r.regions_delta as f64), avg(&|r| r.wars as f64), avg(&|r| r.start_regions as f64), avg(&|r| r.held as f64), avg(&|r| r.risings as f64), runs.iter().filter(|r| r.fell).count());
+            if let Some(k) = prog { println!("    PROG {}", strata_sim::programme::programmes(mode)[k].name); }
             if std::env::var("FEEL").is_ok() {
                 let sum = |f: &dyn Fn(&Feel) -> f64| runs.iter().map(|r| f(&r.feel)).sum::<f64>();
                 let per = |k: usize| sum(&|f| f.asked[k]) / sum(&|f| f.decades[k]).max(1e-9);
