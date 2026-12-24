@@ -5,6 +5,7 @@
 //   tabs     two tabs: the last one a game was opened in keeps it, the other says so and can take it back
 //   room     storage full or blocked: a notice that stays, and words that are true of each
 //   damaged  a save that cannot be read is passed over, said so, and never shown as "Y undefined"
+//   odd      a typed world number its own link can open, and a link cut short
 //   drift    the card for a save that came back changed is left by its own buttons only
 const path = require('path');
 const { chromium } = require('playwright');
@@ -79,6 +80,8 @@ const PARTS = {
     const c2 = await br.newContext({ viewport: { width: 1600, height: 900 } }); await c2.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } }));
     const q = await page(c2); await begin(q); await months(q, 4);
     check('blocked: the notice says the browser stores nothing', /does not let the game store/.test(await text(q, '.toast')), await text(q, '.toast'));
+    await q.evaluate(() => { document.getElementById('card').hidden = true; document.getElementById('menubtn').click(); });
+    check('blocked: the menu does not say the game is kept', /not being kept/.test(await text(q, '#card')), 0);
     await q.evaluate(() => [...document.querySelectorAll('.toast')].find(t => /does not let/.test(t.innerText)).click()); await q.click('#slotnew');
     check('blocked: and so does saving by name', /does not let the game store/.test(await q.$eval('#slotmsg', x => x.textContent)), 0);
     return [p, q];
@@ -95,6 +98,15 @@ const PARTS = {
     await open(p); await put({ 'strata-save': 'zz', 'strata-save-meta': 'null' }); await open(p);
     const only = await text(p, '#card'); check('one damaged save alone is offered without a hole in its line', /Continue/.test(only) && !/undefined|null|NaN/.test(only), only);
     await goOn(p); check('and a press says what is wrong', /not a Strata save code/.test(await text(p, '#titlemsg')), await text(p, '#titlemsg'));
+    return [p];
+  },
+  async odd(ctx) {
+    const p = await page(ctx); await p.goto(PAGE + '#world=5&era=0&balance=%E0%A4%A'); await p.waitForSelector('#begin', { timeout: 120000 }).catch(() => {});
+    check('a link cut short still starts the game', !!(await p.$('#begin')), 0);
+    for (const [v, want] of [['3.7', '3'], ['99999999999999', '1000000000']]) {
+      await p.evaluate(v => { document.getElementById('seed').value = v; document.getElementById('reseed').click(); }, v); await p.waitForTimeout(200); await p.waitForSelector('#begin', { timeout: 120000, state: 'attached' });
+      const got = await p.evaluate(() => [document.getElementById('seed').value, /world=(\d+)&/.exec(location.hash)]); check('world ' + v + ' becomes ' + want + ', in the box and in the link', got[0] === want && got[1] && got[1][1] === want, got);
+    }
     return [p];
   },
   async drift(ctx) {
