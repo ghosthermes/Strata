@@ -363,7 +363,7 @@
   function billHTML(s) {
     const l = s.laws.find(x => x[0] === s.bill.law), pr = s.bill.progress, rep = !!s.bill.repeal;
     const old = !rep && l[11] >= 0 ? s.laws.find(x => x[0] === l[11]) : null, bw = bindWords(s, l[8]);
-    return '<div class="dil" style="border-color:var(--yellow)"><h3 style="color:var(--yellow-t)">On the table since year ' + s.bill.since + qm("A bill on the table", "A bill moves each month by the clout of the classes for it less those against, plus a year's push if you pay for one. At the right end it passes; at the left it is thrown out. While it is on the table, whoever is against it reacts: the ruled grow angrier and clearer, or the rulers lose unity.") + "</h3><h2>" + (rep ? "Repeal of the " : "") + esc(l[1]) + "</h2>" +
+    return '<div class="dil" style="border-color:var(--yellow)"><h3 style="color:var(--fig-ink)">On the table since year ' + s.bill.since + qm("A bill on the table", "A bill moves each month by the clout of the classes for it less those against, plus a year's push if you pay for one. At the right end it passes; at the left it is thrown out. While it is on the table, whoever is against it reacts: the ruled grow angrier and clearer, or the rulers lose unity.") + "</h3><h2>" + (rep ? "Repeal of the " : "") + esc(l[1]) + "</h2>" +
       '<div class="billbar" title="progress"><i style="left:33.3%"></i><b style="width:' + Math.max(0, Math.min(100, (pr + 0.5) / 1.5 * 100)) + '%"></b></div><div class="muted" style="display:flex;justify-content:space-between;gap:0.8em"><span>defeated</span><span style="text-align:center">' + billWords(s.bill) + "</span><span>" + (rep ? "repealed" : "enacted") + "</span></div>" +
       cloutHTML(rep ? (l[12] || []).map(x => -x) : l[12], s) +
       billLeagues(s, l, rep) +

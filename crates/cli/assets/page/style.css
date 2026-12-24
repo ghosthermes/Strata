@@ -200,7 +200,7 @@ canvas.chart { width: 100%; height: 6em; display: block; background: var(--deep)
 @keyframes barflow { to { background-position: calc(var(--dir) * 8px) 0, 0 0; } }
 @media (prefers-reduced-motion: reduce) { .meter.flowing .bar i, .res.flowing > .bar i { animation: none; } }
 .pane > div.feeding { --acc: var(--line2); box-shadow: inset 0 0 0 1px var(--acc), inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line); background: linear-gradient(160deg, color-mix(in srgb, var(--acc) 13%, var(--panel)), var(--panel) 55%); }
-.pane > div.feeding > h3 { color: var(--acc-t, var(--fg)); text-shadow: 1px 1px 0 #000, 0 0 7px color-mix(in srgb, var(--acc) 50%, transparent); } .lever.flash { outline: 2px solid var(--yellow); outline-offset: 0.3em; }
+.pane > div.feeding > h3 { color: color-mix(in srgb, var(--acc-t, var(--fg)) 80%, var(--fg)); text-shadow: 1px 1px 0 #000, 0 0 7px color-mix(in srgb, var(--acc) 50%, transparent); } .lever.flash { outline: 2px solid var(--yellow); outline-offset: 0.3em; }
 .lvnote { font-size: 0.72em; color: var(--dim); } .lvnote b { color: var(--yellow-t); font-weight: normal; } .lvnote .lawn { color: var(--orange-t); }
 .fore { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25em; font-size: 0.62em; line-height: 1.25; text-align: center; color: var(--dim); }
 .fore span { display: grid; } .fore i { font-style: normal; white-space: nowrap; overflow: hidden; }
@@ -319,7 +319,7 @@ table.goods tr.handrow td { padding: 0.3em 0 0.6em; white-space: normal; } tr.ha
 ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25em 0; }
 .tip details.more summary { cursor: pointer; font-size: 0.8em; color: var(--yellow-t); list-style: none; } .tip details.more summary::before { content: "▸ "; } .tip details.more[open] summary::before { content: "▾ "; } .tip details.more > div { margin-top: 0.3em; color: var(--dim); }
 .dil { border: 1px solid var(--orange); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.4em; }
-.dil h3 { color: var(--orange-t); }
+.dil h3 { color: color-mix(in srgb, var(--orange-t) 50%, var(--fg)); }
 .chapters { display: grid; gap: 0.2em; } .chapter { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 0.5em; align-items: center; text-align: left; padding: 0.25em 0.5em; font-size: 0.85em; }
 .chapter small { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .chapter span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .chapter b { font-weight: 400; }
 .war { border: 1px solid var(--conflict); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.5em; } .war > h3:first-child { color: var(--conflict-t); }

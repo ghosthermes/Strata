@@ -6,4 +6,4 @@ Ghosthermes, 24 Dec, of the congress cut: "this woodcut looks bad btw. I think t
 - **Why it shimmered.** The old block was 240 dots wide and stretched to the card, 1.8 times on a common one, so its rows came out uneven. The new block is 420 by 180 and shown a dot a pixel, on a dark mount where the card is wider.
 - **New tools for the rest** in `page/23-woodblock.js`: rulings in thirteen directions and pitches that thicken with the tone and cross in the dark, ordered dither, light and shadow on every edge, and people with coats, caps, scarves and hands. A picture is still cut once and kept.
 
-Page only. The other eight scenes keep the old cut until each is redrawn.
+Page only.
