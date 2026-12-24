@@ -190,3 +190,4 @@ jobs:
           node tools/page/smoke.js
           node tools/page/pacing.js
           node tools/page/ledger.js
+          node tools/page/icons.js
