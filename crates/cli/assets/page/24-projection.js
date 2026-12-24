@@ -738,7 +738,8 @@ void main() {
     }
     const sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none" && SEA_GL.cv.width > 1;
     // (item 890: the light is painted here, straight into its texture, where the machine can)
-    const home = sea ? lightHome() : null, src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
+    const home = sea ? lightHome() : null, src = [shc, sea ? SEA_GL.cv : null, map, stampsOn() ? null : $("sparks")];
+    if (!src[3] && !G.noSpark) { G.noSpark = true; PJ.has[3] = null; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, G.T[3]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } else if (src[3]) G.noSpark = false;   // (item 892: the movers are stamped after the picture, and their old layer is empty)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width || (PJ.hold & (1 << k))) return;   /* (PJ.hold: the meter's trial keeps a layer back, item 931) */ if (k === 1 && home) { lightPass(home); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.T[1]); gl.generateMipmap(gl.TEXTURE_2D); PJ.has[1] = PJ.at[1]; gl.viewport(0, 0, w, h); return; } if (k === 1 && G.light) G.light.tw = 0; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); /* (item 859: the light's canvas may be larger than the box; its top left part is taken) */ if (k === 1 && SEA_GL.uw && (c.width !== SEA_GL.uw || c.height !== SEA_GL.uh)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SEA_GL.uw, SEA_GL.uh, 0, gl.RGBA, gl.UNSIGNED_BYTE, c); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; });
     // (?bench: a layer the card holds that was drawn for another box than the one this frame is placed by shows the
@@ -775,6 +776,7 @@ void main() {
     gl.uniform1f(u("uMetT"), mt > 0 && mt < 1 ? Math.ceil(mt * 14) / 14 : 0);
     if (mt > 0 && mt < 1) { gl.uniform4f(u("uMet"), SKY.met.x, SKY.met.y, SKY.met.dx, SKY.met.dy); gl.uniform3fv(u("uInk"), c3("fg")); }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    stampPaint();
     PJ.frames = (PJ.frames || 0) + 1;
     pjSigns();
     if (BENCH) { gl.finish(); const dt = performance.now() - tp0; PJ.ms = (PJ.ms || 0) + dt; PJ.up = (PJ.up || 0) + (dirty0 & 4 ? 1 : 0); }

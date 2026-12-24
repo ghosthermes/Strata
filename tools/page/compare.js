@@ -13,9 +13,12 @@ const { chromium } = require('playwright');
 const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
 const OUT = process.env.COMPARE_OUT, ONLY = process.env.COMPARE_ONLY || '';
 // name, projection, zoom, and what is set first. `allow` is the pixels that may differ, 0 unless a step says why.
+// (item 892: near, the movers are stamped upright in whole pixels, where the old way bent each one with the plane and
+// straightened it again. Their edges differ, and nothing else may: MOVERS is about a quarter of a hundredth of the picture)
+const MOVERS = 700;
 const VIEWS = [
-  ['globe, whole', 'globe', 0.5, {}], ['globe, near', 'globe', 3, {}], ['globe, close', 'globe', 9, {}], ['globe, closest', 'globe', 16, {}],
-  ['globe, by night', 'globe', 3, { night: true }], ['globe, in winter', 'globe', 3, { month: 0 }], ['globe, with the lantern', 'globe', 5, { lamp: true }],
+  ['globe, whole', 'globe', 0.5, {}], ['globe, near', 'globe', 3, {}], ['globe, close', 'globe', 9, { allow: MOVERS }], ['globe, closest', 'globe', 16, { allow: MOVERS }],
+  ['globe, by night', 'globe', 3, { night: true }], ['globe, in winter', 'globe', 3, { month: 0 }], ['globe, with the lantern', 'globe', 5, { lamp: true, allow: MOVERS }],
   ['mercator', 'mercator', 4, {}], ['plain', 'plain', 4, {}], ['flat', '', 4, {}],
 ];
 (async () => {

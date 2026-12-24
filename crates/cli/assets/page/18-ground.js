@@ -176,7 +176,9 @@
   // VIS is the part of the copy in hand that the box shows, in the copy's own CSS pixels, so a
   // copy half off the box draws only its marks that can be seen
   const VIS = [0, 0, 0, 0], CUR_COPY = [0, 0, false];
-  const seen = (x, y, pad) => x > VIS[0] - pad && x < VIS[2] + pad && y > VIS[1] - pad && y < VIS[3] + pad;
+  // (item 892: what the card's stamps are made from, 35-stamps.js; while a list is being made, `seen` asks the sphere)
+  const STAMP = { on: false, n: 0, at: 0, drawn: 0, room: 0, slots: new Map(), words: new Map(), sx: 1, sy: 1, sh: 0, full: false, view: null };
+  const seen = (x, y, pad) => STAMP.on ? stampSeen(x, y) : x > VIS[0] - pad && x < VIS[2] + pad && y > VIS[1] - pad && y < VIS[3] + pad;
   function forCopies(ctx, bw, bh, draw) {
     for (const [tx, ty, fl] of copies(bw, bh)) {
       if (fl) { const ex = tx + W * cw, ey = ty + H * chh; VIS[0] = ex - bw; VIS[1] = ey - bh; VIS[2] = ex; VIS[3] = ey; }
@@ -193,6 +195,7 @@
   // (on a projected play map the mark is drawn through the inverse of how the projection bends
   // the plane there, so on screen it stands upright and at its own size: item 428)
   function upright(ctx, x, y, draw, pad = 160) {
+    if (ctx.stand) { ctx.stand(x, y, draw); return; }   // (stamped by the card: item 892)
     if (!seen(x, y, pad)) return; ctx.save(); ctx.translate(x, y);
     if (pjOn()) { ctx.restore(); pjStand(ctx, x, y, draw); return; } else if (FLIP) ctx.rotate(Math.PI);
     draw(); ctx.restore();
@@ -876,7 +879,7 @@ void main(){
   // still, painted once, and stays on the canvas.
   // (the switch covers every layer moved by the second phase: tools/page/compare.js draws both ways)
   const OLDMAP = { all: /[?&]oldmap\b/.test(location.search) };
-  if (BENCH) BENCH.oldMap = v => { OLDMAP.all = !!v; if (pjOn()) { PJ.dirty |= 31; mapSoon(); } };
+  if (BENCH) BENCH.oldMap = v => { OLDMAP.all = !!v; sparkStill = ""; if (pjOn()) { PJ.dirty |= 31; mapSoon(); } };
   function lightHome() {
     const G = PJ && PJ.on && PJ.gl; if (!G || OLDMAP.all || G.light === null) return null;
     if (!G.light) try { G.light = Object.assign(lightMake(G.gl, 11, true), { fb: G.gl.createFramebuffer(), tw: 0, th: 0 }); } catch (e) { G.light = null; console.warn("light on its own canvas:", e.message); }

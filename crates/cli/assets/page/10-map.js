@@ -950,20 +950,24 @@
     // and on a projected map sent to the card, twenty times a second, paused or not. It is the
     // bursts that keep it moving. With reduced motion the fronts' steady pixels are drawn as before.)
     const fighting = SL[4] && (bursts.length || (still && F.wars.length)), cars = tradeFlowOn() || tradeCarsOn() || picketsOn() || debatesOn() || floatsOn() || walkersOn();
+    // (item 892: on a projected map the same drawings make a list the card stamps, and this canvas is not touched)
+    const rec = stampsOn(), draws = [], over = f => rec ? draws.push(f) : forCopies(sctx, bw, bh, () => f(sctx));
     // the caravans alone, paused and with the view where it was, are left as they were drawn: an
     // open page holds still, and its canvas need not be painted again
     // (item 843: the same holds with no caravan at all. An empty layer was painted, and on a projected
     // map sent to the card, twenty times a second. And while a projected map is being turned the
     // layer waits: it is drawn for the new angle when the turn rests.)
-    const hold = !fighting && !sparks.length ? [pjOn() ? (PJ.rest ? "turning" : PJ.lon0 + ":" + PJ.lat0) : "", cars, TRADE.t, TRADE.g, SL[2], vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, MOVES.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), (F.bl || []).map(b => b.slice(0, 4).join(":")).join(","), FLOAT.key, Math.min(FLOAT_RISE, TRADE.t - FLOAT.t0) >= FLOAT_RISE, SL.join("")].join("|") : "";
+    const hold = !fighting && !sparks.length ? [pjOn() ? (rec ? "card" : "") + (PJ.rest ? "turning" + (rec && stampFar() ? STAMP.at : "") : PJ.lon0 + ":" + PJ.lat0 + ":" + PJ.S) : "", cars, TRADE.t, TRADE.g, SL[2], vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, MOVES.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), (F.bl || []).map(b => b.slice(0, 4).join(":")).join(","), FLOAT.key, Math.min(FLOAT_RISE, TRADE.t - FLOAT.t0) >= FLOAT_RISE, SL.join("")].join("|") : "";
     if (hold && hold === sparkStill) return;
     sparkStill = hold;
-    if (pjOn()) { PJ.dirty |= 8; pjStamp(3); }
+    if (pjOn() && !rec) { PJ.dirty |= 8; pjStamp(3); }
+    if (!rec) {
     if (sp.width !== Math.round(bw * dpr) || sp.height !== Math.round(bh * dpr)) { sp.width = Math.round(bw * dpr); sp.height = Math.round(bh * dpr); }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, bw, bh);
+    }
     // the caravans (item 91), the walkers (item 418), the picket lines and the debates at the seats (item 63), under the fronts' smoke
-    TRADE.drawn = 0; TRADE.flow = 0; TRADE.at = []; PICKETS.drawn = 0; DEBATES.drawn = 0; FLOAT.drawn = 0; MOVES.drawn = 0; if (cars) forCopies(sctx, bw, bh, () => { tradeFlow(sctx); tradeCaravans(sctx); livingWalkers(sctx); livingPickets(sctx); livingDebates(sctx); livingFloats(sctx); });
-    if (!fighting && !sparks.length) return;
+    TRADE.drawn = 0; TRADE.flow = 0; TRADE.at = []; PICKETS.drawn = 0; DEBATES.drawn = 0; FLOAT.drawn = 0; MOVES.drawn = 0; if (cars) over(c => { tradeFlow(c); tradeCaravans(c); livingWalkers(c); livingPickets(c); livingDebates(c); livingFloats(c); });
+    if (!fighting && !sparks.length) { if (rec) stampList(draws); return; }
     // each front: the cells on one side of the border flare in that side's colour
     F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => {
       // (no standing smoke since item 532: a front that the engine has not moved holds still. Battles
@@ -976,19 +980,20 @@
       sparks.forEach(s => { s.x += s.vx; s.y += s.vy; });
     }
     const px = Math.max(2.5, cw * 0.7);
-    forCopies(sctx, bw, bh, () => {
+    over(c => {
     if (still) { // no motion: mark the fronts with steady pixels instead
-      F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => [[ra, rb], [rb, ra]].forEach(([p, q]) => { sctx.fillStyle = MODE_COL[F.r[p][0]]; (borderCells.get(p + ":" + q) || []).forEach(([x, y], k) => { if (k % 2 === 0) sctx.fillRect(x * cw + cw / 4, y * chh + chh / 4, px, px); }); })));
+      F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => [[ra, rb], [rb, ra]].forEach(([p, q]) => { c.fillStyle = MODE_COL[F.r[p][0]]; (borderCells.get(p + ":" + q) || []).forEach(([x, y], k) => { if (k % 2 === 0) c.fillRect(x * cw + cw / 4, y * chh + chh / 4, px, px); }); })));
     }
     sparks.forEach(s => {
       if (!seen(s.x * cw, s.y * chh, 8)) return;
       const a = (1 - s.age / s.life) * s.peak, q = px * s.size;
-      sctx.globalAlpha = s.kind === 4 && s.age % 2 ? a * 0.5 : a;
-      sctx.fillStyle = s.kind === 4 ? CRACKLE()[Math.min(2, (s.age / s.life * 3) | 0)] : s.col;
-      sctx.fillRect(Math.round(s.x * cw), Math.round(s.y * chh), q, q);
+      c.globalAlpha = s.kind === 4 && s.age % 2 ? a * 0.5 : a;
+      c.fillStyle = s.kind === 4 ? CRACKLE()[Math.min(2, (s.age / s.life * 3) | 0)] : s.col;
+      c.fillRect(Math.round(s.x * cw), Math.round(s.y * chh), q, q);
     });
-    sctx.globalAlpha = 1;
+    c.globalAlpha = 1;
     });
+    if (rec) stampList(draws);
   }
   requestAnimationFrame(sparkFrame);
   // conquests elsewhere in the world flare once, in the conqueror's colour
