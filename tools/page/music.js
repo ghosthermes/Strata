@@ -70,6 +70,27 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.click('#menubtn'); await p.waitForTimeout(100); await p.click('#m-sound');
   ok(!!(await p.$('#snd-tune')) && !!(await p.$('#snd-el-tune')), 'the Sound card holds a soundtrack box and its level');
   ok((await p.$$('#snd-kit option')).length === 15 && (await p.$eval('#snd-kit', e => e.value)) === 'band', "in a game, the menu's Sound card lists all fifteen sets, the band chosen");
+  // (item 809) the breather: parts leave a kind at a time at the top of a round, war brings them back
+  const breath = await p.evaluate(async () => {
+    const M = StrataSound.Music, st = M.state, wait = (ms) => new Promise((r) => setTimeout(r, ms)), kinds = () => st.on.map((n) => st.piece.parts[n].k);
+    const top = async () => { M.jump(st.sec); await wait(400); return { thin: st.thin, on: st.on.slice(), kinds: kinds() }; };
+    const out = { id: st.id, full: await top() };
+    st.restAt = 1e-6; st.restGoal = 0;                 // (the full stretch is over)
+    out.one = await top(); out.two = await top(); out.three = await top(); out.held = await top();
+    out.quiet = { riff: st.riff, rbar: !!st.rbar };
+    M.force({ war: true }); out.war = await top(); M.force(null);
+    out.next = st.restAt - StrataSound.ctx.currentTime;
+    const songs = {}; M.rest(true, true);
+    for (const id of Object.keys(M.PIECES)) for (const k of ['band', 'handheld']) { M.use(k); st.piece = M.PIECES[id]; for (let sec = 0; sec < M.PIECES[id].form.length; sec++) { st.sec = sec; st.bar = 0; st.id = id; st.song = id; try { M.peek(); } catch (e) { songs[id + '/' + k + '/' + sec] = 'threw ' + e.message; continue; } const ks = kinds(); if (!st.on.length || ks.some((x) => x !== 'pad' && x !== 'mel') || ks.filter((x) => x === 'mel').length > (k === 'handheld' ? 2 : 1)) songs[id + '/' + k + '/' + sec] = st.on.join(); } }
+    M.rest(null, true); M.use('band'); st.id = 'order'; st.song = null; st.fresh = true; st.sec = 0; st.bar = 0; st.step = 0;
+    return Object.assign(out, { songs });
+  });
+  ok(breath.id === 'order' && breath.full.thin === 0 && breath.one.thin === 1 && !breath.one.kinds.includes('drum') && !breath.one.kinds.includes('arp') && breath.two.thin === 2 && !breath.two.kinds.includes('bass') && breath.three.thin === 3 && breath.held.thin === 3, 'in a game the breather takes the parts out a kind at a time, each at the top of a round (' + [breath.full, breath.one, breath.two, breath.three].map((x) => x.on.length).join(' > ') + ' parts)');
+  ok(breath.three.on.length >= 1 && breath.three.on.length <= 2 && breath.three.kinds.every((k) => k === 'pad' || k === 'mel') && !breath.quiet.riff && !breath.quiet.rbar, 'what is left is the pad and one middle voice, with no riff (' + breath.three.on.join(', ') + ')');
+  ok(breath.war.thin === 0 && breath.war.on.length >= breath.full.on.length && breath.war.on.length > breath.three.on.length && breath.next > 500, 'a war brings every part back at the next round, and the next breather is nine minutes off or more');
+  ok(Object.keys(breath.songs).length === 0, 'every round of every song thins to a pad and a middle voice, on a set with a pad and on one without' + (Object.keys(breath.songs).length ? ': ' + JSON.stringify(breath.songs).slice(0, 300) : ''));
+  await p.waitForTimeout(600);
+  ok(await p.evaluate(() => StrataSound.Music.playing === 'order' && StrataSound.Music.state.thin === 0), 'and the game\'s music plays on, full');
   // (item 808) the seconds each set is heard, and the order of the buttons
   const heard = await p.evaluate(() => __strata.kitHeard());
   ok(heard.band && heard.band[0] >= 1 && heard.band[1] === 0 && Object.keys(heard).length === 1, 'the seconds a set is heard are counted for the game, a drawn set not as a chosen one (' + JSON.stringify(heard) + ')');

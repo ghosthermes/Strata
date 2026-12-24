@@ -701,7 +701,7 @@
   // --- the player ---
   const PULL = 0.6, REACH = 25, STEP_EVERY = 60;   // how far haste may pull a song toward 65 or 135, the most beats a minute it may move a song from its own pace (a lament stays slow), and the seconds between steps
   const TRIM = 0.7;   // the tune sits under the stings: measured at the master, a full section is about twice the old bass and pad
-  const st = { haste: 0, bpm: 0, bpmOf: null, bpmAt: 0, norm: true, nv: 1, want: null, id: null, piece: null, sec: 0, bar: 0, step: 0, next: 0, sd: 0.2, timer: null, ctx: null, w: {}, on: [], turn: 0, level: 1, mute: {}, prof: null, wait: 0, force: null, pass: 0, turns: 0, song: null, mop: null, fresh: false, bass: null, el: { bass: 1, pad: 1 }, voices: {} };
+  const st = { haste: 0, bpm: 0, bpmOf: null, bpmAt: 0, norm: true, nv: 1, want: null, id: null, piece: null, sec: 0, bar: 0, step: 0, next: 0, sd: 0.2, timer: null, ctx: null, w: {}, on: [], turn: 0, level: 1, mute: {}, prof: null, wait: 0, force: null, pass: 0, turns: 0, song: null, mop: null, fresh: false, thin: 0, rest: null, restAt: 0, restGoal: 0, breaths: 0, bass: null, el: { bass: 1, pad: 1 }, voices: {} };
   const hooks = { bar: null };
   const PLAIN = { n: 0, o: { lords: 0, capital: 0, council: 0, directorate: 0 }, war: 0, want: 0, unrest: 0, plenty: 0, key: 0 };
   // The player's colours on the title theme. The record is what share of the years played on this
@@ -728,6 +728,32 @@
     // the order's own piece, then the song of the realm's condition; with none, one of the quiet songs, each in its turn
     return st.turns % 2 ? sit || QUIET[((st.turns >> 1) + (SND.S.tonic | 0)) % QUIET.length] : SND.S.mop;
   }
+  // The breather (item 809. Ghosthermes, 23 Dec: "the music can get a little incessant. could have
+  // instruments kinda strip out to just the sparse mids of any set any song, every certain
+  // attention period"). Thesis: a soundtrack that never lets up is tuned out or switched off.
+  // Counter: silence in a game reads as a fault, and a quiet that falls across a war flattens it.
+  // Synthesis: in a game, after nine to thirteen minutes of the full music, the parts leave one
+  // kind at a time, each at the top of a round: first the drums, the running line and the riffs,
+  // then the bass and the ornaments, until only the pad and one middle voice are left (the
+  // counter-melody where the round has one, the tune where it has not). That holds three to five
+  // minutes and the parts come back the same way. The lengths come from the realm's key and the
+  // count of breathers so far, so no clock can be heard in them. A war or unrest brings everything
+  // back at the next round, and no breather starts under either. The title theme and a song picked
+  // on the Soundtrack card are never thinned. The level is not raised to make up for the parts
+  // gone: a breather is quieter.
+  const REST_FULL = [540, 240], REST_THIN = [180, 120];   // seconds: the least, and the spread over it
+  function restSpan(thin) { const r = rng(977 * (st.breaths = (st.breaths || 0) + 1) + (SND.S.tonic | 0))(), x = thin ? REST_THIN : REST_FULL; return x[0] + r * x[1]; }
+  function breathe(t, w) {
+    let goal = 0;
+    if (st.rest != null) goal = st.rest ? 3 : 0;
+    else if (st.id === 'order') {
+      if (!st.restAt) { st.restAt = t + restSpan(false); st.restGoal = 0; }
+      if (w.war || w.unrest) { st.thin = 0; st.restGoal = 0; st.restAt = t + restSpan(false); return; }
+      if (t >= st.restAt) { st.restGoal = st.restGoal ? 0 : 3; st.restAt = t + restSpan(st.restGoal === 3); }
+      goal = st.restGoal;
+    }
+    if (st.thin < goal) st.thin++; else if (st.thin > goal) st.thin--;
+  }
   const holds = (w, c) => !c || [].concat(c).some((k) => (w[k] || 0) >= 0.1);
   function barStart(t) {
     let id = st.id;
@@ -747,9 +773,18 @@
     if (st.bpmOf !== id) { st.bpmOf = id; st.bpm = goal; st.bpmAt = t; }
     else if (st.bar === 0 && st.bpm !== goal && t - st.bpmAt >= STEP_EVERY) { st.bpm += goal > st.bpm ? 5 : -5; st.bpmAt = t; }
     st.sd = 60 / (st.bpm * SET.tempo) / pc.div;
-    const f = pc.form[st.sec], names = (f.p === '*' ? Object.keys(pc.parts) : f.p).filter((n) => !(f.not || []).includes(n));
-    st.on = st.turn ? [] : names.filter((n) => { const p = pc.parts[n]; if (st.mute[n] || (p.k === 'bass' && st.mute.bass)) return false; if (p.with && !names.includes(p.with)) return false; return holds(w, p.when) && !(p.not && holds(w, p.not)); });
-    st.riff = !!f.riff && !st.turn && (f.riff === 1 || st.pass % 2 === 1);
+    const f = pc.form[st.sec]; let names = (f.p === '*' ? Object.keys(pc.parts) : f.p).filter((n) => !(f.not || []).includes(n));
+    if (st.bar === 0 && !st.turn) breathe(t, w);
+    const sounds = (n) => { const p = pc.parts[n]; if (st.mute[n] || (p.k === 'bass' && st.mute.bass)) return false; if (p.with && !names.includes(p.with)) return false; return holds(w, p.when) && !(p.not && holds(w, p.not)); };
+    if (st.thin >= 3) {   // the pad and one middle voice, whatever the round was written for
+      const sings = (n) => pc.parts[n] && pc.parts[n].k === 'mel' && rd[n][f.s] && rd[n][f.s].some((b) => b && b.length);
+      names = Object.keys(pc.parts).filter((n) => pc.parts[n].k === 'pad' && !pc.parts[n].when);
+      const mid = ['counter', 'lead'].concat(Object.keys(pc.parts)).filter((n) => sings(n) && !pc.parts[n].with && !pc.parts[n].when && sounds(n));
+      if (mid.length) names.push(mid[0]);
+      if (SET.pad === 0 && mid[0] === 'counter' && sings('lead')) names.push('lead');   // (a set with no pad keeps the tune under it)
+    } else if (st.thin) names = names.filter((n) => { const p = pc.parts[n]; return p.k === 'pad' || (p.k === 'mel' && (n === 'lead' || n === 'counter')) || (st.thin < 2 && p.k !== 'drum' && p.k !== 'arp'); });
+    st.on = st.turn ? [] : names.filter(sounds);
+    st.riff = !!f.riff && !st.turn && !st.thin && (f.riff === 1 || st.pass % 2 === 1);
     // which bars of a riffed round break out, and with what: the realm decides (see motion()); a bar where a second voice sings with the tune is left alone
     st.rbar = null;
     if (st.riff && rd.lead && rd.lead[f.s]) {
@@ -763,7 +798,7 @@
     // who plays what this bar: a tune changes hands every other time round, and under a condition
     st.voices = {};
     for (const n of st.on) { const p = pc.parts[n]; if (!p.v) { if (p.k === 'bass') st.voices[n] = st.bass || SET.bass; continue; } let vn = p.v; const sw = p.sw && Object.keys(p.sw).find((k) => (w[k] || 0) >= 0.5); if (sw) vn = p.sw[sw]; else if (p.alt && st.pass % 2) vn = p.alt; st.voices[n] = SET.map[vn] || vn; }
-    if (hooks.bar) hooks.bar({ set: SET.name, voices: Object.assign({}, st.voices), id, name: pc.name, what: pc.what, sec: f.s, round: st.sec, bar: st.bar, bars: pc.sec[f.s].length, parts: st.on.slice(), all: Object.keys(pc.parts), w, tonic, mode, turn: st.turn, riff: !!st.rbar, bpm: st.bpm, t });
+    if (hooks.bar) hooks.bar({ set: SET.name, voices: Object.assign({}, st.voices), id, name: pc.name, what: pc.what, sec: f.s, round: st.sec, bar: st.bar, bars: pc.sec[f.s].length, parts: st.on.slice(), all: Object.keys(pc.parts), w, tonic, mode, turn: st.turn, riff: !!st.rbar, rest: st.thin, bpm: st.bpm, t });
     return rd;
   }
   let rd = null;
@@ -838,7 +873,10 @@
     haste(h, now) { st.haste = +h || 0; if (now) st.bpmOf = null; },   // -1 (the slowest speed kept) to 1 (the fastest); now: take it at once, for the bench
     mute(m) { st.mute = Object.assign({}, m); },
     profile(p) { st.prof = p || null; },
-    force(f) { st.force = f || null; },                       // (the bench sets conditions by hand)
+    // the breather: true thins the music out now, false holds it full, null leaves it to the clock (in a game only)
+    rest(on, now) { st.rest = on == null ? null : !!on; if (now) st.thin = on ? 3 : 0; },
+    force(f) { st.force = f || null; },
+    peek() { barStart(A.currentTime); return st.on.slice(); },   // (tests: what would sound in the bar st points at)                       // (the bench sets conditions by hand)
     jump(sec) { if (st.piece) { st.sec = Math.min(sec, st.piece.form.length - 1); st.bar = 0; st.step = 0; } },
     turn() { if (st.piece) { st.turn = 2; st.sec = 2; st.bar = 0; st.step = 0; } },
     // a sting is heard over the tune, not through it
