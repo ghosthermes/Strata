@@ -622,23 +622,40 @@
   // the game is open.
   const POLITICS = ["causes", "classes", "laws", "hegemony"], wideSet = new Set(POLITICS.map(s => "realm:" + s));
   const railKey = () => tab === "realm" ? "realm:" + subSel.realm : tab;
-  $("rail").innerHTML = RAIL.map(([k, name, ic, note], j) => '<button type="button" data-rail="' + k + '" data-tut="rail-' + k.replace("realm:", "") + '" data-tiphead="' + name + '" title="' + esc(note) + '" aria-label="' + name + '" aria-pressed="false"' + (k === "region" ? ' class="gap"' : "") + (j < 9 && j !== 4 ? ' aria-keyshortcuts="F' + (j + 1) + '"' : "") + ">" + icon(ic) + "<i></i></button>").join("");
+  // (item 881) Ghosthermes, 23 Dec: "everything under politics menu could just be one ui button on
+  // the left gameplay menu", and "clicking the politics tab while its open will cycle through the
+  // tabs inside the politics window if the window is already open. if its closed, it just opens the
+  // window at the last opened or default politics tab." So the rail carries one mark for the four,
+  // RAIL stays the table of pages (titles, tabs, marks), and the four are tabs in the page's head
+  // whether it lies over the map or beside it.
+  const POL_KEY = "politics", isPol = k => k.startsWith("realm:") && POLITICS.includes(k.slice(6));
+  const polHave = () => POLITICS.filter(s => !railHave || railHave.has(s));
+  let polLast = POLITICS[0];
+  const RAIL_SHOWN = RAIL.filter(r => !isPol(r[0]));
+  RAIL_SHOWN.splice(RAIL_SHOWN.findIndex(r => r[0] === "realm:war"), 0, [POL_KEY, "Politics", "causes", "Movements, classes, laws and hegemony. Press again for the next of the four."]);
+  // F1 to F9 by place on the rail, F5 left to the browser
+  const RAIL_F = [1, 2, 3, 4, 6, 7, 8, 9];
+  // what the one mark carries for the four: an alarm from any, else the movements afoot, else a bill on the table
+  const polBadge = () => { const b = polHave().map(s => subBadge("realm", s)); return b.includes("!") ? "!" : b.find(x => /^\d+$/.test(x)) || b.find(Boolean) || ""; };
+  $("rail").innerHTML = RAIL_SHOWN.map(([k, name, ic, note], j) => '<button type="button" data-rail="' + k + '" data-tut="rail-' + k.replace("realm:", "") + '" data-tiphead="' + name + '" title="' + esc(note) + '" aria-label="' + name + '" aria-pressed="false"' + (k === "region" ? ' class="gap"' : "") + (RAIL_F[j] ? ' aria-keyshortcuts="F' + RAIL_F[j] + '"' : "") + ">" + icon(ic) + "<i></i></button>").join("");
   function railSync() {
     document.body.classList.toggle("panelshut", !panelOpen);
     const on = railKey(), def = RAIL.find(r => r[0] === on);
-    const wide = panelOpen && wideSet.has(on), pol = on.startsWith("realm:") && POLITICS.includes(on.slice(6));
+    const wide = panelOpen && wideSet.has(on), pol = isPol(on);
+    if (pol) polLast = on.slice(6);
+    document.body.classList.toggle("polpage", panelOpen && pol);
     document.body.classList.toggle("panelfull", wide);
-    const tl = (def ? icon(wide && pol ? "causes" : def[2]) : "") + (wide && pol ? "Politics" : def ? def[1] : "");
+    const tl = (def ? icon(pol ? "causes" : def[2]) : "") + (pol ? "Politics" : def ? def[1] : "");
     if ($("paneltitle").dataset.h !== tl) { $("paneltitle").dataset.h = tl; $("paneltitle").innerHTML = tl; }
     $("panelwide").setAttribute("aria-pressed", String(wide));
-    const th = wide && pol ? POLITICS.filter(s => !railHave || railHave.has(s)).map(s => { const r = RAIL.find(r => r[0] === "realm:" + s), bd = subBadge("realm", s); return '<button type="button" data-rail="' + r[0] + '" aria-pressed="' + (r[0] === on) + '">' + r[1] + (bd ? '<i class="' + (bd === "!" ? "hot" : "") + '">' + bd + "</i>" : "") + "</button>"; }).join("") : "";
+    const th = pol ? polHave().map(s => { const r = RAIL.find(r => r[0] === "realm:" + s), bd = subBadge("realm", s); return '<button type="button" data-rail="' + r[0] + '" aria-pressed="' + (r[0] === on) + '">' + r[1] + (bd ? '<i class="' + (bd === "!" ? "hot" : "") + '">' + bd + "</i>" : "") + "</button>"; }).join("") : "";
     if ($("paneltabs").dataset.h !== th) { $("paneltabs").dataset.h = th; $("paneltabs").innerHTML = th; }
     renderPins();
     for (const b of $("rail").children) {
-      const k = b.dataset.rail, sub = k.startsWith("realm:") ? k.slice(6) : null;
-      const p = String(panelOpen && k === on); if (b.getAttribute("aria-pressed") !== p) b.setAttribute("aria-pressed", p);
-      const h = !!(sub && sub !== "overview" && railHave && !railHave.has(sub)); if (b.hidden !== h) b.hidden = h;
-      const bd = sub ? subBadge("realm", sub) : "", i = b.lastChild;
+      const k = b.dataset.rail, sub = k.startsWith("realm:") ? k.slice(6) : null, one = k === POL_KEY;
+      const p = String(panelOpen && (one ? pol : k === on)); if (b.getAttribute("aria-pressed") !== p) b.setAttribute("aria-pressed", p);
+      const h = one ? !polHave().length : !!(sub && sub !== "overview" && railHave && !railHave.has(sub)); if (b.hidden !== h) b.hidden = h;
+      const bd = one ? polBadge() : sub ? subBadge("realm", sub) : "", i = b.lastChild;
       if (i.textContent !== bd) { i.textContent = bd; i.className = bd === "!" ? "hot" : ""; }
     }
   }
@@ -646,13 +663,19 @@
   function closePanel() { panelOpen = false; railSync(); }
   $("rail").onclick = e => {
     const b = e.target.closest("[data-rail]"); if (!b || !started) return;
+    if (b.dataset.rail === POL_KEY) {
+      // open: the next of the four, round and round; shut: the one last read, or the first
+      const have = polHave(); if (!have.length) return;
+      const on = railKey(), at = panelOpen && isPol(on) ? have.indexOf(on.slice(6)) : -1;
+      openPanel("realm", at >= 0 ? have[(at + 1) % have.length] : have.includes(polLast) ? polLast : have[0]); return;
+    }
     if (panelOpen && b.dataset.rail === railKey()) { closePanel(); return; }
     const [t, sub] = b.dataset.rail.split(":"); openPanel(t, sub);
   };
   $("panelclose").onclick = closePanel;
   // the wide page's head keeps clear of the clock, however long the clock's word is
   if (window.ResizeObserver) new ResizeObserver(() => { const w = $("timebox").offsetWidth; if (w) document.querySelector(".frame").style.setProperty("--timew", w + "px"); }).observe($("timebox"));
-  $("panelwide").onclick = () => { const k = railKey(); if (wideSet.has(k)) wideSet.delete(k); else wideSet.add(k); railSync(); };
+  $("panelwide").onclick = () => { const k = railKey(), ks = isPol(k) ? POLITICS.map(x => "realm:" + x) : [k], on = wideSet.has(k); for (const x of ks) { if (on) wideSet.delete(x); else wideSet.add(x); } railSync(); };   // (the four of politics go over the map or beside it together, so a walk through them keeps its shape)
   $("paneltabs").onclick = e => { const b = e.target.closest("[data-rail]"); if (!b) return; const [t, sub] = b.dataset.rail.split(":"); openPanel(t, sub); };
   // ---------- the outliner's pins (item 553) ----------
   // Victoria 3's outliner keeps what is under way in sight on the right edge. Here: the wars you
@@ -680,11 +703,16 @@
   };
   // (the page's own hook for the tutorial and the page tests: open a page by name, or shut it)
   window.strataPanel = { open: openPanel, close: closePanel, isOpen: () => panelOpen, at: railKey };
-  // Esc shuts the page, once nothing lies over it (a card, a tooltip, the map's menu); F1 to F9 open the realm's pages, F5 left out
+  // Esc shuts the page, once nothing lies over it (a card, a tooltip, the map's menu); F1 to F9 press the rail's marks in order, F5 left out
   document.addEventListener("keydown", e => {
     if (!started || !$("card").hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (e.key === "Escape" && panelOpen && $("modemenu").hidden && !document.querySelector(".tip")) { closePanel(); return; }
+    // (item 882) Ghosthermes, 23 Dec: "pressing esc should bring up the mini main menu". With nothing
+    // left to shut (no page, no tooltip, no map menu, no tutorial note; a card returned above), Esc
+    // opens the menu, which stops the clock; Esc again shuts it, as it shuts any card. The other
+    // Esc listeners are not let hear this press, or the card's own would shut the menu as it opens.
+    if (e.key === "Escape" && !panelOpen && $("modemenu").hidden && !document.querySelector(".tip") && !(typeof TUT !== "undefined" && TUT.cur) && !e.repeat) { e.stopImmediatePropagation(); e.preventDefault(); menuCard(); return; }
     // (F5 stays the browser's: it loads the page again)
-    const f = /^F([1-46-9])$/.exec(e.key); if (f && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { const b = $("rail").children[+f[1] - 1]; if (b && !b.hidden) { e.preventDefault(); b.click(); } }
+    const f = /^F([1-46-9])$/.exec(e.key); if (f && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { const b = $("rail").children[RAIL_F.indexOf(+f[1])]; if (b && !b.hidden) { e.preventDefault(); b.click(); } }
   }, true);
 

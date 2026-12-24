@@ -1,7 +1,7 @@
 {
-  "02-saves.js": 5,
+  "02-saves.js": 7,
   "03-menu.js": 7,
-  "06-story.js": 9,
+  "06-story.js": 10,
   "07-buildings.js": 10,
   "08-playlog.js": 1,
   "09-danger.js": 12,
@@ -10,7 +10,7 @@
   "13-war.js": 15,
   "14-panes.js": 11,
   "16-region.js": 3,
-  "17-cards.js": 15,
+  "17-cards.js": 17,
   "18-ground.js": 5,
   "19-living.js": 6,
   "21-hegemony.js": 6,

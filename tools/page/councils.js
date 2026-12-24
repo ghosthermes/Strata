@@ -17,7 +17,7 @@ async function seat(b, order, era, name, world) {
   const p = await (await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: process.argv[2] ? 2 : 1 })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 });
-  if (era) { await p.click('[data-era="' + era + '"]'); await p.waitForTimeout(1500); }
+  if (era) { await p.click('[data-era="' + era + '"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500); }
   // (a page makes a world of its own: to sit elsewhere in the same one, type its number)
   if (world) { await p.evaluate(w => { document.getElementById('seed').value = w; document.getElementById('reseed').click(); }, world); await p.waitForTimeout(2500); await p.waitForSelector('#begin', { timeout: 60000 }); await p.waitForTimeout(1500); }
   const made = await p.evaluate(() => +document.getElementById('seed').value);

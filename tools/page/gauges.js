@@ -19,7 +19,7 @@ async function open(b, hash, opts) {
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE + (hash || ''));
   await p.waitForSelector('#begin', { timeout: 60000 });
-  if (!hash) { await p.click('[data-era="160"]'); await p.waitForTimeout(1500); }
+  if (!hash) { await p.click('[data-era="160"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500); }
   await p.click('#begin'); await p.waitForTimeout(800);
   return { p, errs };
 }
@@ -53,9 +53,11 @@ const pics = p => p.evaluate(() => window.__strata.gauges().live.map(l => l.key)
 
   // a paused game is a still page: after things have come to rest, two pictures a half second apart are the same
   ok(await p.evaluate(() => document.getElementById('clock').dataset.run === '0'), 'the clock is stopped');
-  await p.waitForTimeout(3500);
-  const a1 = await pics(p); await p.waitForTimeout(600); const a2 = await pics(p), moved = a1.filter((x, i) => x !== a2[i]).length;
-  ok(a1.length > 2 && a1.length === a2.length && moved === 0, 'with the clock stopped every gauge in view has come to rest' + (moved ? ` (${moved} of ${a1.length / 2} still moving: ${a1.slice(0, a1.length / 2).join(', ')})` : ''));
+  // (it is given up to eight seconds to settle: the triangle eases its turning to a stop, and a slow machine draws few frames a second)
+  const shots = () => p.evaluate(() => [...document.querySelectorAll('canvas.jug')].map(c => [(c.closest('.meter, .res, .risk, td') || c.parentNode).className.split(' ')[0] + ':' + ((c.closest('.meter, .res') || document).querySelector('.tt, .k') || {}).textContent, c.toDataURL()]));
+  let a1 = await shots(), a2 = a1, movedNames = ['never looked'];
+  for (let n = 0; n < 12 && movedNames.length; n++) { await p.waitForTimeout(650); a2 = await shots(); movedNames = a1.length === a2.length ? a1.filter((x, i) => x[1] !== a2[i][1]).map(x => x[0]) : ['the set of gauges changed']; a1 = a2; }
+  ok(a1.length > 2 && movedNames.length === 0, 'with the clock stopped every gauge in view has come to rest' + (movedNames.length ? ` (still moving: ${movedNames.join(', ')})` : ''));
   const f1 = await p.evaluate(() => window.__strata.gauges().frames);
 
   // a lever on its way
@@ -90,6 +92,29 @@ const pics = p => p.evaluate(() => window.__strata.gauges().live.map(l => l.key)
   if (forge) { await p.waitForTimeout(500);
     const fr = await p.evaluate(() => { const s = document.querySelector('.secplate svg.pl[data-fire]'), c = s && s.parentNode.querySelector('canvas.jug'); if (!c) return null; const a = s.getBoundingClientRect(), b = c.getBoundingClientRect(); return b.left >= a.left - 0.5 && b.right <= a.right + 0.5 && b.top >= a.top - 0.5 && b.bottom <= a.bottom + 0.5 && b.width > 4; });
     ok(fr === true, "a standing Forge picked on Build burns inside its picture's firebox"); }
+
+  // the box of contradictions on Realm (item 883)
+  await p.evaluate(() => { strataPanel.open('realm', 'overview'); window.__strata.gaugesForce({ hunger: 0.6, unrest: 0.7, strain: 0.45, near: 1.4 }); }); await p.waitForTimeout(500);
+  const fd = await p.evaluate(() => [...document.querySelectorAll('#pane-realm .feeding .meter')].map(m => { const bar = m.querySelector('.bar'), c = bar.querySelector('canvas.jug'), old = m.querySelector('canvas.pfx'), go = m.querySelector('.go'), sp = m.querySelector(':scope > span'), b = sp.querySelector('b'), ml = sp.querySelector('.ml'), R = e => e.getBoundingClientRect();
+    return { term: (m.querySelector('.tt[data-t]') || {}).dataset.t, pct: parseFloat(bar.firstElementChild.style.width) || 0, jug: !!c, cells: c ? [c.width, c.height, Math.round(R(c).width), Math.round(R(c).height), bar.clientWidth, bar.clientHeight] : null, oldShown: !!old && getComputedStyle(old).display !== 'none',
+      apart: !go || R(go).top >= R(bar).bottom - 0.5, row: (R(b).left >= R(ml).right - 0.5 || R(b).top >= R(ml).bottom - 0.5) && R(b).bottom <= R(bar).top + 0.5, inBox: R(b).right <= R(m).right + 1 && R(ml).right <= R(m).right + 1 }; }));
+  const by = t => fd.find(x => x.term === t);
+  ok(by('hunger').jug && by('unrest').jug && by('strain').jug, 'the box of contradictions: want, unrest and strain each carry a gauge on their bar');
+  ok(fd.every(x => x.jug === (x.term === 'hunger' || x.term === 'unrest' || x.term === 'strain' || x.pct >= 2)), 'a quiet figure (under 2%) carries nothing; every other bar carries one');
+  ok(fd.filter(x => x.jug).every(x => !x.oldShown && x.cells[2] === x.cells[4] && x.cells[3] === x.cells[5] && x.cells[0] <= x.cells[4] / 2 + 1), 'each gauge fills its own bar at 2 px cells, and the old grains under it are put away');
+  ok(fd.every(x => x.apart && x.row && x.inBox), 'in each: the figure sits beside its name (or under it where the column is narrow), the bar under both, the link under the bar, all inside the box');
+  const ids = await p.evaluate(() => window.__strata.gauges().live.filter(l => l.key.startsWith('fd:')).map(l => l.id));
+  ok(['feed-want', 'feed-unrest', 'feed-strain'].every(i => ids.includes(i)), 'want is the liquid, unrest the fire, strain the plasma (' + [...new Set(ids)].join(', ') + ')');
+  const arcPic = () => p.evaluate(() => { const m = [...document.querySelectorAll('#pane-realm .feeding .meter')].find(m => m.querySelector('.tt[data-t="strain"]')); return m.querySelector('canvas.jug').toDataURL(); });
+  await p.keyboard.press('Space'); await p.waitForTimeout(600); const hot1 = await arcPic(); await p.waitForTimeout(500); const hot2 = await arcPic();
+  ok(hot1 !== hot2, 'with the clock running, strain past the line where a crisis can break carries moving plasma');
+  await p.evaluate(() => window.__strata.gaugesForce({ hunger: 0.6, unrest: 0.7, strain: 0.45, near: 0.6 })); await p.waitForTimeout(5000);
+  const calm1 = await arcPic(); await p.waitForTimeout(400); const calm2 = await arcPic();
+  ok(calm1 === calm2, 'under that line the same bar stands still, clock running');
+  await p.keyboard.press('Space'); await p.waitForTimeout(300);
+  await p.evaluate(() => { window.__strata.gaugesSet('feed-strain', false); }); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => { const m = [...document.querySelectorAll('#pane-realm .feeding .meter')].find(m => m.querySelector('.tt[data-t="strain"]')); return !m.querySelector('canvas.jug') && document.querySelectorAll('#pane-realm .feeding canvas.jug').length >= 2; }), 'one of the box\'s placements switched off is gone alone');
+  await p.evaluate(() => { window.__strata.gaugesSet('feed-strain', true); window.__strata.gaugesForce(null); });
 
   // Effects Off gives the page's own bars back
   await p.evaluate(() => { window.__strata.juiceSet(0); }); await p.waitForTimeout(300);

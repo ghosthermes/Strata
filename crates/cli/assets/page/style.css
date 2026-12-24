@@ -1203,9 +1203,11 @@ details.rread > summary::before { content: "▸ "; } details.rread[open] > summa
 details.rread > div { margin-top: 0.3em; }
 /* a gauge: its name left, its figure right, its way in under the figure */
 .feeding .meters { grid-template-columns: repeat(auto-fill, minmax(11.5em, 1fr)); gap: 0.6em 1.1em; }
-.feeding .meter > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.4em; }
-.feeding .meter > span > b { margin-left: auto; display: inline-flex; align-items: baseline; gap: 0.3em; }
-.feeding .meter > span > .go { float: none; order: 3; flex-basis: 100%; text-align: right; }
+.feeding .meter > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5em; }
+.feeding .meter > span > .ml { flex: 1 1 auto; min-width: 0; }
+.feeding .meter > span > b { margin-left: auto; flex: none; white-space: nowrap; display: inline-flex; align-items: baseline; gap: 0.3em; }
+.feeding .meter { align-content: end; }
+.feeding .meter > .go { float: none; justify-self: end; font-size: 0.9em; line-height: 1.2; } .feeding .meter .bar { height: 0.95em; }
 .rfeeds > small { color: var(--dim); font-size: 0.9em; opacity: 0.8; }
 /* (item 559) the title menu: the start card's box, alone on the page's ground, over everything
    but the loading plate. It joins the window role; nothing here is a new recipe. */
@@ -1218,6 +1220,26 @@ details.rread > div { margin-top: 0.3em; }
 .card.start.title #continue { border-color: var(--chrome); }
 /* (item 848) the support line: the dimmest text on the menu, at its foot, lit only under the pointer or the keys */
 .card.start.title .support { display: block; margin-top: 0.9em; text-align: right; font-size: 11px; color: var(--dim); opacity: 0.7; text-decoration: none; }
+/* (item 868) the rock behind the title menu: a cut through the Updates' beds, drawn by page/33-rock.js. It stands
+   while no world does (body.rockon): the title card's own ground steps aside for it, and a card opened from the
+   menu dims it less than a card dims a game. */
+#rock, #rocktags { display: none; position: absolute; inset: 0; overflow: hidden; }
+#rock { z-index: 38; background: color-mix(in srgb, var(--bg) 74%, #000); }
+#rock canvas { display: block; image-rendering: pixelated; }
+body.rockon #rock, body.rockon #rocktags:not([hidden]) { display: block; }
+body.rockon .card { z-index: 39; }
+/* (item 888) a tip opened on the title menu stood under the menu's own ground, so nothing showed: the Update
+   labels, the rows' tips and Continue's badge all open over it now */
+body.rockon .tip, .frame:has(> #card.title:not([hidden])) .tip { z-index: 45; }
+body.rockon .card.title { background: transparent; }
+body.rockon .card:not(.title) { background: color-mix(in srgb, var(--deep) 55%, transparent); }
+#rocktags { z-index: 40; pointer-events: none; }
+#rocktags.under { z-index: 38; }
+#rocktags .bed { position: absolute; left: 1.1em; transform: translateY(-50%); pointer-events: auto; cursor: help; padding: 0.15em 0.5em 0.15em 0.7em; border-left: 2px solid var(--line2);
+  font-size: 0.78em; opacity: 0.42; white-space: nowrap; }
+#rocktags .bed .ins { font-family: var(--font-display); }
+#rocktags .bed.cur { font-size: 0.92em; opacity: 0.7; border-left-color: var(--bronze, var(--line2)); }
+#rocktags .bed:hover, #rocktags .bed:focus-visible { opacity: 1; }
 .card.start.title .support:hover, .card.start.title .support:focus-visible { opacity: 1; color: var(--fg); text-decoration: underline; }
 /* figures as tiles (Build) */
 .stats.tiles { grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 0.35em; }
@@ -1401,3 +1423,12 @@ svg.ic { filter: var(--mark-drop); }
 #meter pre { margin: 0; white-space: pre; font: inherit; }
 #meter .row { margin-top: 0.3em; display: flex; gap: 0.4em; align-items: center; }
 #meter textarea { display: block; width: 100%; min-width: 34em; height: 7em; font: inherit; background: var(--well, #0003); color: inherit; border: 1px solid var(--line2); }
+
+/* One mark for politics on the rail (item 881): beside the map, the four pages are a row of tabs
+   under the page's head; over the map they stay in the head as before. */
+@media (min-width: 900px) and (orientation: landscape) {
+  body.polpage:not(.panelfull):not(.choosing) .side > .panelhead { flex-wrap: wrap; row-gap: 0.15em; }
+  body.polpage:not(.panelfull):not(.choosing) .side > .panelhead > b { flex: 1 1 auto; }
+  body.polpage:not(.panelfull):not(.choosing) .paneltabs { display: flex; order: 9; flex: 1 1 100%; gap: 0.2em; margin: 0 0.3em 0 -0.4em; }
+  body.polpage:not(.panelfull):not(.choosing) .paneltabs button { height: auto; min-height: 1.9em; max-width: none; padding: 0 0.2em; }
+}

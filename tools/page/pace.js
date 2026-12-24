@@ -26,14 +26,14 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   for (const era of eras.reverse()) {
     await p.goto('about:blank'); await p.goto(PAGE);
     await p.waitForSelector('#begin', { timeout: 60000 });
-    await p.click(`[data-era="${era}"]`); await p.waitForTimeout(1500);
+    await p.click(`[data-era="${era}"]`); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
     await p.click('#begin'); await p.waitForTimeout(800);
     seat = await p.evaluate(() => { const s = window.__strata.frame().seat; return s ? s.levers.map(l => l[0]) : null; });
     if (seat && seat.includes('Pace of work')) break;
   }
   ok(seat && seat.length >= 4 && seat[3] === 'Pace of work', `a seat under capital holds the pace of work as its fourth lever (${seat})`);
   await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(250);
-  const sub = await p.$('[data-rail="realm:classes"]'); if (sub) await sub.click();
+  await p.evaluate(() => strataPanel.open('realm', 'classes'));
   await p.evaluate(() => { const g = document.querySelector('[data-sub-go="classes"]'); if (g && !document.querySelector('.lever[data-lever="Pace of work"]')) g.click(); });
   await p.waitForTimeout(500);
   const row = p.locator('.lever[data-lever="Pace of work"]').first();

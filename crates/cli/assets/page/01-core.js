@@ -67,7 +67,7 @@ const TEXT = /*TEXT*/null;
     const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
     const tile = (w, h, at, sc = 1) => {
       const k = t * sc, c = document.createElement("canvas"); c.width = w * k; c.height = h * k;
-      const g = c.getContext("2d"), img = g.createImageData(c.width, c.height), d = img.data;
+      const g = c.getContext("2d", { willReadFrequently: true }), img = g.createImageData(c.width, c.height), d = img.data;
       for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
         const px = at(i, j); if (!px || px[3] <= 0) continue;
         for (let y = j * k; y < (j + 1) * k; y++) for (let x = i * k; x < (i + 1) * k; x++) { const o = (y * c.width + x) * 4; d[o] = px[0]; d[o + 1] = px[1]; d[o + 2] = px[2]; d[o + 3] = Math.round(px[3] * 255); }
@@ -138,7 +138,24 @@ const TEXT = /*TEXT*/null;
   const slowly = (what, note, work) => { loading(what, note); painted().then(() => { try { work(); } finally { loading(null); } }); };
   // (item 720) the same, with the engine first set to the balance figures the work needs: those
   // a save was made on (sheet), or the sheet as written for a new world (null)
-  const slowlyOn = (what, note, sheet, work) => { try { if (typeof pause === "function") pause(); } catch (_) {} loading(what, note); painted().then(() => engineOn(sheet)).catch(() => {}).then(() => { try { work(); } finally { loading(null); } }); };
+  // (item 865) and holding the world the work is about to boot (spec, or the page's seed and era), made beside the page
+  // (item 865) An engine that cannot be started for this work must not be passed over in silence:
+  // the work would then run on whatever engine was there, on other figures. A caller that can
+  // say so itself gives spec.fail (a load does: the save stays kept and the menu says why); for
+  // the rest the engine's own card says it, unless the engine in place is already the right one.
+  const engineFailed = (sheet, e) => {
+    if (triesKey(triesFor(sheet)) === triesKey(ENG.tries)) return false;
+    const c = $("card"); c.hidden = false; c.classList.remove("title");
+    c.innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String((e && e.message) || e).replace(/[<>&]/g, "") + '</div></div>';
+    return true;
+  };
+  const slowlyOn = (what, note, sheet, work, spec) => {
+    try { if (typeof pause === "function") pause(); } catch (_) {}
+    loading(what, note);
+    painted().then(() => worldOn(sheet, spec)).then(() => null, e => e || new Error("engine")).then(e => {
+      try { if (e && spec && spec.fail) spec.fail(e); else if (!(e && engineFailed(sheet, e))) work(); } finally { loading(null); }
+    });
+  };
   await painted();
   const bytes = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
   // (item 720) the engine is compiled once and can be started afresh: its balance sheet is read
@@ -207,7 +224,7 @@ const TEXT = /*TEXT*/null;
   // of it: {} is the sheet as written
   const triesFor = sheet => { const t = {}; if (sheet) for (const k of BAL_NAMES) if (typeof sheet[k] === "number" && isFinite(sheet[k]) && sheet[k] !== WRITTEN[k]) t[k] = sheet[k]; return Object.assign(t, BALANCE_TRIED); };
   const triesKey = t => Object.keys(t).sort().map(k => k + ":" + t[k]).join(",");
-  const ENG = { tries: {}, fresh: true };
+  const ENG = { tries: {}, fresh: true, made: null };   // (made: the world this engine holds unseated, made beside the page, item 865)
   const tryAll = t => { for (const k of Object.keys(t)) RAW.balance_try(BAL_NAMES.indexOf(k), t[k]); ENG.tries = t; };
   if (BAL_NAMES.length && RAW.balance_try) tryAll(triesFor(null));
   // the sheet the running engine plays on, whole: what a save carries
@@ -218,8 +235,130 @@ const TEXT = /*TEXT*/null;
     const t = triesFor(sheet);
     if (triesKey(t) === triesKey(ENG.tries)) return false;
     EXP = (await WebAssembly.instantiate(wasmModule, {})).exports;
-    ENG.fresh = true; tryAll(t);
+    ENG.fresh = true; ENG.made = null; tryAll(t);
     return true;
+  }
+  // ---------- a world made beside the page (items 865, 866) ----------
+  // Raven, 23 Dec 2026, on where the game lags: "I think it's when the world is new". Thesis: a
+  // world is made by the engine in one call, on the page's own thread, so for the five to ten
+  // seconds it takes the page is dead: the plate's "another" button does nothing, the music
+  // stalls, and each era or new world asked for on the start card is the same wait again.
+  // Counter: the engine's answers must not move by a bit (a save is its seed replayed), and the
+  // engine cannot be changed without an approved design. Synthesis: the same engine, unchanged,
+  // makes the world in a worker of its own; what it holds afterwards (its whole memory) is copied
+  // into a fresh engine on the page, which is then the engine that made it, byte for byte. The
+  // page stays alive through the wait (865). And since a worker costs the page nothing, the worlds
+  // most likely to be asked for next are made ahead while a card is being read: the other eras of
+  // the world on the start card and the next new world; from the title menu, the game Continue
+  // would load and the world New game would make (866). Asked for, they are a copy, not a wait.
+  // Where a worker cannot be had (a host that forbids it), the world is made as before.
+  // "?nomake" in the address turns all of this off; "?noahead" only the making ahead.
+  const MADE = {
+    on: typeof Worker === "function" && !/[?&]nomake\b/.test(location.search),
+    lanes: /[?&]noahead\b/.test(location.search) || navigator.deviceMemory < 4 ? 0 : (navigator.hardwareConcurrency || 2) >= 8 ? 2 : (navigator.hardwareConcurrency || 2) >= 4 ? 1 : 0,
+    max: 5, busy: 0, url: null, kept: new Map(), going: new Map(), queue: [], back: null,
+    next: 1 + Math.floor(Math.random() * 9999), count: { made: 0, ahead: 0, hit: 0, plain: 0 },
+  };
+  const MAKER = 'onmessage = async e => { try { const d = e.data, X = (await WebAssembly.instantiate(d.mod, {})).exports; for (const [i, v] of d.tries) X.balance_try(i, v); X.new_game_gen(d.seed, -1, d.era, d.gen); const b = X.memory.buffer.slice(0); postMessage({ buf: b }, [b]); } catch (x) { postMessage({ err: String((x && x.message) || x) }); } };';
+  const madeKey = (sd, er, gen, t) => sd + "/" + er + "/" + gen + "/" + triesKey(t);
+  // the next new world's number, known ahead so that world can be made ahead
+  const rollSeed = () => { const n = MADE.next; MADE.next = 1 + Math.floor(Math.random() * 9999); return n; };
+  function madeStart(job) {
+    let w;
+    try {
+      if (!MADE.url) MADE.url = URL.createObjectURL(new Blob([MAKER], { type: "text/javascript" }));
+      w = new Worker(MADE.url);
+      job.w = w; MADE.going.set(job.key, job);
+      const end = () => { try { w.terminate(); } catch (_) {} if (MADE.going.get(job.key) === job) MADE.going.delete(job.key); };
+      w.onmessage = e => {
+        end();
+        if (e.data && e.data.buf) { MADE.kept.delete(job.key); MADE.kept.set(job.key, e.data.buf); while (MADE.kept.size > MADE.max) MADE.kept.delete(MADE.kept.keys().next().value); MADE.count.made++; job.yes(e.data.buf); }
+        else job.no(new Error((e.data && e.data.err) || "no world"));
+        madePump();
+      };
+      // (a host that forbids workers says so here or in the catch below: no more are tried)
+      w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); MADE.on = false; end(); job.no(new Error("worker refused")); madeRest(); };
+      w.postMessage({ mod: wasmModule, seed: job.seed, era: job.era, gen: job.gen, tries: Object.keys(job.t).map(k => [BAL_NAMES.indexOf(k), job.t[k]]) });
+    } catch (e) { MADE.on = false; if (w) { try { w.terminate(); } catch (_) {} } MADE.going.delete(job.key); job.no(e); }
+  }
+  const madePump = () => { while (MADE.on && MADE.queue.length && [...MADE.going.values()].filter(j => j.ahead).length < MADE.lanes) madeStart(MADE.queue.shift()); };
+  // the memory of an engine that has made this world and seated nobody: now, or (ahead) when a lane is free
+  function worldWant(sd, er, gen, t, ahead) {
+    const key = madeKey(sd, er, gen, t);
+    if (MADE.kept.has(key)) { const b = MADE.kept.get(key); MADE.kept.delete(key); MADE.kept.set(key, b); if (!ahead) MADE.count.hit++; return Promise.resolve(b); }
+    let job = MADE.going.get(key);
+    if (job) { if (!ahead) { if (job.ahead) MADE.count.hit++; job.ahead = false; } return job.p; }
+    const qi = MADE.queue.findIndex(j => j.key === key);
+    if (qi >= 0) { job = MADE.queue[qi]; if (ahead) return job.p; MADE.queue.splice(qi, 1); }
+    else { job = { key, seed: sd, era: er, gen, t, ahead: !!ahead }; job.p = new Promise((yes, no) => { job.yes = yes; job.no = no; }); job.p.catch(() => {}); }
+    if (ahead) { if (qi < 0) MADE.count.ahead++; MADE.queue.push(job); madePump(); }
+    else { job.ahead = false; madeStart(job); }
+    return job.p;
+  }
+  // Worlds worth making ahead, likeliest first: `list` is rows of [seed, era, gen, tries]. What
+  // was waiting from an earlier card and is no longer wanted is dropped; what is being made is
+  // left to finish, since its world may be asked for yet.
+  function worldAhead(list) {
+    if (!MADE.on || !MADE.lanes) return;
+    MADE.queue = [];
+    for (const [sd, er, gen, t] of list) worldWant(sd, er, gen, t, true);
+  }
+  // A game has begun: nothing is made ahead while it is played, and what was made is let go
+  // (each world held is the engine's whole memory, some fifty megabytes).
+  function madeRest() {
+    MADE.queue = [];
+    for (const j of [...MADE.going.values()]) if (j.ahead) { try { j.w.terminate(); } catch (_) {} MADE.going.delete(j.key); j.no(new Error("let go")); }
+    MADE.kept.clear();
+  }
+  // The engine on the page becomes one that holds this world, made beside the page: true if it
+  // does. spec names the world ({seed, era, gen}), or the world the page is about to boot. On
+  // false nothing has changed and the caller makes the world the plain way.
+  async function worldMade(t, spec) {
+    ENG.made = null; MADE.back = null;
+    if (!MADE.on || !BAL_NAMES.length) return false;
+    const sd = spec && spec.seed !== undefined ? spec.seed : seed, er = spec && spec.era !== undefined ? spec.era : era, gen = (spec && spec.gen) || RAW.gen();
+    // (a load that fails goes back to the game on screen: its code is taken before its engine goes)
+    let back = null;
+    if (spec && spec.back && started && !ENG.fresh && triesKey(t) === triesKey(ENG.tries)) { try { back = saveCode(); } catch (e) {} }
+    try {
+      const buf = await worldWant(sd, er, gen, t, false);
+      const E = (await WebAssembly.instantiate(wasmModule, {})).exports;
+      const need = buf.byteLength - E.memory.buffer.byteLength;
+      if (need > 0) E.memory.grow(Math.ceil(need / 65536));
+      new Uint8Array(E.memory.buffer).set(new Uint8Array(buf));
+      EXP = E; ENG.tries = t; ENG.fresh = true; ENG.made = madeKey(sd, er, gen, t); MADE.back = back;
+      return true;
+    } catch (e) { MADE.count.plain++; return false; }
+  }
+  // an engine on this sheet holding this world if it can be made beside the page, else an engine on this sheet
+  // While a world is being made beside it the page is alive, and so would answer a second era
+  // asked for, a click on the map under the card, the space bar: each would start work on an
+  // engine about to be replaced. As before this change, when the page was simply held, nothing is
+  // taken in during the wait; the loading plate's own tip (another, please) is the one exception.
+  const holdInput = e => { if (MADE.busy && !(e.target && e.target.closest && e.target.closest("#loadtip"))) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } };
+  for (const k of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "keydown", "keyup", "wheel", "contextmenu", "touchstart", "touchend"]) window.addEventListener(k, holdInput, { capture: true, passive: false });
+  const whileMade = async work => { MADE.busy++; try { return await work(); } finally { MADE.busy--; } };
+  const worldOn = (sheet, spec) => whileMade(async () => { if (!(await worldMade(triesFor(sheet), spec))) await engineOn(sheet); });
+  // What each card makes ahead (item 866). The start card: the other eras of its world, nearest
+  // first, then the next new world at this era. The title menu: the game Continue would load,
+  // then the world New game would make.
+  const ERAS_AHEAD = [0, 80, 160, 240];
+  function aheadStart() {
+    if (!MADE.on || !MADE.lanes || started) return;
+    try {
+      const t = triesFor(null), list = ERAS_AHEAD.filter(e => e !== era).sort((a, b) => Math.abs(a - era) - Math.abs(b - era)).map(e => [seed, e, bootGen, t]);
+      list.push([MADE.next, era, RAW.gen(), t]);
+      worldAhead(list);
+    } catch (e) {}
+  }
+  function aheadTitle() {
+    if (!MADE.on || !MADE.lanes || started) return;
+    try {
+      const list = [], last = lastSave(), d = last && last.code ? openCode(last.code) : null;
+      if (d && typeof d !== "string") list.push([d.seed, d.era | 0, d.g >= 1 && d.g <= RAW.gen() ? d.g : RAW.gen(), triesFor(sheetOf(d))]);
+      list.push([seed, era, RAW.gen(), triesFor(null)]);
+      worldAhead(list);
+    } catch (e) {}
   }
   // the sheet a parsed save was played on
   // (item 720) The seat a save is replayed from. A game begun on the seat its world offered has

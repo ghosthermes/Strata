@@ -576,7 +576,7 @@
   function splot(col, v, calm) {
     const b = Math.max(0, Math.min(10, Math.round(v * 10))), key = theme + col + b + (calm ? "c" : "");
     if (splots.has(key)) return splots.get(key);
-    const Wd = 60, Hd = 18, c = document.createElement("canvas"); c.width = Wd; c.height = Hd; const g = c.getContext("2d");
+    const Wd = 60, Hd = 18, c = document.createElement("canvas"); c.width = Wd; c.height = Hd; const g = c.getContext("2d", READ);   // (item 864: read back below, so kept in memory)
     const R = 7 + b * 2.8, red = C("red");
     for (let y = 0; y < Hd; y++) for (let x = 0; x < Wd; x++) {
       // it spills from where the bar's fill ends, thinning upward so the words stay clear

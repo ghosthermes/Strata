@@ -18,7 +18,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 60000 });
-  await p.click('[data-era="160"]'); await p.waitForTimeout(1500);
+  await p.click('[data-era="160"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.click('#begin'); await p.waitForTimeout(400);
   await p.click('#play'); await p.waitForTimeout(4000); await p.click('#play'); await p.waitForTimeout(300);
   for (let i = 0; i < 4 && !(await p.$eval('#card', c => c.hidden)); i++) { const go = await p.$('#card #goon'); if (go) await go.click().catch(() => {}); else await p.keyboard.press('Escape'); await p.waitForTimeout(200); }
@@ -32,9 +32,9 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(regs.every((r, k) => { const mine = cz.filter(c => c[0] === r).sort((a, b) => b[4] - a[4]).slice(0, 2), n = (hov[k].match(/creedq/g) || []).length; return n === mine.length && mine.every(c => hov[k].includes(words[c[6]].replace(/&/g, '&amp;'))); }), `the map's hover names what each region's strongest movements say (${regs.length} regions)`);
   // the movement cards in the realm: each carries one line of its creed's words
   await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(200);
-  const sub = await p.$('[data-rail="realm:causes"]');
+  const sub = await p.evaluate(() => { strataPanel.open('realm', 'causes'); return strataPanel.at() === 'realm:causes'; });
   if (sub) {
-    await sub.click(); await p.waitForTimeout(300);
+    await p.waitForTimeout(300);
     const cards = await p.$$eval('#pane-realm .cause', xs => xs.map(x => { const q = x.querySelector('.creedq'); return q ? q.textContent : ''; }));
     const low = s => s.toLowerCase();
     ok(cards.length === 0 || cards.every(t => t && words.some(w => low(t).includes(low(w)))), `each movement card speaks one line of its creed (${cards.length} cards)`);

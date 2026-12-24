@@ -609,6 +609,10 @@ option = Let the houses fail | 0 | bank +1 | The houses of {region} were left to
 
 [trust_corner]
 mode = capitalist
+# (playtest, 23 Dec) Breaking it up beat buying it out on every count but the rulers' unity, at
+# 20 against 90. The owners are paid in full when the treasury buys, so buying no longer costs
+# their unity, and the treasury sells the flour it bought at cost: the dear answer is the calm
+# one with the most bread, the cheap one sets the rulers against you and leaves more tools.
 # (514) Asked where capital is well on the way to a cartel (one forms at 50%) and bread is short,
 # and asked the year it holds: a corner in flour is under way and does not wait its turn.
 # By a standing cartel alone, one played seat in 14 met it in 80 years.
@@ -618,7 +622,7 @@ cooldown = 12
 voice = mid aware
 title = A trust corners the market
 text = The great houses of {region} have bought up the season's flour together to sell it dear, and bread is short there.
-option = Buy the trust out for the treasury | 90 | trust +2, hunger -0.1, capacity +0.06, ruling.org -0.05 | The treasury bought out the trust at {region}.
+option = Buy the trust out for the treasury | 90 | trust +2, hunger -0.16, capacity +0.06 | The treasury bought out the trust at {region}.
 option = Break it up by order | 20 | trust +1, hunger -0.06, tools +0.1, ruling.org -0.12 | The trust at {region} was broken up by order and its works sold off in parts.
 option = Let it stand | 0 | trust +3, hunger +0.08, ruling.org +0.08 | The trust at {region} was left standing. It set the price of bread.
 

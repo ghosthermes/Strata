@@ -18,7 +18,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 60000 });
-  await p.click('[data-era="160"]'); await p.waitForTimeout(1500);
+  await p.click('[data-era="160"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.click('#begin'); await p.waitForTimeout(800);
   const q = await p.evaluate(() => { const S = window.__strata; for (let m = 0; m < 2; m++) S.month(); const F = S.frame(), bd = (F.seat.borders || []).find(x => !x[4]); return bd ? bd[0] : -1; });
   if (q < 0) { console.log('--   this seat has no neighbour at peace'); await b.close(); process.exit(0); }

@@ -83,6 +83,11 @@
     "works:School": [".....X.....", "....XXX....", "...XXXXX...", "...XXXXX...", "..XXXXXXX..", "..XXXXXXX..", "..XXXXXXX..", ".XXXXXXXXX.", "XXXXXXXXXXX", ".....X.....", "....XXX...."],   // a bell
     "works:Fort": ["XX.XX.XX.XX", "XX.XX.XX.XX", "XXXXXXXXXXX", ".XXXXXXXXX.", ".XXXXXXXXX.", ".XXX...XXX.", ".XXX...XXX.", ".XXXXXXXXX.", ".XXX...XXX.", ".XXX...XXX.", "XXXX...XXXX"],   // a keep
     "works:Waterworks": [".....X.....", ".....X.....", "....XXX....", "....XXX....", "...XXXXX...", "..XXXXXXX..", ".XX.XXXXXX.", ".X.XXXXXXX.", ".X.XXXXXXX.", "..XXXXXXX..", "...XXXXX..."],   // a drop
+    // fourth set (24 Dec, item 884): the credit Update's lever and the three questions its laws answer
+    "lever:Discount rate": [".XX.......X", "X..X.....X.", "X..X....X..", ".XX....X...", "......X....", ".....X.....", "....X......", "...X....XX.", "..X....X..X", ".X.....X..X", "X.......XX."],   // so much in the hundred
+    "law:The banks": [".....X.....", "...XXXXX...", ".XXXXXXXXX.", "XXXXXXXXXXX", "...........", ".XX.XXX.XX.", ".XX.XXX.XX.", ".XX.XXX.XX.", ".XX.XXX.XX.", "...........", "XXXXXXXXXXX"],   // a banking house's front
+    "law:Company law": ["XXXXXXXXX..", "X.......X..", "X.XXXXX.X..", "X.......X..", "X.XXXXX.X..", "X.......X..", "X.XXX.XXXX.", "X....X....X", "XXXXXX....X", "......XXXX.", "......X..X."],   // a charter under seal
+    "law:The trusts": ["....XXX....", "....X.X....", "....XXX....", ".....X.....", ".XXXXXXXXX.", ".X...X...X.", ".X...X...X.", "XXX.XXX.XXX", "X.X.X.X.X.X", "XXX.XXX.XXX", "..........."],   // one house holding many
   };
   ICONS["good:grain"] = ICONS["food store"]; ICONS["good:tools"] = ICONS.tools;
   const ICON_D = {};

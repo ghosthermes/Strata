@@ -830,27 +830,27 @@ text = Each region in the colour of the order it lives under: who takes the surp
 [view-polity]
 voice = Engine
 title = Polities
-text = Each realm in a colour of its own, inside its border. A realm can hold regions under more than one order.
+text = Each realm in a colour of its own, inside its border. The bright borders are the realms' own. A realm can hold regions under more than one order.
 
 [view-unrest]
 voice = Engine
 title = Unrest
-text = Brighter where anger is organised. Under 10% a region is quiet, from 25% it is angry, from 50% it is near rising. The lettering names each stretch of land and its unrest, averaged by people.
+text = Brighter where anger is organised. Under 10% a region is quiet, from 25% it is angry, from 50% it is near rising. The lettering names each stretch of land and its unrest, averaged by people. Borders keep each order's colour.
 
 [view-hunger]
 voice = Engine
 title = Want
-text = Brighter where people live on less than counts as enough. Under 5% a region is provided for, from 20% it is in want, from 40% destitute. The lettering gives each stretch its figure, averaged by people.
+text = Brighter where people live on less than counts as enough. Under 5% a region is provided for, from 20% it is in want, from 40% destitute. The lettering gives each stretch its figure, averaged by people. Borders keep each order's colour.
 
 [view-strain]
 voice = Engine
 title = Strain
-text = Brighter the nearer an order is to breaking. Strain runs from 0 to 3: under 1 is slack, from 2 the order is near breaking and a crisis can turn it over.
+text = Brighter the nearer an order is to breaking. Strain runs from 0 to 3: under 1 is slack, from 2 the order is near breaking and a crisis can turn it over. Borders keep each order's colour.
 
 [view-strength]
 voice = Engine
 title = Strength in arms
-text = Each realm brighter the more it can put in the field, measured against the strongest realm in the world. Hover a region for its realm's figure and rank.
+text = Each realm brighter the more it can put in the field, measured against the strongest realm in the world. Hover a region for its realm's figure and rank. Borders keep each order's colour.
 
 [view-causes]
 voice = Engine
@@ -860,22 +860,22 @@ text = Every organised demand where it stands: a petition, a strike or a rising.
 [view-trade]
 voice = Engine
 title = Trade
-text = One good at a time: where it is made, where it is wanted, and the roads it is carried on. Pick the good from the key.
+text = One good at a time: where it is made, where it is wanted, and the roads it is carried on. Pick the good from the key. A wider ray carries more. A dashed one goes by sea. Marks on a ray run toward the buyer.
 
 [view-principal]
 voice = Engine
 title = Principal contradiction
-text = Each region in the colour of the rotor that turns hardest there: the contradiction leading its history now. Neighbours led by the same one are lettered as one land.
+text = Each region in the colour of the rotor that turns hardest there: the contradiction leading its history now. Neighbours led by the same one are lettered as one land. Borders keep each order's colour.
 
 [view-hegemony]
 voice = Engine
 title = Hegemony
-text = Each region stained in the colour of the order its ruled read the world toward, stronger as they withhold consent. Red marks an organic crisis: the old order cannot rule and the new cannot yet be born.
+text = Each region stained in the colour of the order its ruled read the world toward, stronger as they withhold consent. Red marks an organic crisis: the old order cannot rule and the new cannot yet be born. Borders keep each order's colour.
 
 [view-concentration]
 voice = Engine
 title = Concentration of capital
-text = Each region brighter as fewer houses hold more of its plant. At a half the houses act as one, a cartel; under three tenths a cartel breaks up. An Anti-trust act holds the figure down; Compulsory cartels push it up.
+text = Each region brighter as fewer houses hold more of its plant. At a half the houses act as one, a cartel; under three tenths a cartel breaks up. An Anti-trust act holds the figure down; Compulsory cartels push it up. Borders keep each order's colour.
 
 [view-culture]
 voice = Engine

@@ -40,7 +40,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const before = await lines();
   await p.click('#savebtn'); await p.waitForTimeout(200);
   const code = await p.$eval('#savecode', t => t.value);
-  await p.fill('#savecode', code); await p.click('#saveload'); await p.waitForTimeout(1500);
+  await p.fill('#savecode', code); await p.click('#saveload'); await p.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { const g = document.querySelector('#goon'); if (g) g.click(); }); await p.waitForTimeout(400);
   const after = await lines();
   check('loaded from its save code, the same lines', JSON.stringify(before) === JSON.stringify(after), [before.length, after.length]);
