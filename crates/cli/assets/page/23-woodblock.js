@@ -319,6 +319,95 @@
       for (const [px, py, s] of line) wcShade(B, px, py + 8.7 * s, s, -1);
       line.forEach(([px, py, s], k) => wcStand(B, px, py, s, looks[k][0], -1, -1, { arms: looks[k][1] }));
     },
+    // The bill in the capital (item 1017): two clubs across a street past midnight, twenty windows
+    // between them, d.lit of them lit (how far the bill has come from thrown out to law).
+    clubs(B, d, rnd) {
+      const gy = 124;
+      // the sky, and the assembly's dome at the end of the street
+      B.begin().rect(0, 0, WB_W, gy, (x, y) => wcClamp(0.04 + 0.5 * Math.exp(-(((x - 210) / 62) ** 2 + ((y - 96) / 58) ** 2)), 0, 1), "hh");
+      for (let k = 0; k < 34; k++) B.dot(Math.round(130 + rnd() * 160), Math.round(3 + rnd() * 50), 1, 1, 0);
+      B.begin().rect(180, 76, 240, 112, (x) => 0.5 - (x - 210) / 90, "v").edge(-1, -1, 1, 0).halo(0); for (let x = 185; x < 238; x += 8) B.rect(x, 82, x + 3, 110, 1).rect(x + 3, 82, x + 6, 110, 0);
+      B.begin().poly([[176, 78], [210, 64], [244, 78]], 0.7, "h").edge(-1, -1, 1, 0); B.begin(); B.clip = (x, y) => y < 66; B.ell(210, 66, 19, 24, (x, y, u) => wcClamp(0.7 - 0.6 * u, 0, 1), "vv").edge(-1, -1, 1, 0).halo(0); B.clip = null; B.begin().rect(207, 34, 213, 43, 0.9).poly([[206, 35], [210, 27], [214, 35]], 0.9).edge(0, 0, 0, 0);
+      // the street, wet: it gives the lights back
+      B.begin().rect(0, gy - 14, WB_W, WB_H, (x, y) => wcClamp(0.5 + 0.4 * Math.exp(-(((x - 210) / 60) ** 2)) - (y - gy) / 260 - Math.abs(x - 210) / 900, 0, 1), "h").edge(0, -1, 0, null);
+      // the two clubs: two storeys and a row under the roof, five across
+      const order = [6, 12, 3, 15, 9, 18, 0, 13, 7, 16, 4, 19, 1, 10, 14, 5, 17, 2, 11, 8], on = new Set(order.slice(0, d.lit));
+      const house = (l, r, lx, id, gable) => {
+        B.begin().rect(l, 22, r, gy + 2, (x) => wcClamp(0.2 + 0.24 * (lx > 0 ? (x - l) : (r - x)) / (r - l), 0, 1), "h").edge(lx, 0, 1, 0);
+        B.begin().rect(l - 4, 18, r + 4, 23, (x, y) => y < 20 ? 0.95 : 0.3, "h").rect(l - 3, 66, r + 3, 70, (x, y) => y < 68 ? 0.9 : 0.2, "h").edge(0, 1, 0, 0);
+        if (gable) B.begin().poly([[l + 10, 18], [(l + r) / 2, 3], [r - 10, 18]], 0.45, "d").edge(lx, -1, 1, 0); else { B.begin().rect(l + 2, 10, r - 2, 18, (x) => (x - l) % 6 < 3 ? 0.8 : 0).edge(0, -1, 1, 0); }
+        for (let k = 0; k < 10; k++) {
+          const w = (r - l - 14) / 5, x = l + 7 + (k % 5) * w, y = k < 5 ? 29 : 76, h = k < 5 ? 28 : 30, lit = on.has(id + k), a = x + w * 0.2, b = x + w * 0.8;
+          B.begin().rect(a, y, b, y + h, lit ? (px, py) => 1.5 - (py - y) / h * 0.5 : 0.02, lit ? "s" : "flat", lit ? 1 : 0).edge(0, 0, 0, 0).halo(lit ? 1 : 0.75);
+          if (k < 5) B.begin().poly([[a - 3, y - 2], [(a + b) / 2, y - 6], [b + 3, y - 2]], 0.9).edge(0, 1, 0, 0);
+          if (lit) { const m = Math.round((a + b) / 2); if ((id + k) % 3 !== 1) { const p = m - 3 + (k % 2) * 5; B.ell(p, y + h - 13, 3, 3.6, 0).poly([[p - 6, y + h], [p - 5, y + h - 8], [p + 5, y + h - 8], [p + 6, y + h]], 0); if (k % 3 === 0) B.line(p + 4, y + h - 7, p + 7, y + h - 15, 2, 0); } }
+          B.line((a + b) / 2, y, (a + b) / 2, y + h - 1, 1, 0).line(a, y + 10, b, y + 10, 1, 0);
+        }
+      };
+      house(4, 168, 1, 0, true); house(252, 416, -1, 10, false);
+      // a sign hung out from each
+      for (const [x, s] of [[168, 1], [252, -1]]) { B.begin().line(x, 72, x + s * 18, 72, 1.6, 1).halo(0); B.begin().rect(Math.min(x + s * 3, x + s * 17), 74, Math.max(x + s * 3, x + s * 17), 88, 0.95).edge(0, 0, 0, 0).halo(0); if (s > 0) B.ell(x + 10, 81, 4, 4, 0).ell(x + 10, 81, 2, 2, 1); else B.rect(x - 13, 78, x - 7, 85, 0).rect(x - 7, 79, x - 5, 83, 0); }
+      for (const q of order.slice(0, d.lit)) { const left = q < 10, k = q % 10, x = (left ? 11 : 259) + (k % 5 + 0.5) * 30; B.wash(x - 9, gy + 2, x + 9, WB_H, (t, px, py) => Math.min(1, t + (py % 4 < 2 ? 0.3 : 0.1) * (1 - (py - gy) / 70))); }
+      // the lamps, and under them the street arguing
+      for (const x of [186, 234]) { B.wash(x - 34, 78, x + 34, 150, (t, px, py) => Math.min(1, t + 0.5 * Math.exp(-(((px - x) / 15) ** 2 + ((py - 88) / 17) ** 2)))); B.begin().line(x, 94, x, 146, 2, 0.95).rect(x - 4, 144, x + 4, 148, 0.8).halo(0); B.begin().poly([[x - 5, 82], [x + 5, 82], [x + 3.5, 94], [x - 3.5, 94]], 1).poly([[x - 7, 82], [x, 75], [x + 7, 82]], 0.1).edge(0, 0, 0, 0).halo(0.9); }
+      const folk = [[36, 122, 5.6, 1, "fold"], [58, 121, 5.8, -1, "book"], [104, 125, 6, 1, "book"], [127, 124, 5.8, -1, "fold"], [146, 126, 6, -1, "fold"], [198, 121, 6.1, 1, "book"], [222, 121, 6.1, -1, "fold"], [274, 125, 6, 1, "fold"], [298, 124, 5.8, -1, "book"], [350, 122, 5.8, 1, "book"], [372, 123, 5.7, -1, "fold"], [394, 124, 5.9, -1, "fold"]];
+      for (const [x, y, s, t, a] of folk) { const lx = x < 186 ? 1 : x > 234 ? -1 : -t, k = wcLook(rnd); wcStand(B, x, y, s, k, lx, t, { arms: a }); if (a === "fold" && x % 4 < 3) B.begin().line(x + t * 0.9 * s, y + 2.4 * s, x + t * 2.3 * s, y + 0.6 * s, 1.1 * s, k.coat, k.rule, 0, 0.8 * s).edge(lx, -1, 1, 0).begin().ell(x + t * 2.5 * s, y + 0.3 * s, 0.5 * s, 0.5 * s, 1).edge(0, 0, 0, 0); }
+    },
+    // The flats by the river (item 1018): the delegates' new block and the old rows on the near
+    // bank, each a storey for every d.step of living: d.high storeys against d.low.
+    flats(B, d, rnd) {
+      const water = 112;
+      wcSky(B, water, 0.22, 0.94, { rule: "hh", clouds: [[64, 24, 56], [350, 40, 50], [170, 12, 30]], sun: [120, 78, 15], rays: 0.12 });
+      B.begin().poly([[0, water], [0, 98], [60, 94], [130, 99], [220, 94], [WB_W, 98], [WB_W, water]], 0.42, "h").edge(0, -1, 0, 0); for (const [x, h] of [[18, 14], [32, 18], [48, 12], [156, 14], [170, 19], [186, 13], [404, 20]]) B.begin().ell(x, 98 - h / 2, 7, h / 2 + 3, (px, py, u, v) => wcClamp(0.42 - 0.45 * u - 0.35 * v, 0, 1), "d").edge(-1, -1, 1, 0);
+      // the new block, on its quay: a window for each room, balconies, a terrace
+      const n = Math.max(1, Math.min(9, d.high)), sh = 10, bl = 226, br = 380, top = 104 - n * sh;
+      B.begin().rect(bl, top, 338, 106, 0.98).rect(338, top, br, 106, 0.3, "v").edge(0, 0, 0, 0).halo(1).begin().rect(bl - 3, top - 4, br + 3, top, (x) => x < 338 ? 0.9 : 0.2, "h").edge(0, 0, 0, 0); B.begin().rect(262, top - 13, 296, top - 4, (x) => x < 284 ? 0.95 : 0.3, "h").edge(-1, -1, 0, 0);
+      for (let f = 0; f < n; f++) { const y = top + f * sh + 2; for (let k = 0; k < 7; k++) { const x = bl + 5 + k * 15.4; B.begin().rect(x, y, x + 10, y + 6, 1.15, "s", 1).edge(0, 0, 0, 0).line(x + 5, y, x + 5, y + 5, 1, 0); if ((k + f) % 3 === 0) B.begin().rect(x - 2, y + 5, x + 12, y + 8, (px) => (px - x) % 2 ? 0 : 1).edge(0, 0, 0, 0); } for (let k = 0; k < 3; k++) B.rect(342 + k * 13, y, 349 + k * 13, y + 6, 0.95, "flat", 1).rect(345 + k * 13, y, 346 + k * 13, y + 6, 0); B.line(338, y + 7, br - 1, y + 7, 1, 0); }
+      B.begin().rect(212, 104, 398, water + 2, (x, y) => y < 106 ? 1 : 0.55, "h").edge(0, 0, 0, 0); for (let x = 220; x < 396; x += 12) B.line(x, 107, x, water, 1, 0);
+      { const x = 394; B.begin().line(x, 104, x, 80, 1.6, 0).ell(x, 80, 4.5, 9, 0.2, "vv").edge(-1, -1, 1, 0); }
+      // the river, giving back the block and the sky
+      B.begin().rect(0, water, WB_W, 150, (x, y) => wcClamp(0.72 - (y - water) / 90 + 0.2 * Math.sin(y * 1.7 + Math.sin(x * 0.05) * 1.5), 0, 1), "h");
+      B.wash(bl, water + 2, br, 150, (t, x, y) => { const q = Math.sin(y * 1.9 + x * 0.02) > -0.2; return q ? (x < 338 ? Math.min(1, t + 0.3) : t * 0.5) : t * 0.6; });
+      for (let k = 0; k < 26; k++) { const x = bl + rnd() * (br - bl - 12), y = water + 4 + rnd() * 26; B.line(x, y, x + 5 + rnd() * 6, y, 1, 1, "flat", 1); }
+      for (let k = 0; k < 26; k++) { const x = rnd() * 400, y = water + 3 + rnd() * 34; B.line(x, y, x + 6 + rnd() * 16, y, 1, k % 2); }
+      // the near bank: the old rows, washing between them, those who live there looking across
+      B.begin().poly([[0, WB_H], [0, 143], [110, 139], [230, 147], [WB_W, 142], [WB_W, WB_H]], (x, y) => wcClamp(0.72 - (y - 140) / 90, 0, 1), "u3").edge(0, -1, 1, 0).halo(0);
+      const m = Math.max(1, Math.min(9, d.low)), t2 = 166 - m * 13;
+      B.wash(128, 150, 176, 176, (t, x, y) => x - 128 < (y - 146) * 1.4 ? t * 0.4 : t);
+      B.begin().rect(8, t2, 98, 168, 0.7, "h").rect(98, t2, 128, 168, 0.2, "h").edge(-1, 0, 1, 0).halo(0); B.begin().poly([[2, t2 + 1], [16, t2 - 14], [104, t2 - 14], [98, t2 + 1]], (x, y) => 0.4 + ((y - t2) % 4 === 0 ? -0.4 : 0), "z").poly([[104, t2 - 14], [134, t2 + 1], [98, t2 + 1]], 0.1, "d").edge(-1, -1, 1, 0).halo(0);
+      for (const x of [30, 74]) { B.begin().rect(x, t2 - 23, x + 9, t2 - 10, (px) => px < x + 4 ? 0.9 : 0.2, "h").edge(-1, -1, 1, 0).halo(0); wcSmoke(B, x + 5, t2 - 27, 5, 5, -4, 2.4, 1, rnd, -1, 0.1); }
+      for (let f = 0; f < m; f++) for (let k = 0; k < 5; k++) { const x = 14 + k * 17, y = t2 + 3 + f * 13; B.begin().rect(x, y, x + 8, y + 8, 0).edge(0, 0, 0, 0).halo(1); if ((k * 3 + f) % 4 === 0) B.line(x, y, x + 7, y + 7, 1, 1); else B.line(x + 4, y, x + 4, y + 7, 1, 1); }
+      B.line(128, 138, 206, 134, 1, 0); B.begin().rect(205, 130, 208, 172, 0.1).edge(-1, 0, 1, 0).halo(0); for (const [x, w, h, p] of [[134, 13, 15, 0], [150, 9, 19, 0], [162, 15, 12, 0], [181, 9, 17, 0], [193, 9, 13, 0]]) B.begin().poly([[x, 137.6 - (x - 128) / 20], [x + w, 137 - (x + w - 128) / 20], [x + w - 1, 137 + h], [x + 1, 138 + h]], (px) => (px - x) % 5 < 1 ? 0.4 : 1, "v", p).edge(0, 0, 0, 0).halo(0);
+      for (const [x, y, s] of [[240, 151, 7.2], [274, 154, 7.6], [306, 150, 7.1], [348, 155, 7.8], [392, 152, 7.4]]) wcBack(B, x + (rnd() - 0.5) * 6, y, s, wcLook(rnd), -1, 6);
+    },
+    // The scissors (item 1019): the village's scale, a plough in one pan and in the other the
+    // d.sacks of grain that now fetch what ten did when both stood at their own cost.
+    scales(B, d, rnd) {
+      const vx = 210, n = Math.max(1, Math.min(24, d.sacks)), tilt = wcClamp((n - 10) / 60, -0.12, 0.14);
+      wcSky(B, 112, 0.3, 0.97, { rule: "h", sun: [330, 86, 20], rays: 0.16, clouds: [[80, 30, 60], [236, 18, 36]], lx: 1 });
+      // fields in strips to the skyline, the town's stacks on it to the right, the village to the left
+      B.begin().rect(0, 100, WB_W, WB_H, 0.9).edge(0, 0, null, null);
+      for (let k = -9; k < 9; k++) B.begin().poly([[vx + k * 24, 104], [vx + (k + 1) * 24, 104], [vx + (k + 1) * 78, WB_H], [vx + k * 78, WB_H]], (x, y) => wcClamp((k & 1 ? 0.92 : 0.6) - (y - 104) / 220, 0, 1), k & 1 ? "h" : k < 0 ? "d3" : "u3");
+      B.begin().poly([[0, 106], [0, 98], [90, 93], [200, 99], [300, 95], [WB_W, 99], [WB_W, 106]], 0.4, "h").edge(0, -1, 0, 0);
+      for (const [x, h] of [[352, 34], [368, 44], [388, 38], [404, 30]]) { wcSmoke(B, x, 96 - h, 4, 8, -2, 2.6, 1.3, rnd, 1, 0); wcChimney(B, x, 97 - h, 99, 6, -1, 0.1); } B.begin(); for (let x = 340; x < 420; x += 14) B.poly([[x, 100], [x, 86], [x + 14, 92], [x + 14, 100]], 0.1); B.edge(-1, -1, 0.9, 0);
+      for (const [x, w] of [[20, 24], [46, 20], [70, 26], [100, 18]]) B.begin().rect(x, 88, x + w, 101, 0.75, "h").poly([[x - 4, 90], [x + w / 2, 76], [x + w + 4, 90]], 0.35, "s").edge(1, -1, 1, 0).halo(0).rect(x + w / 2 - 2, 93, x + w / 2 + 2, 101, 0);
+      // the scale: a post on trodden ground, the beam, chains, two pans
+      B.wash(20, 150, 400, WB_H, (t, x, y) => ((x - 210) / 190) ** 2 + ((y - 168) / 13) ** 2 < 1 ? Math.min(1, t * 0.4 + 0.5) : t); for (const x of [92, 328]) B.wash(x - 76, 158, x + 70, 174, (t, px, py) => ((px - x) / 70) ** 2 + ((py - 167) / 6) ** 2 < 1 ? 0.12 : t);
+      B.begin().poly([[vx - 6, 26], [vx + 6, 26], [vx + 8, 168], [vx - 8, 168]], (x) => 0.35 + (x - vx) / 14, "v").poly([[vx - 34, 172], [vx - 26, 164], [vx + 26, 164], [vx + 34, 172]], 0.7, "h").edge(1, -1, 1, 0).halo(0); for (const s of [-1, 1]) B.begin().line(vx + s * 26, 166, vx + s * 4, 128, 5, 0.6, "h").edge(1, -1, 1, 0).halo(0);
+      const L = 118, end = s => [vx + s * L * Math.cos(tilt), 30 + s * L * Math.sin(tilt)];
+      B.begin().line(...end(-1), vx, 28, 5, 1, "flat", 0, 10).line(vx, 28, ...end(1), 10, 1, "flat", 0, 5).edge(1, -1, 1, 0).halo(0); B.begin().ell(vx, 28, 8, 8, 0.95).edge(0, 0, 0, 0).halo(0).ell(vx, 28, 3, 3, 0); B.begin().poly([[vx - 3, 20], [vx, 4], [vx + 3, 20]], 1, "flat", 1).edge(0, 0, 0, 0).halo(0);
+      const pan = s => { const [ex, ey] = end(s), y = 144 + s * L * Math.sin(tilt) * 0.62; for (const q of [-64, 64]) { const l = Math.hypot(q, y - ey), m = Math.round(l / 2.6); for (let k = 0; k <= m; k++) { const x = ex + q * k / m, yy = ey + (y - ey) * k / m; B.rect(x - 1, yy - 1, x + 1, yy + 1, 0); } } B.begin().ell(ex, ey, 3.5, 3.5, 0.9).edge(0, 0, 0, 0); return [ex, y]; };
+      const [ax, ay] = pan(-1), [bx, by] = pan(1);
+      // the plough: beam, handles, share and coulter
+      B.begin().line(ax - 58, ay - 26, ax + 8, ay - 16, 5, 0.2, "h", 0, 6).line(ax + 4, ay - 14, ax + 56, ay - 50, 4.5, 0.3, "h", 0, 3).line(ax + 14, ay - 8, ax + 60, ay - 38, 4, 0.2, "h", 0, 3).edge(1, -1, 1, 0).halo(1);
+      B.begin().poly([[ax - 34, ay - 1], [ax - 6, ay - 21], [ax + 18, ay - 17], [ax + 24, ay - 3], [ax - 4, ay - 1]], (x, y) => 1.5 - (y - ay + 21) / 20, "s", 1).edge(1, -1, 1, 0).halo(0); B.begin().line(ax - 27, ay - 24, ax - 32, ay - 4, 3, 0).halo(1); B.begin().ell(ax - 52, ay - 9, 9, 9, 0).ell(ax - 52, ay - 9, 6, 6, 1); for (let k = 0; k < 3; k++) { const t = k / 3 * Math.PI + 0.4; B.line(ax - 52 - Math.cos(t) * 7, ay - 9 - Math.sin(t) * 7, ax - 52 + Math.cos(t) * 7, ay - 9 + Math.sin(t) * 7, 1.4, 0); } B.halo(1);
+      // the sacks
+      const cols = n > 18 ? 8 : n > 12 ? 7 : n > 6 ? 6 : 4, q = 0.86, rows = []; { let left = n, c = cols; while (left > 0 && c > 0) { const m = Math.min(left, c); rows.push(m); left -= m; c--; } if (left) rows[rows.length - 1] += left; }
+      rows.forEach((m, r) => { for (let k = 0; k < m; k++) { const x = bx + (k - (m - 1) / 2) * 14.4 + (rnd() - 0.5), y = by - r * 12.5; B.begin().ell(x, y - 6.8 * q, 7.2 * q, 7.6 * q, (px, py, u, v) => wcClamp(0.98 - 0.6 * Math.max(0, -u + 0.1) - 0.25 * Math.max(0, v), 0, 1), "z").rect(x - 6.4 * q, y - 5 * q, x + 6.4 * q, y, (px) => px > x - 2 ? 0.9 : 0.4, "z").poly([[x - 3.4 * q, y - 17 * q], [x, y - 16 * q], [x + 3.6 * q, y - 17.6 * q], [x + 1.6 * q, y - 13 * q], [x - 1.6 * q, y - 13 * q]], 1).edge(0, 0, 0, 0).halo(0); } });
+      for (const [x, y] of [[ax, ay], [bx, by]]) B.begin().rect(x - 66, y, x + 66, y + 3, 1).poly([[x - 66, y + 3], [x + 66, y + 3], [x + 48, y + 9], [x - 48, y + 9]], 0.25, "h").edge(1, 0, 0, 0).halo(0);
+      // two of the farm assembly, counting
+      wcStand(B, 184, 112, 6.8, { hat: "scarf", coat: 0.5, build: 1, lean: 0.1, rule: "s" }, 1, 1, { arms: "book" }); wcStand(B, 158, 113, 6.8, { hat: "brim", coat: 0.05, build: 1.05, lean: 0, rule: "z" }, 1, 1, {}); wcStand(B, 238, 113, 6.8, { hat: "cap", coat: 0.05, build: 1, lean: 0, rule: "z" }, 1, 1, {});
+    },
     // A trust (item 661, recut as 942): ten works on the skyline, d.conc of them (in tenths) under
     // one house's roof, laid in the pigment and joined wall to wall, lit and smoking; the rest
     // stand apart under their own, dark. Before them, behind the house's railing, the season's
@@ -344,6 +433,8 @@
       // the ground, running back
       B.begin().rect(0, gy, WB_W, WB_H, (x, y) => wcClamp(0.95 - 0.42 * (y - gy) / 84, 0, 1), "h");
       for (const [x, y, w] of [[150, 104, 60], [260, 110, 90], [60, 107, 40], [370, 104, 40]]) B.line(x, y, x + w, y, 1, 0.2);
+      B.wash(x0, gy, hx + 22, gy + 12, (t, x, y) => x - hx < (gy + 12 - y) * 1.8 ? t * 0.35 : t);                          // the shadow of its wall
+      for (let k = 0; k < 60; k++) { const y = 112 + rnd() * 64, x = 216 + rnd() * 200, w = 4 + (y - 100) * 0.05; B.line(x, y, x + w, y, 1, 0).line(x + w, y - 3, x + w, y, 1, 0); }
       // the flour: sacks in courses, each with the house's band
       const sack = (x, y, s) => { B.begin().poly([[x - 0.35 * s, y - 1.55 * s], [x + 0.35 * s, y - 1.55 * s], [x + 0.25 * s, y - 1.1 * s], [x - 0.25 * s, y - 1.1 * s]], 0.8).ell(x, y, s * 1.08, s * 1.15, (px, py, u, v) => wcClamp(1.05 - 0.62 * Math.max(0, u + 0.15) - 0.42 * Math.max(0, v), 0, 1), "s").rect(x - 1.05 * s, y - 0.12 * s, x + 1.05 * s, y + 0.42 * s, (px) => { const u = (px - x) / s; return Math.abs(u) > Math.sqrt(1.1) ? 0 : 1.25 - 0.6 * Math.max(0, u); }, "s", 1).edge(-1, -1, 1, 0).halo(0).line(x - 0.45 * s, y - 1.12 * s, x + 0.45 * s, y - 1.12 * s, 1, 0); };
       wcShade(B, 118, 160, 9, -1);
@@ -376,10 +467,11 @@
       cx.forEach((x, k) => wcChimney(B, x, ct[k], 80, 11, lx, up ? 0 : 0.06));
       const bays = Math.round((wr - wl) / 26), bay = (wr - wl) / bays, win = [];
       for (let k = 0; k < bays; k++) B.begin().poly([[wl + k * bay, top + 1], [wl + k * bay, top - 11], [wl + (k + 1) * bay, top + 1]], up ? 0 : x => 0.55 - 0.4 * ((x - wl) % bay) / bay, "z").edge(lx, -1, 1, 0);
-      B.begin().rect(wl, top, wr, gy, 0).edge(lx, -1, 1, 0).rect(wl, 90, wr, 92, up ? 0.4 : 0.75, "h");
+      B.begin().rect(wl, top, wr, gy, up ? 0 : x => wcClamp(0.5 - 0.3 * (x - wl) / (wr - wl), 0, 1), "h").edge(lx, -1, 1, 0).rect(wl, 90, wr, 92, up ? 0.4 : 1, "h");
+      if (!up) for (let k = 0; k <= bays; k++) { const x = Math.min(wr - 3, wl + k * bay); B.begin().rect(x - 1, top + 1, x + 2, gy, q => q < x ? 1 : 0.1).edge(0, 0, null, null); }
       for (const y of [72, 97]) for (let k = 0; k < bays; k++) for (const q of [0.14, 0.56]) win.push([wl + (k + q) * bay, y]);
       const order = win.map((_, k) => [rnd(), k]).sort((a, b) => a[0] - b[0]), on = Math.round(win.length * d.lit), lit = new Set(order.slice(0, on).map(o => o[1]));
-      win.forEach(([x, y], k) => { const w = bay * 0.3, fire = up && y < 90 && !lit.has(k) && (k * 7) % 3 > 0; B.begin().rect(x, y, x + w, y + 13, lit.has(k) ? 1 : 0).rect(x + 1, y - 1, x + w - 1, y, lit.has(k) ? 1 : 0); if (lit.has(k)) B.line(x + w / 2, y, x + w / 2, y + 12, 1, 0).line(x, y + 5, x + w, y + 5, 1, 0); else if (!fire) B.line(x, y - 1, x + w, y - 1, 1, up ? 0.35 : 0.8, "h"); if (fire) B.begin().poly([[x - 1, y + 13], [x - 2, y + 3], [x + 1, y + 5], [x + w / 2, y - 14 - rnd() * 7], [x + w * 0.8, y + 2], [x + w + 3, y - 3], [x + w + 1, y + 13]], (px, py) => py > y + 5 ? 2 : 1.35, "s", 1).edge(0, 0, 0, 0); });
+      win.forEach(([x, y], k) => { const w = bay * 0.3, fire = up && y < 90 && !lit.has(k) && (k * 7) % 3 > 0; if (!up) B.begin().rect(x - 1, y - 2, x + w + 1, y + 14, 0); B.begin().rect(x, y, x + w, y + 13, lit.has(k) ? 1 : 0).rect(x + 1, y - 1, x + w - 1, y, lit.has(k) ? 1 : 0); if (lit.has(k)) B.line(x + w / 2, y, x + w / 2, y + 12, 1, 0).line(x, y + 5, x + w, y + 5, 1, 0); else if (!fire) B.line(x, y - 1, x + w, y - 1, 1, up ? 0.35 : 0.8, "h"); if (fire) B.begin().poly([[x - 1, y + 13], [x - 2, y + 3], [x + 1, y + 5], [x + w / 2, y - 14 - rnd() * 7], [x + w * 0.8, y + 2], [x + w + 3, y - 3], [x + w + 1, y + 13]], (px, py) => py > y + 5 ? 2 : 1.35, "s", 1).edge(0, 0, 0, 0); });
       if (up) for (const [x, w, h] of [[wl + 38, 20, 40], [(wl + wr) / 2 + 12, 26, 48], [wr - 44, 18, 34]]) {   // and through its roof
         const lean = 5, flame = (q, t) => B.poly([[x - w * q, 68], [x - w * 0.95 * q, 68 - h * 0.35 * q], [x - w * 0.55 * q, 68 - h * 0.28 * q], [x - w * 0.35 * q + lean, 68 - h * 0.8 * q], [x + lean, 68 - h * 0.5 * q], [x + w * 0.2 * q + lean * 2, 68 - h * q], [x + w * 0.55 * q + lean, 68 - h * 0.45 * q], [x + w * 0.9 * q + lean, 68 - h * 0.6 * q], [x + w * q, 68]], t, "z", 1);
         B.begin(); flame(1, (px, py) => 0.55 + 0.6 * (py - 68 + h) / h); B.edge(0, 0, 0, 0); flame(0.62, 1.6); flame(0.34, 2);
@@ -502,6 +594,10 @@
       // (no word on it: ruled lines, and the hammer it will go under)
       B.line(bx - 22, 110, bx + 22, 110, 2, 0).line(bx - 22, 131, bx + 8, 131, 1, 0).line(bx - 22, 134, bx + 14, 134, 1, 0);
       B.begin().line(bx - 10, 127, bx + 5, 118, 2, 0).line(bx + 1, 113.5, bx + 9, 124, 6, 0);
+      // sheaves stood up on the bought land, its owner among them; and the two from the bare strip, leaving it
+      for (const [y, q] of [[88, 0.5], [110, 0.75], [138, 1.05]]) { const x = px(edge[9] + ws[9] * 0.42, y), a = 9 * q; wcShade(B, x, y, 3 * q, -1); B.begin().poly([[x - a, y], [x - a * 0.3, y - 13 * q], [x - a * 0.8, y - 20 * q], [x + a * 0.8, y - 20 * q], [x + a * 0.3, y - 13 * q], [x + a, y]], u => 1.05 - 0.6 * (u - x + a) / a / 2, "v").edge(-1, -1, 1, 0).halo(0).line(x - a * 0.3, y - 13 * q, x + a * 0.3, y - 13 * q, 1.4, 0); }
+      if (ws[9] > 50) { wcShade(B, 398, 168, 6, -1); wcStand(B, 398, 114, 6.2, { hat: "brim", coat: 0.04, build: 1.15, lean: 0, rule: "z" }, -1, -1, { arms: "fold" }); }
+      for (const [x, y, s, h] of [[84, 119, 5.8, "scarf"], [106, 117, 6, "cap"]]) { wcShade(B, x, y + 8.6 * s, s, -1); wcStand(B, x, y, s, { hat: h, coat: h === "cap" ? 0.05 : 0.5, build: 1, lean: 0.1, rule: "z" }, -1, 1, { arms: "bag" }); }
     },
     // A class apart from itself (item 662, recut as 947): ten heads for its ten tenths, each
     // standing as high as it lives, on masonry of that height. d.t the poorest tenth, the middle
@@ -696,5 +792,255 @@
         // the uprights and the shelf
         B.begin().line(...a, ...e, Math.max(2, 5 / z0), side < 0 ? 0.9 : 0.6, "h").halo(0); B.begin().line(...P(side, z0, lo), ...P(side, z1, lo), Math.max(1.5, 4 / z0), 1).edge(0, 1, 0, null);
       });
+    },
+    // ---- the questions met most often (items 1010 to 1014) ----
+    // The works' gate at the end of a shift: twenty hands coming out toward us, d.worn of them
+    // wearing the union's ribbon (how far they are organised, in twentieths).
+    gate(B, d, rnd) {
+      const gy = 96, vx = 210;
+      wcSky(B, gy, 0.3, 0.98, { rule: "hh", sun: [210, 84, 24], rays: 0.2, clouds: [[70, 30, 44], [330, 24, 58]] });
+      // the works behind the wall, pale; three stacks at rest or smoking
+      for (const [x, h] of [[52, 12], [84, 20], [352, 16]]) { wcSmoke(B, x, h - 2, 6, 9, -1.6, 3, 1.3, rnd, 1, -0.1); wcChimney(B, x, h, 70, 9, x < vx ? 1 : -1, 0.3); }
+      for (let x = 0; x < 150; x += 25) B.begin().poly([[x, 72], [x, 48], [x + 25, 60], [x + 25, 72]], (px, py) => 0.62 - (px - x) / 60, "v").edge(1, -1, 1, 0);
+      for (let x = 276; x < WB_W; x += 25) B.begin().poly([[x, 72], [x, 60], [x + 25, 48], [x + 25, 72]], (px) => 0.3 + (px - x) / 70, "v").edge(-1, -1, 1, 0);
+      // the wall in brick, either side of the gate
+      const brick = (l, r, t, b, lx) => { B.begin().rect(l, t, r, b, (x) => wcClamp(0.84 - 0.42 * Math.abs(x - vx) / 210, 0, 1), "h"); for (let y = t + 7, k = 0; y < b; y += 8, k++) { B.line(l, y, r - 1, y, 1, 0); for (let x = l + (k % 2 ? 4 : 12); x < r - 1; x += 16) B.line(x, y - 7, x, y - 1, 1, 0); } B.edge(lx, 0, 1, 0).begin().rect(l - 2, t - 3, r + 2, t + 1, 1).edge(0, 1, 0, 0); };
+      brick(0, 142, 68, 118, 1); brick(278, 420, 68, 118, -1);
+      for (const [x, s] of [[142, 1], [262, -1]]) { B.begin().rect(x, 44, x + 16, 122, (px) => wcClamp(0.72 + s * (px - x - 8) / 22, 0, 1), "h"); for (let y = 52; y < 120; y += 8) B.line(x, y, x + 15, y, 1, 0); B.edge(s, 0, 1, 0).begin().rect(x - 3, 40, x + 19, 45, 1).edge(0, 1, 0, 0).begin().ell(x + 8, 35, 5, 5, (px, py, u, v) => 0.6 + 0.5 * u * s - 0.4 * v, "h").edge(s, -1, 1, 0); }
+      // the iron arch with the works' name on it, unreadable at this distance, and the leaves standing open
+      B.begin(); for (let a = 0; a <= 60; a++) { const t = Math.PI * a / 60, x = vx - Math.cos(t) * 52, y = 44 - Math.sin(t) * 24; B.rect(x - 1.5, y - 1.5, x + 1.5, y + 1.5, 0).rect(x - 1, y + 9, x + 1, y + 11, 0); } B.halo(1);
+      for (let k = 0; k < 11; k++) { const t = Math.PI * (0.13 + 0.74 * k / 10), x = vx - Math.cos(t) * 48, y = 47 - Math.sin(t) * 21; B.rect(x - 2, y - 3, x + (k % 3 ? 2 : 1), y + 3, 0); }
+      for (const s of [-1, 1]) { B.begin(); for (let k = 0; k < 6; k++) { const x = vx + s * (49 - k * 1.6 + 0), t = 48 + k * 0.6; B.line(x - s * k * 1.5, t, x - s * k * 1.5, 116 - k * 1.5, 1, 0); } B.line(vx + s * 50, 60, vx + s * 34, 62, 1, 0).line(vx + s * 50, 104, vx + s * 34, 101, 1, 0); }
+      // the yard, with the light through the gate lying across it
+      B.begin().rect(0, 116, WB_W, WB_H, (x, y) => wcClamp(0.5 - Math.abs(x - vx) / 520 + 0.5 * (Math.abs(x - vx) < 40 + (y - 116) * 2 ? 1 : 0) - (y - 116) / 300, 0, 1), "h").poly([[160, 96], [260, 96], [262, 118], [158, 118]], 1);
+      // the shift: a rank coming through the gate, one behind, one before us
+      const ranks = [[5, 80, 4.6, 18], [7, 95, 6.2, 51], [8, 121, 7.4, 51]], all = [];
+      for (const [m, y, s, step] of ranks) for (let k = 0; k < m; k++) all.push([vx + (k - (m - 1) / 2) * step + (rnd() - 0.5) * s * 0.7, y + (rnd() - 0.5) * s * 0.4 + (k % 2) * s * 0.35, s]);
+      // who wears it is dealt over the whole shift, front to back, so that few are still seen
+      const order = [13, 16, 7, 18, 10, 14, 3, 8, 12, 17, 6, 1, 15, 11, 19, 4, 9, 0, 5, 2], worn = new Set(order.slice(0, d.worn));
+      all.forEach(([x, y, s], k) => {
+        const look = wcLook(rnd), lx = x < vx ? 1 : -1, on = worn.has(k); look.coat *= 0.5;
+        if (s < 7) wcShade(B, x, y + 8.8 * s, s, lx);
+        wcStandFacing(B, x, y, s, look, lx);
+        if (on) { const hx = x; B.begin().poly([[hx - 1.05 * s, y + 0.95 * s], [hx + 1.05 * s, y + 0.95 * s], [hx + 0.2 * s, y + 2.9 * s], [hx - 0.3 * s, y + 2.7 * s]], (px) => px * lx > hx * lx ? 1.25 : 1, "s", 1).edge(0, 0, 0, 0); if (s > 6) B.begin().line(x - 1.75 * s, y + 3 * s, x - 1.0 * s, y + 3.1 * s, 0.9 * s, 1, "flat", 1).edge(0, 0, 0, 0); }
+      });
+    },
+    // A cellar press at night: twenty sheets hung to dry, d.done of them printed (how clearly the
+    // people here see their own case, in twentieths). One pulls the bar, one folds.
+    press(B, d, rnd) {
+      const lamp = [196, 34];
+      const lit = (x, y, k = 1) => Math.exp(-(((x - lamp[0]) / 150) ** 2 + ((y - lamp[1] - 20) / 92) ** 2)) * k;
+      B.begin().rect(0, 0, WB_W, 142, (x, y) => wcClamp(lit(x, y, 0.72) - 0.04, 0, 1), "hh");
+      // brick here and there in the vault, and the ribs of the vault
+      for (let k = 0; k < 60; k++) { const x = Math.round(rnd() * 410), y = 6 * Math.floor(rnd() * 23) + 3; if (lit(x, y) > 0.35) B.line(x, y, x + 9, y, 1, 0).line(x + 9, y, x + 9, y + 5, 1, 0); }
+      for (const cx of [-30, 420 + 30]) { B.begin(); for (let a = 0; a < 90; a++) { const t = a / 57.3, x = cx + (cx < 0 ? 1 : -1) * Math.cos(t) * 78, y = 100 - Math.sin(t) * 104; B.rect(x - 4, y - 2, x + 4, y + 3, 0.5, "h"); } B.rect(cx < 0 ? 44 : 368, 98, cx < 0 ? 52 : 376, 142, 0.5, "h").edge(cx < 0 ? 1 : -1, -1, 0.9, 0); }
+      // the window at the street's level, a pair of boots going by
+      B.begin().rect(8, 12, 42, 34, 0.75, "h").edge(0, 0, 0, 0).halo(0.8); for (const x of [16, 25, 34]) B.line(x, 12, x, 33, 1, 0); B.rect(19, 13, 23, 28, 0).rect(18, 27, 26, 31, 0).rect(29, 16, 33, 30, 0).rect(28, 29, 36, 32, 0);
+      B.begin().rect(0, 142, WB_W, WB_H, (x, y) => wcClamp(0.22 + 0.62 * Math.exp(-(((x - 200) / 150) ** 2)) - (y - 142) / 120, 0, 1), "h"); for (let k = -6; k < 7; k++) B.line(210 + k * 34, 142, 210 + k * 60, WB_H, 1, 0);
+      // the lamp
+      B.begin().line(lamp[0], 0, lamp[0], 22, 1, 1).poly([[lamp[0] - 13, 31], [lamp[0] - 4, 22], [lamp[0] + 4, 22], [lamp[0] + 13, 31]], 0.12).edge(0, -1, 1, 0).ell(lamp[0], 34, 5, 4.5, 1);
+      // the sheets on their two lines
+      const sheet = (x, y, k) => {
+        const w = 17, h = 24, on = k < d.done, t = (rnd() - 0.5) * 0.08, at = (a, b) => [x + a - b * t, y + b + a * t];
+        B.begin().poly([at(0, 0), at(w, 0), at(w, h), at(0, h)], 1).edge(0, 0, 0, 0).halo(0);
+        if (on) { B.poly([at(2, 3), at(w - 2, 3), at(w - 2, 8), at(2, 8)], 1, "flat", 1); for (let q = 11; q < h - 2; q += 2) { const [ax, ay] = at(2, q); for (let u = 0; u < w - 4; u++) if ((u + q) % 7 !== 3) B.dot(Math.round(ax + u), Math.round(ay), 0, 1, 0); } }
+        B.begin().rect(x + 3, y - 2, x + 5, y + 2, 0.9).rect(x + w - 5, y - 2, x + w - 3, y + 2, 0.9).edge(0, 1, 0, null);
+      };
+      const at = (r, k) => 222 + k * 19.6 - (r ? 0 : 0);
+      for (const r of [0, 1]) { const y = 20 + r * 38; for (let x = 206; x < WB_W; x++) B.dot(x, Math.round(y + 3 * Math.sin((x - 206) / 214 * 3.14)) - 1, 0.95, 1, 0); for (let k = 0; k < 10; k++) sheet(at(r, k), Math.round(y + 3 * Math.sin((k + 0.5) / 10 * 3.14)), r * 10 + k); }
+      // the hand press: feet, two cheeks, the crown, the screw and bar, the bed on its rails
+      const px = 84;
+      B.wash(20, 138, 210, 160, (t, x, y) => ((x - 100) / 80) ** 2 + ((y - 151) / 7) ** 2 < 1 ? 0 : t);
+      B.begin().poly([[px - 40, 154], [px - 30, 142], [px + 30, 142], [px + 40, 154]], 0.1).edge(1, -1, 1, 0);
+      B.begin().poly([[px - 34, 144], [px - 30, 58], [px - 20, 58], [px - 18, 144]], (x) => 0.06 + (x - px + 34) / 40, "v").edge(1, -0.4, 1, 0).halo(0);
+      B.begin().poly([[px + 34, 144], [px + 30, 58], [px + 20, 58], [px + 18, 144]], (x) => 0.2 + (x - px - 18) / 26, "v").edge(1, -0.4, 1, 0).halo(0);
+      B.begin().poly([[px - 36, 60], [px - 30, 48], [px - 10, 44], [px, 36], [px + 10, 44], [px + 30, 48], [px + 36, 60]], (x, y) => wcClamp(0.12 + (x - px + 20) / 110 + (54 - y) / 60, 0, 1), "h").edge(1, -1, 1, 0).halo(0).ell(px, 52, 4, 4, 1);
+      B.begin().rect(px - 6, 60, px + 6, 92, (x, y) => ((y + (x - px) * 0.5) % 5 + 5) % 5 < 2 ? 0 : 0.95).edge(0, 0, 0, 0);
+      B.begin().rect(px - 24, 92, px + 24, 99, 0.45, "h").edge(1, -1, 1, 0);
+      B.begin().rect(px - 36, 108, px + 74, 113, 0.9).rect(px - 36, 113, px + 74, 118, 0.12).edge(1, -1, 1, 0).halo(0); B.begin().rect(px + 62, 118, px + 67, 152, 0.3, "v").edge(1, 0, 1, 0);
+      B.begin().poly([[px + 26, 107], [px + 60, 107], [px + 72, 78], [px + 40, 78]], 0.96).edge(0, 0, 0, 0).halo(0).poly([[px + 45, 82], [px + 66, 82], [px + 64, 87], [px + 43, 87]], 1, "flat", 1); for (let q = 90; q < 104; q += 3) B.line(px + 41 - (q - 90) * 0.42, q, px + 62 - (q - 90) * 0.42, q, 1, 0);
+      // the one at the bar, and the one folding at the table
+      wcStand(B, px + 104, 82, 8.2, Object.assign(wcLook(rnd), { hat: "cap", coat: 0.05 }), 1, -1, {});
+      B.begin().line(px + 4, 78, px + 86, 88, 2.4, 1).halo(0).ell(px + 87, 88, 3, 3, 1).edge(0, 0, 0, 0); B.begin().line(px + 100, 98, px + 89, 89, 5, 0.1, "s").edge(1, -1, 0.95, 0);
+      wcStand(B, 385, 86, 7.8, Object.assign(wcLook(rnd), { hat: "scarf", coat: 0.06 }), -1, -1, {});
+      B.begin().rect(262, 128, 384, 132, 1).rect(262, 132, 384, 136, 0.1).edge(-1, -1, 1, 0).halo(0); for (const x of [268, 374]) B.begin().rect(x, 136, x + 5, 170, 0.35, "v").edge(-1, 0, 1, 0);
+      for (const [x, h] of [[272, 15], [298, 9], [324, 19]]) { B.begin().rect(x, 128 - h, x + 21, 128, (a, y) => y % 2 ? 1 : 0.25).edge(0, 0, 0, 0).halo(0); B.rect(x + 1, 128 - h, x + 20, 130 - h, 1); }
+      B.begin().poly([[346, 126], [370, 126], [374, 118], [352, 121]], 1).edge(0, 0, 0, 0); B.line(379, 101, 366, 119, 3, 1);
+    },
+    // The lord's mill on the stream: sixteen sacks at its door, d.lord of them the lords' (their
+    // share of all that is made here, in sixteenths) and the rest for the villages.
+    mill(B, d, rnd) {
+      wcSky(B, 104, 0.3, 0.96, { rule: "h", clouds: [[66, 26, 56], [330, 34, 62], [176, 14, 34]], lx: -1 });
+      // hills, the lord's house on one, poplars
+      B.begin().poly([[0, 104], [0, 84], [70, 74], [150, 86], [240, 78], [330, 62], [WB_W, 74], [WB_W, 104]], (x, y) => 0.68 - (y - 62) / 200, "u3").edge(0, -1, 0, null);
+      B.begin().rect(338, 42, 376, 65, (x) => x < 358 ? 0.95 : 0.35, "h").rect(332, 32, 344, 66, (x) => x < 338 ? 1 : 0.35, "h").rect(371, 36, 381, 67, (x) => x < 376 ? 1 : 0.3, "h").edge(-1, -1, 0, 0); B.begin().poly([[330, 33], [338, 20], [346, 33]], 0.15).poly([[369, 37], [376, 26], [383, 37]], 0.15).poly([[343, 43], [348, 36], [368, 36], [373, 43]], 0.3, "h").edge(-1, -1, 1, 0); for (const x of [348, 355, 362]) B.rect(x, 48, x + 3, 54, 0);
+      for (const [x, h] of [[238, 40], [250, 48], [262, 38], [404, 44]]) B.begin().ell(x, 88 - h / 2, 5, h / 2 + 2, (px, py, u, v) => wcClamp(0.4 - 0.55 * u, 0, 1), "vv").edge(-1, -0.4, 1, 0);
+      // the ground; the stream from the back, over the weir and past the wheel toward us
+      B.begin().rect(0, 96, WB_W, WB_H, (x, y) => wcClamp(0.98 - (y - 96) / 150 - (x > 330 ? (x - 330) / 400 : 0), 0, 1), "h").edge(0, -1, 0, null);
+      B.begin().poly([[0, 118], [30, 108], [92, 104], [92, 112], [74, 124], [108, 146], [128, WB_H], [0, WB_H]], (x, y) => wcClamp(0.42 + 0.42 * Math.sin(y * 0.8 + Math.sin(x * 0.09) * 2.4) - (y - 104) / 260, 0, 1), "hh").edge(0, -1, 0, 0);
+      for (let k = 0; k < 18; k++) { const y = 124 + rnd() * 50, x = 6 + rnd() * 84; B.line(x, y, x + 6 + rnd() * 12, y, 1, 1); }
+      for (let k = 0; k < 15; k++) { const x = 118 + rnd() * 22 + k * 0.4, y = 158 + rnd() * 20; B.line(x, y, x + (rnd() - 0.5) * 6, y - 10 - rnd() * 6, 1, 0); }
+      // the mill: a stone foot, boards above, a steep roof, the sack hoist
+      B.wash(212, 128, 258, 140, (t, x, y) => t * 0.45);
+      B.begin().rect(96, 84, 214, 134, (x) => x < 170 ? 0.95 : 0.42, "h"); for (let y = 91, k = 0; y < 134; y += 8, k++) for (let x = 98 + (k % 2) * 8; x < 210; x += 16) if ((x * 5 + y) % 7 > 1) B.line(x, y, x + 10, y, 1, 0).line(x + 11, y, x + 11, y + 6, 1, 0); B.edge(-1, 0, 0, 0);
+      B.begin().rect(94, 52, 216, 86, (x) => x < 170 ? 0.9 : 0.36, "vv").edge(-1, 0, 0, 0); for (let x = 100; x < 214; x += 7) B.line(x, 53, x, 85, 1, 0);
+      B.begin().poly([[86, 56], [112, 12], [188, 12], [172, 56]], (x, y) => 0.74 + ((y - 12) % 6 < 1 ? -0.5 : 0) - ((x * 3 + Math.floor((y - 12) / 6) * 11) % 17 < 1 ? 0.5 : 0), "s").poly([[188, 12], [224, 56], [172, 56]], (x, y) => 0.3 + ((y - 12) % 6 < 1 ? -0.2 : 0), "d").edge(-1, -1, 1, 0).halo(0).line(112, 11, 189, 11, 2, 0);
+      B.begin().rect(178, 40, 200, 66, 0.12).poly([[174, 42], [189, 26], [204, 42]], 0.5, "d").edge(-1, -1, 1, 0).halo(0).line(189, 34, 189, 100, 1, 1); B.begin().ell(189, 95, 6, 7, (x, y, u, v) => 0.9 - 0.5 * u, "d").edge(0, 0, 0, 0).halo(1);
+      for (const x of [110, 132, 152]) B.begin().rect(x, 62, x + 10, 76, 0).edge(0, 0, 0, 0).halo(1).line(x + 5, 62, x + 5, 76, 1, 1).line(x, 69, x + 9, 69, 1, 1);
+      B.begin().rect(180, 106, 200, 134, 0).edge(0, 0, 0, 0).halo(1);
+      // the wheel, its paddles and the water coming off it
+      const cx = 88, cy = 110, R = 35;
+      B.begin().poly([[0, 72], [66, 74], [66, 79], [0, 78]], (x, y) => y < 75 ? 1 : 0.2).edge(0, 0, 0, 0); for (const x of [14, 40]) B.begin().rect(x, 78, x + 4, 116, 0.2).edge(-1, 0, 1, 0);
+      B.begin().ell(cx, cy, R, R, 0); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + 0.1; B.begin().poly([[-0.09, 0.8], [0.09, 0.8], [0.09, 1.13], [-0.09, 1.13]].map(([u, v]) => [cx + (Math.cos(a) * v - Math.sin(a) * u) * R, cy + (Math.sin(a) * v + Math.cos(a) * u) * R]), Math.cos(a) < 0.3 ? 1 : 0.5, "h").edge(0, 0, 0, 0); }
+      B.begin(); for (let a = 0; a < 720; a++) { const t = a / 360 * Math.PI; for (const q of [0.78, 0.98]) for (const e of [0, 1]) B.dot(Math.round(cx + Math.cos(t) * (R * q + e)), Math.round(cy + Math.sin(t) * (R * q + e)), 1, 1, 0); }
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + 0.3; B.line(cx, cy, cx + Math.cos(a) * R * 0.8, cy + Math.sin(a) * R * 0.8, 2, 0.95); } B.begin().ell(cx, cy, 5, 5, 1).edge(0, 0, 0, 0).ell(cx, cy, 2, 2, 0);
+      for (let k = 0; k < 22; k++) { const x = 54 + rnd() * 20, y = 80 + rnd() * 66; B.line(x, y, x - 1, y + 5 + rnd() * 8, 1, 1); }
+      // the sixteen sacks: seven, five and four, the lords' marked in the pigment
+      const sack = (x, y, q, own) => {
+        const tone = (px, py, u, v) => wcClamp((own ? 1.35 : 0.98) - (own ? 0.8 : 0.62) * Math.max(0, u + 0.15) - 0.25 * Math.max(0, v), 0.1, 2);
+        B.begin().ell(x, y - 7.5 * q, 6.6 * q, 8 * q, tone, "s", own ? 1 : 0).rect(x - 6 * q, y - 5 * q, x + 6 * q, y, (px, py) => tone(px, py, (px - x) / 7 / q, 0.5), "s", own ? 1 : 0).poly([[x - 3.4 * q, y - 18.5 * q], [x, y - 17 * q], [x + 3.6 * q, y - 19 * q], [x + 1.6 * q, y - 14 * q], [x - 1.6 * q, y - 14 * q]], own ? 1.4 : 1, "flat", own ? 1 : 0).edge(0, 0, 0, 0).halo(0); B.line(x - 2, y - 14.5 * q, x + 2, y - 14.5 * q, 1, 0);
+      };
+      B.wash(222, 150, 420, 172, (t, x, y) => y > 151 && y < 171 && x > 232 ? t * 0.35 : t);
+      let n = 0; for (const [m, x0, y] of [[7, 236, 168], [5, 254, 153], [4, 263, 138]].map(q => q)) for (let k = 0; k < m; k++) { const j = [15, 13, 11, 9, 7, 5, 3, 14, 12, 10, 8, 6, 4, 2, 1, 0][n++]; sack(x0 + k * 18.5 + (rnd() - 0.5) * 2, y + (rnd() - 0.5) * 1.5, 1.15, j < d.lord); }
+      // the steward with his book, and the two who brought the grain
+      for (const x of [390, 196, 172]) wcShade(B, x, x > 300 ? 164 : 166, 6.4, -1);
+      wcStand(B, 390, 109, 6.4, { hat: "brim", coat: 0.04, build: 1.02, lean: 0, rule: "z" }, -1, -1, { arms: "book" });
+      wcStand(B, 200, 111, 6.2, { hat: "scarf", coat: 0.5, build: 0.98, lean: 0.1, rule: "s" }, -1, 1, {});
+      wcStand(B, 168, 112, 6.4, { hat: "cap", coat: 0.06, build: 1.05, lean: 0.1, rule: "z" }, -1, 1, { arms: "bag" });
+    },
+    // The plan on its hoarding by the works' road: a column for each of the last years (d.bars, a
+    // share of the tallest), the last one in the pigment, chalked by the one on the ladder.
+    board(B, d, rnd) {
+      const l = 62, r = 312, t = 16, b = 112, n = d.bars.length, gy = 134;
+      wcSky(B, gy, 0.24, 0.9, { rule: "h", clouds: [[362, 22, 44], [30, 40, 46]] });
+      // the plant behind, across the flat: furnaces, a gantry
+      for (const [x, w, h] of [[334, 18, 62], [372, 18, 70]]) { wcSmoke(B, x, gy - h - 8, 6, 7, -5, 4, 1.7, rnd, -1, 0.05); B.begin().poly([[x - w * 0.42, gy - h], [x + w * 0.42, gy - h], [x + w * 0.62, gy - h * 0.45], [x + w * 0.5, gy], [x - w * 0.5, gy], [x - w * 0.62, gy - h * 0.45]], (px) => wcClamp(0.5 - 0.55 * (px - x) / w, 0, 1), "h").edge(-1, -0.4, 1, 0).halo(0); for (const q of [0.3, 0.55, 0.8]) B.line(x - w * 0.55, gy - h * q, x + w * 0.55, gy - h * q, 1, 0); B.begin().rect(x - w * 0.5, gy - h - 4, x + w * 0.5, gy - h, 0.1).edge(0, -1, 1, 0); }
+      B.line(343, gy - 58, 364, gy - 62, 2, 0).line(343, gy - 50, 364, gy - 54, 1, 0); B.begin().poly([[380, gy - 64], [418, gy - 10], [414, gy - 10], [378, gy - 58]], 0.9).edge(0, 0, 0, 0); B.begin().rect(392, gy - 22, WB_W, gy, 0.12).edge(0, -1, 1, 0); for (let x = 397; x < 420; x += 8) B.rect(x, gy - 16, x + 4, gy - 10, 1);
+      for (let x = 4; x < 60; x += 20) B.begin().poly([[x, gy], [x, gy - 22], [x + 20, gy - 12], [x + 20, gy]], 0.4, "v").edge(-1, -1, 1, 0);
+      B.begin().rect(0, gy, WB_W, WB_H, (x, y) => wcClamp(0.96 - (y - gy) / 110, 0, 1), "h").edge(0, -1, 0, null);
+      // its shadow on the ground, its legs and braces
+      B.wash(l, gy, 420, 156, (q, x, y) => { const u = x - (y - gy) * 2.2; return u > l && u < r && y < 152 ? q * 0.4 : q; });
+      for (const x of [l + 14, (l + r) / 2, r - 14]) { B.begin().rect(x - 3, b - 2, x + 3, gy + 6, (px) => px < x ? 0.95 : 0.3, "v").edge(0, 0, 0, 0); B.line(x + 3, b + 4, x + 22, gy + 4, 2, 0); }
+      B.begin().rect(l - 5, t - 5, r + 5, b + 5, 0.08).edge(-1, -1, 1, 0).halo(0).begin().rect(l, t, r, b, 1).edge(0, 0, 0, 0);
+      // squared paper, then the columns
+      const top = t + 12, bot = b - 6, x0 = l + 12, w = (r - l - 24) / n;
+      for (let k = 0; k <= 4; k++) { const y = Math.round(bot - (bot - top) * k / 4); for (let x = l + 6; x < r - 6; x += 3) B.dot(x, y, 0, 1, 0); }
+      d.bars.forEach((v, k) => { const last = k === n - 1, h = Math.max(2, Math.round((bot - top) * v)), a = Math.round(x0 + k * w + w * 0.14), c = Math.round(x0 + (k + 1) * w - w * 0.14); B.begin().rect(a, bot - h, c, bot, (x) => last ? 1.25 - (x - a) / (c - a) * 0.6 : 0.62 - 0.45 * (x - a) / (c - a), last ? "s" : "d", last ? 1 : 0).edge(0, 0, 0, 0); });
+      B.line(l + 6, bot, r - 7, bot, 2, 0);
+      const cx = x0 + (n - 0.5) * w, cy = bot - (bot - top) * d.bars[n - 1];
+      // the ladder, and the one on it, level with the top of the last column
+      const at = Math.max(t + 10, Math.min(b - 30, cy)), lx = cx + 20;
+      B.begin().line(lx + 6, gy + 14, lx - 4, at - 6, 2, 1).line(lx + 20, gy + 14, lx + 10, at - 6, 2, 1); for (let y = at; y < gy + 12; y += 8) { const u = (y - at + 6) / (gy + 20 - at) * 10; B.line(lx - 4 + u, y, lx + 10 + u, y, 1.6, 1); } B.halo(0);
+      wcStand(B, lx + 5, at - 2, 5.2, { hat: "cap", coat: 0.05, build: 1, lean: -0.3, rule: "z" }, -1, 0);
+      B.begin().line(lx - 3, at + 9, cx + 4, at + 2, 4, 0.05, "z", 0, 3).edge(-1, -1, 1, 0).halo(1).begin().ell(cx + 3, at + 2, 2.2, 2.2, 1).edge(0, 0, 0, 0);
+      // those reading it: a few from the works, their backs to us
+      const crowd = [[22, 146, 9.5], [66, 152, 10], [112, 147, 9.2], [154, 153, 10], [205, 148, 9.4], [250, 154, 10], [382, 148, 9.6]];
+      for (const [x, y, s] of crowd) wcBack(B, x + (rnd() - 0.5) * 8, y, s, wcLook(rnd), -1, 6);
+    },
+    // A province rises (item 1014): a street of the town shut by a barricade of carts, casks and
+    // paving stones, seen from the side your soldiers would come. A head for every d.head of the d.risen.
+    barricade(B, d, rnd) {
+      const heads = Math.max(3, Math.min(26, Math.round(d.risen / d.head))), vx = 210;
+      wcSky(B, 120, 0.1, 0.95, { rule: "hh", sun: [210, 92, 20], rays: 0.22, clouds: [[196, 20, 46]] });
+      // the far end of the street: a church, roofs
+      B.begin().rect(202, 58, 217, 112, 0.35, "v").poly([[200, 58], [209.5, 26], [219, 58]], (x) => x < 209 ? 0.5 : 0.1, "d").edge(-1, -1, 1, 0).halo(0); for (const [x, w, h] of [[168, 18, 26], [184, 18, 20], [217, 20, 24], [236, 18, 32]]) B.begin().rect(x, 112 - h, x + w, 114, 0.45, "v").poly([[x - 2, 113 - h], [x + w / 2, 102 - h], [x + w + 2, 113 - h]], 0.2, "h").edge(-1, -1, 1, 0);
+      // the houses either side, falling away to the end; shutters open, some with someone at them
+      const P = (s, q, v) => [vx + s * 46 * q, 92 + v * q];
+      for (const s of [-1, 1]) for (const [q0, q1, h, tone] of [[1.05, 1.5, 62, 0.62], [1.5, 2.3, 56, 0.4], [2.3, 4.8, 50, 0.52]]) {
+        const f = tone + (s < 0 ? -0.18 : 0.2); B.begin().poly([P(s, q0, -h), P(s, q1, -h), P(s, q1, 26), P(s, q0, 26)], (x, y) => wcClamp(f + 0.12 * Math.abs(x - vx) / 210, 0, 1), s < 0 ? "d3" : "u3").edge(-s, 0, 1, 0);
+        B.begin().poly([P(s, q0, -h - 3), P(s, q1, -h - 3), P(s, q1, -h + 1), P(s, q0, -h + 1)], s < 0 ? 0.4 : 1).edge(0, 1, 0, 0);
+        const n = q1 > 3 ? 4 : 2; for (let k = 0; k < n; k++) for (const v of [-h + 9, -h + 33]) { const a = q0 + (q1 - q0) * (k + 0.28) / n, b = q0 + (q1 - q0) * (k + 0.68) / n, w = (b - a) * 0.36; B.begin().poly([P(s, a, v), P(s, b, v), P(s, b, v + 15), P(s, a, v + 15)], v > -h + 20 && (k + n) % 3 === 0 ? 1 : 0).edge(0, 0, 0, 0).halo(1); for (const [e, g] of [[a - w, a], [b, b + w]]) B.begin().poly([P(s, e, v - 1), P(s, g, v), P(s, g, v + 15), P(s, e, v + 16)], 0.7, "hh").edge(0, 0, 0, 0); }
+      }
+      // smoke off to the right
+      wcSmoke(B, 336, 26, 7, 12, -5, 7, 2.6, rnd, -1, 0.12);
+      // the street in setts, torn up before the barricade
+      B.begin().poly([[164, 112], [256, 112], [470, WB_H], [-50, WB_H]], (x, y) => wcClamp(0.98 - (y - 112) / 150 - Math.abs(x - vx) / 700, 0, 1), "h");
+      for (let k = 0; k < 90; k++) { const y = 150 + rnd() * 28, x = rnd() * WB_W, w = 5 + (y - 150) * 0.12; B.line(x, y, x + w, y, 1, 0).line(x + w, y - 3, x + w, y, 1, 0); }
+      // those on it, behind the top, a third with an arm up; the banner in the middle
+      const top = x => 118 - 15 * Math.exp(-(((x - vx) / 92) ** 2)) + 3 * Math.sin(x * 0.09);
+      const crowd = [], rows = heads > 14 ? 2 : 1, front = Math.ceil(heads / rows); for (let r = rows - 1; r >= 0; r--) { const m = r ? heads - front : front, s = r ? 6 : 6.8, step = Math.min(330 / m, 30); for (let k = 0; k < m; k++) { let x = vx + (k - (m - 1) / 2) * step + (r ? step / 2 : 0) + (rnd() - 0.5) * 3; crowd.push([x, top(x) - (r ? 24 : 12) - rnd() * 3, s, wcLook(rnd)]); } }
+      const all = crowd.map(c => c.slice(0, 3));
+      B.begin().line(vx + 4, 128, vx + 4, 34, 2.6, 1).halo(0); wcCloth(B, vx + 5, 35, vx + 66, 62, { wave: 4, folds: 2.4, ph: 0.6 + rnd(), hem: 1.2 });
+      crowd.forEach((c, k) => { if (k % 3 === 0) wcArmClear(B, c, all, c[3], rnd, -1); });
+      for (const [x, y, s, look] of crowd) { wcBack(B, x, y, s, Object.assign(look, { coat: look.coat * 0.6 }), -1, 5); if (look.hat !== "scarf") { B.ell(x + look.lean * s * 0.5, y + 0.15 * s, s * 0.66, s * 0.72, (px, py, u) => u < 0.4 ? 1 : 0.4, "h"); if (look.hat !== "bare" && look.hat !== "bun") B.rect(x - s, y - 0.4 * s, x + s, y - 0.1 * s, 0); B.dot(Math.round(x) - 2, Math.round(y + 1), 0, 1, 0); B.dot(Math.round(x) + 2, Math.round(y + 1), 0, 1, 0); } }
+      // the barricade: a dark heap, and the things it is made of standing out of it
+      const pts = []; for (let x = 0; x <= WB_W; x += 7 + rnd() * 9) pts.push([x, top(x) + rnd() * 9 - 1], [x + 5, top(x) + rnd() * 9 - 1]); pts.push([WB_W, 118]); B.begin().poly([...pts, [WB_W, 156], [0, 156]], 0.04).edge(0, -1, 1, null);
+      const box = (x, y, w, h, t, tone, rule) => { const c = Math.cos(t), s = Math.sin(t), at = (a, b) => [x + a * c - b * s, y + a * s + b * c]; B.begin().poly([at(-w, -h), at(w, -h), at(w, h), at(-w, h)], tone, rule).edge(-1, -1, 1, 0).halo(0); return at; };
+      const wheel = (x, y, r) => { B.begin(); for (let a = 0; a < 200; a++) { const t = a / 100 * Math.PI; B.rect(x + Math.cos(t) * r - 1, y + Math.sin(t) * r - 1, x + Math.cos(t) * r + 1, y + Math.sin(t) * r + 1, 1); } for (let k = 0; k < 4; k++) { const t = k / 4 * Math.PI + 0.3; B.line(x - Math.cos(t) * r, y - Math.sin(t) * r, x + Math.cos(t) * r, y + Math.sin(t) * r, 1.6, 1); } B.ell(x, y, 3, 3, 1).halo(0); };
+      const cask = (x, y, q, t) => { const c = Math.cos(t), s = Math.sin(t), at = (a, b) => [x + (a * c - b * s) * q, y + (a * s + b * c) * q]; B.begin().poly([at(-7, -11), at(7, -11), at(9.5, 0), at(7, 11), at(-7, 11), at(-9.5, 0)], (px, py) => wcClamp(0.8 - ((px - x) * c + (py - y) * s) / q / 13, 0.05, 1), "vv").edge(-1, -1, 1, 0).halo(0); for (const b of [-7, 7]) B.line(...at(-8.6, b), ...at(8.6, b), 2, 0); };
+      const mid = x => (top(x) + 154) / 2;
+      box(40, mid(40) + 2, 30, 9, -0.22, 0.55, "h"); wheel(30, 145, 13); wheel(66, 140, 11);
+      box(118, mid(118) + 6, 23, 10, 0.12, 0.7, "vv"); for (const q of [-12, 0, 12]) B.line(118 + q, mid(118) - 3, 118 + q - 1, mid(118) + 15, 1, 0);
+      cask(162, mid(162) + 5, 1.15, 0.1); cask(186, mid(186) + 8, 1.1, -0.15); { const at = box(236, mid(236) + 1, 27, 14, -0.08, 0.92, "h"); B.poly([at(-22, -9), at(-3, -9), at(-3, 9), at(-22, 9)], 0.35, "z").poly([at(3, -9), at(22, -9), at(22, 9), at(3, 9)], 0.35, "z"); B.ell(...at(-6, 0), 1.6, 1.6, 0).ell(...at(6, 0), 1.6, 1.6, 0); }
+      wheel(286, 138, 15); box(328, mid(328) + 4, 28, 8, 0.24, 0.5, "h"); cask(374, 141, 1.15, 1.2); box(402, 140, 13, 13, 0.1, 0.8, "vv");
+      for (const [x0, y0, x1, y1] of [[84, 148, 140, 100], [146, 150, 112, 106], [258, 150, 306, 98], [340, 150, 380, 104], [206, 152, 168, 122], [386, 150, 346, 112], [14, 140, 4, 98], [398, 130, 414, 96]]) B.begin().line(x0, y0, x1, y1, 3.4, 0.95).edge(0, 0, 0, 0);
+      for (let k = 0; k < 46; k++) { const x = 6 + k * 9.1 + rnd() * 4, y = 153 + (k % 3) * 3.2 + rnd() * 2; B.begin().poly([[x - 5, y + 3], [x - 4, y - 3], [x + 3, y - 4], [x + 6, y + 1], [x + 4, y + 4]], (px) => px < x ? 1 : 0.45, "h").edge(0, 0, 0, 0); }
+    },
+    // The lists on the desk (item 1015): a bureau by night. Of twenty drawers in its cabinet, d.open
+    // stand open (how far the working people here are organised, in twentieths).
+    desk(B, d, rnd) {
+      const lamp = [152, 92], lit = (x, y) => Math.exp(-(((x - lamp[0]) / 120) ** 2 + ((y - lamp[1]) / 62) ** 2));
+      B.begin().rect(0, 0, WB_W, WB_H, (x, y) => wcClamp(0.66 * lit(x, y) - 0.02, 0, 1), "u2");
+      // a tall window, the bureau's yard and its wire under a moon
+      B.begin().rect(18, 10, 84, 104, 0.1).edge(0, 0, 0, 0).halo(0.9); B.rect(20, 12, 82, 103, (x, y) => wcClamp(0.1 + 0.8 * Math.exp(-Math.hypot(x - 62, y - 32) / 17), 0, 1), "hh"); B.begin().ell(62, 32, 8, 8, 1);
+      B.begin().rect(20, 80, 82, 103, 0).poly([[26, 80], [26, 60], [44, 60], [44, 80]], 0).edge(1, -1, 0.9, 0); for (const y of [64, 70]) for (const x of [29, 35, 40]) if ((x + y) % 3) B.rect(x, y, x + 2, y + 3, 1); for (let x = 48; x < 82; x += 7) B.line(x, 72, x, 80, 1, 0.9); B.line(46, 73, 82, 73, 1, 0.9).line(46, 77, 82, 77, 1, 0.9);
+      for (const x of [50, 51]) B.line(x, 11, x, 103, 1, 0); for (const y of [40, 41, 72]) B.line(19, y, 82, y, 1, 0); B.begin().rect(14, 104, 88, 108, 0.9).edge(0, 1, 0, 0);
+      B.begin().poly([[84, 4], [104, 4], [108, 60], [102, 122], [86, 122], [90, 60]], (x, y) => 0.3 + 0.3 * Math.sin(x * 0.8), "v").edge(1, 0, 1, 0);
+      // the cabinet: five across, four down
+      const cx = 252, cy = 12, w = 31, h = 27; B.wash(cx - 14, 8, cx, 128, t => t * 0.3);
+      B.begin().rect(cx - 5, cy - 5, cx + 5 * w + 5, 130, 0.08).edge(-1, -1, 1, 0).halo(0);
+      const order = [6, 13, 2, 9, 16, 0, 18, 11, 4, 7, 14, 19, 1, 8, 15, 10, 3, 17, 5, 12], open = new Set(order.slice(0, d.open));
+      const face = (x, y, tone) => { B.begin().rect(x, y, x + w - 3, y + h - 4, tone, "h").edge(-1, -1, 1, 0).halo(0); B.begin().rect(x + 8, y + 4, x + w - 11, y + 10, 1).edge(0, 0, 0, 0); B.line(x + 10, y + 7, x + w - 14, y + 7, 1, 0); B.begin().rect(x + 11, y + 14, x + w - 14, y + 17, 1).edge(0, 1, 0, 0); };
+      for (let k = 0; k < 20; k++) { const x = cx + (k % 5) * w + 1, y = cy + Math.floor(k / 5) * (h + 1); if (!open.has(k)) face(x, y, 0.5 - (k % 5) * 0.05); }
+      for (let k = 0; k < 20; k++) if (open.has(k)) {
+        const x = cx + (k % 5) * w + 1, y = cy + Math.floor(k / 5) * (h + 1);
+        B.begin().rect(x, y, x + w - 3, y + 14, 0); B.begin(); for (let q = 0; q < 3; q++) { const a = x + 3 + q * 7, t = y - 2 + q * 3; B.poly([[a, t], [a + 7, t], [a + 9, t + 2], [x + w - 5, t + 2], [x + w - 5, y + 14], [x + 2, y + 14], [x + 2, t + 2], [a, t + 2]], q === 1 ? 2 : 1, "flat", 1).line(x + 2, t + 2, a, t + 2, 1, 0).line(a, t, a + 7, t, 1, 0).line(a + 9, t + 2, x + w - 6, t + 2, 1, 0); }
+        face(x - 2, y + 11, 0.95); B.box = [0, 0, 0, 0];
+      }
+      B.begin().rect(0, 126, WB_W, 142, (x, y) => wcClamp(lit(x, y + 10) * 0.6, 0, 1), "h");
+      // the one who brought them, waiting, hat in hand
+      wcStandFacing(B, 222, 62, 8.4, { hat: "bare", coat: 0.04, build: 1.02, lean: 0.1, rule: "z" }, -1);
+      B.begin().line(222 - 14, 82, 222 - 3, 98, 5, 0.05, "z").line(222 + 14, 82, 222 + 3, 98, 5, 0.05, "z").edge(-1, -1, 1, 0); B.begin().ell(222, 100, 9, 5, 0.25, "h").edge(-1, -1, 1, 0).halo(0);
+      // the desk, its lamp, the lists
+      B.begin().poly([[34, 126], [330, 126], [388, 158], [-8, 158]], (x, y) => wcClamp(0.16 + 0.95 * Math.exp(-(((x - 160) / 95) ** 2 + ((y - 138) / 26) ** 2)), 0, 1), "h").edge(0, -1, 1, 0);
+      B.begin().rect(-8, 158, 388, WB_H, 0.1, "v").edge(0, -1, 1, 0); for (const x of [40, 160, 282]) B.begin().rect(x, 164, x + 92, WB_H, 0.2, "h").edge(0, 0, 0.8, 0.8);
+      B.begin().line(112, 134, 112, 104, 3, 0.9).ell(112, 135, 13, 4, 0.5, "h").line(112, 104, 128, 96, 3, 0.9).edge(-1, -1, 1, 0).halo(0); B.begin().poly([[118, 100], [132, 84], [166, 84], [178, 100]], (x, y) => 1.4 - (x - 118) / 60, "s", 1).edge(0, 0, 0, 0).halo(0); B.begin().ell(149, 101, 14, 3, 1);
+      const page = (x, y, q, t) => { const at = (a, b) => [x + (a + b * t) * q, y + b * q * 0.62]; B.begin().poly([at(0, 0), at(34, 0), at(34, 40), at(0, 40)], 1).edge(0, 0, 0, 0); for (let k = 0; k < 8; k++) { const [ax, ay] = at(4, 5 + k * 4.4), l = (15 + rnd() * 11) * q; B.line(ax, ay, ax + l, ay, 1, 0); if (k % 3 === 1) B.line(ax - 2, ay, ax + l + 2, ay - 1, 1.6, 1, "flat", 1); } };
+      page(206, 131, 1, -0.35); page(166, 132, 1.05, -0.15); page(128, 133, 1.05, 0.02);
+      // the pen, lying across them, and the stamp
+      B.begin().line(196, 154, 226, 137, 2.6, 0).halo(1); B.begin().ell(68, 147, 9, 4, 0.1).rect(66, 134, 71, 146, 0.1).ell(68, 133, 5, 4, 0.3).edge(1, -1, 1, 0).halo(0); B.begin().rect(262, 140, 292, 148, 0.2).rect(264, 138, 290, 142, 0.9, "flat", 1).edge(-1, -1, 1, 0).halo(0);
+      // two telephones' worth of the bureau's reach
+      B.begin().poly([[312, 150], [316, 139], [340, 139], [344, 150]], 0.1).ell(328, 137, 13, 4, 0.1).rect(312, 131, 320, 137, 0.1).rect(336, 131, 344, 137, 0.1).edge(-1, -1, 1, 0).halo(0).ell(328, 145, 4, 3, 1);
+    },
+    // The market (item 1016): a stall for each good the realm trades, d.fill the share of what is
+    // wanted that is made; an awning in the pigment where it is enough.
+    market(B, d, rnd) {
+      wcSky(B, 96, 0.26, 0.96, { rule: "h", clouds: [[90, 18, 52], [300, 26, 60]] });
+      // the town round the square: gabled fronts, the hall with its clock
+      let x = -6; const fr = [[34, 50], [28, 60], [36, 46], [30, 56], [26, 66], [34, 50], [58, 0], [32, 58], [28, 48], [36, 62], [30, 52], [34, 60], [30, 46]];
+      for (const [w, h] of fr) {
+        if (!h) { B.begin().rect(x, 38, x + w, 98, (px) => px < x + w * 0.7 ? 0.95 : 0.45, "h").poly([[x - 3, 40], [x + 8, 24], [x + w - 8, 24], [x + w + 3, 40]], 0.35, "s").edge(-1, -1, 0, 0).begin().rect(x + 20, 8, x + 38, 40, (px) => px < x + 32 ? 1 : 0.4, "h").poly([[x + 17, 9], [x + 29, -8], [x + 41, 9]], 0.2, "s").edge(0, 0, 0, 0); B.begin().ell(x + 29, 21, 6, 6, 1).edge(0, 0, 0, 0).line(x + 29, 21, x + 29, 17, 1, 0).line(x + 29, 21, x + 32, 22, 1, 0); for (let k = 0; k < 4; k++) { B.begin().rect(x + 6 + k * 13, 48, x + 13 + k * 13, 62, 0).edge(0, 0, 0, 0); B.begin().rect(x + 5 + k * 13, 78, x + 14 + k * 13, 98, 0).ell(x + 9.5 + k * 13, 78, 4.5, 5, 0); } x += w; continue; }
+        const t = 98 - h, side = 0.55 + rnd() * 0.4; B.begin().poly([[x, 98], [x, t], [x + w / 2, t - 15], [x + w, t], [x + w, 98]], (px, py) => wcClamp(side - 0.3 * (px - x) / w, 0, 1), rnd() < 0.5 ? "h" : "hh").edge(-1, -1, 0, 0).line(x - 1, t, x + w / 2, t - 16, 2, 0).line(x + w / 2, t - 16, x + w, t, 2, 0);
+        for (let y = t + 5; y < 84; y += 14) for (const q of [0.24, 0.62]) B.begin().rect(x + w * q, y, x + w * q + 5, y + 8, 0).edge(0, 0, 0, 0).halo(1); x += w;
+      }
+      B.begin().rect(0, 96, WB_W, WB_H, (px, y) => wcClamp(1 - (y - 96) / 170, 0, 1), "h").edge(0, -1, 0, null);
+      for (let k = 0; k < 70; k++) { const y = 100 + rnd() * 78, px = rnd() * WB_W; B.line(px, y, px + 4 + y * 0.03, y, 1, 0); }
+      // four stalls behind, four before
+      const stall = (sx, y, q, fill) => {
+        const w = 41 * q, enough = fill >= 0.995, n = Math.round(12 * Math.min(1, fill));
+        wcShade(B, sx + 6, y + 1, 5.5 * q, -1);
+        B.begin().rect(sx - w + 2, y - 48 * q, sx + w - 2, y - 14 * q, (px) => 0.06 + 0.2 * Math.max(0, (sx - px) / w), "v");
+        // the keeper, then the board and its goods
+        wcFacing(B, sx + 23 * q, y - 31 * q, 5.6 * q, wcLook(rnd), -1, 4.4);
+        B.begin().rect(sx - w, y - 15 * q, sx + w, y - 11 * q, 1).rect(sx - w + 2, y - 11 * q, sx + w - 2, y, (px, py) => 0.5 - 0.3 * (px - sx) / w, "v").edge(0, 0, 0, 0).halo(0);
+        for (let k = 0; k < n; k++) { const r = k < 5 ? 0 : k < 9 ? 1 : 2, c = k - [0, 5, 9][r], px = sx - w + 9 * q + (c + r * 0.5) * 9.4 * q, py = y - 15 * q - r * 6.6 * q; B.begin().ell(px, py - 3.6 * q, 5 * q, 4.4 * q, (a, b, u, v) => wcClamp(0.95 - 0.6 * u - 0.3 * v, 0.1, 1), "s").edge(0, 0, 0, 0); }
+        for (const s of [-1, 1]) B.begin().rect(sx + s * (w - 1) - 1.5, y - 56 * q, sx + s * (w - 1) + 1.5, y, 0.95).edge(0, 0, 0, 0);
+        B.begin(); const a = Math.round(sx - w - 5 * q), b = Math.round(sx + w + 5 * q), str = 10.2 * q;
+        for (let px = a; px < b; px++) { const u = Math.floor((px - a) / str), on = u % 2 === 0, dip = 3 * q * Math.abs(Math.sin((px - a) / str * Math.PI)); for (let py = Math.round(y - 60 * q); py < y - 45 * q + dip; py++) { const edge = Math.abs(px - (a + b) / 2) > (b - a) / 2 - 8 * q * (1 - (py - y + 60 * q) / 12 / q); if (!edge) B.dot(px, py, on ? (enough ? (py > y - 47 * q ? 0.8 : 1.2) : (py > y - 47 * q ? 0.1 : 0.35)) : 1, WC_RID.indexOf("s"), on && enough ? 1 : 0); } }
+        B.edge(0, 0, 0, 0).halo(0);
+      };
+      for (let k = 0; k < 4; k++) stall(58 + k * 101, 124, 0.86, d.fill[k]);
+      for (const [px, py, s, t] of [[8, 104, 5, 1], [110, 101, 5, -1], [210, 102, 5, 1], [312, 101, 5, -1]]) { wcShade(B, px, py + 8.6 * s, s, -1); wcStand(B, px, py, s, wcLook(rnd), -1, t, { arms: "bag" }); }
+      for (let k = 4; k < 8; k++) stall(56 + (k - 4) * 103, 176, 1.02, d.fill[k]);
     },
   };
