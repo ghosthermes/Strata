@@ -33,12 +33,12 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
   ok(laws.length > 1, 'laws are open to table (' + laws.length + ')');
   for (const [which, law] of [['the most backed', laws[0]], ['the most opposed', laws[laws.length - 1]]]) {
     await start();
-    await p.evaluate(() => strataPanel.open('realm')); await p.click('[data-rail="realm:laws"]'); await p.waitForTimeout(300);
+    await p.evaluate(() => strataPanel.open('realm')); await p.evaluate(() => strataPanel.open('realm', 'laws')); await p.waitForTimeout(300);
     const vis = sel => p.evaluate(q => { const x = [...document.querySelectorAll(q)].find(e => e.offsetParent && !e.disabled); if (x) x.click(); return !!x; }, sel);
     await vis('[data-lawopen="' + law[0] + '"]'); await p.waitForTimeout(300);
     await vis('[data-law="' + law[0] + '"]'); await p.waitForTimeout(300);
     await p.evaluate(() => { const x = document.querySelector('#card .xclose, #card #figclose'); if (x) x.click(); });
-    await p.evaluate(() => strataPanel.open('realm')); await p.click('[data-rail="realm:laws"]'); await p.waitForTimeout(300);
+    await p.evaluate(() => strataPanel.open('realm')); await p.evaluate(() => strataPanel.open('realm', 'laws')); await p.waitForTimeout(300);
     let bl = await bill();
     ok(!!bl && bl.law === law[0], which + ' law is on the table: ' + law[2]);
     if (!bl) continue;
