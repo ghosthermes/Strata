@@ -2644,6 +2644,18 @@ Raven, 23 Dec, on the preview: "trying to continue my save from just now bounced
 - For the release: a player with a 0.147 save gets their game back as it was only if the package carries `legacy/0.155.html` with the `OLDER` stamp.
 - Page only.
 
+**Continue names the month it opens on (item 990, second part)**
+
+- **The Continue row was a month behind** when a game was left soon after a month closed: it said 01 May and opened on 01 June. It now counts the date from the kept game itself.
+- Page only. Test `tools/page/keeps.js order`.
+
+**A save code from someone else is read with care (item 993, third part)**
+
+A save code can be passed on, so it may come from anyone. The stories, faces and moods it carries were taken as they stood, and a code made for it could run a script of its own inside the page.
+
+- **Each part of a code is now taken only as the kind of thing the game writes itself.** Anything else is left out, and the game opens without it.
+- Page only. Test `tools/page/keeps.js stranger`.
+
 ### Play logs and checks
 
 **595 follow-up: the play log card's buttons stay in view**
