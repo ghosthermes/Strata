@@ -1,5 +1,5 @@
 // Store banners (item 515): three concepts for the itch.io header, cut with the game's own
-// woodcut carving (page/23-woodcut.js), the core-sample logo glyphs (page/03-menu.js) and the
+// first woodcut carving (tools/promo/first-cuts.js), the core-sample logo glyphs (page/03-menu.js) and the
 // Pigment pack's inks. Run after `cargo run --release --bin strata -- game`:
 //   node tools/promo/banner.js
 // Writes out/promo/banner/{core,press,march}-1920x500.png (itch shows its header up to 960 wide).
@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '../..');
 const OUT = path.join(ROOT, 'out/promo/banner');
-const src = fs.readFileSync(path.join(ROOT, 'crates/cli/assets/page/23-woodcut.js'), 'utf8').split('\n');
+const src = fs.readFileSync(path.join(ROOT, 'tools/promo/first-cuts.js'), 'utf8').split('\n');
 // the helpers and the three scenes, as the game has them (from WC_W to the end of WC_SCENES)
 const from = src.findIndex(l => l.includes('const WC_W')), to = src.findIndex((l, i) => i > from && /^  };/.test(l));
 const WOOD = src.slice(from, to + 1).join('\n');

@@ -31,10 +31,10 @@
     switch (overlay) {
       case "mode": return [s[0], cap1v(MODES[s[0]]), MODE_COL[s[0]], ""];
       case "principal": return [s[5], cap1v(world.rotors[s[5]]), ROT_COL[s[5]], ""];
-      case "culture": { const c = world.regions[r].cul; return [c, world.cultures[c], POL_COL[(c * 3 + 1) % POL_COL.length], ""]; }
+      case "culture": { const c = world.regions[r].cul; return [c, world.cultures[c], culCol(c), ""]; }
       case "hegemony": {
         const h = hegAll()[r]; if (!h || h[1] === null) return null;
-        if (h[4]) return ["crisis", "Organic crisis", C("red"), "consent " + pct(h[0])];
+        if (h[4]) return ["crisis", "Organic crisis", C("orange"), "consent " + pct(h[0])];
         const to = h[6] !== null ? h[6] : s[0];
         return ["to" + to, cap1v(MODES[to]) + " reading", MODE_COL[to], "consent " + pct(h[0])];
       }
@@ -100,7 +100,7 @@
     for (let r = 0; r < n; r++) {
       if (!of[r]) continue;
       const size = cellsOf(r).length, root = find(r);
-      let e = lands.get(root); if (!e) lands.set(root, e = { name: of[r][1], col: of[r][2], n: 0, pop: 0, sum: 0, at: r, most: -1 });
+      let e = lands.get(root); if (!e) lands.set(root, e = { name: of[r][1], col: VIEW_FIG[overlay] ? C("fg") : of[r][2],   /* (item 978: a figure's words stood in its own stain's ink and sank into it) */ n: 0, pop: 0, sum: 0, at: r, most: -1 });
       e.n += size; e.pop += F.r[r][2];
       if (VIEW_FIG[overlay]) e.sum += F.r[r][VIEW_FIG[overlay][0]] * F.r[r][2];
       const dr = viewTrend(r); if (dr !== null) { e.dsum = (e.dsum || 0) + dr * F.r[r][2]; e.dpop = (e.dpop || 0) + F.r[r][2]; }
@@ -121,7 +121,7 @@
     }
     const v = viewOf(r); if (!v) return "";
     const d = viewTrend(r), k = d === null ? 0 : trendSize(overlay, d);
-    const moved = k ? ' <span class="fig" style="color:' + (d > 0 ? C("red") : C("green")) + '">' + (d > 0 ? "▲" : "▼") + esc(trendSaid(overlay, d)) + "</span> over the year" : d !== null ? " · steady over the year" : "";
+    const moved = k ? ' <span class="fig" style="color:' + (d > 0 ? C("red-t") : C("green-t")) + '">' + (d > 0 ? "▲" : "▼") + esc(trendSaid(overlay, d)) + "</span> over the year" : d !== null ? " · steady over the year" : "";
     return '<span class="vl">' + sw(v[2]) + esc(viewName()) + (v[3] ? " " + fig(v[3]) : "") + " · " + esc(v[1]) + moved + "</span>";
   }
   // the row of the tile card that the ground view in force is about, put first and lit

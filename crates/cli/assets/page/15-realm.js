@@ -258,12 +258,12 @@
       (cap[0] === 2 ? meter(tt("encirclement", "encirclement"), worst(17), S("conflict"), pct(worst(17)) + (worst(17) > 0.5 ? " · blockaded" : ""), ['data-sub-go="war"', "War"]) + meter(tt("caste", "caste"), Math.min(1, worst(16) / 0.24), S("instab-caste"), pct(Math.min(1, worst(16) / 0.24)), s.levers.some(l => l[0] === "Equality") ? goLever("Equality") : null) : "") +
       (s.overhang >= 0 ? meter(tt("unsold goods", "unsold goods"), s.overhang, S("instab-unsold"), pct(s.overhang) + (s.overhang >= 1 ? " · piled high" : ""), goLever(s.levers[0][0])) : "") +
       (F.reeling > 0 ? meter(tt("reeling", "reeling"), F.reeling, S("instab-reeling"), pct(F.reeling)) : "") +
-      meter(tt("the exploited", "exploited") + " " + tt("clarity", "clarity"), avg(6), S("consc"), avg(6).toFixed(2) + spark(trendOf(3), false, true, "The exploited's clarity"), ['data-sub-go="classes"', "Classes"]) +
-      meter(tt("the exploited", "exploited") + " " + tt("organisation", "organisation"), avg(7), S("consc"), avg(7).toFixed(2) + spark(trendOf(4), false, true, "The exploited's organisation"), ['data-sub-go="causes"', "Movements"]) + "</div>" +
+      meter('<span class="xw">' + tt("the exploited", "exploited") + " </span>" + tt("clarity", "clarity"), avg(6), S("consc"), avg(6).toFixed(2) + spark(trendOf(3), false, true, "The exploited's clarity"), ['data-sub-go="classes"', "Classes"]) +
+      meter('<span class="xw">' + tt("the exploited", "exploited") + " </span>" + tt("organisation", "organisation"), avg(7), S("consc"), avg(7).toFixed(2) + spark(trendOf(4), false, true, "The exploited's organisation"), ['data-sub-go="causes"', "Movements"]) + "</div>" +
       (() => { const t = readFeeding(s, avg(15), avg(4), avg(6), avg(7)); return t ? '<div class="reading">' + rich(t) + "</div>" : ""; })() +
       (F.calm >= 6 && !(F.reeling > 0) ? '<div class="muted">' + rich(F.calm + " years of " + "long calm" + ". Claimants gather, and more is asked of you.") + "</div>" : "") + "</div>";
     // the box takes the colour of whatever is worst, in the theme's own hue for it
-    meterJuice = false; if (meterTop) h = h.replace('<div class="feeding">', () => '<div class="feeding" style="--acc:' + meterTop[1] + '">');
+    meterJuice = false; if (meterTop) h = h.replace('<div class="feeding">', () => '<div class="feeding" style="--acc:' + meterTop[1] + ";--acc-t:" + wordInk(meterTop[1]) + '">');
     return h; });
     // Each lever sits on the page of the thing it moves (Victoria 3 keeps wages with the
     // buildings and taxes with the budget). Thesis: one Levers tab is easy to find. Counter-case

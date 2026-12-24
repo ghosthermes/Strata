@@ -131,7 +131,7 @@
       d.done = now; d.p1 = R.mine[2][d.g]; d.f1 = Math.max(0, wmFlow(R, d)); d.shut = shut ? 1 : 0; kept = true;
       if (shut) continue;
       const up = d.f1 > d.f0 + 0.5, better = d.kind === "buy" ? d.p1 < d.p0 - 0.005 : d.p1 > d.p0 + 0.005;
-      toast('<span class="bh" style="color:var(--aqua)">Trade · ' + esc(wmDealWords(d)) + "</span>" + rich("Price here " + d.p0.toFixed(2) + " → " + d.p1.toFixed(2) + ". " + (d.kind === "make" ? "Sent abroad " : "Crossing ") + fmtK(d.f0) + " → " + fmtK(d.f1) + " a month."), up || better ? "ok" : "", "aqua", () => { subSel.realm = "market"; showTab("realm"); });
+      toast('<span class="bh" style="color:var(--aqua-t)">Trade · ' + esc(wmDealWords(d)) + "</span>" + rich("Price here " + d.p0.toFixed(2) + " → " + d.p1.toFixed(2) + ". " + (d.kind === "make" ? "Sent abroad " : "Crossing ") + fmtK(d.f0) + " → " + fmtK(d.f1) + " a month."), up || better ? "ok" : "", "aqua", () => { subSel.realm = "market"; showTab("realm"); });
     }
     const live = wmDeals().filter(d => !d.done || F.y - d.y <= WM_DEAL_YEARS);
     if (kept || live.length !== WMK.deals.length) { WMK.deals = live; wmDealsKeep(); }
@@ -155,7 +155,7 @@
         : won ? name.charAt(0).toUpperCase() + name.slice(1) + ": " + WM_RUNG[r] + ", " + wmOrd(s.place) + " in the world" + share
         : r === 3 ? "Down to " + wmOrd(s.place) + " in " + name + share
         : name.charAt(0).toUpperCase() + name.slice(1) + ": no longer " + WM_RUNG[r0] + ", " + (s.place ? wmOrd(s.place) + " in the world" : "none made") + share;
-      toast('<span class="bh" style="color:var(--' + (won ? "green" : "orange") + ')">Standing · ' + esc(world.goods[s.g]) + "</span>" + rich(line), won ? "ok" : "", won ? "green" : "orange", () => { subSel.realm = "market"; showTab("realm"); });
+      toast('<span class="bh" style="color:var(--' + (won ? "green" : "orange") + '-t)">Standing · ' + esc(world.goods[s.g]) + "</span>" + rich(line), won ? "ok" : "", won ? "green" : "orange", () => { subSel.realm = "market"; showTab("realm"); });
       if (won && !yearRecord) yearRecord = [0, line.charAt(0).toUpperCase() + line.slice(1)];
       // (for whoever paints the moment: the juice reads this)
       document.dispatchEvent(new CustomEvent("strata:standing", { detail: { good: s.g, from: was[s.g], to: s.place, share: s.share, won, rung: r, rungWas: r0 } }));

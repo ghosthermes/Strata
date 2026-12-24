@@ -48,7 +48,7 @@
   }
   function willHTML(title, sup, dead, zero) {
     const [now, causes] = sup, col = now <= 25 ? "red" : now <= 50 ? "orange" : "green";
-    return '<div class="will1"><small class="muted">' + title + '</small><div class="will"><b style="color:var(--' + col + ')">' + now + '</b><span class="muted"> of 100</span></div>' +
+    return '<div class="will1"><small class="muted">' + title + '</small><div class="will"><b style="color:var(--' + col + '-t)">' + now + '</b><span class="muted"> of 100</span></div>' +
       '<div class="billbar"><b style="width:' + now + "%;background:var(--" + col + ')"></b></div><div class="live">' +
       causes.map(([c, p]) => "<div><span>" + esc(c) + '</span><b class="' + (p < 0 ? "bad" : "good") + '">' + signed(p) + "</b></div>").join("") +
       "<div><span>dead at the front</span><b>" + Math.round(dead).toLocaleString() + "</b></div></div>" + classWills(sup[2]) + '<div class="zero ' + (now <= 25 && zero[1] ? "bad" : "muted") + '">At zero: ' + esc(zero[0]) + ".</div></div>";
@@ -227,11 +227,11 @@
     const col = v => v <= 25 ? "red" : v <= 50 ? "orange" : "green";
     const arrow = (d, mine) => !d ? "" : ' <small class="' + ((d > 0) === mine ? "good" : "bad") + '" title="' + esc("since the year before") + '">' + (d > 0 ? "▲" : "▼") + Math.abs(d) + "</small>";
     const side = (cls, label, names, i, extra) => '<div class="vside ' + cls + '"><small>' + label + '</small><b class="nm">' + names.map(p => esc(F.pn[p])).join(", ") + "</b>" +
-      '<div class="vwill"><span>' + tt("will to fight", "will") + '</span><div class="billbar"><b style="width:' + now[i] + "%;background:var(--" + col(now[i]) + ')"></b></div><b class="fig" style="color:var(--' + col(now[i]) + ')">' + now[i] + "</b>" + arrow(tr[i], i === 0) + "</div>" +
+      '<div class="vwill"><span>' + tt("will to fight", "will") + '</span><div class="billbar"><b style="width:' + now[i] + "%;background:var(--" + col(now[i]) + ')"></b></div><b class="fig" style="color:var(--' + col(now[i]) + '-t)">' + now[i] + "</b>" + arrow(tr[i], i === 0) + "</div>" +
       '<div class="vrow"><span>dead</span><b class="fig">' + Math.round(w.dead[i]).toLocaleString() + "</b></div>" + extra + "</div>";
     const mob = F.mobil && F.mobil[6] ? F.mobil : null;
     const mineX = (mob ? '<div class="vrow"><span>' + tt("call-up", "under arms") + '</span><b class="fig">' + pct(mob[2] * mob[0]) + "</b></div>" : "") +
-      '<div class="vrow"><span>army, a year</span><b class="fig"' + (s.funds <= 0 && !(mob && mob[5]) ? ' style="color:var(--red)"' : "") + ">" + F.upkeep + "</b></div>" +
+      '<div class="vrow"><span>army, a year</span><b class="fig"' + (s.funds <= 0 && !(mob && mob[5]) ? ' style="color:var(--red-t)"' : "") + ">" + F.upkeep + "</b></div>" +
       (mob ? '<div class="vrow"><span>' + tt("who pays", "who pays") + "</span><b>" + esc(String(PAYS[mob[5] + 2] || "")) + "</b></div>" : "");
     return '<div class="versus">' + side("me", "your side", us, 0, mineX) +
       '<div class="vmid">' + icon("war") + '<b class="fig ' + (f > 15 ? "good" : f < -15 ? "bad" : "") + '">' + signed(f) + '</b><div class="billbar" title="' + esc("Where the war stands, from −100 to +100") + '"><i style="left:50%"></i><b style="width:' + Math.max(0, Math.min(100, (sc + 1) / 2 * 100)) + "%;background:var(--" + (sc >= 0 ? "green" : "red") + ')"></b></div></div>' +
@@ -285,7 +285,7 @@
       "<div><h3>" + tt("will to fight", "Will to fight") + qm("Will to fight", WILL_HELP) + '</h3><div class="wills">' + willHTML("you", w.sup[0], w.dead[0], fold(0)) +
       willHTML(esc(F.pn[them[0]]), w.sup[1], w.dead[1], fold(1)) + "</div></div>" + deadHTML(w, them);
     const runway = F.upkeep > 0 ? s.treasury / F.upkeep : 99;
-    h += '<div class="muted">' + (s.funds <= 0 ? '<b style="color:var(--red)">The treasury is empty: the soldiers go unpaid and a quarter of your army is gone.</b>' : "The war costs " + F.upkeep + " a year" + (F.held > 2 ? ": 12, and 6 for each of the other " + (F.held - 1) + " regions under your flag" : F.held === 2 ? ": 12, and 6 for the other region under your flag" : "") + ". The treasury holds " + (runway >= 10 ? "ten years of that and more" : runway < 1 ? "less than a year of that" : "about " + Math.round(runway) + " year" + (Math.round(runway) > 1 ? "s" : "") + " of that") + ".") + qm("What a war costs", COST_HELP) + "</div>";
+    h += '<div class="muted">' + (s.funds <= 0 ? '<b style="color:var(--red-t)">The treasury is empty: the soldiers go unpaid and a quarter of your army is gone.</b>' : "The war costs " + F.upkeep + " a year" + (F.held > 2 ? ": 12, and 6 for each of the other " + (F.held - 1) + " regions under your flag" : F.held === 2 ? ": 12, and 6 for the other region under your flag" : "") + ". The treasury holds " + (runway >= 10 ? "ten years of that and more" : runway < 1 ? "less than a year of that" : "about " + Math.round(runway) + " year" + (Math.round(runway) > 1 ? "s" : "") + " of that") + ".") + qm("What a war costs", COST_HELP) + "</div>";
     h += peaceTable(w, wi, s, { rn, takes, gives, f, them, goal, iDeclared, paid, PAID });
     h += w.friends.length ? '<div class="row">' + w.friends.map(q => '<button data-call="' + wi + "," + q + '"' + (s.funds < 50 ? " disabled" : "") + ">Call in the " + esc(F.pn[q]) + " · costs 50</button>").join("") + "</div>" : '<div class="muted">No one nearby would join you.</div>';
     return h + "</div>";
@@ -367,7 +367,7 @@
   function alarmLine(s) {
     const al = (F.near || []).filter(n => n[5] >= 0.05).sort((a, b) => b[5] - a[5]); if (!al.length || s.mode !== 2) return "";
     const k = F.alarmk || [0.5, 0.05, 2, 0.7, 0.5], top = al[0][5];
-    return '<div class="muted">' + tt("alarm", "Alarm") + ': <b style="color:var(--' + (top >= 0.5 ? "red" : "yellow") + ')">' + esc(al.map(n => "the " + F.pn[n[0]] + " " + pct(n[5])).join(", ")) + "</b>. " + rich("Your working people live on " + F.living.toFixed(2) + " a head; theirs on " + al.map(n => n[6].toFixed(2)).join(", ") + ". As far as they are alarmed they arm (up to " + Math.round(k[1] * 100) + " in a hundred of what they make), trade with you less (up to " + Math.round(k[3] * 100) + " in a hundred), are readier to declare war on you, and come into each other's wars against you.") + "</div>";
+    return '<div class="muted">' + tt("alarm", "Alarm") + ': <b style="color:var(--' + (top >= 0.5 ? "red" : "yellow") + '-t)">' + esc(al.map(n => "the " + F.pn[n[0]] + " " + pct(n[5])).join(", ")) + "</b>. " + rich("Your working people live on " + F.living.toFixed(2) + " a head; theirs on " + al.map(n => n[6].toFixed(2)).join(", ") + ". As far as they are alarmed they arm (up to " + Math.round(k[1] * 100) + " in a hundred of what they make), trade with you less (up to " + Math.round(k[3] * 100) + " in a hundred), are readier to declare war on you, and come into each other's wars against you.") + "</div>";
   }
   // A province under your flag that keeps another order (item 167, after Crusader Kings'
   // conversion): set to remaking it after yours, at a cost each week, as slowly as its old
@@ -392,7 +392,7 @@
     const [, done, pace, paid, open] = k, cost = remkWeek(), yrs = Math.max(1, Math.ceil((1 - Math.max(0, done)) / Math.max(pace, 0.01)));
     const half = yearIn() == null ? amt(cost * 4) + " a month until your first year's books close, then half of what your treasury takes in" : "half of what your treasury takes in, now " + amt(cost * 4) + " a month";
     const help = "This province flies your flag but keeps " + ORDERS[s[0]] + ": you do not govern it. Remaking it puts it under " + ORDERS[F.seat.mode] + ": new rulers, new classes, the old ones broken. From then it is yours to govern. It costs " + half + ". It goes as slowly as the old rulers there are organised to resist.";
-    if (done >= 0) return '<div class="muted" style="margin-top:0.4em">' + tt("remaking", "Remaking") + " it after your order: <b>" + Math.round(done * 100) + "%</b>" + (paid ? ", about " + yrs + (yrs === 1 ? " year" : " years") + " to go" : "") + (paid ? "" : ' · <b style="color:var(--red)">stopped: your treasury cannot pay this week\'s ' + amt(cost) + "</b>") + '</div><div class="gbar" style="width:100%"><i style="width:' + Math.round(done * 100) + '%;background:var(--yellow)"></i></div><div class="row" style="margin-top:0.3em"><button data-unremake="' + i + '">Stop remaking it</button></div>';
+    if (done >= 0) return '<div class="muted" style="margin-top:0.4em">' + tt("remaking", "Remaking") + " it after your order: <b>" + Math.round(done * 100) + "%</b>" + (paid ? ", about " + yrs + (yrs === 1 ? " year" : " years") + " to go" : "") + (paid ? "" : ' · <b style="color:var(--red-t)">stopped: your treasury cannot pay this week\'s ' + amt(cost) + "</b>") + '</div><div class="gbar" style="width:100%"><i style="width:' + Math.round(done * 100) + '%;background:var(--yellow)"></i></div><div class="row" style="margin-top:0.3em"><button data-unremake="' + i + '">Stop remaking it</button></div>';
     return '<div class="muted" style="margin-top:0.4em">' + rich("It flies your flag but keeps " + ORDERS[s[0]] + ": you do not govern it.") + qm("Remaking a province", help) + '</div><div class="decs answers">' + warBtn('data-remake="' + i + '"', !!open, "Remake it after your order", "", [["it passes to " + ORDERS[F.seat.mode] + " in about " + yrs + (yrs === 1 ? " year" : " years") + ", and you govern it from then", 1], [half + ", while it goes on", 0], ...remakeDrain(cost, 1), ["its old rulers are broken, and a new order starts lean", 0]]) + "</div>";
   }
   document.addEventListener("click", e => {
@@ -409,7 +409,7 @@
     const mine = F.wars.map((w, i) => [w, i]).filter(([w]) => w.mine);
     const inf = infamyOf(s.polity), lo = leagueOdds(inf);
     // (item 554: the three figures as tiles and the reading as a badge, in place of a sentence)
-    if (inf >= 0.05) h += '<div class="stats tiles"><div><small>' + tt("infamy", "infamy") + '</small><b class="fig">' + inf.toFixed(1) + "</b></div><div><small>a neighbour joins, each year at war</small><b class=\"fig\"" + (lo > 0 ? ' style="color:var(--red)"' : "") + ">" + Math.round(lo * 100) + " in 100</b></div><div><small>fades</small><b class=\"fig\">by 1 in 20 years</b></div></div>" + '<div class="rbadges"><span class="rbadge" style="--c:var(--' + (lo > 0 ? "red" : "yellow") + ')">' + (lo > 0 ? "your neighbours fear you" : "the neighbours stir at " + (F.league || [2])[0]) + "</span></div>";
+    if (inf >= 0.05) h += '<div class="stats tiles"><div><small>' + tt("infamy", "infamy") + '</small><b class="fig">' + inf.toFixed(1) + "</b></div><div><small>a neighbour joins, each year at war</small><b class=\"fig\"" + (lo > 0 ? ' style="color:var(--red-t)"' : "") + ">" + Math.round(lo * 100) + " in 100</b></div><div><small>fades in 20 years by</small><b class=\"fig\">1</b></div></div>" + '<div class="rbadges"><span class="rbadge" style="--c:var(--' + (lo > 0 ? "red" : "yellow") + ')">' + (lo > 0 ? "your neighbours fear you" : "the neighbours stir at " + (F.league || [2])[0]) + "</span></div>";
     h += alarmLine(s) + subjectLines(s);
     for (const [from, to, until, yearly] of F.dues || []) h += '<div class="muted">' + rich(from === s.polity ? "Reparations: you pay the " + F.pn[to] + " " + yearly + " a year until year " + until + "." : "Reparations: the " + F.pn[from] + " pays you " + yearly + " a year until year " + until + ", as far as its treasury goes.") + "</div>";
     if (F.mobil && F.mobil[6]) h += leversHTML(mine.length > 0);
@@ -425,7 +425,7 @@
       const odds = ratio < 0.6 ? "much weaker than you" : ratio < 0.9 ? "weaker than you" : ratio < 1.15 ? "about your strength" : ratio < 1.8 ? "stronger than you" : "much stronger than you";
       const fear = leagueOdds(infamyOf(q)), busy = F.wars.find(w => !w.mine && w.a.concat(w.b).includes(q));
       const more = (fear > 0 ? " · " + tt("infamy", "feared") + ": its neighbours may join a war against it" : "") + (busy ? " · at war with the " + esc(F.pn[(busy.a.includes(q) ? busy.b : busy.a)[0]]) : "");
-      return '<div class="law" style="display:flex;justify-content:space-between;align-items:center;gap:0.4em 0.5em;flex-wrap:wrap"><span style="flex:1 1 11em;min-width:0"><span class="chip" style="background:' + MODE_COL[mode] + '">' + MODES[mode] + '</span> <b class="nm">' + esc(F.pn[q]) + '</b> <span class="rbadge" style="--c:var(--' + (ratio < 0.9 ? "green" : ratio < 1.15 ? "yellow" : "red") + ')" title="' + odds + '">' + odds.replace(" than you", "").replace("about your strength", "your match") + "</span>" + (more ? '<br><small class="muted">' + more.replace(/^ · /, "") + "</small>" : "") + "</span>" + declareBtn(q) + besideCommune(q) + "</div>";
+      return '<div class="law" style="display:flex;justify-content:space-between;align-items:center;gap:0.4em 0.5em;flex-wrap:wrap"><span style="flex:1 1 11em;min-width:0"><span class="chip" style="background:' + MODE_WORD[mode] + '">' + MODES[mode] + '</span> <b class="nm">' + esc(F.pn[q]) + '</b> <span class="rbadge" style="--c:var(--' + (ratio < 0.9 ? "green" : ratio < 1.15 ? "yellow" : "red") + ')" title="' + odds + '">' + odds.replace(" than you", "").replace("about your strength", "your match") + "</span>" + (more ? '<br><small class="muted">' + more.replace(/^ · /, "") + "</small>" : "") + "</span>" + declareBtn(q) + besideCommune(q) + "</div>";
     }).join("") + "</div>";
     else if (!mine.length) h += '<div class="muted">You have no neighbours by land.</div>';
     const far = F.wars.filter(w => !w.mine);
