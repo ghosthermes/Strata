@@ -47,3 +47,10 @@ svg.pl .bo1, svg.pl .bo2 { visibility: hidden; }
 :is(svg.pl:hover, :is(button, a, [tabindex], tr, .ytile):is(:hover, :focus-visible) svg.pl) .bo0 { animation: plboil0 1.05s steps(1) infinite; }
 :is(svg.pl:hover, :is(button, a, [tabindex], tr, .ytile):is(:hover, :focus-visible) svg.pl) .bo1 { animation: plboil1 1.05s steps(1) infinite; }
 :is(svg.pl:hover, :is(button, a, [tabindex], tr, .ytile):is(:hover, :focus-visible) svg.pl) .bo2 { animation: plboil2 1.05s steps(1) infinite; }
+/* (item 986) on a short screen a question's answers come first: the woodcut prints at the size it
+   was cut, its caption beside it, and the face is smaller, so the first answer needs no scrolling */
+@media (max-height: 780px) {
+  #card .dil figure.woodcut { display: flex; gap: 0.8em; align-items: end; }
+  #card .dil figure.woodcut img { flex: none; width: 240px; }
+  #card .dil .whoface .face.big { width: 48px; height: auto; }
+}
