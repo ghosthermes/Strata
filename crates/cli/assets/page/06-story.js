@@ -33,7 +33,7 @@
     const t1 = BENCH ? performance.now() : 0;
     X.world_json(); world = read(); W = world.W; H = world.H; groundLoad();
     if (BENCH) { BENCH.boot.push({ era, seed, made, engine: t1 - t0, world: performance.now() - t1 }); BENCH.worldBytes = BENCH.frameBytes; }
-    fallen = false; moodLog = []; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
+    fallen = false; moodLog = []; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     pull();
     seatAt = F.seat.region;   // (item 720) the seat as taken, kept in the save: the offer is a rule that can change
     if (sel < 0 || seat >= 0) { sel = F.seat.region; X.frame_json(sel); F.sel = read().sel; }
@@ -50,7 +50,7 @@
   function reseat(seat) {
     if (!RAW.reseat || !X.reseat(seat)) return boot(seat, bootGen);
     LOG = []; bootSeat = seat;
-    fallen = false; moodLog = []; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
+    fallen = false; moodLog = []; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     LIV.F = null; LIV.armies = null;
     pull(); seatAt = F.seat.region;
     sel = F.seat.region; X.frame_json(sel); F.sel = read().sel;
