@@ -492,7 +492,7 @@
     PW50 = pulseWave(0.5); const wr = new Float32Array(17), wi = new Float32Array(17), stair = Array.from({ length: 32 }, (_, n) => Math.round((n < 16 ? n : 31 - n)) / 7.5 - 1);
     for (let h = 1; h < 17; h++) for (let n = 0; n < 32; n++) { wr[h] += stair[n] * Math.cos(2 * Math.PI * h * n / 32) / 16; wi[h] += stair[n] * Math.sin(2 * Math.PI * h * n / 32) / 16; }
     WAVE = A.createPeriodicWave(wr, wi);
-    applySet();
+    for (const k in path) path[k].gain.value = SETS[k] === SET ? SET.gain || 1 : 0; drumG.gain.value = 0.9 * SET.drums;   // (item 994: at once, not eased: a new path stands open, and the first note went through all fifteen)
     noiseBuf = A.createBuffer(1, A.sampleRate, A.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     PW25 = pulseWave(0.25); PW12 = pulseWave(0.125);
     return true;
