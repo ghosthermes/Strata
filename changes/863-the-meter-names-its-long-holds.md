@@ -15,12 +15,10 @@ name it where it is played.
   hegemony, war), the top bar, the alerts, the rail, the cards, reading the world, saving, and
   the map's kinds. A piece that holds the page 50 ms or more is kept with what was inside it,
   the three longest of each kind.
-- Where the browser gives its own account of long frames (Chromium does), the eight longest of
-  100 ms and over are kept: how long the scripts ran, how long the page was laid out, and what
-  began the longest script.
-- Both are added to the report from **Copy the report**, for example:
+- These lines are added to the report from **Copy the report**, for example:
   `beat 77 (page 59 (map 29, realm page 17, top bar 10), read the world 4, question card 3) · year 166`
 - Off, each timed call costs one test and nothing is kept. Nothing is sent anywhere.
 
-`page/34-holds.js` (new; `32-meter.js` is not edited, its `mtSet` and `mtReport` are wrapped).
+`page/34-holds.js` (new; `32-meter.js` is not edited, its `mtSet` and `mtReport` are wrapped; the browser's own
+count of long frames is in the meter itself, item 855).
 Test: `node tools/page/holds.js`. Hook: `__strata.holds()`.

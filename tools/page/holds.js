@@ -16,7 +16,7 @@ const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
   // off: months go by and nothing is kept
   for (let m = 0; m < 3; m++) await p.evaluate(() => window.__strata.month());
   const off = await p.evaluate(() => window.__strata.holds());
-  check(off.n === 0 && off.frames === 0 && !off.watching, 'meter off: no hold is kept and no frame is watched');
+  check(off.n === 0, 'meter off: no hold is kept');
   await p.evaluate(() => window.__strata.meterSet(true));
   check(/long holds, 50 ms and over: none/.test(await p.evaluate(() => window.__strata.meter().report)), 'meter on: the report has a line for the long holds, none yet');
   // a hold made on purpose: months run back to back until a beat is long
@@ -31,7 +31,7 @@ const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
   check(rep.split('\n').every(l => l.length < 400), 'no line of the report runs on');
   await p.evaluate(() => window.__strata.meterSet(false));
   const again = await p.evaluate(() => window.__strata.holds());
-  check(again.n === 0 && !again.watching, 'turned off, the holds are let go');
+  check(again.n === 0, 'turned off, the holds are let go');
   check(errs.length === 0, 'no script error' + (errs.length ? ' ' + JSON.stringify(errs) : ''));
   await b.close(); console.log(failed ? `holds: ${failed} FAILED` : 'holds: all pass'); process.exit(failed ? 1 : 0);
 })();
