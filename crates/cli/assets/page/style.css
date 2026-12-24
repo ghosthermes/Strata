@@ -1203,9 +1203,11 @@ details.rread > summary::before { content: "▸ "; } details.rread[open] > summa
 details.rread > div { margin-top: 0.3em; }
 /* a gauge: its name left, its figure right, its way in under the figure */
 .feeding .meters { grid-template-columns: repeat(auto-fill, minmax(11.5em, 1fr)); gap: 0.6em 1.1em; }
-.feeding .meter > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.4em; }
-.feeding .meter > span > b { margin-left: auto; display: inline-flex; align-items: baseline; gap: 0.3em; }
-.feeding .meter > span > .go { float: none; order: 3; flex-basis: 100%; text-align: right; }
+.feeding .meter > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5em; }
+.feeding .meter > span > .ml { flex: 1 1 auto; min-width: 0; }
+.feeding .meter > span > b { margin-left: auto; flex: none; white-space: nowrap; display: inline-flex; align-items: baseline; gap: 0.3em; }
+.feeding .meter { align-content: end; }
+.feeding .meter > .go { float: none; justify-self: end; font-size: 0.9em; line-height: 1.2; } .feeding .meter .bar { height: 0.95em; }
 .rfeeds > small { color: var(--dim); font-size: 0.9em; opacity: 0.8; }
 /* (item 559) the title menu: the start card's box, alone on the page's ground, over everything
    but the loading plate. It joins the window role; nothing here is a new recipe. */

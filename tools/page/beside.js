@@ -29,7 +29,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   if (other) {
     const t = other[2], want = await p.evaluate(nm => { const F = window.__strata.frame(), sum = pp => { const ix = F.r.filter(r => r[1] === pp); return [ix.length, ix.reduce((a, r) => a + r[2], 0)]; }; /* (two realms may share a name, and a fallen one keeps its own: every standing realm the card's name fits) */ const qs = F.pn.map((n, k) => nm.includes(n) && sum(k)[0] > 0 ? k : -1).filter(k => k >= 0); return { all: qs.map(sum), mine: sum(F.seat.polity) }; }, t.realm);
     const num = s => +String(s).replace(/[^0-9.]/g, '');
-    ok(t.rows.length === 5 && t.rows.map(r => r[0]).join() === 'regions,people,tools a head,hunger,unrest', 'five rows: regions, people, tools a head, hunger, unrest');
+    ok(t.rows.length === 5 && t.rows.map(r => r[0]).join() === 'regions,people,tools a head,want,unrest', 'five rows: regions, people, tools a head, want, unrest');
     ok(want.all.some(th => num(t.rows[0][1]) === th[0] && Math.abs(num(t.rows[1][1]) - th[1]) <= 1) && num(t.rows[0][2]) === want.mine[0] && Math.abs(num(t.rows[1][2]) - want.mine[1]) <= 1, `its figures are the frame's own (${t.rows[0][1]} against ${t.rows[0][2]} regions, ${t.rows[1][1]} against ${t.rows[1][2]} people)`);
     if (process.argv[2]) { await p.mouse.move(other[0], other[1]); await p.waitForTimeout(100); await p.screenshot({ path: process.argv[2] }); }
   }

@@ -30,7 +30,7 @@
   // Each placement is one row of GA_PLACES. Remove the row and that placement is gone; nothing
   // else knows of it. The bars belong to the layout thread: nothing of theirs is edited, a canvas
   // is laid over the bar and the bar's own fill hidden under it only while the gauge is on.
-  const GA = { tre: null, st: new Map(), raf: 0, last: 0, acc: 0, off: new Set(), n: { frames: 0, wipes: 0 }, seen: {}, want: null, lv: new Map(), lvW: null };
+  const GA = { feed: [], feedAt: -1, tre: null, st: new Map(), raf: 0, last: 0, acc: 0, off: new Set(), n: { frames: 0, wipes: 0 }, seen: {}, want: null, lv: new Map(), lvW: null };
   const GA_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
   const gaHash = (x, y) => { let n = (x * 374761393 + y * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   function gaNoise(x, y) {
@@ -46,7 +46,7 @@
 
   // the liquid in a bar: streaks and a sprung end
   function gaLine() {
-    let W = 0, H = 0, pos = null, vel = 0, off = 0, pump = 0, img = null, T = null, well = null, hue = "";
+    let W = 0, H = 0, pos = null, vel = 0, off = 0, pump = 0, img = null, T = null, well = null, hue = "", was = "";
     return { smooth: 1,
       size(w, h) { if (w !== W || h !== H) { W = w; H = h; img = null; } },
       step(lv, rt, k, dt, c) {
@@ -57,13 +57,48 @@
         off += rt * k * dt * 30; pump += Math.abs(rt) * k * dt * 1.3;
       },
       draw(g, lv, rt, k) {
-        if (!T || !W) return; if (!img) img = g.createImageData(W, H);
+        if (!T || !W) return; if (!img) { img = g.createImageData(W, H); was = ""; }
         const D = img.data, a = Math.abs(rt) * k, end = Math.max(0, Math.min(W, (pos == null ? lv * W : pos) + (a > 0.05 ? Math.sin(pump * 6.283) * 0.9 * a : 0)));
+        const now = end.toFixed(2) + "|" + off.toFixed(2) + "|" + hue; if (now === was) return; was = now;   // (a liquid at rest is not painted again)
         for (let y = 0; y < H; y++) { const round = H > 3 && (y === 0 || y === H - 1) ? 1 : 0;
           for (let x = 0; x < W; x++) { const p = (y * W + x) * 4, e = end - round; let c;
             if (x >= e) c = well;
             else if (x >= e - 1.5 && end < W - 0.5) c = T[3];
             else { const sx = x - off * (round ? 0.5 : 1), f = gaNoise(sx * 0.07, y * 0.6) * 0.7 + gaNoise(sx * 0.19 + 5, y * 0.9) * 0.3 + (GA_BAYER[(y & 3) * 4 + (x & 3)] - 0.5) * 0.18; c = y === H - 1 && H > 3 ? T[0] : f > 0.56 ? T[2] : T[1]; }
+            D[p] = c[0]; D[p + 1] = c[1]; D[p + 2] = c[2]; D[p + 3] = 255; } }
+        g.putImageData(img, 0, 0);
+      } };
+  }
+  // Plasma along a bar (the worst strain, in the box of contradictions). The bar's length is the
+  // page's own (the strain itself). Its charge is how near the worst region stands to where a
+  // crisis can break, the same nearness the triangle beside the rupture gauge shows. Under that
+  // line the fill is still. At it and past it a filament runs the length of the fill, wandering
+  // wider and brighter the further past, with a second strand from one and a half. One charge
+  // that eases, on a clock that stops with the game's and holds its picture there.
+  function gaArc() {
+    let W = 0, H = 0, img = null, T = null, well = null, hue = "", e = null, t = 0, pos = null, was = "", near = 0;
+    return { smooth: 1,
+      size(w, h) { if (w !== W || h !== H) { W = w; H = h; img = null; } },
+      step(lv, rt, k, dt, c) {
+        if (c !== hue) { hue = c; T = gaRamp(c); well = gaWell(c); }
+        if (rt > 0) near = rt;   // (rt carries the nearness while the clock runs; a stopped clock sends 0 and the last one holds)
+        const run = rt > 0 ? 1 : 0, tg = near < 1 ? 0 : Math.min(1, 0.35 + (near - 1) * 0.65);
+        if (e == null) e = tg; e += (tg - e) * Math.min(1, dt * 1.5); if (Math.abs(tg - e) < 0.004) e = tg;
+        if (pos == null || Math.abs(lv * W - pos) > W * 0.6) pos = lv * W; pos += (lv * W - pos) * Math.min(1, dt * 4); if (Math.abs(lv * W - pos) < 0.05) pos = lv * W;
+        t += dt * run * k * (0.5 + 1.5 * e);
+      },
+      draw(g, lv) {
+        if (!T || !W) return; if (!img) { img = g.createImageData(W, H); was = ""; }
+        const D = img.data, end = pos == null ? lv * W : pos, mid = (H - 1) / 2, on = e > 0.02;
+        const now = end.toFixed(2) + "|" + t.toFixed(3) + "|" + e.toFixed(3) + "|" + hue; if (now === was) return; was = now;
+        for (let x = 0; x < W; x++) {
+          const f1 = on ? mid + ((gaNoise(x * 0.06 - t * 1.7, 2.3) - 0.5) * 2 * (mid - 0.5) + (gaNoise(x * 0.21 + t * 3.1, 7.7) - 0.5) * 1.6) * e : -9;
+          const f2 = e > 0.67 ? mid - ((gaNoise(x * 0.05 + t * 1.3, 5.1) - 0.5) * 2 * (mid - 0.5)) * e : -9, pulse = on ? gaNoise(x * 0.035 - t * 2.6, 11) : 0;
+          for (let y = 0; y < H; y++) { const p = (y * W + x) * 4, b = GA_BAYER[(y & 3) * 4 + (x & 3)]; let c;
+            if (x >= end) c = well;
+            else if (x >= end - 1 && end < W - 0.5) c = T[3];
+            else { const d1 = Math.abs(y - f1), d2 = Math.abs(y - f2);
+              c = d1 < 0.6 ? (pulse > 0.36 ? T[3] : T[2]) : d2 < 0.6 ? T[2] : (d1 < 1.7 && b < e * 0.8) ? T[2] : y === H - 1 && H > 3 ? T[0] : gaNoise(x * 0.09, y * 0.7 + 4) + (b - 0.5) * 0.2 > 0.6 ? (on ? T[0] : T[2]) : T[1]; }
             D[p] = c[0]; D[p + 1] = c[1]; D[p + 2] = c[2]; D[p + 3] = 255; } }
         g.putImageData(img, 0, 0);
       } };
@@ -212,6 +247,18 @@
   const gaPct = i => i ? Math.max(0, Math.min(1, parseFloat(i.style.width) / 100 || 0)) : 0;
   const gaSgn = (x, full) => Math.max(-1, Math.min(1, x / full));
   const gaFill = (i, fb) => { const c = i ? getComputedStyle(i).backgroundColor : ""; return c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c) ? c : fb; };
+  // The box of contradictions on Realm ("The contradictions you are feeding", item 883). Each of
+  // its bars is read once a frame: which figure it is (the term its name explains), how full, the
+  // hue the page gave it, and the way it has moved over the last year (the page's own --dir and
+  // --dur). A figure under 2% is quiet and carries nothing.
+  function gaFeed(pick) {   // (GA.force: the bench's stand-in levels, to look at a motif the realm in hand does not show)
+    if (GA.feedAt !== GA.n.frames) { GA.feedAt = GA.n.frames; GA.feed = [];
+      for (const m of document.querySelectorAll("#pane-realm .feeding .meter.juicy")) { const bar = m.querySelector(".bar"), i = bar && bar.firstElementChild, t = m.querySelector(".tt[data-t]"); if (!i || !t || !bar.clientWidth) continue;
+        const term = t.dataset.t, lv = GA.force && GA.force[term] != null ? GA.force[term] : gaPct(i); if (lv < 0.02) continue;
+        const dir = +m.style.getPropertyValue("--dir") || 0, dur = parseFloat(m.style.getPropertyValue("--dur")) || 1.6;
+        GA.feed.push({ kind: term === "hunger" ? "want" : term === "unrest" ? "unrest" : term === "strain" ? "strain" : "rest", f: { key: "fd:" + m.dataset.k, el: bar, cell: 2, hide: i, quiet: m, lv, rt: dir * (0.25 + 0.75 * Math.max(0, Math.min(1, (1.6 - dur) / 1.2))), hue: m.style.getPropertyValue("--col").trim() || C("orange") } }); } }
+    return GA.feed.filter(x => x.kind === pick).map(x => x.f);
+  }
   const GA_PLACES = [
     // want, in the top bar: the liquid rises as want does
     { id: "want", make: gaLine, find() { const bar = document.querySelector('#ticker .res[data-fig="hunger"] > .bar'); if (!bar) return [];
@@ -219,6 +266,15 @@
     // unrest, in the top bar: the bar burns, inside its own height
     { id: "unrest", make: gaBurn, find() { const bar = document.querySelector('#ticker .res[data-fig="unrest"] > .bar'); if (!bar) return [];
         return [{ key: "unrest", el: bar, hide: bar.firstElementChild, quiet: bar.parentNode, lv: gaPct(bar.firstElementChild), rt: 0, hue: C("red") }]; } },
+    // the box of contradictions: want is a liquid that streams the way it has moved this year,
+    { id: "feed-want", make: gaLine, find: () => gaFeed("want") },
+    // unrest burns,
+    { id: "feed-unrest", make: gaBurn, find: () => gaFeed("unrest") },
+    // the worst strain carries plasma once its region stands at the line where a crisis can break,
+    { id: "feed-strain", make: gaArc, find() { const fs = gaFeed("strain"); if (!fs.length) return fs; const R = GA.force && GA.force.near != null ? { near: GA.force.near } : strainAt(); for (const f of fs) f.rt = Math.max(0.001, R ? R.near : 0); return fs; } },
+    // and the rest (encirclement, caste, unsold goods, reeling, the exploited's clarity and
+    // organisation) are a calm liquid that stands still until the figure moves
+    { id: "feed-rest", make: gaLine, find: () => gaFeed("rest") },
     // the market: a good's supply bar, as full as need is met, streaming by what is left over or short
     { id: "market", make: gaLine, find() { const s = F.seat, mk = s && s.market; if (!mk) return [];
         return [...document.querySelectorAll("#pane-realm table.goods td > .gbar")].map((bar, g) => { const m = mk[g]; if (!m || !bar.offsetParent) return null;
@@ -269,7 +325,7 @@
         if (f.mark) { w = m.w; h = m.h; }
         else if (f.block) { w = f.block[0]; h = f.block[1]; cv.style.width = w * f.block[2] + "px"; cv.style.height = h * f.block[2] + "px"; }
         else if (f.px) { const sc = f.scale || 1; w = Math.max(2, Math.round(f.px[2] / sc)); h = Math.max(2, Math.round(f.px[3] / sc)); cv.style.cssText = "left:" + f.px[0].toFixed(1) + "px;top:" + f.px[1].toFixed(1) + "px;width:" + f.px[2].toFixed(1) + "px;height:" + f.px[3].toFixed(1) + "px;right:auto;bottom:auto"; }
-        else { const cw = f.el.clientWidth, ch = f.el.clientHeight; w = Math.max(2, Math.round(cw * (f.box ? f.box[1] : 1))); h = Math.max(2, Math.round(ch)); cv.style.left = f.box ? (f.box[0] * 100).toFixed(2) + "%" : "0"; cv.style.width = f.box ? (f.box[1] * 100).toFixed(2) + "%" : "100%"; }
+        else { const cw = f.el.clientWidth, ch = f.el.clientHeight, cell = f.cell || 1; w = Math.max(2, Math.round(cw * (f.box ? f.box[1] : 1) / cell)); h = Math.max(2, Math.round(ch / cell)); cv.style.left = f.box ? (f.box[0] * 100).toFixed(2) + "%" : "0"; cv.style.width = f.box ? (f.box[1] * 100).toFixed(2) + "%" : "100%"; }
         if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
         m.size(w, h);
         const rt = run ? f.rt : 0;
@@ -309,4 +365,5 @@
   const gaView = viewCard; viewCard = function () { const r = gaView.apply(this, arguments); try { gaRun(); } catch (e) {} return r; };
   window.__strata.gauges = () => ({ live: [...GA.st].map(([key, st]) => ({ key, id: st.id, w: st.cv.width, h: st.cv.height, on: !!st.cv.parentNode })), off: [...GA.off], running: !!GA.raf, charge: GA.st.get("tri") ? GA.st.get("tri").m.charge() : null, ...GA.n });
   window.__strata.gaugesSet = (id, on) => { if (on) GA.off.delete(id); else GA.off.add(id); gaRun(); };
+  if (BENCH) window.__strata.gaugesForce = o => { GA.force = o || null; };
   if (BENCH) window.__strata.gaugeWipe = (sel, mag) => gaWipe(document.querySelector(sel), mag);
