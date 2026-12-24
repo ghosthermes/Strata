@@ -490,8 +490,8 @@
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
       (F.wars.some(w => w.mine) ? '<div class="res ico"><span class="k ik" style="color:var(--conflict)">' + iconTT("war", "At war") + '</span><span class="v" style="color:var(--perf-down)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : "")));
     // a realm with long figures can outgrow the one-row bar on a narrow frame: the cells then sit
-    // closer, so no figure is cut off at the bar's end
-    { const tk = $("ticker"); tk.classList.remove("tight"); if (tk.scrollWidth > tk.clientWidth + 1) tk.classList.add("tight"); }
+    // closer, and if that is not enough their lines are cut short and then go (item 960), so no figure is cut off at the bar's end
+    { const tk = $("ticker"); tk.classList.remove("tight", "tighter", "tightest"); for (const c of ["tight", "tighter", "tightest"]) if (tk.scrollWidth > tk.clientWidth + 1) tk.classList.add(c); }
   }
   // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
   const SUBS_DEF = {
