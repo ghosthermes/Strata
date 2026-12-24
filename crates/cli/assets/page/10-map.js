@@ -64,7 +64,7 @@
     // (item 843: a projected map turning inside its kept box draws nothing; the layers are drawn
     // again a moment after the turning rests, which sets the marks upright for the new angle)
     // (the rest is counted in frames, so a slow machine, which gains most, is not drawing again mid-turn)
-    if (pjOn() && PJ.kept) { PJ.rest = PJ_REST; return; }
+    if (pjOn() && PJ.kept) { PJ.rest = PJ_REST; if (STAMPS[2].n && stampsOn() && stampFar(2)) mapSoon(); return; }
     if (PJ) PJ.rest = 0;
     mapSoon();
   }
@@ -203,6 +203,34 @@
     const line = (x1, y1, x2, y2, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.globalAlpha = 1; };
     const wire = chartOn();
     document.body.classList.toggle("wire", wire);
+    // what stands over the lines: the seats, the works' signs, each realm's arms, the causes
+    const marks = ctx => {
+      if (MREC.bare) return;
+      const fs = Math.max(8, Math.min(chh, cw0 * 1.5 * 1.8) * 0.95);
+      ctx.font = "600 " + fs + "px " + C("mono");
+      if (SL[3]) world.regions.forEach((g, r) => {
+        const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
+        if (!seen(x * cw, y * chh, 24)) return;
+        // near enough that the seat's own town is drawn in its tile, the mark stands over the town
+        // (over as the copy is seen: a turned copy's top is its bottom)
+        const over = LOOP && started && markCell() >= HOUSES_NEAR, up = over ? townUp(y * W + x) * livUnit() + fs * 0.6 : 0, my = (y + 0.5) * chh + (FLIP ? up : -up);
+        if (over) { ctx.fillStyle = C("deep"); upright(ctx, x * cw + cw / 2, my, () => ctx.fillRect(-fs / 2 - 1, -fs / 2 - 1, fs + 2, fs + 2)); }
+        else if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
+        ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
+        // (item 505: before a game, seen from far off, every region's seat at full ink is white
+        // speckle over the whole world; they stand back until the view is close)
+        if (!started && zoom < 1.3 && !seatHere) ctx.globalAlpha = 0.4;
+        upright(ctx, x * cw + cw / 2, my, () => ctx.fillText(seatHere ? "♛" : "◆", 0, 1));
+        ctx.globalAlpha = 1;
+      });
+      if (started && !wire && SL[1]) workMarks(ctx);
+      // each realm's strength in arms, at its seat or its fronts (the living map, 0.101.0)
+      if (LOOP && started && !wire && SL[3]) livingArmies(ctx);
+      if (started) causeMarks(ctx, wire && overlay === "causes");
+    };
+    // (item 894: on a projected map the towns, the works and these marks are lists the card stamps, 36-stamps.js, and
+    // the lamps of the dark side a sheet it reads. A chart keeps its marks among its lines.)
+    const card = rec && stampsOn();
     // every copy of the world the box shows (one, on a flat map)
     forCopies(ctx, bw, bh, () => {
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -214,9 +242,9 @@
     for (let gy = 5; gy < H; gy += 5) { const Y = Math.round(gy * chh) + 0.5; ctx.moveTo(0, Y); ctx.lineTo(W * cw, Y); }
     ctx.stroke(); ctx.restore(); }
     // the lights on the night side, under the borders (the living map, 0.100.0)
-    if (LOOP && SL[1] && GL === "terrain") nightLights(ctx);
+    if (LOOP && SL[1] && GL === "terrain" && !card) nightLights(ctx);
     // the towns, under the borders (the living map, 0.101.0)
-    if (LOOP && started && !wire && SL[1]) { livingTowns(ctx); livingWorks(ctx); }
+    if (LOOP && started && !wire && SL[1] && !card && !MREC.bare) { livingTowns(ctx); livingWorks(ctx); }
     // Before a game the map is the ground itself with each order's colour washed flat over its
     // land (item 489; Raven's card, 15 Dec: "Colour wash over terrain"; the outside review of 16 Dec
     // took the dither chart for "a placeholder texture" and missed the geography under it). The
@@ -276,30 +304,14 @@
       if (!o(i + W, y + 1 < H)) line(x * cw, (y + 1) * chh, (x + 1) * cw, (y + 1) * chh, S("sel"), 2, 1);
       if (!o(i - W, y > 0)) line(x * cw, y * chh, (x + 1) * cw, y * chh, S("sel"), 2, 1);
     }
-    const fs = Math.max(8, Math.min(chh, cw0 * 1.5 * 1.8) * 0.95);
-    ctx.font = "600 " + fs + "px " + C("mono");
-    if (SL[3]) world.regions.forEach((g, r) => {
-      const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
-      if (!seen(x * cw, y * chh, 24)) return;
-      // near enough that the seat's own town is drawn in its tile, the mark stands over the town
-      // (over as the copy is seen: a turned copy's top is its bottom)
-      const over = LOOP && started && markCell() >= HOUSES_NEAR, up = over ? townUp(y * W + x) * livUnit() + fs * 0.6 : 0, my = (y + 0.5) * chh + (FLIP ? up : -up);
-      if (over) { ctx.fillStyle = C("deep"); upright(ctx, x * cw + cw / 2, my, () => ctx.fillRect(-fs / 2 - 1, -fs / 2 - 1, fs + 2, fs + 2)); }
-      else if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
-      ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
-      // (item 505: before a game, seen from far off, every region's seat at full ink is white
-      // speckle over the whole world; they stand back until the view is close)
-      if (!started && zoom < 1.3 && !seatHere) ctx.globalAlpha = 0.4;
-      upright(ctx, x * cw + cw / 2, my, () => ctx.fillText(seatHere ? "♛" : "◆", 0, 1));
-      ctx.globalAlpha = 1;
-    });
-    if (started && !wire && SL[1]) workMarks(ctx);
-    // each realm's strength in arms, at its seat or its fronts (the living map, 0.101.0)
-    if (LOOP && started && !wire && SL[3]) livingArmies(ctx);
-    if (started) causeMarks(ctx, wire && overlay === "causes");
+    if (!card || wire) marks(ctx);
     if (SL[3]) atlasNames(ctx);
     });
     if (rec && mrecEnd()) PJ.dirty |= 4;
+    if (card) {
+      stampLayer(1, SL[1] ? c => { if (GL === "terrain") nightSeats(c); if (LOOP && started && !wire && !MREC.bare) { livingTowns(c); livingWorks(c); } } : null);
+      stampLayer(2, wire ? null : c => { c.textAlign = "center"; c.textBaseline = "middle"; marks(c); });
+    }
     // (item 886, Raven: "some of the map modes have explainer text that might be superfluous
     // claudeslop") the key is swatches with a word or two; what a view means is in its tooltip.
     // A figure's chart shows the two ends of its scale, faint and full.
@@ -839,7 +851,8 @@
       ctx.lineCap = "butt";
     });
     (F.wars || []).forEach(w => (w.lines || []).forEach(([p, q]) => {
-      const scorch = Math.min(0.75, 0.35 + 0.13 * (w.age || 0)), dot = Math.max(1, Math.round(cw / 3));
+      // (item 894: in steps of a hundredth, under one shade, so a front that only grew a few days older is the same drawing)
+      const scorch = Math.round(100 * Math.min(0.75, 0.35 + 0.13 * (w.age || 0))) / 100, dot = Math.max(1, Math.round(cw / 3));
       const edges = [new SumPath(), new SumPath()];
       [[p, q, 0], [q, p, 1]].forEach(([me, foe, k]) => F.r.forEach((rr, a) => { if (rr[1] !== me) return; F.r.forEach((ss, b) => { if (ss[1] !== foe) return;
         (borderCells.get(a + ":" + b) || []).forEach(([cx, cy]) => {

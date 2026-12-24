@@ -112,9 +112,18 @@
     return NIGHT.cv;
   }
   // the lights, drawn on the map over every copy, in tile units, as squares a few pixels wide
+  // (item 894: the seats' lamps alone, for the card's list; the small lights it reads from a sheet of one dot a tile, `litSheet`)
+  const nightPx = c => Math.max(1.5, Math.min(4, c / 4));
+  function nightSeats(ctx) {
+    if (!nightOn() || !NIGHT.lit) return;
+    const px = nightPx(cw); ctx.fillStyle = "rgba(250,189,47,0.6)";
+    for (const [x, y, b] of NIGHT.seats) { const X = (x + 0.5) * cw, Y = (y + 0.5) * chh; ctx.globalAlpha = 0.35 * b; ctx.fillRect(X - 1.5 * px, Y - 1.5 * px, 3 * px, 3 * px); ctx.globalAlpha = b; ctx.fillRect(X - px, Y - px, 2 * px, 2 * px); }
+    ctx.globalAlpha = 1;
+  }
+  function litSheet() { const D = new Uint8Array(W * H); for (const i of NIGHT.lit) D[i] = 255; return D; }
   function nightLights(ctx) {
     if (!nightOn() || !NIGHT.lit) return;
-    const px = Math.max(1.5, Math.min(4, cw / 4)), z = px / cw, key = NIGHT.built + "|" + z;
+    const px = nightPx(cw), z = px / cw, key = NIGHT.built + "|" + z;
     if (NIGHT.pathKey !== key) {
       const p = new SumPath();
       for (const i of NIGHT.lit) p.rect(i % W + 0.5 - z / 2, ((i / W) | 0) + 0.5 - z / 2, z, z);

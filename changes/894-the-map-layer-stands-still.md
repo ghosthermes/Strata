@@ -10,4 +10,22 @@ other projected maps the borders, fronts and marks are drawn again only when one
   sums them. Where the sum is the last one's, nothing is drawn and nothing is sent. Otherwise the
   calls are played onto the canvas in order, so the picture is the same.
 
-Files: `page/38-maplayer.js` (new), `page/10-map.js`, `page/19-living.js`.
+
+- **The towns and marks are lists.** What still changed the layer was small and frequent: the lamps of
+  the dark side as the sun moves, the towns, the works, the seats and the arms. On the projected maps
+  they are now two lists of stamps, one under the borders and one over them, and the lamps are a sheet
+  of one dot a tile that the card reads (`page/36-stamps.js`, `page/24-projection.js`). The scorched
+  ground at a front deepens in steps of a hundredth, under one shade, so a front a few days older is
+  the same drawing.
+- **What looks different.** The towns and marks stand in whole pixels, so their edges are sharper
+  than before; the old way bent each with the plane and straightened it again. Where the plane folds,
+  a few stood some pixels off their own tile or lost a half, and they stand whole on it now.
+- **Measured** (no graphics card, 12 s of play on a globe at speed 3, a 1920 by 1080 window): 71 MB
+  sent, where the old drawing sends 720 to 870. The map's layer was sent once or twice, not some fifty times.
+- **Not built.** The design also draws the borders and washes from a sheet of who holds what. With the
+  layer standing still that would save one or two sendings in 12 s, so it is left for the step that takes the
+  old canvases away (item 896). What is still sent is the light's own small sheets (the night, the
+  weather, the year), about 0.7 MB each at every step of theirs: some 6 MB a second, not the 1 the
+  design asks for.
+- **Tests.** `tools/page/compare.js` compares each projected view bare, by the rules it had, and then
+  with its marks by squares of 8 pixels, and is shown that it sees a map without them.

@@ -57,15 +57,20 @@ void main() { o = vB.z < 0.5 ? vK : texelFetch(uA, ivec2(clamp(floor(vT), vB.xy,
       const gl = G.gl, sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
       const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, STAMP_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, STAMP_FS)); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-      const vao = gl.createVertexArray(), cb = gl.createBuffer(), buf = gl.createBuffer(), at = n => gl.getAttribLocation(pr, n);
-      gl.bindVertexArray(vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(at("aC")); gl.vertexAttribPointer(at("aC"), 2, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      for (const [n, c, t, norm, off] of [["aXY", 2, gl.FLOAT, false, 0], ["aR", 4, gl.SHORT, false, 8], ["aT", 4, gl.UNSIGNED_SHORT, false, 16], ["aK", 4, gl.UNSIGNED_BYTE, true, 24], ["aF", 4, gl.UNSIGNED_BYTE, false, 28]]) { const l = at(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, c, t, norm, STAMP_BYTES, off); gl.vertexAttribDivisor(l, 1); }
-      gl.bindVertexArray(null);
-      const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE17); gl.bindTexture(gl.TEXTURE_2D, tex); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, STAMP_SHEET, STAMP_SHEET, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      G.stamp = { gl, pr, vao, buf, tex, u: uniformsOf(gl, pr), sent: -1, room: 0 };
+      const cb = gl.createBuffer(), at = n => gl.getAttribLocation(pr, n);
+      gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+      const lists = STAMPS.map(() => {
+        const vao = gl.createVertexArray(), buf = gl.createBuffer();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.enableVertexAttribArray(at("aC")); gl.vertexAttribPointer(at("aC"), 2, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        for (const [n, c, t, norm, off] of [["aXY", 2, gl.FLOAT, false, 0], ["aR", 4, gl.SHORT, false, 8], ["aT", 4, gl.UNSIGNED_SHORT, false, 16], ["aK", 4, gl.UNSIGNED_BYTE, true, 24], ["aF", 4, gl.UNSIGNED_BYTE, false, 28]]) { const l = at(n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, c, t, norm, STAMP_BYTES, off); gl.vertexAttribDivisor(l, 1); }
+        gl.bindVertexArray(null);
+        const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE17); gl.bindTexture(gl.TEXTURE_2D, tex); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, STAMP_SHEET, STAMP_SHEET, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        return { vao, buf, tex, sent: -1, room: 0 };
+      });
+      G.stamp = { gl, pr, u: uniformsOf(gl, pr), lists };
     } catch (e) { G.stamp = null; console.warn("movers on their own canvas:", e.message); }
     return G.stamp;
   }
@@ -86,8 +91,8 @@ void main() { o = vB.z < 0.5 ? vK : texelFetch(uA, ivec2(clamp(floor(vT), vB.xy,
     const w = cv.width, h = cv.height; if (!w || !h || w > 1024 || h > 512) return null;
     if (STAMP.sx + w + 1 > STAMP_SHEET) { STAMP.sx = 1; STAMP.sy += STAMP.sh + 1; STAMP.sh = 0; }
     if (STAMP.sy + h + 1 > STAMP_SHEET) { STAMP.full = true; return null; }
-    const G = PJ.gl.stamp, gl = G.gl; s = [STAMP.sx, STAMP.sy, w, h]; STAMP.sx += w + 1; STAMP.sh = Math.max(STAMP.sh, h);
-    gl.activeTexture(gl.TEXTURE17); gl.bindTexture(gl.TEXTURE_2D, G.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    const gl = PJ.gl.stamp.gl; s = [STAMP.sx, STAMP.sy, w, h]; STAMP.sx += w + 1; STAMP.sh = Math.max(STAMP.sh, h);
+    gl.activeTexture(gl.TEXTURE17); gl.bindTexture(gl.TEXTURE_2D, PJ.gl.stamp.lists[STAMP.of].tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, s[0], s[1], gl.RGBA, gl.UNSIGNED_BYTE, cv);
     STAMP.slots.set(cv, s); return s;
   }
@@ -104,12 +109,13 @@ void main() { o = vB.z < 0.5 ? vK : texelFetch(uA, ivec2(clamp(floor(vT), vB.xy,
   // The stand-in for the canvas: the calls the movers' drawings make, and no others. `at` is the
   // place an upright mark stands at (null for one laid on the land); (e, f) and `mx` are the shift and the mirror.
   const stampCtx = {
-    fillStyle: "#000", strokeStyle: "#000", globalAlpha: 1, lineWidth: 1, font: "", textBaseline: "alphabetic", lineJoin: "miter", at: null, e: 0, f: 0, mx: 1, kept: [], pts: [],
+    fillStyle: "#000", strokeStyle: "#000", globalAlpha: 1, lineWidth: 1, font: "", textBaseline: "alphabetic", textAlign: "start", lineJoin: "miter", at: null, e: 0, f: 0, mx: 1, kept: [], pts: [],
     save() { this.kept.push([this.fillStyle, this.strokeStyle, this.globalAlpha, this.lineWidth, this.font, this.textBaseline, this.lineJoin, this.at, this.e, this.f, this.mx]); },
     restore() { const k = this.kept.pop(); if (k) [this.fillStyle, this.strokeStyle, this.globalAlpha, this.lineWidth, this.font, this.textBaseline, this.lineJoin, this.at, this.e, this.f, this.mx] = k; },
     translate(x, y) { this.e += this.mx * x; this.f += y; },
     scale(x) { if (x < 0) this.mx = -this.mx; },   // (a mirror is the only scale they use)
     box(x, y, w, h, ink, slot) {
+      if (this.owed) this.flush();
       let X = this.e + this.mx * x, flip = this.mx < 0; if (flip) X -= w;
       if (this.at) stampPut(this.at[0], this.at[1], X, this.f + y, w, h, ink, this.globalAlpha, slot, flip, true);
       else stampPut(X / cw, (this.f + y) / chh, 0, 0, w, h, ink, this.globalAlpha, slot, flip, false);
@@ -122,70 +128,81 @@ void main() { o = vB.z < 0.5 ? vK : texelFetch(uA, ivec2(clamp(floor(vT), vB.xy,
       const d = window.devicePixelRatio || 1, edge = this.edge && this.edge[0] === t ? this.edge : null, key = ["t", t, this.font, this.fillStyle, edge ? edge[1] + edge[2] : "", d].join("|"); this.edge = null;
       let c = STAMP.words.get(key);
       if (!c) {
-        c = document.createElement("canvas"); const g = c.getContext("2d"), px = parseInt(this.font, 10) || 12; g.font = this.font;
+        c = document.createElement("canvas"); const g = c.getContext("2d"), px = parseFloat((this.font.match(/([\d.]+)px/) || [0, 12])[1]); g.font = this.font;
         const w = Math.ceil(g.measureText(t).width) + 8, h = px * 2 + 4; c.width = Math.ceil(w * d); c.height = Math.ceil(h * d); g.scale(d, d);
         g.font = this.font; g.textBaseline = "middle"; g.lineJoin = "round"; if (edge) { g.strokeStyle = edge[1]; g.lineWidth = edge[2]; g.strokeText(t, 4, h / 2); }
         g.fillStyle = this.fillStyle; g.fillText(t, 4, h / 2); STAMP.words.set(key, c);
       }
-      const s = stampSlot(c); if (s) this.box(x - 4, y - c.height / d / 2, c.width / d, c.height / d, null, s);
+      const s = stampSlot(c); if (s) this.box(x - 4 - (this.textAlign === "center" ? (c.width / d - 8) / 2 : 0), y - c.height / d / 2, c.width / d, c.height / d, null, s);
     },
     // a small closed shape (the trade chart's heads): drawn once for each shape it takes
-    beginPath() { this.pts = []; }, moveTo(x, y) { this.pts.push([x, y]); }, lineTo(x, y) { this.pts.push([x, y]); }, closePath() {}, fill() { this.shape = this.fillStyle; },
+    beginPath() { this.flush(); this.pts = []; }, moveTo(x, y) { this.pts.push([x, y]); }, lineTo(x, y) { this.pts.push([x, y]); }, closePath() {}, fill() { this.shape = this.fillStyle; this.owed = [this.pts, this.fillStyle]; },
+    // (a shape filled and not edged is put down when the next thing is begun)
+    flush() { const o = this.owed; if (!o) return; this.owed = null; const w = [this.pts, this.shape, this.strokeStyle, this.lineWidth]; this.pts = o[0]; this.shape = o[1]; this.strokeStyle = ""; this.stroke(); [this.pts, this.shape, this.strokeStyle, this.lineWidth] = w; },
     stroke() {
-      const p = this.pts; if (p.length < 3) return; const d = window.devicePixelRatio || 1, x0 = p[0][0], y0 = p[0][1], r = p.map(q => [Math.round((q[0] - x0) * 4) / 4, Math.round((q[1] - y0) * 4) / 4]);
+      this.owed = null; const p = this.pts; if (p.length < 3) return; const d = window.devicePixelRatio || 1, x0 = p[0][0], y0 = p[0][1], r = p.map(q => [Math.round((q[0] - x0) * 4) / 4, Math.round((q[1] - y0) * 4) / 4]);
       const lx = Math.min(...r.map(q => q[0])) - 1, ly = Math.min(...r.map(q => q[1])) - 1, w = Math.ceil(Math.max(...r.map(q => q[0])) + 1 - lx), h = Math.ceil(Math.max(...r.map(q => q[1])) + 1 - ly), key = ["s", r.join(";"), this.shape, this.strokeStyle, this.lineWidth, d].join("|");
       let c = STAMP.words.get(key);
-      if (!c) { c = document.createElement("canvas"); c.width = Math.ceil(w * d); c.height = Math.ceil(h * d); const g = c.getContext("2d"); g.scale(d, d); g.translate(-lx, -ly); g.beginPath(); r.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fillStyle = this.shape; g.fill(); g.strokeStyle = this.strokeStyle; g.lineWidth = this.lineWidth; g.stroke(); STAMP.words.set(key, c); }
+      if (!c) { c = document.createElement("canvas"); c.width = Math.ceil(w * d); c.height = Math.ceil(h * d); const g = c.getContext("2d"); g.scale(d, d); g.translate(-lx, -ly); g.beginPath(); r.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fillStyle = this.shape; g.fill(); if (this.strokeStyle) { g.strokeStyle = this.strokeStyle; g.lineWidth = this.lineWidth; g.stroke(); } STAMP.words.set(key, c); }
       const s = stampSlot(c); if (s) this.box(x0 + lx, y0 + ly, c.width / d, c.height / d, null, s);
     },
     // (18-ground.js `upright`: a mark stood up at (x, y) of the plane, left out where the projection squeezes the land too hard to set one, as `pjUpright` leaves it out)
-    stand(x, y, draw) { if (!stampStands(x / cw, y / chh)) return; this.save(); this.at = [x / cw, y / chh]; this.e = this.f = 0; this.mx = 1; draw(); this.restore(); },
+    stand(x, y, draw) { if (!stampStands(x / cw, y / chh)) return; this.save(); this.at = [x / cw, y / chh]; this.e = this.f = 0; this.mx = 1; draw(); this.flush(); this.restore(); },
   };
   function stampStands(X, Y) {
     const e = 0.35, at = (a, b) => { const l = pjPlaneLL(a, b); return pjLLScreen(l[0], l[1]); }, s0 = at(X, Y);
-    if (!s0 || s0[0] < -400 || s0[1] < -400 || s0[0] > PJ.sw + 400 || s0[1] > PJ.sh + 400) return false;
+    if (!s0 || !stampSeen(X * cw, Y * chh)) return false;
     const l = at(X - e, Y), r = at(X + e, Y), u = at(X, Y - e), d = at(X, Y + e); if (!l || !r || !u || !d) return false;
     const k = 2 * e * cw, a = (r[0] - l[0]) / k, b = (r[1] - l[1]) / k, c = (d[0] - u[0]) / k, g = (d[1] - u[1]) / k, det = a * g - b * c, T = a * a + b * b + c * c + g * g;
     return Math.sqrt(Math.max(0, (T - Math.sqrt(Math.max(0, T * T - 4 * det * det))) / 2)) > 0.5 * PJ.S / (PJ.keep ? PJ.keep.S : PJ.S);
   }
   // (18-ground.js `seen`, for a mark at (x, y) of the plane's pixels: within the screen and half as far again round it, so a turn has marks to bring in)
+  // (on the globe by the angle from the middle of the view, so what waits just behind the edge is in the list when the turn brings it in)
   function stampSeen(x, y) {
     const i = Math.max(0, Math.min(H - 1, Math.floor(y / chh))) * W + ((Math.floor(x / cw) % W) + W) % W, T = STAMP.sph, a = T[3 * i], b = T[3 * i + 1], c = T[3 * i + 2];
+    if (PJ.mode === 0) return a * STAMP.c[0] + b * STAMP.c[1] + c * STAMP.c[2] > STAMP.cos;
     const s = pjLLScreen(Math.atan2(c, b), Math.asin(a)); if (!s) return false;
     return s[0] > -STAMP.mx && s[1] > -STAMP.my && s[0] < PJ.sw + STAMP.mx && s[1] < PJ.sh + STAMP.my;
   }
   // The list made again: `draw` is the movers' drawings, run once over the world (there is one of
   // each mark on a sphere, and no copies of the plane)
   function stampList(draws) {
-    STAMP.sph = tileSphere(); STAMP.mx = PJ.sw * 0.5; STAMP.my = PJ.sh * 0.5;
+    STAMP.sph = tileSphere(); STAMP.mx = PJ.sw * 0.5; STAMP.my = PJ.sh * 0.5; STAMP.fresh = false;
+    STAMP.c = [Math.sin(PJ.lat0), Math.cos(PJ.lat0) * Math.cos(PJ.lon0), Math.cos(PJ.lat0) * Math.sin(PJ.lon0)]; STAMP.cos = Math.cos(Math.min(Math.PI, Math.asin(Math.min(1, Math.hypot(PJ.sw, PJ.sh) / 2 / PJ.S)) + 0.5 * Math.min(PJ.sw, PJ.sh) / PJ.S + 0.02));
     for (let go = 0; go < 2; go++) {
       STAMP.n = 0; STAMP.on = true; const fl = FLIP, cc = CUR_COPY.slice(); FLIP = false; CUR_COPY[0] = CUR_COPY[1] = 0; CUR_COPY[2] = false;
-      try { for (const f of draws) { stampCtx.at = null; stampCtx.e = stampCtx.f = 0; stampCtx.mx = 1; stampCtx.globalAlpha = 1; stampCtx.kept.length = 0; f(stampCtx); } } finally { STAMP.on = false; FLIP = fl; cc.forEach((v, i) => { CUR_COPY[i] = v; }); }
-      if (!STAMP.full) break; stampSheetNew();   // (the sheet of pictures was full: begun again with what this list needs)
+      try { for (const f of draws) { stampCtx.at = null; stampCtx.e = stampCtx.f = 0; stampCtx.mx = 1; stampCtx.globalAlpha = 1; stampCtx.kept.length = 0; f(stampCtx); stampCtx.flush(); } } finally { STAMP.on = false; FLIP = fl; cc.forEach((v, i) => { CUR_COPY[i] = v; }); }
+      if (!STAMP.full) break; stampSheetNew(); STAMP.fresh = true;   // (the sheet of pictures was full: begun again with what this list needs)
     }
     STAMP.cw = cw; STAMP.S = PJ.keep ? PJ.keep.S : PJ.S; STAMP.view = [PJ.lon0, PJ.lat0, PJ.S]; STAMP.at++;
     PJ.dirty |= 8;
   }
   // has a turn carried the view so far that marks beyond the list's edge would be missed?
-  function stampFar() { const v = STAMP.view; if (!v) return true; let dl = PJ.lon0 - v[0]; dl = Math.atan2(Math.sin(dl), Math.cos(dl)); return Math.hypot(dl * Math.cos(PJ.lat0), PJ.lat0 - v[1]) * PJ.S > 0.35 * Math.min(PJ.sw, PJ.sh) || PJ.S < v[2] * 0.6; }
-  // the list stamped over the projection's picture, which has just been drawn
-  function stampPaint() {
-    const G = PJ.gl.stamp, L = PJ.gl.light; if (!G || !L || !STAMP.n || !stampsOn() || L.sentSph !== GR || (PJ.hold & 8)) return;
-    const gl = G.gl, u = G.u, dpr = window.devicePixelRatio || 1;
-    gl.bindVertexArray(G.vao);
-    if (G.sent !== STAMP.at) {
-      G.sent = STAMP.at; gl.bindBuffer(gl.ARRAY_BUFFER, G.buf); if (STAMP.room !== G.room) { G.room = STAMP.room; gl.bufferData(gl.ARRAY_BUFFER, G.room * STAMP_BYTES, gl.DYNAMIC_DRAW); }
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, STAMP.u8, 0, STAMP.n * STAMP_BYTES);
+  function stampFar(k = 0) { const v = STAMPS[k].view; if (!v) return true; let dl = PJ.lon0 - v[0]; dl = Math.atan2(Math.sin(dl), Math.cos(dl)); return Math.hypot(dl * Math.cos(PJ.lat0), PJ.lat0 - v[1]) * PJ.S > 0.35 * Math.min(PJ.sw, PJ.sh) || PJ.S < v[2] * 0.6; }
+  // a list stamped over the projection's picture as it stands: the movers after everything (0), the towns under the map's lines (1), the seats and arms over them (2)
+  function stampPaint(k = 0) {
+    const G = PJ.gl.stamp, L = PJ.gl.light, Q = STAMPS[k]; if (!G || !L || !Q.n || !stampsOn() || L.sentSph !== GR || (PJ.hold & (k ? 4 : 8))) return;
+    const gl = G.gl, u = G.u, B = G.lists[k], dpr = window.devicePixelRatio || 1;
+    gl.bindVertexArray(B.vao);
+    if (B.sent !== Q.at) {
+      B.sent = Q.at; gl.bindBuffer(gl.ARRAY_BUFFER, B.buf); if (Q.room !== B.room) { B.room = Q.room; gl.bufferData(gl.ARRAY_BUFFER, B.room * STAMP_BYTES, gl.DYNAMIC_DRAW); }
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, Q.u8, 0, Q.n * STAMP_BYTES);
     }
+    gl.activeTexture(gl.TEXTURE17); gl.bindTexture(gl.TEXTURE_2D, B.tex);
     gl.useProgram(G.pr); gl.uniform1i(u("uG"), L.at + 5); gl.uniform1i(u("uA"), 17); gl.uniform1i(u("uMode"), PJ.mode); gl.uniform2f(u("uWH"), W, H); gl.uniform2f(u("uBox"), PJ.sw, PJ.sh);
-    gl.uniform1f(u("uLon0"), PJ.lon0); gl.uniform1f(u("uLat0"), PJ.lat0); gl.uniform1f(u("uS"), PJ.S); gl.uniform1f(u("uDpr"), dpr); gl.uniform1f(u("uCw"), STAMP.cw); gl.uniform1f(u("uK"), PJ.S / STAMP.S);
+    gl.uniform1f(u("uLon0"), PJ.lon0); gl.uniform1f(u("uLat0"), PJ.lat0); gl.uniform1f(u("uS"), PJ.S); gl.uniform1f(u("uDpr"), dpr); gl.uniform1f(u("uCw"), Q.cw); gl.uniform1f(u("uK"), PJ.S / Q.S);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     // (a flat projection wider than the world shows its two ends twice over)
     const ends = PJ.mode && PJ.sw > 2 * Math.PI * PJ.S - 80 ? [-1, 0, 1] : [0];
-    for (const t of ends) { gl.uniform1f(u("uTurn"), t); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, STAMP.n); }
-    gl.disable(gl.BLEND); gl.bindVertexArray(null); STAMP.drawn++;
+    for (const t of ends) { gl.uniform1f(u("uTurn"), t); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Q.n); }
+    gl.disable(gl.BLEND); gl.bindVertexArray(null); Q.drawn++;
   }
-  if (BENCH) BENCH.stamps = () => ({ on: stampsOn(), n: STAMP.n, lists: STAMP.at, drawn: STAMP.drawn, pictures: STAMP.slots.size, sheet: [STAMP.sx, STAMP.sy], bytes: STAMP.n * STAMP_BYTES });
+  // (item 894) the map's own marks, as lists of their own: what `draw` puts down, laid at height `k`; none where there is nothing to draw
+  function stampLayer(k, draw) {
+    const was = STAMP; STAMP = STAMPS[k];
+    try { const n = STAMP.n, old = n ? STAMP.u8.slice(0, n * STAMP_BYTES) : null, at = STAMP.at; stampList(draw ? [draw] : []); if (old && n === STAMP.n && !STAMP.fresh) { let i = 0; while (i < old.length && old[i] === STAMP.u8[i]) i++; if (i === old.length) STAMP.at = at; } } finally { STAMP = was; }
+  }
+  if (BENCH) BENCH.stamps = (k = 0) => (STAMP => ({ on: stampsOn(), n: STAMP.n, lists: STAMP.at, drawn: STAMP.drawn, pictures: STAMP.slots.size, sheet: [STAMP.sx, STAMP.sy], bytes: STAMP.n * STAMP_BYTES }))(STAMPS[k]);
   // (?bench: how far the card's reading between tiles stands from the exact place, in tiles: the worst, and the share over a tenth)
   if (BENCH) BENCH.stampErr = (n = 20000) => {
     const at = (x, y) => { const l = pjPlaneLL(x + 0.5, y + 0.5); return pjLL(l[0], l[1]); }, ta = pjTileAngle(); let worst = 0, over = 0, s = 7; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;

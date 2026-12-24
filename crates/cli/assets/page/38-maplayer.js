@@ -10,7 +10,7 @@
   // left as it is and nothing is sent. Otherwise the calls are played onto the canvas, in order.
   // A picture drawn again in place must say so (`ver` on its canvas), and a face that arrives late
   // has the layer drawn afresh.
-  const MREC = { key: "", h1: 0, h2: 0, ops: [], st: null, kept: [], same: 0, played: 0, off: false };
+  const MREC = { key: "", h1: 0, h2: 0, ops: [], st: null, kept: [], same: 0, played: 0, off: false, bare: false };   // (bare: ?bench, the map without its towns and marks, so what lies under them can be compared by itself)
   const MREC_F = new Float64Array(1), MREC_I = new Int32Array(MREC_F.buffer), MREC_S = new Map();
   const MREC_PROPS = ["fillStyle", "strokeStyle", "globalAlpha", "lineWidth", "lineCap", "lineJoin", "font", "textAlign", "textBaseline", "letterSpacing", "imageSmoothingEnabled", "lineDashOffset", "globalCompositeOperation"];
   function mrecInt(v) { MREC.h1 = Math.imul(MREC.h1 ^ v, 16777619); MREC.h2 = Math.imul(MREC.h2 + v | 0, 1540483477) ^ MREC.h1 >>> 15; }
@@ -59,4 +59,4 @@
     mctx.restore(); ops.length = 0; return true;
   }
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => { MREC.key = ""; });
-  if (BENCH) { BENCH.mapLayer = () => ({ same: MREC.same, played: MREC.played, off: MREC.off }); BENCH.mapLayerOff = v => { MREC.off = !!v; MREC.key = ""; }; }
+  if (BENCH) { BENCH.mapLayer = () => ({ same: MREC.same, played: MREC.played, off: MREC.off }); BENCH.bareMap = v => { MREC.bare = !!v; }; BENCH.mapLayerOff = v => { MREC.off = !!v; MREC.key = ""; }; }

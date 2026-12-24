@@ -226,7 +226,9 @@
   // copy half off the box draws only its marks that can be seen
   const VIS = [0, 0, 0, 0], CUR_COPY = [0, 0, false];
   // (item 892: what the card's stamps are made from, 36-stamps.js; while a list is being made, `seen` asks the sphere)
-  const STAMP = { on: false, n: 0, at: 0, drawn: 0, room: 0, slots: new Map(), words: new Map(), sx: 1, sy: 1, sh: 0, full: false, view: null };
+  // (item 894: three lists, laid at three heights: the movers over all, the towns and works under the borders, the seats and arms over them. STAMP is the one in hand)
+  const STAMPS = [0, 1, 2].map(of => ({ of, on: false, n: 0, at: 0, drawn: 0, room: 0, slots: new Map(), words: new Map(), sx: 1, sy: 1, sh: 0, full: false, view: null }));
+  let STAMP = STAMPS[0];
   const seen = (x, y, pad) => STAMP.on ? stampSeen(x, y) : x > VIS[0] - pad && x < VIS[2] + pad && y > VIS[1] - pad && y < VIS[3] + pad;
   function forCopies(ctx, bw, bh, draw) {
     for (const [tx, ty, fl] of copies(bw, bh)) {

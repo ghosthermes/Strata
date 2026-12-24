@@ -420,7 +420,7 @@ void main() {
   // layers' colours there
   const PJ_FS2 = `#version 300 es
 precision highp float; precision highp int;
-uniform sampler2D tShade, tSea, tMap, tSpark, tUV; uniform int uSeaOn; uniform float uDim; uniform vec3 uBg, uRim;
+uniform sampler2D tShade, tSea, tMap, tSpark, tUV, tLit; uniform int uMapOn, uLitOn; uniform vec2 uLO, uLWH; uniform vec3 uLC; uniform int uSeaOn; uniform float uDim; uniform vec3 uBg, uRim;
 uniform sampler2D tSky, tSkyB, tSkyL, tSkyN; uniform int uSky; uniform vec2 uSkyO[6]; uniform float uSkyPx, uH; uniform vec4 uMet; uniform float uMetT; uniform vec3 uInk; uniform vec3 uGlobe; uniform float uLb, uLs; uniform vec3 uHalo, uHalo2, uAe1, uAe2; uniform vec2 uSun; uniform float uTm; uniform vec4 uCor; uniform sampler2D tAe; uniform float uAt; uniform vec3 uAe3;
 float vn1(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 127.1) * 43758.5453), fract(sin((i + 1.0) * 127.1) * 43758.5453), f); }
 const float BAY[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
@@ -523,8 +523,30 @@ void main() {
     float d2 = (BAY[int(mod(fb.x, 4.0)) + 4 * int(mod(fb.y, 4.0))] + 0.5) / 16.0;
     if (ed > 0.0 && lit * ed * ed * 0.6 > d2) g.rgb = mix(g.rgb, uHalo, (0.35 + 0.4 * ed) * min(1.0, uCor.y));
   }
-  g = over(g, texture(tMap, uv)); g = over(g, texture(tSpark, uv));
+  // (item 894) the lamps of the dark side: a square in the middle of each lit tile, as wide as uLC.z tiles, laid over a dot of
+  // the plane by as much of the dot as it covers, as a canvas would lay it
+  if (uLitOn == 1) {
+    vec2 t = ((floor(uv * vec2(textureSize(tShade, 0))) + 0.5) / uLC.y - uLO) / uLC.x; float j = floor(t.y / uLWH.y), od = mod(j, 2.0), k = od > 0.5 ? (j + 1.0) * 0.5 : j * 0.5;
+    t = vec2(mod(t.x + k * uLWH.x * 0.5, uLWH.x), t.y - j * uLWH.y); if (od > 0.5) t = uLWH - t;
+    float h = 0.5 / (uLC.x * uLC.y), a = 0.0; ivec2 c = ivec2(floor(t));
+    for (int q = 0; q < 9; q++) {
+      ivec2 n = c + ivec2(q % 3 - 1, q / 3 - 1); vec2 m = vec2(n) + 0.5, w = clamp(min(t + h, m + uLC.z * 0.5) - max(t - h, m - uLC.z * 0.5), 0.0, 2.0 * h) / (2.0 * h);
+      if (w.x * w.y <= 0.0 || n.y < 0 || n.y >= int(uLWH.y)) continue;
+      n.x = (n.x + int(uLWH.x)) % int(uLWH.x); if (texelFetch(tLit, n, 0).r > 0.5) a += w.x * w.y;
+    }
+    g.rgb = mix(g.rgb, vec3(250.0, 189.0, 47.0) / 255.0, 0.6 * min(1.0, a));
+  }
+  if (uMapOn == 1) { g = over(g, texture(tMap, uv)); g = over(g, texture(tSpark, uv)); }
   o = g;
+}`;
+  // (item 894: the map's lines alone, over the towns the card has stamped)
+  const PJ_FS3 = `#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D tMap, tUV; out vec4 o;
+void main() {
+  vec4 e = floor(texelFetch(tUV, ivec2(gl_FragCoord.xy), 0) * 255.0 + 0.5); float u = e.r * 256.0 + e.g, v = e.b * 256.0 + e.a;
+  if (u > 65534.5) discard;
+  o = texture(tMap, vec2(u, v) / 65534.0);
 }`;
   // The sky behind the globe (item 745). An engraved plate of the heavens in the theme's own
   // inks, drawn once for a world and kept: a ground with grain, a river of small stars, clouds
@@ -686,7 +708,7 @@ void main() {
     const sh = (t, src) => { const o2 = gl.createShader(t); gl.shaderSource(o2, src); gl.compileShader(o2); if (!gl.getShaderParameter(o2, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o2)); return o2; };
     const prog = fs => { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, PJ_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(pr, 0, "p"); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr)); return pr; };
     cardCount(gl, 1);
-    const pA = prog(PJ_FS), pB = prog(PJ_FS2);
+    const pA = prog(PJ_FS), pB = prog(PJ_FS2), pC = prog(PJ_FS3);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const tex = (unit, filter) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
@@ -707,10 +729,14 @@ void main() {
     gl.uniform1f(uA("uHT"), PJ_HT);
     gl.useProgram(pB); const uB = uniformsOf(gl, pB);
     ["tShade", "tSea", "tMap", "tSpark"].forEach((n, k) => gl.uniform1i(uB(n), k)); gl.uniform1i(uB("tUV"), 5); ["tSky", "tSkyB", "tSkyL", "tSkyN"].forEach((n, k) => gl.uniform1i(uB(n), 6 + k)); gl.uniform1i(uB("tAe"), 10);
+    gl.uniform1i(uB("tLit"), 27);
+    gl.useProgram(pC); { const uC = uniformsOf(gl, pC); gl.uniform1i(uC("tMap"), 2); gl.uniform1i(uC("tUV"), 5); }
+    const lit = gl.createTexture(); gl.activeTexture(gl.TEXTURE27); gl.bindTexture(gl.TEXTURE_2D, lit); for (const [q, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, q, v);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(4));
     const fb = gl.createFramebuffer();
     map.parentNode.insertBefore(cv, $("sparks").nextSibling);
     PJ.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    PJ.gl = { gl, cv, pA, pB, uA, uB, T, fb, key: "" };
+    PJ.gl = { gl, cv, pA, pB, pC, lit, uA, uB, T, fb, key: "" };
     return PJ.gl;
   }
   // lay the layers that changed in again, and draw; the places are reckoned again only when
@@ -775,7 +801,17 @@ void main() {
     const mt = sky && SKY.met ? Math.min(1, (performance.now() - SKY.met.t0) / SKY.met.ms) : 0;
     gl.uniform1f(u("uMetT"), mt > 0 && mt < 1 ? Math.ceil(mt * 14) / 14 : 0);
     if (mt > 0 && mt < 1) { gl.uniform4f(u("uMet"), SKY.met.x, SKY.met.y, SKY.met.dx, SKY.met.dy); gl.uniform3fv(u("uInk"), c3("fg")); }
+    // (item 894: with the towns on the card the picture is made in heights: the ground, its light and the lamps; the towns;
+    // the map's lines; the seats and the arms; and the movers over all)
+    const marks = src[3] === null && mrecOn(), lamps = marks && LOOP && SL[1] && GL === "terrain" && nightOn() && NIGHT.lit ? 1 : 0, split = marks && STAMPS[1].n > 0;
+    gl.uniform1i(u("uMapOn"), split ? 0 : 1); gl.uniform1i(u("uLitOn"), lamps);
+    if (lamps) {
+      if (G.litAt !== NIGHT.built || G.litOf !== NIGHT.lit) { G.litAt = NIGHT.built; G.litOf = NIGHT.lit; gl.activeTexture(gl.TEXTURE27); gl.bindTexture(gl.TEXTURE_2D, G.lit); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, W, H, 0, gl.RED, gl.UNSIGNED_BYTE, litSheet()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }
+      gl.uniform2f(u("uLO"), B.ox, B.oy); gl.uniform2f(u("uLWH"), W, H); gl.uniform3f(u("uLC"), B.cw, dpr, nightPx(B.cw) / B.cw);
+    }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (split) { stampPaint(1); gl.useProgram(G.pC); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND); }
+    if (marks) stampPaint(2);
     stampPaint();
     PJ.frames = (PJ.frames || 0) + 1;
     pjSigns();
