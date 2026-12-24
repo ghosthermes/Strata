@@ -295,7 +295,7 @@
       nextT += sdur; st = (st + 1) % 16; if (st === 0) bar++;
     }
   }
-  // --- ambience bed (optional): drones on the tonic, wind, and each order's own texture ---
+  // --- ambience bed (optional): drones on the tonic, wind, and drums while the realm is at war ---
   let ambT = null, ast = 0, drones = [];
   function ambOn() {
     if (!A || ambT) return; bus = 'amb';
@@ -308,14 +308,11 @@
   }
   function ambOff() { clearInterval(ambT); ambT = null; if (!A) return; for (const d of drones) { d.g.gain.setTargetAtTime(0, A.currentTime, 0.4); d.o.stop(A.currentTime + 2); } drones = []; }
   function retune() { if (!A) return; for (const d of drones) if (d.d != null) d.o.frequency.setTargetAtTime(hz(pitch(d.d, -2, S)), A.currentTime, 1.2); }
+  // (item 994) Each order had small notes of its own here, a beep a second or a ring every three. They answered
+  // nothing on the page, so they read as an interface sound with no cause. The order's voice is in the soundtrack.
   function ambStep() {
-    if (!A || S.muted) return; ast++; bus = 'amb'; const pal = MOP[S.mop], ind = (S.v.industry ?? 50) / 100, t = A.currentTime + 0.05, r = Math.random();
-    const soft = { k: 'tone', dur: 0.9, att: 0.12, gain: 0.022, send: 0.6 };
-    if (S.mop === 'lords') { if (r < 0.07) step({ ...soft, deg: Math.floor(r * 70) % 5, oct: 0 }, t, S, pal); }
-    else if (S.mop === 'capital') { const k = Math.max(1, 8 - Math.round(ind * 7)); if (ast % k === 0) { step({ k: 'noise', deg: ast % 3, oct: 1, dur: 0.04, gain: 0.04 + ind * 0.04, q: 8 }, t, S, pal); if (ast % (k * 4) === 0) step({ k: 'metal', deg: 0, oct: -1, dur: 0.5, gain: 0.022, send: 0.4 }, t, S, pal); } }
-    else if (S.mop === 'council') { if (r < 0.16) step({ ...soft, deg: Math.floor(r * 100) % 7, oct: 0, dur: 1.4 }, t, S, pal); }
-    else if (S.mop === 'directorate') { if (ast % 4 === 0) step({ k: 'tone', deg: 0, oct: 0, dur: 0.05, gain: 0.025, send: 0.2 }, t, S, pal); }
-    if (S.v.war > 55 && ast % 8 === 0) kick(t, { f0: 80, f1: 40, dur: 0.3, gain: 0.07 + S.v.war / 800 }, null);
+    if (!A || S.muted) return; ast++; bus = 'amb';
+    if (S.v.war > 55 && ast % 8 === 0) kick(A.currentTime + 0.05, { f0: 80, f1: 40, dur: 0.3, gain: 0.07 + S.v.war / 800 }, null);
     bus = null;
   }
   // --- tonal state ---
@@ -416,7 +413,9 @@
   // (item 810) What ticks under the pointer is one list, HOVER_SEL. The page's stylesheet (hover.css)
   // gives everything on it a visible answer, and tools/page/hover.js fails on any that has none.
   const HOVER_SEL = "button:not(:disabled)"; window.strataHover = HOVER_SEL;
-  document.addEventListener("pointerover", e => { const b = e.target.closest(HOVER_SEL); if (b && sndSet.hover && SND.ctx && e.pointerType === "mouse" && !(e.relatedTarget && b.contains(e.relatedTarget))) sndPlay("hover"); });
+  // (item 994: only when the pointer went to the button. A card that opens under a resting pointer is entered too, where the pointer last stood)
+  let sndAt = ""; const sndSpot = e => e.clientX + "," + e.clientY; for (const t of ["pointermove", "pointerdown"]) document.addEventListener(t, e => { sndAt = sndSpot(e); }, true);
+  document.addEventListener("pointerover", e => { const b = e.target.closest(HOVER_SEL); if (b && sndSpot(e) !== sndAt && sndSet.hover && SND.ctx && e.pointerType === "mouse" && !(e.relatedTarget && b.contains(e.relatedTarget))) sndPlay("hover"); });
   function soundCard() {
     pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
