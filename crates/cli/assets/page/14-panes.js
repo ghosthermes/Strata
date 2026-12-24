@@ -497,7 +497,7 @@
   // ---------- lever forecast: each setting tried on copies of the game ----------
   // Worked out a setting at a time, each roll in short turns between frames (item 862, `foreTurn`),
   // so the page never waits on it.
-  const FORE_YEARS = 5, FORE_ROLLS = 3; let fore = { key: "", data: null, y: 0 }, foreJob = null;
+  const FORE_YEARS = 5, FORE_ROLLS = 3; let fore = { key: "", data: null, y: 0 }, foreJob = null; const FORE_OWNER = {};
   function forecasts(s) {
     // asked again when the year turns or a lever moves; with the clock running, an answer is kept for three years
     const key = [seed, s.region, s.mode, s.levers.map(l => l[3]).join(",")].join("|");
@@ -511,9 +511,30 @@
     const todo = [], curs = [];
     // one roll of one setting at a time: a short piece of work, then the page gets a turn
     s.levers.forEach((l, k) => { const [, lo, hi, v, , def] = l, cur = stepOf(lo, hi, def, v); curs[k] = cur; stepVals(lo, hi, def).forEach((x, j) => { if (j === cur && k > 0) return; for (let r = 0; r < FORE_ROLLS; r++) todo.push([k, j, j === cur ? v : x, r]); }); });
-    const job = foreJob = { key, y: F.y, data: s.levers.map(() => [null, null, null, null, null]), todo, acc: {} };
+    const job = foreJob = { key, y: F.y, data: s.levers.map(() => [null, null, null, null, null]), todo, acc: {} }; helpDrop(FORE_OWNER);   // (what the page before asked of the helpers and they have not begun)
+    // One roll's answer (null: it was lost to a fault). When a setting has all its rolls their mean is
+    // taken, in the order of the rolls and not of their coming, so it is the same mean either way.
+    const got = (next, one) => {
+      job.todo = job.todo.filter(x => x !== next);
+      const id = next[0] + ":" + next[1], a = job.acc[id] || (job.acc[id] = []); a[next[3]] = one;
+      if (Object.keys(a).length < FORE_ROLLS) return;
+      let line = 0, unrest = 0, fell = 0, held = 0; for (const o of a) { if (!o) continue; if (o.fell) fell++; else { line += o.line; unrest += o.unrest; held++; } }
+      if (!held && !fell) return;
+      const n = Math.max(1, held); job.data[next[0]][next[1]] = { line: line / n, unrest: unrest / n, fell, rolls: held + fell };
+      if (next[0] === 0 && next[1] === curs[0]) curs.forEach((c, k) => { if (k > 0) job.data[k][c] = job.data[0][curs[0]]; });
+    };
+    // (item 869) every roll is given to the helper engines at once, all on one copy of the world.
+    // Where none can be had the rolls not yet answered are run here, in turns.
+    const share = () => {
+      const world = helpWorld(); let plain = false;
+      for (const next of job.todo.slice()) helpAsk({ world, owner: FORE_OWNER, name: "forecast", args: [next[0], next[2], FORE_YEARS, 1, next[3]] }).then(t => { got(next, JSON.parse(t)); FORE_STAT.rolls++; }, e => { if (e.refused) plain = true; else got(next, null); }).then(() => {
+        if (foreJob !== job || job.plain) return;
+        if (plain) { job.plain = true; setTimeout(work, 0); } else if (!job.todo.length) work();
+      });
+    };
     const work = () => {
       if (foreJob !== job) return;
+      if (!job.plain && job.todo.length && helps()) { try { share(); } catch (e) { job.plain = true; setTimeout(work, 0); } return; }
       // (a works forecast under the pointer goes first: one copy of the game runs at a time)
       if (WF.job) { setTimeout(work, 60); return; }
       const next = job.todo[0];
@@ -524,10 +545,7 @@
         const more = foreTurn(0);
         if (more < 0) job.at = null;
         if (more === 0) {
-          RAW.fore_end(0); job.todo.shift(); job.at = null;
-          const one = read(), id = next[0] + ":" + next[1], a = job.acc[id] || (job.acc[id] = { line: 0, unrest: 0, fell: 0, held: 0 });
-          if (one.fell) a.fell++; else { a.line += one.line; a.unrest += one.unrest; a.held++; }
-          if (next[3] === FORE_ROLLS - 1) { const n = Math.max(1, a.held); job.data[next[0]][next[1]] = { line: a.line / n, unrest: a.unrest / n, fell: a.fell, rolls: FORE_ROLLS }; if (next[0] === 0 && next[1] === curs[0]) curs.forEach((c, k) => { if (k > 0) job.data[k][c] = job.data[0][curs[0]]; }); }
+          RAW.fore_end(0); job.at = null; got(next, read());
         }
       } catch (e) { foreJob = null; return; }
       setTimeout(work, foreGap());

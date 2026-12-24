@@ -214,7 +214,7 @@
   function loadSlowly(what, code, kept, done) {
     const d = openCode(code);
     if (typeof d === "string") { done(d); return; }   // (refused before any engine is started for it)
-    slowlyOn(what, REPLAY_NOTE, sheetOf(d), () => done(loadCode(code, false, kept)), { seed: d.seed, era: d.era | 0, gen: d.g >= 1 && d.g <= RAW.gen() ? d.g : RAW.gen(), back: true,
+    slowlyOn(what, REPLAY_NOTE, sheetOf(d), () => done(loadCode(code, false, kept)), { seed: d.seed, era: d.era | 0, gen: d.g >= 1 && d.g <= RAW.gen() ? d.g : RAW.gen(), back: true, replay: d,
       // (item 865) no engine could be started on this save's figures: nothing was opened or changed
       fail: e => done("The engine could not be started for this save, so it was not opened. It is still kept. (" + String((e && e.message) || e).slice(0, 120) + ")") });
   }
@@ -241,7 +241,8 @@
     const wasBlank = blank;   // (item 559) loaded from the title menu: the frame has not been sized yet
     const hasGen = d.g >= 1 && d.g <= RAW.gen();
     boot(seatOf(d), hasGen ? d.g : RAW.gen()); bootSeat = d.seat >= 0 ? d.seat | 0 : -1;   // (the game still has no seat of its own: its link and its reigns say so)
-    try { for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); } }
+    // (item 869) the list may have been played already, in a helper beside the page: then its engine takes this one's place
+    try { if (!replayTake(d)) for (const op of d.log) { if (typeof op === "number") for (let i = 0; i < op; i++) RAW.step(); else RAW[OPS[op[0]]](...op.slice(1)); } }
     catch (e) {
       if (broken) throw e;   // the engine stopped: its own card says so, and the autosave is untouched
       if (before && !noBack) { const back = loadCode(before, true); return "That save could not be replayed on this build, so the game you had is back" + (back ? ". " + back : "."); }

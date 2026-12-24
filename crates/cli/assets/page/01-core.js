@@ -360,7 +360,14 @@ const TEXT = /*TEXT*/null;
   function madeRest() {
     MADE.queue = [];
     for (const j of [...MADE.going.values()]) if (j.ahead) { try { j.w.terminate(); } catch (_) {} MADE.going.delete(j.key); j.no(new Error("let go")); }
-    MADE.kept.clear();
+    MADE.kept.clear(); replayRest();   // (item 869: and a kept game being replayed ahead)
+  }
+  // a fresh engine holding this memory
+  async function engineFrom(buf) {
+    const E = (await WebAssembly.instantiate(wasmModule, {})).exports, need = buf.byteLength - E.memory.buffer.byteLength;
+    if (need > 0) E.memory.grow(Math.ceil(need / 65536));
+    new Uint8Array(E.memory.buffer).set(new Uint8Array(buf));
+    return E;
   }
   // The engine on the page becomes one that holds this world, made beside the page: true if it
   // does. spec names the world ({seed, era, gen}), or the world the page is about to boot. On
@@ -373,11 +380,7 @@ const TEXT = /*TEXT*/null;
     let back = null;
     if (spec && spec.back && started && !ENG.fresh && triesKey(t) === triesKey(ENG.tries)) { try { back = saveCode(); } catch (e) {} }
     try {
-      const buf = await worldWant(sd, er, gen, t, false);
-      const E = (await WebAssembly.instantiate(wasmModule, {})).exports;
-      const need = buf.byteLength - E.memory.buffer.byteLength;
-      if (need > 0) E.memory.grow(Math.ceil(need / 65536));
-      new Uint8Array(E.memory.buffer).set(new Uint8Array(buf));
+      const E = await engineFrom(await worldWant(sd, er, gen, t, false));
       EXP = E; ENG.tries = t; ENG.fresh = true; ENG.made = madeKey(sd, er, gen, t); MADE.back = back;
       return true;
     } catch (e) { MADE.count.plain++; return false; }
@@ -390,7 +393,7 @@ const TEXT = /*TEXT*/null;
   const holdInput = e => { if (MADE.busy && !(e.target && e.target.closest && e.target.closest("#loadtip"))) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } };
   for (const k of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "keydown", "keyup", "wheel", "contextmenu", "touchstart", "touchend"]) window.addEventListener(k, holdInput, { capture: true, passive: false });
   const whileMade = async work => { MADE.busy++; try { return await work(); } finally { MADE.busy--; } };
-  const worldOn = (sheet, spec) => whileMade(async () => { if (!(await worldMade(triesFor(sheet), spec))) await engineOn(sheet); });
+  const worldOn = (sheet, spec) => whileMade(async () => { if (!(await worldMade(triesFor(sheet), spec))) await engineOn(sheet); else if (spec && spec.replay) await replayReady(spec.replay); });
   // What each card makes ahead (item 866). The start card: the later eras of its world, then the
   // earlier ones, each in order of time since each is run on from the one before (item 867), then
   // the next new world at this era. The title menu: the game Continue would load,
@@ -411,6 +414,7 @@ const TEXT = /*TEXT*/null;
       if (d && typeof d !== "string") list.push([d.seed, d.era | 0, d.g >= 1 && d.g <= RAW.gen() ? d.g : RAW.gen(), triesFor(sheetOf(d))]);
       list.push([seed, era, RAW.gen(), triesFor(null)]);
       worldAhead(list);
+      if (d && typeof d !== "string") replayWant(d, true);   // (item 869) and the kept game is played again on it, ahead
     } catch (e) {}
   }
   // the sheet a parsed save was played on
