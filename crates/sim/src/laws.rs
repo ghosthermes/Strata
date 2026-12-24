@@ -1022,7 +1022,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
                 s.broken.retain(|b| b.0 != *c);
                 s.broken.push((*c, year + BROKEN_YEARS));
             }
-            self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: The {} was promised and never put on the table.{}", laws()[l].label, if classes.is_empty() { "" } else { " Those who waited for it are organising to win it themselves." }), vec![]);
+            self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: The {} was promised and never put on the table. Those who waited for it learned what a promise from above is worth.", laws()[l].label), vec![]);
         }
     }
 
@@ -1079,7 +1079,7 @@ let text = format!("Year {}: The {}{} was withdrawn at {}.", year, if b.repeal {
                 let s = self.seat.as_mut().unwrap();
                 s.bloc.retain(|&x| x != k);
                 s.bloc_since = year;
-                self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: The {} walked out of the governing bloc. The realm is ruled against their interest, and they no longer back the government.", k.name()), vec![]);
+                self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: The {} walked out of the governing bloc. They will not be the government's while it does this to them.", k.name()), vec![]);
             }
         }
     }

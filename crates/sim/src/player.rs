@@ -68,7 +68,7 @@ pub fn levers(mode: Mode) -> Vec<LeverDef> {
         Mode::Tributary => vec![
             lv("Tribute", 0.05, 0.35, 0.14, 1.0, "Share of the harvest taken from the villages. Fills the granary; hunger follows."),
             lv("Retainers", 0.0, 0.9, 0.3, 1.0, "Share of the take spent on armed men. Repression rises; the granary fills slower."),
-            lv("Relief", 0.0, 0.5, 0.25, -1.0, "Share of the take handed back to the villages, in full in a famine and at seven tenths in other years. Softens famine; costs the granary."),
+            lv("Relief", 0.0, 0.5, 0.25, -1.0, "Share of the take handed back in hard years. Softens famine; costs the granary."),
         ],
         Mode::Capitalist => vec![
             lv("Wage pressure", 0.0, 1.0, 0.0, 1.0, "Push wages down. Profits and investment rise; strikes and clarity follow, and a squeeze on demand."),
@@ -86,7 +86,7 @@ pub fn levers(mode: Mode) -> Vec<LeverDef> {
             lv("Investment", 0.5, 1.5, 1.0, -1.0, "How much of the surplus goes into new plant rather than the cadre's pockets."),
         ],
         Mode::Communal => vec![
-            lv("Plan investment", 0.0, 0.35, 0.14, 1.0, "Share of output set aside for new tools and commons. The more of it, the less on the table this year."),
+            lv("Plan investment", 0.0, 0.35, 0.14, 1.0, "Share of output set aside for new tools and commons. The future against the present."),
             lv("Working hours", 0.7, 1.1, 0.95, 1.0, "How long the councils work. Fewer hours means more free time and less output."),
             lv("Equality", 0.0, 1.0, 0.6, -1.0, "How evenly the product is shared. Low equality pays the cadre more, and the cadre grows apart."),
         ],
@@ -1004,13 +1004,13 @@ impl Sim {
             let peak = seat.reigns.last().map(|x| x.peak).unwrap_or(0.0);
             let (line, _) = line_name(ruled);
             let text = format!(
-                "Year {}: Your reign as {} in {} ended after {} years. At its best your line, {}, stood at {}. {} now rule{}.",
+                "Year {}: Your reign as {} in {} ended after {} years. Your best {} was {:.0}. {} now rule{}.",
                 year,
                 ruler_name(ruled),
                 r.name,
                 year - seat.reigns.last().map(|x| x.from).unwrap_or(0),
                 line.to_lowercase(),
-                grouped(peak),
+                peak,
                 cap(ruler_name(mode)),
                 if matches!(mode, Mode::Communal) || ruler_name(mode).ends_with('s') { "" } else { "s" }
             );
@@ -1095,24 +1095,11 @@ impl Sim {
         // only the highest aim reached this year is written down
         if let Some(&(k, t)) = reached.last() {
             let (line, _) = line_name(mode);
-            let text = format!("Year {}: {} reached {}. History will call this {} for {}.", year, line, grouped(t), AIM_NAMES[k], ruler_name(mode));
+            let text = format!("Year {}: {} reached {:.0}. History will call this {} for {}.", year, line, t, AIM_NAMES[k], ruler_name(mode));
             self.event(year, Some(i), EventKind::Decision, text, vec![]);
         }
         self.raise_dilemma(year);
     }
-}
-
-/// A figure as the page writes it: whole, with its thousands marked off.
-fn grouped(x: f64) -> String {
-    let n = format!("{:.0}", x.max(0.0));
-    let first = n.len() % 3;
-    n.char_indices().fold(String::new(), |mut s, (k, c)| {
-        if k > 0 && k % 3 == first {
-            s.push(',');
-        }
-        s.push(c);
-        s
-    })
 }
 
 fn cap(s: &str) -> String {
