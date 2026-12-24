@@ -122,7 +122,8 @@
   const APP_LINES = ["Censored", "Guided", "Customary", "Lenient", "Open"], KEEP_POST = 3;
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-raise],[data-line],[data-amend],[data-congress],[data-drive]"); if (!b || !started) return;
-    if (b.dataset.drive) { if (X.start_drive(+b.dataset.drive)) { HEG.key = ""; render(); } return; }
+    // (item 994: the world is read again after each order here, as after every other: while it was not, the treasury on the page was the one before the last order, and a drive or a post it could no longer pay for stood open and did nothing when pressed)
+    if (b.dataset.drive) { if (X.start_drive(+b.dataset.drive)) { HEG.key = ""; pull(); render(); } return; }
     if (b.dataset.amend) {
       const [l, q] = b.dataset.amend.split(":").map(Number), at = CONG.pick.findIndex(x => x[0] === l);
       if (at >= 0 && CONG.pick[at][1] === q) CONG.pick.splice(at, 1);
@@ -132,11 +133,11 @@
     }
     if (b.dataset.congress) {
       const [a, z] = [CONG.pick[0] || [-1, 0], CONG.pick[1] || [-1, 0]];
-      if (X.call_congress(a[0], a[1], z[0], z[1])) { CONG.pick = []; HEG.key = ""; render(); }
+      if (X.call_congress(a[0], a[1], z[0], z[1])) { CONG.pick = []; HEG.key = ""; pull(); render(); }
       return;
     }
-    if (b.dataset.raise) { const [r, k] = b.dataset.raise.split(":").map(Number); if (X.raise_apparatus(r, k)) { HEG.key = ""; orderDue = true; render(); } }
-    else if (X.set_line(+b.dataset.line)) { HEG.key = ""; render(); }
+    if (b.dataset.raise) { const [r, k] = b.dataset.raise.split(":").map(Number); if (X.raise_apparatus(r, k)) { HEG.key = ""; orderDue = true; pull(); render(); } }
+    else if (X.set_line(+b.dataset.line)) { HEG.key = ""; pull(); render(); }
   });
   // ?bench: the read as the page holds it, for tools/page/hegemony.js
   if (BENCH) BENCH.hegemony = r => { if (r === undefined) r = F.seat ? F.seat.region : 0; const all = hegAll(), j = hegOf(r); return { r, all: all.length, j, html: hegemonyHTML(r), stain: hegStain(r) }; };
