@@ -1080,9 +1080,18 @@ void main() {
     if ((CARD.sea || CARD.pj) && ++CARD.n < CARD.waits.length) { CARD.t = setTimeout(cardBack, CARD.waits[CARD.n]); return; }
     if (CARD.pj) { CARD.pj = false; pjSet(""); }
     CARD.sea = false; CARD.back++;
-    // (the ground's kept squares may have lain on the card too)
-    if (GR && GR.chunks) GR.chunks.clear();
-    GSAME.key = null; if (PJ) PJ.dirty = 31;
+    cardPaint(); setTimeout(cardPaint, 1500);   // (twice: the plain canvases may come back a little after)
+  }
+  // The browser may keep the plain canvases on the card as well, so a real crash also wiped every
+  // picture kept for the map (the ground's squares, the buildings, the lamps, the weather) and the
+  // logo. All of them are let go here and painted again when next asked for.
+  function cardPaint() {
+    drawLogo(); workSprites.clear(); wayReset(); chartSplot = null; startTint = null;
+    SEA_GL.matKey = null; SEA_GL.sentMat = null; SEA_GL.sentLamp = null; SEA_GL.sentSky = null;
+    NIGHT.cv = null; NIGHT.lamp = null; WX.key = "";
+    if (GR) { GR.chunks.clear(); GR.bases = {}; GR.tint = null; GR.tintKey = ""; }
+    GSAME.key = null; PLATE.was = null; if (PJ) PJ.dirty = 31;
+    if (started && F) render();
     reView();
   }
   if (BENCH) BENCH.card = () => ({ back: CARD.back, asking: !!CARD.t });
