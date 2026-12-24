@@ -57,7 +57,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     check(w + ': a tab opens its page', await p.evaluate(() => strataPanel.at()) === 'realm:laws', null);
     await p.click('#panelwide'); await p.waitForTimeout(250);
     let side = await box('#side');
-    check(w + ': the square puts the page back beside the map', !(await p.evaluate(() => document.body.classList.contains('panelfull'))) && side.w < fr.w * 0.5 && await p.$eval('#panelwide', e => e.getAttribute('aria-pressed')) === 'false' && await p.$eval('#paneltitle', e => e.textContent) === 'Laws', side);
+    check(w + ': the square puts the page back beside the map', !(await p.evaluate(() => document.body.classList.contains('panelfull'))) && side.w < fr.w * 0.5 && await p.$eval('#panelwide', e => e.getAttribute('aria-pressed')) === 'false' && await p.$eval('#paneltitle', e => e.textContent) === 'Politics' && await p.isVisible('#paneltabs [data-rail="realm:laws"]'), side);   // (item 881: the four stay tabs under the head)
     await p.click('#panelwide'); await p.waitForTimeout(200);
     await p.evaluate(() => strataPanel.open('realm', 'build')); await p.waitForTimeout(250);
     side = await box('#side');
@@ -120,7 +120,8 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
       const st = await p.evaluate(() => { const c = document.getElementById('card'), bar = c.querySelector('.evbar'); return { up: !c.hidden, float: c.classList.contains('float'), text: bar ? bar.querySelector('b').textContent : null, min: !!c.querySelector('.evbar .xmin') }; });
       if (st.up && st.float && st.text === 'News' && st.min) seen.news = st;
       check(w + ': an event\'s window opened from the Realm page carries the News strip', !!seen.news, st);
-      await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+      // (item 882: with nothing open Esc brings up the menu and stops the clock, so it is pressed only at a card)
+      if (!(await p.evaluate(() => document.getElementById('card').hidden))) await p.keyboard.press('Escape'); await p.waitForTimeout(150);
     }
     check(w + ': a window that holds the clock and a piece of news were both seen', !!seen.hold && !!seen.news, Object.keys(seen));
     check(w + ': the outliner pins what is under way; a group folds; a pin opens its page', !!pinsOk && pinsOk.every(Boolean), pinsOk);
