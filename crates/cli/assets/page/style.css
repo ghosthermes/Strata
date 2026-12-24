@@ -1056,7 +1056,7 @@ svg.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.
 @media (orientation: landscape) {
   body.choosing .outliner { display: none; }
   /* (lengths in the frame's own unit, so a box with a smaller letter reads the same length) */
-  body:not(.choosing) .frame { --u: calc(var(--fs, 14px) * var(--uis, 1)); --toph: calc(var(--u) * 3.3); --railw: calc(var(--u) * 2.9); --panelw: clamp(calc(var(--u) * 27), calc(var(--fw, 1280px) * 0.37), calc(var(--u) * 42)); grid-template-columns: var(--railw) var(--panelw) minmax(0, 1fr); grid-template-rows: var(--toph) minmax(0, 1fr) auto; grid-template-areas: "top top top" "rail side map" "tick tick tick"; }
+  body:not(.choosing) .frame { --u: calc(var(--fs, 14px) * var(--uis, 1)); --toph: calc(var(--u) * 3.3); --railw: calc(var(--u) * 2.9); --corew: calc(var(--u) * 0.6); --panelw: calc(clamp(calc(var(--u) * 27), calc(var(--fw, 1280px) * 0.37), calc(var(--u) * 42)) + var(--corew)); grid-template-columns: var(--railw) var(--panelw) minmax(0, 1fr); grid-template-rows: var(--toph) minmax(0, 1fr) auto; grid-template-areas: "top top top" "rail side map" "tick tick tick"; }
   /* the top bar: one row */
   body:not(.choosing) .top { flex-wrap: nowrap; height: var(--toph); box-sizing: border-box; padding: 0 0.5em; gap: 0 0.5em; overflow: hidden; }
   body:not(.choosing) .top > .ticker { order: 0; flex: 1 1 0; margin: 0; align-self: stretch; border: 0; border-left: 1px solid var(--ink); background: none; }
@@ -1442,7 +1442,8 @@ svg.ic { filter: var(--mark-drop); }
 
 /* The core strip (item 458): the five layers of what the open window shows, down its left edge.
    A band is a well; its colour is the layer's step, from the palette's own tones (data only);
-   the triangle is the one alarm mark and nothing here glows or moves. */
+   the triangle is the one alarm mark and nothing here glows or moves. The panel is wider by the
+   strip (--corew, in --panelw), so no page gives up room to it. */
 .core { display: none; }
 @media (min-width: 900px) and (orientation: landscape) {
   body.cored:not(.choosing):not(.panelshut) .side { grid-template-columns: var(--corew, calc(var(--u) * 0.6)) minmax(0, 1fr); }
@@ -1621,7 +1622,7 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
   body.snugger:not(.choosing) .maptools { width: calc(100% - 13.5em); }
   body.snugger:not(.panelfull):not(.choosing) .side .subtabs button { font-size: 0.8em; }
   body.snugger:not(.choosing) .top > .ticker.tightest .res { padding: 0 0.15em; font-size: 0.86em; } body.snugger:not(.choosing) .top > .ticker.tightest .res .v { font-size: 0.88em; }
-  body.snugger.panelfull:not(.choosing) .paneltabs button { flex: 1 1 auto; }
+  body.snugger:is(.panelfull, .polpage):not(.choosing) .paneltabs button { flex: 1 0 max-content; }
   body.snugger:not(.choosing) .top:has(.ticker.tightest) > button:not(.brand) { padding-left: 0.3em; padding-right: 0.3em; font-size: 0.8em; }
 }
 
