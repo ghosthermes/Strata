@@ -712,7 +712,12 @@
     if (wars.length) groups.push(["war", "War", wars.length, wars.map(w => { const them = (w.mine > 0 ? w.b : w.a)[0], f = Math.round(w.score * w.mine * 100); const wl = w.sup ? [w.sup[0][0], w.sup[1][0]] : null; return row("war", "war", F.pn[them], (f > 0 ? "+" : "") + f, f >= 0 ? "perf-up" : "perf-down") + (wl ? '<span class="pinwill" title="' + esc("Will to fight: yours " + wl[0] + ", theirs " + wl[1]) + '"><i style="width:' + wl[0] / 2 + '%"></i><u style="width:' + wl[1] / 2 + '%"></u></span>' : ""); })]);
     if (s.bill) { const l = s.laws.find(x => x[0] === s.bill.law); if (l) groups.push(["laws", "Bill", 1, [row("laws", "laws", l[1], (s.bill.progress < 0 ? "−" : "") + Math.abs(Math.round(Math.min(1, s.bill.progress) * 100)) + "%" + (billCourse(s.bill).now < 0 ? " ↓" : ""))]]); }
     const sites = (F.build && F.build.sites) || [];
-    if (sites.length) groups.push(["build", "Construction", sites.length, sites.slice(0, 4).map(x => row("build", "tools", world.buildings[x[1]][0] + ", " + world.regions[x[0]].name, x[2].toFixed(1) + "/" + x[3], "", typeof worksPlate === "function" ? worksPlate(world.buildings[x[1]][0]) : "")).concat(sites.length > 4 ? ['<button type="button" data-alert="build"><span>' + (sites.length - 4) + " more</span></button>"] : [])]);
+    // (item 966) orders of one building in one region share a row: five farms read "×5", with the furthest one's months
+    if (sites.length) {
+      const same = new Map(); for (const x of sites) { const k = x[0] + ":" + x[1], g = same.get(k); if (g) g.n++; else same.set(k, { x, n: 1 }); }
+      const rows = [...same.values()];
+      groups.push(["build", "Construction", sites.length, rows.slice(0, 4).map(({ x, n }) => row("build", "tools", world.buildings[x[1]][0] + (n > 1 ? " ×" + n : "") + ", " + world.regions[x[0]].name, x[2].toFixed(1) + "/" + x[3], "", typeof worksPlate === "function" ? worksPlate(world.buildings[x[1]][0]) : "")).concat(rows.length > 4 ? ['<button type="button" data-alert="build"><span>' + rows.slice(4).reduce((t, r) => t + r.n, 0) + " more</span></button>"] : [])]);
+    }
     const cs = (s.causes || []).slice().sort((a, b) => b[5] - a[5]);
     if (cs.length) groups.push(["causes", "Movements", cs.length, cs.slice(0, 4).map(c => row("causes", "causes", c[3], RUNGS[c[5]], RUNG_COL[c[5]])).concat(cs.length > 4 ? ['<button type="button" data-alert="causes"><span>' + (cs.length - 4) + " more</span></button>"] : [])]);
     const h = groups.map(([id, name, n, rows]) => '<section><button type="button" class="ph" data-pinfold="' + id + '" aria-expanded="' + !pinFold.has(id) + '">' + (pinFold.has(id) ? "▸ " : "▾ ") + name + '<b class="fig">' + n + "</b></button>" + (pinFold.has(id) ? "" : rows.join("")) + "</section>").join("");
