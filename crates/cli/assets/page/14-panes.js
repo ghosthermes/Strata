@@ -233,7 +233,7 @@
       const q = +id; if (polMode(q) >= 0) wmode = polMode(q);   // the neighbour's own order (slice 5)
       const th = (F.threat || []).find(x => x[0] === q), at = (F.wars || []).find(w => w.mine && w.a.concat(w.b).includes(q)), nm = F.pn[q] || "neighbour";
       clock = at ? chip("At war", "red") + "<span>" + esc("Since year " + at.since + ": " + warAge(at.age) + ".") + "</span>"
-        : th && th[2] >= 0.85 ? chip(th[1] > 0 ? "Threat" : "Watchful", th[1] > 0 ? "red" : "orange") + "<span>" + esc(th[2].toFixed(1) + " times your strength in arms." + (th[1] > 0 ? " About " + Math.max(1, Math.round(th[1] * 100)) + " chances in 100 of a declaration in the next five years." : "")) + "</span>"
+        : th && th[2] >= 0.85 ? chip(th[1] > 0 ? "Threat" : "Watchful", th[1] > 0 ? "red" : "orange") + "<span>" + esc(th[2].toFixed(1) + " times your strength in arms." + (th[1] > 0 ? " About " + Math.max(1, Math.round(th[1] * 100)) + " in 100 for a declaration in the next five years." : "")) + "</span>"
         : chip("Quiet", "green") + "<span>" + esc("The " + nm + " does not outmatch you now.") + "</span>";
       const arm = s.levers.find(l => /Retainers|Security/.test(l[0]));
       const ag = (world.goods || []).indexOf("arms"), ab = ag >= 0 && world.buildings[ag] ? world.buildings[ag][0] : "";
@@ -440,7 +440,7 @@
     const top = feeds.filter(f => f[1] >= 0.08).sort((a, b) => b[1] - a[1]).slice(0, 2);
     let t = grace > 0 ? (settling ? "A new order is still settling in at " + name + "." : "The last slump has only just cleared the books in " + name + ".") + (near >= 1 ? " Trouble is gathering behind it." : "")
       : chance >= 1 ? "A crisis is due in " + name + " when this year turns."
-      : chance > 0 ? "A crisis can break in " + name + " in any year now: about " + Math.round(chance * 100) + " chances in 100 each year."
+      : chance > 0 ? "A crisis can break in " + name + " in any year now: about " + Math.round(chance * 100) + " in 100 each year."
       : tri ? (near >= 1 ? "One of the contradictions of the order in " + name + " stands at its limit. If it is still there when this year turns, a crisis breaks." : "The sharpest contradiction of the order in " + name + " stands at " + pct(Math.min(1, near)) + " of its limit. A crisis breaks when one has stood at its limit two years running.")
       : name + " is " + pct(Math.min(1, near)) + " of the way to a crisis.";
     // (the one forecast the engine makes: capital's squeeze, read forward from hiring and wages)

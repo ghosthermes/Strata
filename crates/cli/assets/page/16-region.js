@@ -159,8 +159,19 @@
   }
   $("events").addEventListener("click", e => toggleLeg(e, renderLegends));
   $("events").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, renderLegends)) e.preventDefault(); });
+  const TICKED = { world: null, n: 0, day: 0 };
   function renderTick() {
-    const e = F.ev.filter(mineLine()).pop() || F.ev[F.ev.length - 1];
+    // (item 973: at the fourth speed a drought across the sea took the line from your own strike
+    // within days. A line of yours stands a season before the world's news may follow it, and the
+    // weather over other realms' fields is left to the legends.)
+    // (read from the list of all that has come, for at the fast speeds several days' news arrive
+    // between two drawings and the newest day alone would miss your own)
+    const day = F.y * 360 + F.mo * 30 + (F.d || 0), later = TICKED.world === world && TICKED.n <= events.length && !!$("tick").querySelector(".y");
+    const news = later ? events.slice(TICKED.n) : events, own = news.filter(mineLine()).pop();
+    if (!later) TICKED.day = -90; else if (own) TICKED.day = day;
+    TICKED.world = world; TICKED.n = events.length;
+    const held = day >= TICKED.day && day - TICKED.day < 90;
+    const e = own || (held ? null : news.filter(x => x[2] !== 22).pop());
     if (e) $("tick").innerHTML = '<span class="y">Y ' + e[0] + "</span>" + rich(strip(e[3]));
   }
   // ---------- an open page holds still (item 388) ----------
