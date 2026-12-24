@@ -26,6 +26,7 @@ const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
   check(/frames over 50 ms: [\d.]+\/s/.test(m.report) && /timed work in them \d+/.test(m.report) && /with layers sent/.test(m.report) && /page held over 50 ms|does not count/.test(m.report), '(855) the long frames are told apart: timed work, layers sent, what the browser says held the page');
   check(/light's parts in \d+ passes, the longest: new size \d+ .* sheets sent \d+ .* drawing \d+/.test(m.report), '(857) the light pass is timed in its parts');
   check(/the card's own time: |does not tell the card's own time/.test(m.report), '(858) the card is asked for its own time, where the browser tells it');
+  check(/runs in: .*Chrome\/[\d.]+.* · its own page · \d+ threads/.test(m.report), '(906) the report says where the page runs');
   check(/frames \d+\/s/.test(await p.evaluate(() => document.querySelector('#meter pre').textContent)), 'the box reads the last second');
   await p.click('#meter [data-mt="copy"]'); await p.waitForTimeout(200);
   check(await p.evaluate(() => { const t = document.querySelector('#meter textarea'); return !!t && /frame meter/.test(t.value); }), 'Copy the report sets it in the box, picked out');

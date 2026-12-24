@@ -859,6 +859,11 @@ body.proj #proj { display: block; }
 #projsign { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
 body.proj #projsign { display: block; }
 body.proj #shade, body.proj #glground, body.proj #map, body.proj #sparks { opacity: 0; }
+/* (item 906) three of the four are not even laid before the browser's own painter: unseen but
+   opaque to it, each was still handed on as a layer of the page at every change, at the plane's
+   size (ten million pixels on a whole globe in a 1920 by 1080 window). The map's own canvas
+   stays, unseen: it is the one that takes the pointer. */
+body.proj #shade, body.proj #glground, body.proj #sparks { visibility: hidden; }
 
 /* ---------- first impressions (items 478 to 490, the outside review of 16 Dec 2026) ---------- */
 /* the start map is the ground under a wash of each order's colour (489): the land keeps most of its light */
