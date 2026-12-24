@@ -258,7 +258,7 @@
       "<small>" + rich(cs.length + " chapter" + (cs.length === 1 ? "" : "s") + " · of the " + classes + " · " + heat) + "</small>" +
       // its people counted (item 459): one figure a fixed number of the realm's people, in the
       // tone of the class it rose from, the exact number and its share of the realm after them
-      (() => { const n = people, k = CLASSES.indexOf(x[12]), c = cfClass(k >= 0 ? k : 5, n); return '<div class="cfline" title="' + esc(cfNum(n) + " of the " + classes + " stand with it. " + cfUnitWords(unit || cfUnit(n))) + '"><span class="muted">' + tt("movement support", "support") + "</span>" + cfRow(n, unit || cfUnit(n, 18), c) + '<b class="cfn">' + cfNum(n) + '</b><span class="muted">' + (support * 100 < 1 ? "<1" : Math.round(support * 100)) + "% of them</span></div>"; })() +
+      (() => { const n = people, k = CLASSES.indexOf(x[12]), c = cfClass(k >= 0 ? k : 5, n); return '<div class="cfline" title="' + esc(cfNum(n) + " of the " + classes + " stand with it. " + cfUnitWords(unit || cfUnit(n))) + '"><span class="muted">' + tt("movement support", "support") + "</span>" + cfRow(n, unit || cfUnit(n, 18), c) + '<b class="cfn">' + cfNum(n) + '</b><span class="muted">' + (support * 100 < 1 ? "<1" : Math.round(support * 100)) + "%</span></div>"; })() +
       // (item 554: what it wants is a badge, and the law it wants opens from the badge)
       '<div class="rbadges"><span class="rbadge wants" style="--c:var(--' + RUNG_COL[rung] + ')"><small>wants</small> ' + (wantsLaw && lawName ? '<button class="linkish" data-lawopen="' + law + '">' + esc(lawName) + "</button> made law" : rich(x[10])) + "</span></div>" +
       "<small>" + rich("Grew out of " + x[9] + ".") + "</small>" +
