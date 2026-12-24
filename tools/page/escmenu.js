@@ -56,7 +56,8 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     for (let k = 0; k < 6 && !(await q.evaluate(() => !document.getElementById('card').hidden && !!document.getElementById('m-quit'))); k++) { await q.keyboard.press('Escape'); await q.waitForTimeout(250); }
     const had = await q.evaluate(() => !!document.getElementById('m-quit'));
     if (had) await q.evaluate(() => document.getElementById('m-quit').click()).catch(() => {});
-    await new Promise(r => setTimeout(r, 900));
+    // (a busy machine is slow to answer: up to ten seconds, not one)
+    for (let k = 0; k < 40 && !q.isClosed(); k++) { await new Promise(r => setTimeout(r, 250)); if (await q.evaluate(() => (document.getElementById('m-quit') || {}).disabled).catch(() => false)) break; }
     const said = q.isClosed() ? 'shut' : await q.evaluate(() => { const x = document.getElementById('m-quit'); return x ? x.textContent : ''; });
     check('Quit shuts the tab, or says the game is kept and the tab can be shut (' + (q.isClosed() ? 'shut' : 'said') + ')', had && (q.isClosed() || /You can close this tab/.test(said)), said);
     check('no script errors', errs.length === 0, errs);

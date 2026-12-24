@@ -301,7 +301,7 @@ Ghosthermes, 24 Dec, of the congress cut: "this woodcut looks bad btw. I think t
 - **Why it shimmered.** The old block was 240 dots wide and stretched to the card, 1.8 times on a common one, so its rows came out uneven. The new block is 420 by 180 and shown a dot a pixel, on a dark mount where the card is wider.
 - **New tools for the rest** in `page/23-woodblock.js`: rulings in thirteen directions and pitches that thicken with the tone and cross in the dark, ordered dither, light and shadow on every edge, and people with coats, caps, scarves and hands. A picture is still cut once and kept.
 
-Page only. The other eight scenes keep the old cut until each is redrawn.
+Page only.
 
 ### Pages and windows
 
@@ -686,6 +686,143 @@ a first game with the tutorial on. Page only.
   owners". A warband's trade policy no longer reads "so custom rules: .".
 
 Test: tools/page/askcard.js.
+
+**Every woodcut is cut again (items 941 to 948)**
+
+Ghosthermes, 24 Dec: "a lot of the woodcuts can use rework if you can step up the quality". After the congress (item 940), the other eight scenes are painted on the same finer block. Each still counts what it counted, and the captions are unchanged.
+
+- **The bank run (941).** The queue stands in line from the shut doors out across the square, in caps, scarves and coats, bankbooks in hand. The bank keeps a column for each tenth owed, and no column hides the doors.
+- **The trust (942).** One long lit roof in the pigment with its smoke over the town, the works outside it boarded up, the flour behind a railing, the hungry outside.
+- **The strike and the rising (943).** A strike faces the works by day, with lit windows and smoking chimneys for the hands still in. A rising is at night, with the works on fire.
+- **The overturning (944).** The new order's banner hangs on the gate, and the crowd has the old statue on two ropes, coming off its plinth.
+- **The harvest (945).** Tied stooks in the stubble, furrows running to a low sun, and the bare share dark and cracked with the idle standing on it.
+- **The strong farms (946).** Ten strips each worked its own way, a sale board on the bare one, the ruined house without a roof.
+- **The craft unions (947).** Ten people for the ten tenths, standing on masonry as high as each lives.
+- **The ring (948).** Night: the commune's windows lit under a moon, a fire at each camp, stakes across the foreground and the lengths still to come marked with pegs.
+
+A cut takes about 25 ms the first time a card opens and nothing after that. The first cuts are kept in `tools/promo/first-cuts.js`, because the store banner is made with them. Page only.
+
+**Fourteen more questions open on a woodcut (item 949)**
+
+Ghosthermes, 24 Dec: "burn baby burn. find more busywork." The new block (item 940) makes a scene quick to cut, so the questions that already have a figure behind them get one.
+
+- **The granary.** Night, the hungry at the barred doors with torches, and a bay full of grain for each month in store. The villages march on the granary; The march has reached the granary.
+- **The front**, from the graves behind it: each cross is a counted share of the dead on your side, over the war score. The war has gone on too long; A peace party meets in the open; The front is giving way; The front has turned; The assemblies want a say in the war.
+- **Arrivals at the gates.** Those who came from other regions last year, counted, with bundles, before the town's shut gate.
+- **Warehouses full, buyers gone.** Twenty bays of racking, filled by how high unsold goods stand, and an empty cart at the doors.
+- **Two scenes used again.** The harvest for A lean year in the villages, A fat year and Shortages at the commons, by the region's own hunger. The strike for The works are out and Strikes the ban cannot reach, by how many of every twenty hands are out.
+
+A question whose figure is missing or nothing opens with no picture, as before. The captions had a second review (four reworded: whose grain, which hands, from where, a share of what). The general strike keeps no picture, because the figure never shows every hand out. Page only. Checks added to `tools/page/counted.js`.
+
+**Every window's layout, looked at twice (items 967 to 969)**
+
+- A war under way reads line by line: each side's will to fight has the page's whole width, so every cause stands on one line with its figure. The call-up, who pays and the war plan show their words whole on a narrow screen.
+- The war score says where the war stands first, and under it what each side can take. The dead line up in columns.
+- What you ask and what you offer at the peace table stand over their buttons.
+- The largest text on the View card no longer cuts the Market page, the four pages of politics or the end of the top bar.
+- The card that closes the year stays on the map and no longer lies over a page that fills the screen.
+- The spans of years under a question stand in one row. Four classes stand two and two.
+- Five orders for one building in one region are one row under the clock, "Farm ×5". A movement's chapter gives its leader a line of their own. No line of marks on the start card ends on a loose dot.
+
+**The first years read true (item 973)**
+
+- The line at the foot of the screen keeps your realm's news for a season before the world's news can follow it. At the faster speeds a drought in a far realm had taken your own strike off the line within days. Weather over other realms is left to the Legends.
+- The year 0 seat no longer speaks of "quiet years".
+- A stronger neighbour's warning gives the chance of war in 100, where it had said "Expect a declaration: about 1 chances in 100".
+- On a small screen the open menu of map views lies over the list under the clock. The list had run across it.
+- The colour words in a tutorial box are lighter, so "Red" can be read.
+- Opening the map views no longer brings a tooltip up over half of the list.
+
+**Figures a new player reads first (item 974)**
+
+- The percentage beside Calm, Tense or Breaking says what it measures: the nearest limit. "Calm 75%" had read as three quarters calm.
+- The Books page gives no figure for a year from now until a full year is in the books. It had shown today's treasury there, which read as a forecast of no income.
+- The tutorial's box on the top bar says which box locks when the pointer rests, and why.
+
+**Laws and movements add up**
+- On a law's window and on the bill on the table, each class now shows how far it moves the bill in a year, and movements and causes have a row of their own. The rows add up to the pace above them. Before, a bill could have most of the clout against it and still be moving, with nothing on the page to say why. (989)
+- A movement's support counts the people of its own class. A chapter's strength is a share of its class in its region, and the page had been taking it of everyone living there. The percentage is now of that class across the realm. (989)
+- A cause begun under an earlier order now names the class behind it today, so a realm under capital no longer has a movement "of the commoners". (989)
+- When a war comes to you, the card has two buttons: open the War page, or carry on. It had offered your yearly decisions and the wage lever, and told the declaration twice. (989)
+- At the top of the War page each side shows one name, yours on your side, with how many stand beside it. Two names had run past the box, and an ally could stand where your own realm should be. (989)
+- A person on a card is "known for" only events that name them. Other events they had a part in read "Was present". (989)
+- A realm of one region is warned, with the clock stopped, when its will to fight falls to 20 in a war that could end it. The warning used to wait until the front was already lost, and a realm could be annexed without one. The War page now says what the end waits for, where it said "nothing is forced". (989)
+
+**Orders given since the month closed are kept when the tab closes (item 990)**
+
+The game was kept at each month's end and at no other time. A question answered, a lever moved or a
+law pushed, and the tab closed before the month did: on return the question stood unanswered and the
+lever where it was.
+
+- **The game is now kept as the page goes, too**, if anything was ordered or lived since it was last kept. Only over the same game's own last copy: a new game closed in its first month still leaves the kept game alone.
+- The Continue row says "kept on this device" where it said "kept at the month's end".
+- Page only. Test `tools/page/keeps.js`.
+
+**Two tabs no longer write over each other's game (item 991)**
+
+Two tabs of the game share one kept game, and whichever closed a month last wrote over the other. A
+tab left open on year 81 put year 81 back over a game played on to year 84.
+
+- **The tab a game was last begun or opened in keeps it.** The other says so at once, on a notice that stays, and a press on it makes its own game the kept one again.
+- Leaving that other tab's game by the menu keeps it by name in the save list, so it is not lost.
+- **The save list acts on the save you see.** Drawn before another tab changed the list, a row's Load, Save over and Delete went by its place in the list and could take the wrong save.
+- Page only. Test `tools/page/keeps.js`.
+
+**A game that cannot be kept says so, and goes on saying it (item 992)**
+
+With storage full or blocked (a browser that blocks third-party storage does this to a game in a
+frame, as on itch.io), one short notice said the game was not being kept. It went after four seconds,
+or sooner when three others arrived, and it was never shown again.
+
+- **The notice stays until it is pressed**, and a press opens the save code to copy. It goes by itself once the game can be kept again.
+- It says which it is: no room left, or a browser that lets the game store nothing. Saving by name says the same, where it used to ask a player with blocked storage to delete a save.
+- Page only. Test `tools/page/keeps.js`.
+
+**Damaged saves, and the card for a save that came back changed (item 993)**
+
+- **A save that cannot be read is passed over** for the newest that can be, and the title menu says so. With no other save it is still offered, and a press says what is wrong.
+- A save with no name or year is listed as damaged, where the list and the Continue row read "Y undefined" and "saved as undefined".
+- **Escape and the cross no longer choose for the player** on the "This save came back changed" card. Either one shut the card, and the next month's end then wrote the changed game over the kept one. The card is left by its own buttons.
+- "Play this world again" on Your reigns makes the world on the figures as they are now. After an old save had been opened, it used that save's.
+- Page only. Test `tools/page/keeps.js`.
+
+**A demand on the peace table stopped the clock for good (item 994)**
+
+Found by pressing everything in long games: two of the first seven ended in it. The peace table's
+demands and the Market page's openings are buttons marked the same way inside the page (`data-deal`),
+so a demand pressed was also written down as a trade in a good that does not exist. The Market
+page then failed to draw. With it the clock died: it still read "running", and no day passed again.
+The false trade was kept on the device, so the same game failed after a reload as well.
+
+- **Demands are no longer taken for trades**, and any already kept on a device are dropped when read.
+- **A page that fails to draw no longer stops the clock.** The fault is still reported, and the next day still comes.
+- Page only. Test `tools/page/dealbutton.js`.
+
+**Words you can read, in every pack (item 995)**
+
+Every piece of text in the main windows, cards, tooltips, menus and map keys was measured against the pixels behind it, in all ten theme packs: 65,000 pieces, of which 2,774 stood under the reading floor of 4.5 to 1. Pigment, Gruvbox, Woodblock and Bookcloth were the worst. A loss on the top bar in Pigment stood at 2.5 to 1.
+
+- A pack's pigments stay as they are in bars, marks, borders and on the map. Words wear a twin of the same hue, lifted only as far as reading asks (`wordInk` in `page/01-core.js`, the `-t` names in `page/style.css`). A pack whose ink already reads keeps it.
+- A gain's words stand a step lighter than a loss's, so the two stay apart for an eye that does not part red from green.
+- Buttons that are not chosen, the small notes under figures, order names, class names, law sides and chips that cannot be used yet all read now.
+- Signal, the pack made for colour blindness: ruin's grey is darker, because it was one colour with the Directorate's purple to a red-green blind eye.
+- After: 96 of 65,000 at the first full pass, most of them boxes caught fading in or out; the rest were fixed after it.
+- A new rule that colours words uses the `-t` ink. Test `tools/page/readable.js` holds that, every pack's inks, and the pages of Pigment and Gruvbox measured on the screen (`all` measures every pack).
+
+**Playing by keyboard (item 996)**
+
+The comfort pass went round every window with the Tab key.
+
+- With a card open, Tab stays in the card. It used to walk the rail, the map and the top bar under the card first, fourteen stops or more. When the card shuts, the control that opened it has the focus again.
+- On the start card, whose map stays in use, the first Tab goes into the card.
+- A choice that writes its card anew (text size on the View card, a lever) keeps the focus where it was. So does a page rewritten by a new month.
+- A page opened by its F key takes the next Tab, and Enter on a figure of the top bar opens its window.
+- Nothing changes for the mouse: the watch begins at a Tab and ends at a press. `page/35-keys.js`, test `tools/page/keys.js`, which also holds that text size, calm motion and the dyslexia font survive a reload.
+
+**Larger text fits every page (item 997)**
+
+- At the Largest text size the Market page no longer runs under the map's edge.
+- The list of map views and the laws on the Hegemony page show their whole words, where they were cut short with dots.
 
 ### Pacing and balance
 
@@ -1151,6 +1288,69 @@ a front crossed its whole path in a second or two, in steps of several tiles.
   two fastest speeds the moving storms are still left out.
 - Nothing is drawn more often: the same build of the weather sheet and the same map redraw,
   about seven times a second while the clock runs, and none when paused.
+
+**975: a calmer sea by day**
+
+Raven, for the overnight sprint: "polish, polish, polish". The drawing only.
+
+- By day the open sea was near black and pale blue in turns, a camouflage of blots. The deep now
+  holds one tone, with the swell a shade either side of it and thin pale crests in full light.
+- Far out, waves narrower than two pixels beat against the dither in rows. Each set of waves now
+  fades before it gets that small.
+- The shallows ended at a straight wall of dark water where a plate ended. The sea floor as drawn
+  wanders and shelves there. Close in, the water's colour runs from tile to tile and no longer
+  changes in squares.
+- The lines off the coast run on across the world's east and west seam, where they were cut.
+- The sea ice seen from far has a rim that goes in and out, and wide fields of white and blue ice.
+- The warm band of dusk on the swells is fainter: it read as a brown stain.
+
+Cost: the light pass paints a little faster than before on a software renderer (flat map 13.3 ms
+against 14.2 at middle zoom, 16.3 against 17.9 far out), as it reads the coast once, where it read it in
+three places, and leaves out the surf's noise away from the shore.
+
+**976: the low coast, the streams and the railways**
+
+- Land under about twenty metres was drawn as water, so many realms had a drowned strip inside
+  their own border, with surf breaking on the woods. It is land now, as the engine has it.
+- Streams on an even slope ran side by side by the ruler and read as blue hatching. About half
+  the smallest are drawn, each whole from its spring to where it joins, and all of them bend a
+  little. The tile card still names every one. A river's mouth ends at the shore, and a river no
+  longer breaks where two squares of the ground meet.
+- Railways were a string of beads: the sleepers had round ends. They are sleepers across a line.
+- `tools/page/firstlook2.js` accepts the map views that item 886 left without a line of text.
+
+**977: borders, and which land is yours**
+
+- Your realm keeps a solid bright line round it whatever you pick. A pick that is not the whole
+  of it wears a dashed one. Before, the one bright line went round the pick and nothing showed
+  which land was yours.
+- Your own land was darkened on the map by mistake: its ink was read as black. It is lit now.
+- Borders cut across single corners of the land's grid, so they run as lines and not as stairs.
+- On the realm views small islands keep their own outline (they were diamonds), joins are clean,
+  and a border that crosses the map's edge no longer breaks there.
+- The line round your land is cut the same way along the water. On the globe it had read as a
+  saw's edge.
+
+**978: the map views and their keys**
+
+- Night, lamps and storms are no longer laid over warmth, rain, rock and the other ground views, where a
+  dark half of the world read as a figure.
+- Causes: the land's soreness is one quiet ink, so a tributary land no longer looks like a petition.
+- Hegemony: the key names whose reading each colour is, and an organic crisis is orange in the
+  key and on the map alike.
+- Cultures have an ink each, the same in the key and on the map.
+- Words over a stain (unrest, want, strain, concentration) are in the page's own light, not in
+  the stain's ink. The rock view's sea stands back from the land. Key swatches have an edge.
+
+**979: names on the map**
+
+- A realm's name takes some of the page's light over the ground, so blue reads on grass and red
+  on ochre. It keeps its order's hue.
+- Names keep off towns, army flags, a seat's debate and pickets wherever there is room.
+- Regions' names are lettered again when you are near: they had been a pixel too close to their
+  seats' marks, and most were left out.
+- The same in the realm views: a land lettered in a view's own ink ("capitalist" in blue on a blue
+  stain) is lighter than its stain.
 
 ### The globe
 
@@ -2102,6 +2302,37 @@ step still cut one. A real wheel turns faster. What a new box costs is still the
 is phase 2's.
 
 - `seaWays` in `page/19-living.js`; test `tools/page/trade.js` (unchanged, passes).
+
+**980: the ships' ways are searched for in short turns**
+
+On the flat map, where a new player starts, a profile of a game's first half minute found one kind
+of long hold again and again: the search for the ships' ways, one way a task since item 933, each
+60 to 120 ms where it was measured and longer on a slow machine, one every quarter second.
+
+Now a search can be left and taken up again, and is carried on for 5 ms at a time while the page is
+idle. Stretches of script over 40 ms in the first six seconds: 16 before, 3 after (one run each).
+The ways are found a little sooner too (58 of them in about 10 seconds, 12.6 before), since no
+breath is needed between two. The same ways, found in the same order.
+
+Also looked at and left alone: zooming, panning, opening pages, year ends and saving hold the page
+40 to 85 ms at the worst where there is no graphics card, and memory stays level over seventy
+years of play (15 to 18 MB).
+
+- `wayOpen`, `wayRun`, `seaOpen`, `seaPath`, `seaWays` in `page/19-living.js`; hook
+  `STRATA_BENCH.seaWays(check)`; test `tools/page/turns.js`.
+
+**981: the light on the sea and land paces itself where there is no graphics card**
+
+Where the browser has no graphics card to draw with, the light pass alone held the running flat map
+to half its frames: 28 a second with it, 53 without (1920 by 1080, speed 3).
+
+The two frames after each painting are now timed, and where they run long, painting after painting,
+the next painting waits up to 120 ms in place of 30. The swell and the sun move at the same speed,
+shown in fewer steps. Three runs each way: 29 frames a second before, 38 after. A machine whose
+frames come on time is not touched, nor is a screen of thirty frames a second.
+
+- `SEA_REST`, `seaRested`, `seaTick` in `page/18-ground.js`; hook `STRATA_BENCH.seaRest()`; test
+  `tools/page/turns.js`.
 
 ### The soundtrack
 

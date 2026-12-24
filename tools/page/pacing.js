@@ -39,6 +39,9 @@ async function play(b, era, seed) {
     if (d !== date) { date = d; year = yearOf(d); last = Date.now(); }
     if (!(await hidden(p))) {
       const kind = await p.$eval('#card h2', h => h.textContent.trim()).catch(() => '?');
+      // the year is read again now the clock is stopped: read before the card came, a stop at the
+      // turn of the year was put down to the year before (PR 213's page check, world 127)
+      date = await p.$eval('#year', x => x.textContent); year = yearOf(date);
       stops.push([year, kind]); last = Date.now();
       if (await p.$('#card #restart') && /gone/i.test(kind)) { gone = true; break; }
       // the first answer that can be given, else the card's own way out
@@ -73,7 +76,7 @@ async function play(b, era, seed) {
     // an ending (a reign's end, the realm gone) cannot be put off, so it is not one of a year's two stops (item 760)
     const per = {}; for (const [y, k] of r.stops) if (!/reign has ended|realm is gone/i.test(k)) per[y] = (per[y] || 0) + 1;
     const crowded = Object.keys(per).filter(y => per[y] > 2);
-    ok(crowded.length === 0, `era ${era}: no year stops the clock more than twice ${crowded.length ? crowded.join(',') : ''}`);
+    ok(crowded.length === 0, `era ${era}: no year stops the clock more than twice ${crowded.length ? JSON.stringify(r.stops.filter(([y]) => crowded.includes(String(y)))) : ''}`);
   }
   const all = runs.reduce((a, r) => a + r.stops.length, 0), yrs = runs.reduce((a, r) => a + r.years, 0);
   const mean = yrs ? all / (yrs / 10) : 0;

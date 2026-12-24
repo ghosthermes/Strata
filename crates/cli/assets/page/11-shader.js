@@ -6,7 +6,9 @@
   const PK = 3, PKY = 4, shc = $("shade"), shx = shc.getContext("2d");
   let PW = 0, PH = 0, sh = null, shT = 0, shLast = 0, shDirty = true, regRGB = null, regDens = null, regUn = null, regAct = null, regSeed = null, bioRGB = null, regPat = null, regDis = null, regOcc = null, regOccD = null, regOccRGB = null;
   const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  const hex = c => { const n = parseInt(c.replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  // (item 977: an ink read back from the page comes as rgb(...), which was read as black: your own land
+  // was laid under a dark wash where its light one was meant)
+  const hex = c => { if (c[0] === "r") return c.match(/\d+/g).slice(0, 3).map(Number); const n = parseInt(c.replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   // smooth noise from a small random tile, for mottling and for clouds
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16);
   const SEA = [[38, 74, 78], [30, 62, 70], [23, 50, 60], [18, 40, 52], [13, 30, 42]];

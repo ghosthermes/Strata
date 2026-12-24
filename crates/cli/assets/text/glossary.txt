@@ -206,7 +206,7 @@ text = Conceding answers every chapter at once. Pensions and soldiers go chapter
 [movement support]
 voice = Engine
 title = Support
-text = How much of your realm turns out for a movement: the people of each region where it has a chapter, counted by that chapter's strength, as a share of everyone you rule.
+text = How many turn out for a movement: in each region where it has a chapter, that chapter's strength is the share of its class that comes out. The percentage is of that class across your realm.
 
 [cause]
 voice = Engine

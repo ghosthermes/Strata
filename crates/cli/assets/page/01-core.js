@@ -27,7 +27,7 @@ const TEXT = /*TEXT*/null;
     "Risograph": ["The zine. Bright inks, a hair off register.", press("#1b1b1f", "#24242a", "#4a4a55", "#f2efe6", "#b8b4aa", ["#ffd23f", "#3b7dd8", "#ff5a6e", "#a06cd5", "#8a8a90"], "#e0303f", "#2fbf9b"), "Press"],
     "Woodblock": ["The carved block. Black ink, one seal red.", press("#141210", "#1c1916", "#47403a", "#f0e8d8", "#b7ad9c", ["#c9a45a", "#6f8fa8", "#c8322a", "#8c6c8c", "#6e6862"], "#9e2a2a", "#7a9a6a"), "Press"],
     "Bookcloth": ["The bound report. Oxblood cloth, bone type.", press("#1e1416", "#281b1d", "#5a4043", "#eadfcf", "#bba997", ["#c99b45", "#5b86a8", "#d0563c", "#9a7aa8", "#7d7270"], "#b23a48", "#6fa58a"), "Press"],
-    "Signal": ["Plain contrast, safe for colour blindness.", press("#101010", "#1a1a1a", "#555555", "#ffffff", "#c8c8c8", ["#e69f00", "#56b4e9", "#d55e00", "#cc79a7", "#999999"], "#f0e442", "#009e73"), "Press"],
+    "Signal": ["Plain contrast, safe for colour blindness.", press("#101010", "#1a1a1a", "#555555", "#ffffff", "#c8c8c8", ["#e69f00", "#56b4e9", "#d55e00", "#cc79a7", "#707070"], "#f0e442", "#009e73"), "Press"],
     "Mimeograph": ["Spirit duplicator violet.", { bg: "#16121d", panel: "#1f1a29", deep: "#0f0c14", line: "#2f2840", line2: "#433a58", fg: "#e6dcf5", dim: "#ab9fc2", faint: "#7a6f91", green: "#a6d189", red: "#ff6f7d", yellow: "#efc87a", orange: "#f59e6b", blue: "#8fb3e8", purple: "#c99bf0", gray: "#8b8399", aqua: "#9fd6c4" }, "Press"],
     "Gruvbox": ["Warm, lean, dark. Strata's first look.", { bg: "#1d2021", panel: "#282828", deep: "#141617", line: "#3c3836", line2: "#504945", fg: "#ebdbb2", dim: "#a89984", faint: "#7c6f64", green: "#b8bb26", red: "#fb4934", yellow: "#fabd2f", orange: "#fe8019", blue: "#83a598", purple: "#d3869b", gray: "#928374", aqua: "#8ec07c" }, "Terminal"],
     "Phosphor": ["Amber and green tubes.", { bg: "#0c100b", panel: "#131a12", deep: "#070a07", line: "#223021", line2: "#33472f", fg: "#cdf5c4", dim: "#8fb487", faint: "#5f7d59", green: "#7dff6a", red: "#ff5a3c", yellow: "#ffbf3f", orange: "#ff8a3c", blue: "#5fd6b0", purple: "#b8a2ff", gray: "#6f8a69", aqua: "#9be8c8" }, "Terminal"],
@@ -92,11 +92,42 @@ const TEXT = /*TEXT*/null;
     const RUBBLE = { "1,2": 1, "9,4": 1, "5,9": 1, "12,11": 1, "3,13": 1, "6,1": -1, "11,7": -1, "2,6": -1, "8,12": -1, "13,1": -1 };
     st.setProperty("--weave-4", tile(14, 14, (i, j) => { const r = RUBBLE[i + "," + j]; return r > 0 ? ink(v.fg, 0.07) : r < 0 ? [0, 0, 0, 0.3] : null; }));
   }
+  // ---------- inks for words (item 995) ----------
+  // Ghosthermes, 24 Dec 2026: "polish, polish, polish"; every text in every pack was measured against
+  // the pixels behind it. Thesis: a pack's pigment is its character, so words wear it as it is.
+  // Counter: a pigment that fills a bar well (Pigment's loss red, its Prussian blue) is too dark to
+  // read as small letters: a loss on the top bar stood at 2.5 to 1 where 4.5 is the reading floor.
+  // Synthesis: fills keep the pigment, and words take the same hue only as much lighter as the floor
+  // asks. Each ink has a twin named with -t for words; an ink that already reads is its own twin, so
+  // a new pack needs nothing written for it. The floor is taken on the lightest ground words stand
+  // on: a window's lit upper part.
+  const lumOf = h => [1, 3, 5].reduce((a, i, k) => { const x = parseInt(h.slice(i, i + 2), 16) / 255; return a + [0.2126, 0.7152, 0.0722][k] * (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); }, 0);
+  const contrast = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const lighter = (h, l) => {   // the same hue at lightness l (0 to 1); a true colour gains strength on the way, or a lifted red goes pink
+    const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), mx = Math.max(...c), mn = Math.min(...c), d = mx - mn, l0 = (mx + mn) / 2, s0 = d ? d / (1 - Math.abs(2 * l0 - 1)) : 0, s = Math.min(Math.max(s0, 0.72), s0 * (1 + 2.4 * Math.max(0, l - l0))), r = s * (1 - Math.abs(2 * l - 1));
+    return "#" + c.map(v => Math.round(Math.max(0, Math.min(1, l + (d ? (v - l0) / d * r : 0))) * 255).toString(16).padStart(2, "0")).join("");
+  };
+  const hexOf = c => c[0] === "#" ? c : "#" + (c.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(x => Math.round(+x).toString(16).padStart(2, "0")).join("");
+  const READS = 4.6;   // (the floor for small text is 4.5 to 1)
+  // A lifted loss comes as light as a gain, and to an eye that does not part red from green the
+  // two were then one colour. So a gain's words stand a clear step lighter than a loss's.
+  const READS_GOOD = 6.8;
+  const wordInk = (c, reads = READS) => {
+    const v = PACKS[theme][1], seat = mixh(mixh(v.panel, v.line2, 0.3), v.fg, (MAT[theme] || MAT.Gruvbox).lift / 250); let h = hexOf(c);
+    const c0 = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); let l = (Math.max(...c0) + Math.min(...c0)) / 2;
+    const h0 = h; while (contrast(h, seat) < reads && l < 0.98) h = lighter(h0, l += 0.01);
+    return h;
+  };
   let theme = "Pigment";
   const applyTheme = name => {
     if (!PACKS[name]) return; theme = name; cKept.clear(); const v = PACKS[name][1], m = MAT[name] || MAT.Gruvbox, st = document.documentElement.style;
     for (const k of PACK_OPT) st.removeProperty("--" + k);
     for (const k in v) st.setProperty("--" + k, v[k]);
+    // (item 995) the words' twins; the quiet inks are only for words, so they are lifted in place
+    for (const k in v) if (!/^(bg|panel|deep|line)$/.test(k)) st.setProperty("--" + k + "-t", wordInk(v[k], k === "growth" || k === "green" ? READS_GOOD : READS));
+    // (a pack that leaves its class ramp to the sheet has its ramp's words mixed here the same way)
+    ["fg", "dim", "faint", "line2"].forEach((k, i) => { if (!v["class-" + i]) st.setProperty("--class-" + i + "-t", wordInk(mixh(v[m.metal], v[k], [0.8, 0.76, 0.7, 0.76][i]))); });
+    st.setProperty("--dim", wordInk(v.dim)); st.setProperty("--faint-text", wordInk(mixh(v.faint, v.fg, 0.3)));
     st.setProperty("--metal", "var(--" + m.metal + ")"); st.setProperty("--lift", m.lift + "%");
     // a pack that casts no metal has cut corners: the bronze is its line2, unmixed
     if (m.metal === "line2") st.setProperty("--bronze", "var(--line2)"); else st.removeProperty("--bronze");

@@ -41,7 +41,7 @@
   function tutBoxHTML(id) {
     const t = TEXT.tutorial[id], badges = t.text.slice(1).map(line => {
       const k = line.indexOf(": "), what = line.slice(0, k), does = line.slice(k + 2);
-      return '<span class="badge"' + (TUT_INK[what] ? ' style="--b:var(--' + TUT_INK[what] + ')"' : "") + "><b>" + esc(what) + "</b> " + esc(does) + "</span>";
+      return '<span class="badge"' + (TUT_INK[what] ? ' style="--b:var(--' + TUT_INK[what] + '-t)"' : "") + "><b>" + esc(what) + "</b> " + esc(does) + "</span>";
     }).join("");
     return '<b class="th">' + esc(t.title) + "</b><div>" + rich(t.text[0]) + "</div>" + (badges ? '<div class="badges">' + badges + "</div>" : "") +
       '<div class="row"><button id="tut-ok" aria-pressed="true">Got it</button><button id="tut-off">Turn tutorials off</button></div>';
@@ -50,17 +50,27 @@
   // a part too large for any of those (a pane, the map) in that part's lower corner.
   // (Item 970: and off what a player reads next to it. Along each side the box slides from its
   // natural place until it covers none of these; only if no side has such a place does it
-  // take the natural one. The rail's box stands at the rail's foot, clear of the page's head.)
-  const TUT_CLEAR = "#timebox, #waiting, #parked, #alerts [data-alert], #pins > section, #rail, #strata, #panelhead, #paneltabs, #top, .maptools, #modemenu";
+  // look further: the nearest clear place anywhere in the frame (item 1020), and its natural
+  // place only when the whole frame has none. The rail's box stands at the rail's foot, clear
+  // of the page's head.)
+  const TUT_CLEAR = "#timebox, #waiting, #parked, #alerts [data-alert], #pins > section, #rail, #strata, #panelhead, #paneltabs, #top, .maptools, #modemenu, #lvup";
   // (a part inside a page that scrolls is ringed where it shows, and no further than the page's edge)
   function tutRect(el) {
     const r = el.getBoundingClientRect(), pane = el.closest(".pane"); if (!pane || pane === el) return r;
     const p = pane.getBoundingClientRect(), top = Math.max(r.top, p.top), bottom = Math.min(r.bottom, p.bottom);
     return { left: r.left, width: r.width, top, height: Math.max(0, bottom - top) };
   }
+  // (Item 1021: a card that opens over a box's part takes the box away with it at once. A box shut
+  // so before its reading time is not spent: it comes again when its part is next on the screen.)
+  function tutUnder() {
+    const id = TUT.cur, el = id && tutTarget(id); if (!el || !tutCovered(el)) return false;
+    if (Date.now() - TUT.since < TUT_READ) { TUT.seen = TUT.seen.filter(x => x !== id); tutKeep(); TUT.queue.push(id); }
+    tutClose(); return true;
+  }
   function tutPlace() {
+    if (tutUnder()) return;
     const el = tutTarget(TUT.cur), box = $("tutor"), ring = $("tutring");
-    if (!el || tutCovered(el) || tutRect(el).height < 12) { if (++TUT.miss > 2) tutClose(); return; }
+    if (!el || tutRect(el).height < 12) { if (++TUT.miss > 2) tutClose(); return; }
     TUT.miss = 0;
     // (places are counted from inside the frame's own border)
     const fr = $("frame"), f = fr.getBoundingClientRect(), r = tutRect(el), g = 10;
@@ -82,7 +92,15 @@
       }
       return null;
     };
-    let [x, y] = slid() || tries.find(([x, y]) => fits(x, y)) || [x0 + r.width - w - g, y0 + r.height - h - g];
+    const near = () => {
+      let best = null, least = Infinity;
+      for (let y = top; y <= f.height - g - h; y += 8) for (let x = g; x <= f.width - g - w; x += 8) {
+        const away = Math.hypot(Math.max(0, x0 - x - w, x - x0 - r.width), Math.max(0, y0 - y - h, y - y0 - r.height));
+        if (away >= g && away < least && clear(x, y)) { least = away; best = [x, y]; }
+      }
+      return best;
+    };
+    let [x, y] = slid() || near() || tries.find(([x, y]) => fits(x, y)) || [x0 + r.width - w - g, y0 + r.height - h - g];
     x = Math.max(g, Math.min(f.width - g - w, x)); y = Math.max(top, Math.min(f.height - g - h, y));
     box.style.left = Math.round(x) + "px"; box.style.top = Math.round(y) + "px";
   }
@@ -121,6 +139,7 @@
   function tutScan() {
     if (!tutOn() || !started) { if (TUT.cur) tutClose(); return; }
     const c = $("card"), clock = $("clock");
+    tutUnder();
     if (TUT.cur === "clock" && clock.dataset.run === "1") tutClose();
     if (clock.dataset.first === "1") tutor("clock");
     if (clock.dataset.run === "1") tutor("ticker");
