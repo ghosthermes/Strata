@@ -353,7 +353,11 @@
   // the volume and no hover ticks, until they set the sound themselves (then their settings stand).
   // (inside try: a browser that refuses storage throws on the mere read, and this line runs at start)
   try { if (!localStorage.getItem("strata-sound") && matchMedia("(prefers-reduced-motion: reduce)").matches) Object.assign(sndSet, { vol: 0.4, hover: false }); } catch (e) {}
-  try { Object.assign(sndSet, JSON.parse(localStorage.getItem("strata-sound") || "{}")); } catch (e) {}
+  // (item 994: a kept setting of another kind than its default is left out: a damaged one stopped the sound with a script error)
+  try {
+    const kept = JSON.parse(localStorage.getItem("strata-sound") || "{}") || {}, sort = v => v === null ? "null" : typeof v, sound = (o, d) => Object.fromEntries(Object.entries(o).filter(([k, v]) => !(k in d) || sort(v) === sort(d[k])));
+    const el = Object.assign({}, sndSet.el, sound(kept.el || {}, sndSet.el)); Object.assign(sndSet, sound(kept, sndSet), { el });
+  } catch (e) {}
   const sndSave = () => { try { localStorage.setItem("strata-sound", JSON.stringify(sndSet)); } catch (e) {} };
   const SND_MOP = ["lords", "capital", "council", "directorate", "lords"];
   // which legend kinds are heard, and which wins when several land in one month

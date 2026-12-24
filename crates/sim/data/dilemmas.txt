@@ -56,7 +56,7 @@ voice = ex vanguard
 title = A preacher says the land was stolen
 text = A wandering preacher draws crowds near {region}. The sermon is simple: the fields were common once, and the lords' charters are forgeries.
 option = Endow a rival shrine | 70 | info -0.13, ruling.org @rival_shrine_unity | The lords of {region} endowed a shrine to preach obedience.
-option = Burn the preacher | 15 | ex.org +0.1, info -0.048, tribute +0.06 | A preacher was burned at {region}. The sermon outlived him.
+option = Burn the preacher | 15 | ex.org +0.1, info -0.048, tribute +0.06 | A preacher was burned at {region}. The villages are meeting over it.
 option = Let the crowds hear it | 0 | info +0.08 | The preacher at {region} was left to speak.
 
 [fat_year]
@@ -307,10 +307,10 @@ when = war > 0, treasury < 40
 cooldown = 8
 voice = ruling aware
 title = The war chest is empty
-text = The paymasters at {region} have nothing left to count. The soldiers have had promises for two months, and promises do not buy bread in a garrison town.
+text = The paymasters at {region} have nothing left to count. The soldiers have had two months of promises, and the bakers in a garrison town want coin.
 option = Borrow from the merchants | -120 | ruling.org -0.1, info +0.048 | The war was paid for with a loan from the merchants of {region}, on their terms.
 option = Levy the districts | -90 | hunger +0.06, tribute +0.056, info +0.08 | A war levy was laid on the districts of {region}.
-option = Let the pay fall behind | 0 | front -0.08, tribute +0.016 | The soldiers' pay was let fall behind.
+option = Let the pay fall behind | 0 | front -0.08, tribute +0.016 | The soldiers' pay fell behind.
 
 [war_assemblies]
 mode = communal
@@ -429,7 +429,7 @@ voice = ex vanguard
 omen = Since the thaw the presses at {region} have been printing things nobody cleared.
 title = The thaw is running ahead of you
 text = You loosened the censors. At {region} they now print what the plant committees say about the Directorate, and people queue to read it.
-option = Let it run | 0 | ex.org +0.1, ruling.org -0.08, hunger -0.064 | The thaw at {region} was let run.
+option = Let it run | 0 | ex.org +0.1, ruling.org -0.08, hunger -0.064 | The thaw at {region} ran on.
 option = Freeze it again | 0 | repeal:thaw +1, info +0.096, hunger +0.096, ex.org -0.1 | The thaw at {region} was ended by order, and the presses were sealed.
 option = Wait and watch | 0 | info +0.064 | The Directorate watched the thaw at {region} and did nothing.
 
@@ -526,7 +526,7 @@ voice = ex vanguard
 title = They remember the names
 text = A retainer who rode down the granary march was found in a ditch outside {region}. Nobody in the village saw anything.
 option = Take hostages from the village | 20 | ex.org -0.08, militia +0.1, tribute +0.048, info +0.128 | Hostages were taken from a village of {region} for a dead retainer.
-option = Pay the widow and let it lie | 30 | ruling.org -0.07, tribute -0.048 | The retainer's widow at {region} was paid, and the matter let lie.
+option = Pay the widow and let it lie | 30 | ruling.org -0.07, tribute -0.048 | The retainer's widow at {region} was paid, and nobody was charged.
 option = Hold an inquest | 0 | ex.org +0.03 | An inquest was held at {region} and found nothing.
 
 [remission_custom]
@@ -546,7 +546,7 @@ when = after:shortfall/2 > 1, after:shortfall/2 < 10
 cooldown = 15
 voice = ruling aware
 title = The false report has been found out
-text = The report from {region} said the plan was met. The centre has sent an auditor, and the auditor can count.
+text = The report from {region} said the plan was met. The centre has sent an auditor, and the stock falls short of the report.
 option = Give up the plant director | 0 | ruling.org -0.15, hunger -0.1, info +0.064 | The plant director of {region} was given up to the auditor.
 option = Buy the auditor | 70 | ruling.org +0.07, tools -0.04, info +0.096 | The auditor sent to {region} went home with a good report and a full case.
 option = Let the auditor report | 0 | ruling.org -0.04, hunger +0.032 | The auditor's report on {region} went up the line as written.

@@ -226,7 +226,7 @@
         const cell = juCell(key), at = juAt(cell), mk = juAt(cell && cell.querySelector(".k")), mag = Math.min(1, jump / 0.5), up = b > was, el = fig();
         if (at && mk) {
           if (el) put(el, was);
-          const roll = () => { JU.rolls.delete("fig:" + key); juRoll("fig:" + key, fig, was, JU.shown[f], put, { dur: 520, done: e => juInk(e, up ? juGood() : juBad(), mag, "fig:" + key) }); };
+          const roll = () => { JU.rolls.delete("fig:" + key); if (!JU.shown) return; /* (the realm fell, or was left, inside the beat) */ juRoll("fig:" + key, fig, was, JU.shown[f], put, { dur: 520, done: e => juInk(e, up ? juGood() : juBad(), mag, "fig:" + key) }); };
           JU.rolls.set("fig:" + key, { el: fig, from: was, to: b, put, t0: performance.now() + 1e6, dur: 520 }); juRun();   // (held for the beat)
           juSound(up ? "coin_in" : "coin_out", mag);
           // (no chips: a treasury is a store, not a volatile thing. Its mark takes the light and cools, then the figure rolls)
