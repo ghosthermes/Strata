@@ -22,7 +22,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 60000 });
   // a world eighty years on, where wars are more often under way
-  await p.click('[data-era="80"]'); await p.waitForTimeout(1500);
+  await p.click('[data-era="80"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.click('#begin'); await p.waitForTimeout(800);
   await p.mouse.move(5, 5);
   const L = await p.evaluate(() => STRATA_BENCH.living());

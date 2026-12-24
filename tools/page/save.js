@@ -14,7 +14,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(PAGE); await p.waitForTimeout(600);
+  await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 }); await p.waitForTimeout(600);
   await p.click('#begin'); await p.waitForTimeout(300);
   await p.click('#play'); await p.waitForTimeout(2500); await p.click('#play'); await p.waitForTimeout(300);
   await p.click('#savebtn'); await p.waitForTimeout(200);
@@ -22,7 +22,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('a code carries format 2, its generator and its map', d.f === 2 && d.g >= 1 && d.m > 0 && typeof d.k === 'string', d);
   const load = async c => {
     if (await p.$eval('#card', x => x.hidden)) { await p.click('#savebtn'); await p.waitForTimeout(150); }
-    await p.fill('#savecode', c); await p.click('#saveload'); await p.waitForTimeout(150);
+    await p.fill('#savecode', c); await p.click('#saveload'); await p.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 120000 }); await p.waitForTimeout(150);
     await p.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 120000 }); await p.waitForTimeout(300);
     const hidden = await p.$eval('#card', x => x.hidden);
     if (hidden) return '';
@@ -62,11 +62,11 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('games are kept by name, newest first', names.join() === 'Second,First', names);
   const badges = await p.$$eval('.slot:first-child .badge', xs => xs.map(x => x.textContent));
   check('each kept game shows its realm and date as badges', badges.length >= 2 && /^Y \d+ · \d{2} [A-Z][a-z]{2}$/.test(badges[1]), badges);
-  await p.click('.slot[data-slot="1"] [data-slotgo="load"]'); await p.waitForTimeout(800);
+  await p.click('.slot[data-slot="1"] [data-slotgo="load"]'); await p.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 120000 }); await p.waitForTimeout(800);
   const st0 = await p.evaluate(() => __strata.state());
   check('loading a kept game brings it back', st0 !== st1 && await p.$eval('#card', x => x.hidden), st0 === st1);
   await p.click('#savebtn'); await p.waitForTimeout(150);
-  await p.click('.slot[data-slot="0"] [data-slotgo="load"]'); await p.waitForTimeout(800);
+  await p.click('.slot[data-slot="0"] [data-slotgo="load"]'); await p.waitForFunction(() => document.getElementById('loading').hidden, null, { timeout: 120000 }); await p.waitForTimeout(800);
   check('and the other kept game is the later one', await p.evaluate(() => __strata.state()) === st1, '');
   await p.click('#savebtn'); await p.waitForTimeout(150);
   await p.click('.slot[data-slot="1"] [data-slotgo="over"]'); await p.waitForTimeout(150);
