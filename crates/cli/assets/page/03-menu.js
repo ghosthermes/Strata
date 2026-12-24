@@ -31,7 +31,7 @@
     if (!started) return;
     pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
-    c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich("Your game is kept on this device at the end of every month.") + '</div><div class="decs">' +
+    c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich(saveNote ? "This game is not being kept on this device. Save and load has its code to copy." : "Your game is kept on this device at the end of every month.") + '</div><div class="decs">' +
       '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
       '<button id="m-main"><span>Main menu</span><small>this game stays under Continue until a new one has run a month</small></button>' +
       '<button id="m-theme"><span>Theme</span></button>' +
