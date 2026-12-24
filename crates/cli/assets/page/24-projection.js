@@ -1128,7 +1128,7 @@ void main() {
   // picture kept for the map (the ground's squares, the buildings, the lamps, the weather) and the
   // logo. All of them are let go here and painted again when next asked for.
   function cardPaint() {
-    drawLogo(); workSprites.clear(); wayReset(); chartSplot = null; startTint = null;
+    drawLogo(); workSprites.clear(); wayReset(); startTint = null;
     SEA_GL.matKey = null; SEA_GL.sentMat = null; SEA_GL.sentLamp = null; SEA_GL.sentSky = null;
     NIGHT.cv = null; NIGHT.lamp = null; WX.key = "";
     if (GR) { GR.chunks.clear(); GR.bases = {}; GR.tint = null; GR.tintKey = ""; }

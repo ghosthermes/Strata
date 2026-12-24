@@ -8,15 +8,24 @@
     for (const [k, t] of keep) th[k] = Object.assign({}, t, { beats: t.beats.slice(-4) });
     return { th, sc: seenCause, sr: seenRisk, st: seenThreat, sb: seenBrew, ad: afterDue, oy: omenYear, s: story, ml: moodLog };
   }
+  // (item 993: a code may come from anyone. The page draws these parts, so each is taken only as the
+  // kind of thing the game itself writes; a script put where a year belongs ran in the page.)
   function storyRestore(m) {
     if (!m || typeof m !== "object") return;
-    const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+    // (item 1000: the story so far was kept with the names as they were spelled then, "Haaair"; it
+    // is read with a letter twice at most, as the engine writes them now: `names::ease`)
+    m = JSON.parse(JSON.stringify(m).replace(/([a-z])\1\1+/gi, (s, c) => s[0] + c.toLowerCase()));
+    const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {}, num = x => typeof x === "number" && Number.isFinite(x), here = r => Number.isInteger(r) && r >= 0 && r < world.regions.length;
+    const face = f => Array.isArray(f) && f.length > 5 && f.every((x, i) => i === 0 || i === 4 ? typeof x === "string" : x === null || num(x)) ? f : null;
     threads = {};
-    for (const [k, t] of Object.entries(obj(m.th))) if (t && Array.isArray(t.beats)) threads[k] = t;
+    for (const [k, t] of Object.entries(obj(m.th))) {
+      const beats = t && Array.isArray(t.beats) ? t.beats.filter(b => Array.isArray(b) && num(b[0]) && num(b[1])).map(b => [b[0], b[1], String(b[2]), b[3] ? 1 : 0]) : [];
+      if (beats.length) threads[k] = { key: k, beats, title: String(t.title || ""), reg: here(t.reg) ? t.reg : -1, face: face(t.face), go: String(t.go || "overview"), open: !!t.open, y: num(t.y) ? t.y : beats[beats.length - 1][0], omen: num(t.omen) ? t.omen : undefined };
+    }
     seenCause = obj(m.sc); seenRisk = obj(m.sr); seenThreat = obj(m.st); seenBrew = obj(m.sb);
-    afterDue = Array.isArray(m.ad) ? m.ad : []; omenYear = +m.oy || -99;
-    moodLog = Array.isArray(m.ml) ? m.ml.filter(x => Array.isArray(x) && x.length === 4).slice(-24) : [];
-    if (m.s && typeof m.s.quiet === "number") story = { quiet: m.s.quiet, told: obj(m.s.told) };
+    afterDue = Array.isArray(m.ad) ? m.ad.filter(a => a && here(a.reg) && num(a.y) && num(a.unrest) && num(a.hunger)).map(a => Object.assign({}, a, { key: String(a.key), what: String(a.what) })) : []; omenYear = +m.oy || -99;
+    moodLog = Array.isArray(m.ml) ? m.ml.filter(x => Array.isArray(x) && x.length === 4 && num(x[0]) && num(x[1]) && (x[3] === null || num(x[3]))).map(x => [x[0], x[1], String(x[2]), x[3]]).slice(-24) : [];
+    if (m.s && num(m.s.quiet)) story = { quiet: m.s.quiet, told: obj(m.s.told) };
   }
   // ---------- save codes (item 285) ----------
   // Thesis: a save is the seed and the player's choices, replayed, so it is small and it never
@@ -39,7 +48,7 @@
   };
   // A parsed code lifted to SAVE_FORMAT, or a reason it cannot be.
   function liftSave(d) {
-    if (!d || typeof d !== "object" || !Array.isArray(d.log) || !(d.seed > 0)) return "That is not a Strata save code.";
+    if (!d || typeof d !== "object" || !Array.isArray(d.log) || typeof d.seed !== "number" || !(d.seed > 0)) return "That is not a Strata save code.";
     let f = d.f === undefined ? 1 : d.f;
     if (!Number.isInteger(f) || f < 1) return "That is not a Strata save code.";
     if (f > SAVE_FORMAT) return "This save was made on a newer build of the game (save format " + f + ", this build reads up to " + SAVE_FORMAT + "). Open it on version " + (d.v || "a later one") + " or later.";
@@ -136,10 +145,16 @@
     if (!started || broken || MADE.busy || ENG.fresh || !keptCode || opsNow() === keptOps) return;
     try { if (localStorage.getItem(SAVE_KEY) === keptCode) autosave(); } catch (e) {}
   });
+  // (item 990: at a month's end the game is kept before the page has read the new month's figures, so
+  // Continue named the month before the one it opened. The days in the log are the game's own count.)
+  function datedByLog(m) {
+    const n = LOG.reduce((a, op) => a + (typeof op === "number" ? op : 0), 0), mo = Math.floor(n / DAYS);
+    return Object.assign(m, { name: m.name.replace(/\d+$/, String(era + Math.floor(mo / 12) + 1)), y: era + Math.floor(mo / 12) + 1, mo: mo % 12, d: n % DAYS + 1 });
+  }
   function autosave() {
     if (!started || driftUp()) return;
     if (!keepsHere()) { tabLook(); return; }
-    try { const code = saveCode(); localStorage.setItem(SAVE_KEY, code); keptCode = code; keptOps = opsNow(); if (saveNote) { saveNote.remove(); saveNote = null; } autosaveWarned = false; try { const m = slotNow(""); delete m.code; localStorage.setItem(SAVE_META, JSON.stringify(m)); } catch (e) {} try { ledgerKeep(); } catch (e) {} }
+    try { const code = saveCode(); localStorage.setItem(SAVE_KEY, code); keptCode = code; keptOps = opsNow(); if (saveNote) { saveNote.remove(); saveNote = null; } autosaveWarned = false; try { const m = datedByLog(slotNow("")); delete m.code; localStorage.setItem(SAVE_META, JSON.stringify(m)); } catch (e) {} try { ledgerKeep(); } catch (e) {} }
     catch (e) { if (!autosaveWarned && !broken) { autosaveWarned = true; try { saveNote = pinned("<b>This game is not being kept.</b> " + (storeOpen() ? "This browser has no room left for it." : "This browser does not let the game store anything here.") + " Press here to copy its save code, which brings it back.", saveCard); } catch (_) {} } }
   }
   // ---------- the ledger of reigns (item 268) ----------

@@ -475,7 +475,7 @@
   // region, as apparent as the weight of what lies beneath (the caller says how heavy).
   // On top, the borders as a wire chart: a node wherever three or more regions meet, more nodes
   // where a border turns, and straight sharp rays between them in each side's colour.
-  let chartGeo = null, chartSplot = null;
+  let chartGeo = null;
   function chartBuild() {
     // on a looping map the cells past an edge are the ones across the seam
     const cell = LOOP ? (x, y) => { if (y < 0) { y = -y - 1; x = W - 1 - x; } else if (y >= H) { y = 2 * H - 1 - y; x = W / 2 - 1 - x; } return world.region[y * W + ((x % W) + W) % W]; }
@@ -612,36 +612,92 @@
     return r => 0.18 + 0.82 * Math.sqrt(m[r] / top);
   }
   const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), h = (a, b) => { let n = (a * 374761393 + b * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }; return (h(xi, yi) * (1 - u) + h(xi + 1, yi) * u) * (1 - v) + (h(xi, yi + 1) * (1 - u) + h(xi + 1, yi + 1) * u) * v; };
-  const CHART_DITH = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   let startTint = null;
+  // ---------- the stains (item 1049) ----------
+  // Raven, 24 Dec 2026, of the squares: "make the colored squares thing into a finer pixel dither in
+  // the similar style. the vector stuff looks cool as hell but the implementation does look dated".
+  // Thesis: the stain is dithered once at the whole map's size and stretched, so a zoom costs
+  // nothing. Counter: stretched, its grain is squares as large as a town. Synthesis: what does not
+  // change (how far each spot lies from its seat and from its region's edge) is worked out once, a
+  // few spots a tile; the grain is laid at the screen's own size over the part in view, so it is as
+  // fine near as far. It is counted from the land's corner, so it moves with the land.
+  const STAIN_PX = 2, STAIN_TURNED = 4, STAIN_FINE = 4, STAIN_RIM = 1.1;   // CSS pixels a grain, on the flat map and on a projected one (its sheet is turned and shrunk on the way to the screen, where a finer grain beats into bands); spots a tile; tiles over which a stain thins at its region's edge
+  const STAIN_DITH = (() => { const b = [0]; let n = 1; const m = [[0, 2], [3, 1]]; let a = b; while (n < 8) { const o = new Array(4 * n * n); for (let y = 0; y < 2 * n; y++) for (let x = 0; x < 2 * n; x++) o[y * 2 * n + x] = 4 * a[(y % n) * n + (x % n)] + m[y / n | 0][x / n | 0]; a = o; n *= 2; } return Uint8Array.from(a, v => Math.round((v + 0.5) * 255 / 64)); })();
+  const STAIN_PAST = 48, STAIN_REST = 140;   // grains a sheet is laid past the view; milliseconds a zoom must rest
+  let stainLand = null, stainSheets = [], stainAt = 0, stainMoved = -1e9, stainDue = 0;
+  function stainBuild() {
+    const N = STAIN_FINE, FW = W * N, FH = H * N, reg = new Int16Array(FW * FH), far = new Uint8Array(FW * FH), rim = new Uint8Array(FW * FH), R = world.region;
+    const tiles = new Float64Array(world.regions.length); for (let i = 0; i < W * H; i++) if (R[i] >= 0) tiles[R[i]]++;
+    const at = (x, y) => { if (LOOP) { if (y < 0) { y = -1 - y; x = W - 1 - x; } else if (y >= H) { y = 2 * H - 1 - y; x = W / 2 - 1 - x; } return R[y * W + ((x % W) + W) % W]; } return x < 0 || y < 0 || x >= W || y >= H ? -1 : R[y * W + x]; };
+    for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
+      const r = R[ty * W + tx], near = [];
+      if (r >= 0) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if ((dx || dy) && at(tx + dx, ty + dy) !== r) near.push(dx, dy);
+      const cap = r >= 0 ? world.regions[r].cap : null, size = r >= 0 ? Math.sqrt(tiles[r]) : 1;
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const o = (ty * N + j) * FW + tx * N + i; if (r < 0) { reg[o] = -1; continue; }
+        const px = (i + 0.5) / N, py = (j + 0.5) / N, fx = tx + px, fy = ty + py;
+        let e = STAIN_RIM * STAIN_RIM; for (let k = 0; k < near.length; k += 2) { const ex = Math.max(near[k] - px, px - near[k] - 1, 0), ey = Math.max(near[k + 1] - py, py - near[k + 1] - 1, 0) * ASP, d = ex * ex + ey * ey; if (d < e) e = d; }
+        let ax = Math.abs(fx - cap[0] - 0.5); if (LOOP && ax > W / 2) ax = W - ax;   // (a land across the seam is one lump)
+        const wob = 0.75 + 0.5 * vnoise(fx * 0.23 + r * 7.1, fy * 0.34 - r * 3.3);
+        reg[o] = r; far[o] = Math.min(255, Math.hypot(ax, (fy - cap[1] - 0.5) * ASP) / (size * wob) * 170); rim[o] = 255 * Math.sqrt(e) / STAIN_RIM;
+      }
+    }
+    // a small sheet of noise: it breaks up the steps between spots, and it is what unrest eats by
+    const grit = new Uint8Array(4096); for (let k = 0; k < 4096; k++) grit[k] = hash(k & 63, (k >> 6) + 31) * 256;
+    stainLand = { of: world, FW, FH, reg, far, rim, grit };
+  }
+  const inkInt = (c, a) => { const [r, g, b] = hex(c); return ((Math.round(a * 255) << 24) | (b << 16) | (g << 8) | r) >>> 0; };
+  function stainDraw(ctx, cols, wt, holes) {
+    if (!stainLand || stainLand.of !== world) { stainBuild(); stainSheets = []; }
+    const dpr = window.devicePixelRatio || 1, D = Math.max(1, Math.round((pjOn() ? STAIN_TURNED : STAIN_PX) * dpr)), g = D / dpr, NR = wt.length;
+    // the part of this copy in view, in grains counted from the land's corner
+    const GX = Math.ceil(W * cw / g), GY = Math.ceil(H * chh / g), a0 = Math.max(0, Math.floor(VIS[0] / g)), b0 = Math.max(0, Math.floor(VIS[1] / g)), a1 = Math.min(GX, Math.ceil(VIS[2] / g)), b1 = Math.min(GY, Math.ceil(VIS[3] / g));
+    if (a1 <= a0 || b1 <= b0) return;
+    const key = [D, cols.join(""), wt.map(w => Math.round(w * 50)).join("."), holes ? F.r.map(s => s[4].toFixed(2)).join(",") : ""].join("|"), now = performance.now();
+    // a sheet is laid a little past the view, so a pan slides over it; and while a zoom is under way
+    // the sheet at hand is stretched, and laid afresh when the zoom rests
+    let sh = stainSheets.find(q => q.key === key && q.cw === cw && q.x <= a0 && q.y <= b0 && q.x + q.nx >= a1 && q.y + q.ny >= b1);
+    if (!sh && stainAt !== cw) { stainAt = cw; stainMoved = now; }
+    if (!sh && now - stainMoved < STAIN_REST) {
+      sh = stainSheets.find(q => { const f = q.cw / cw; return q.key === key && f > 0.6 && f < 1.7 && q.x <= Math.floor(a0 * f) && q.y <= Math.floor(b0 * f) && (q.x + q.nx >= Math.ceil(a1 * f) || q.x + q.nx >= q.GX) && (q.y + q.ny >= Math.ceil(b1 * f) || q.y + q.ny >= q.GY); });
+      if (sh && !stainDue) stainDue = setTimeout(() => { stainDue = 0; if (stainAt === cw) stainMoved = -1e9; mapSoon(); }, STAIN_REST);
+    }
+    if (!sh) {
+      const x0 = Math.max(0, a0 - STAIN_PAST), y0 = Math.max(0, b0 - STAIN_PAST), nx = Math.min(GX, a1 + STAIN_PAST) - x0, ny = Math.min(GY, b1 + STAIN_PAST) - y0;
+      sh = stainSheets.length >= 12 ? stainSheets.pop() : { cv: document.createElement("canvas") }; Object.assign(sh, { key, D, cw, x: x0, y: y0, nx, ny, GX, GY });
+      const cv = sh.cv; if (cv.width !== nx || cv.height !== ny) { cv.width = nx; cv.height = ny; }
+      const c2 = cv.getContext("2d"), img = c2.createImageData(nx, ny), out = new Uint32Array(img.data.buffer), { FW, FH, reg, far, rim, grit } = stainLand;
+      // each region's stain by how far off the seat, and its two inks: the grain, and the heart where it is thick
+      const lv = new Uint8Array(NR * 256), ink = new Uint32Array(NR), core = new Uint32Array(NR), eat = new Float32Array(NR), hot = inkInt(C("red"), 0.9);
+      for (let r = 0; r < NR; r++) {
+        const w = wt[r], reach = 0.55 + 0.75 * w, un = holes ? F.r[r][4] : 0;
+        for (let k = 0; k < 256; k++) lv[r * 256 + k] = 255 * Math.min(1, w * Math.max(0, 1 - k / 170 / reach) ** 0.7 * 0.95);
+        ink[r] = inkInt(cols[r], 0.42 + 0.38 * w); core[r] = inkInt(cols[r], Math.min(1, 0.6 + 0.4 * w)); eat[r] = Math.max(0, un - 0.15) * 0.75 * 256;
+      }
+      const sx = g / cw * STAIN_FINE, sy = g / chh * STAIN_FINE;
+      for (let y = 0, o = 0; y < ny; y++) {
+        const gy = y + y0, fy = (gy + 0.5) * sy, dy = (gy & 7) << 3, ny6 = (gy & 63) << 6;
+        for (let x = 0; x < nx; x++, o++) {
+          const gx = x + x0, q = grit[ny6 | (gx & 63)], q2 = grit[((gx + 23 & 63) << 6) | (gy & 63)];
+          let ix = (gx + 0.5) * sx + q / 256 - 0.5 | 0, iy = fy + q2 / 256 - 0.5 | 0; if (ix >= FW) ix = FW - 1; if (iy >= FH) iy = FH - 1;
+          const i = iy * FW + ix, r = reg[i]; if (r < 0) continue;
+          const v = lv[r << 8 | far[i]] * rim[i] >> 8, t = STAIN_DITH[dy | gx & 7]; if (v <= t) continue;
+          // unrest eats holes in the lump; a region close to breaking shows a few hot grains
+          if (q < eat[r]) { if (F.r[r][4] > 0.6 && q < 13) out[o] = hot; continue; }
+          out[o] = v - t > 96 ? core[r] : ink[r];
+        }
+      }
+      c2.putImageData(img, 0, 0); cv.ver = (cv.ver || 0) + 1;   // (drawn afresh in place: item 894)
+    } else stainSheets.splice(stainSheets.indexOf(sh), 1);
+    stainSheets.unshift(sh);
+    const q = g * cw / sh.cw; ctx.imageSmoothingEnabled = false; ctx.drawImage(sh.cv, sh.x * q, sh.y * q, sh.nx * q, sh.ny * q);
+  }
+  // ?bench, for tools/page/concview.js: the grain on the screen in CSS pixels, and how much of the sheets it covers
+  if (BENCH) BENCH.stain = () => { const now = stainSheets.filter(q => q.cw === cw); let n = 0, all = 0; for (const q of now) { const d = q.cv.getContext("2d").getImageData(0, 0, q.nx, q.ny).data; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; all += q.nx * q.ny; } return now.length ? { grain: now[0].D / (window.devicePixelRatio || 1), part: n / all } : null; };
   function drawWire(ctx, colOf, weightOf, tag, holes, rayOf = colOf, wash = false) {
     if (!(cw > 0)) return;
     if (!chartGeo) chartBuild();
-    // ---- splotches, kept on their own canvas until something beneath them changes; made at the
-    // whole-map size and stretched when zoomed, so a zoom costs no rebuild
-    const bc = cw0, bch = cw0 * ASP;
-    // (kept until a stain's colour or weight changes: the key holds both, whatever the view)
-    const wt = world.regions.map((_, r) => weightOf(r)), cols = world.regions.map((_, r) => colOf(r));
-    const dpr = window.devicePixelRatio || 1, key = [tag, W, H, bc.toFixed(3), dpr, holes ? F.r.map(s => s[4].toFixed(2)).join(",") : "", wt.map(w => Math.round(w * 50)).join("."), cols.join("")].join("|");
-    if (!wash && (!chartSplot || chartSplot.key !== key)) {
-      const cv = (chartSplot && chartSplot.cv) || document.createElement("canvas"), B = Math.max(2, Math.round(bc * 0.42)), nx = Math.ceil(bc * W / B), ny = Math.ceil(bch * H / B);
-      cv.width = Math.round(nx * B * dpr); cv.height = Math.round(ny * B * dpr);
-      const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const tiles = new Float64Array(world.regions.length); for (let i = 0; i < W * H; i++) if (world.region[i] >= 0) tiles[world.region[i]]++;
-      const red = C("red");
-      for (let by = 0; by < ny; by++) for (let bx = 0; bx < nx; bx++) {
-        const fx = (bx + 0.5) * B / bc, fy = (by + 0.5) * B / bch, r = world.region[Math.min(H - 1, fy | 0) * W + Math.min(W - 1, fx | 0)]; if (r < 0) continue;
-        const cap = world.regions[r].cap, d = Math.hypot(fx - cap[0] - 0.5, (fy - cap[1] - 0.5) * ASP), R = Math.sqrt(tiles[r]) * (0.55 + 0.75 * wt[r]);
-        // a soft lump around the capital, its edge broken up by slow noise
-        const wob = 0.75 + 0.5 * vnoise(fx * 0.23 + r * 7.1, fy * 0.34 - r * 3.3), v = wt[r] * Math.max(0, 1 - d / (R * wob)) ** 0.7 * 0.95;
-        if (v <= (CHART_DITH[(bx & 3) + (by & 3) * 4] + 0.5) / 16) continue;
-        // unrest eats holes in the lump; a region close to breaking shows a few hot grains
-        const un = F.r[r][4], grain = hash(bx * 3 + 11, by * 5 + r);
-        if (holes && grain < Math.max(0, un - 0.15) * 0.75) { if (un > 0.6 && grain < 0.05) { g.globalAlpha = 0.9; g.fillStyle = red; g.fillRect(bx * B, by * B, B - (B > 2 ? 1 : 0), B - (B > 2 ? 1 : 0)); } continue; }
-        g.globalAlpha = 0.22 + 0.42 * wt[r]; g.fillStyle = cols[r]; g.fillRect(bx * B, by * B, B - (B > 2 ? 1 : 0), B - (B > 2 ? 1 : 0));
-      }
-      cv.ver = (cv.ver || 0) + 1; chartSplot = { cv, key, w: nx * B, h: ny * B };
-    }
+    const cols = world.regions.map((_, r) => colOf(r));
     const sm = ctx.imageSmoothingEnabled;
     // (where the plate is drawn, item 686, the wash, the realms' edges and the pick are in it)
     if (wash && document.body.classList.contains("plate")) { plateRivers(ctx); return; }
@@ -655,7 +711,7 @@
         g.putImageData(img, 0, 0); startTint = { cv, key: k, w: world };
       }
       ctx.imageSmoothingEnabled = false; if (SL[1]) ctx.drawImage(startTint.cv, 0, 0, W * cw, H * chh);
-    } else { ctx.imageSmoothingEnabled = zoom <= 1.001; if (SL[1]) ctx.drawImage(chartSplot.cv, 0, 0, chartSplot.w * zoom, chartSplot.h * zoom); }
+    } else if (SL[1]) stainDraw(ctx, cols, world.regions.map((_, r) => weightOf(r)), holes);
     ctx.imageSmoothingEnabled = sm;
     if (!SL[3]) return;
     // ---- rays
