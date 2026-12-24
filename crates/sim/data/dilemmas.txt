@@ -22,6 +22,8 @@
 # against their name. Left out, it is an aware member of the exploited class.
 # again: <n> | the text when the question returns and its last answer under this reign was the
 # nth (from 0). It says what was done then and what is asked now. Left out, the first text is used.
+# arc = yes: a question that came with the reign arc (items 820 to 822), asked where the sheet's
+# `reign_arc` stands: a game saved before it is replayed without.
 # omen: what the realm hears while a great question is still gathering ({region}). It is sent
 # as a letter when the tests above hold or are four fifths of the way there.
 # option = label | cost | effects | legend line ({region})   (negative cost pays you)
@@ -846,6 +848,7 @@ option = Do neither | 0 | ruling.org -0.04, info +0.04 | Nothing was done at {re
 # did before it meets the same question again.
 
 [fields_claimed]
+arc = yes
 mode = tributary
 when = after:fat_year/1 > 2, after:fat_year/1 < 14
 cooldown = 15
@@ -860,6 +863,7 @@ option = Divide them by lot | 20 | ex.org -0.06, ruling.org -0.03 | The new fiel
 option = Let the roll stand | 0 | tribute +0.05, ex.org +0.06, info +0.096 | The new fields at {region} stayed on the lord's roll as demesne.
 
 [mill_broken]
+arc = yes
 mode = tributary
 when = after:mill_right/0 > 2, after:mill_right/0 < 14, org > 0.15
 cooldown = 15
@@ -871,6 +875,7 @@ option = Cut new stones and say nothing | 40 | tools +0.04, ex.org +0.05 | New s
 option = Let the querns turn | 0 | tribute -0.05, ruling.org -0.06, info -0.064 | The mill at {region} stood broken, and the villages ground by hand.
 
 [raise_spreads]
+arc = yes
 mode = capitalist
 when = after:walkout/0 > 1, after:walkout/0 < 12, org > 0.3
 cooldown = 15
@@ -882,6 +887,7 @@ option = Hold the line with the other owners | 30 | ruling.org +0.09, ex.org +0.
 option = Tie any raise to output | 0 | tools +0.04, w +0.04, ex.org +0.03 | Raises at {region} were tied to output.
 
 [strike_fund]
+arc = yes
 mode = capitalist
 when = after:walkout/2 > 1, after:walkout/2 < 12, org > 0.3
 cooldown = 15
@@ -893,6 +899,7 @@ option = Set up a company benefit scheme | 60 | ex.org -0.07, w +0.04, ruling.or
 option = Leave the fund alone | 0 | ex.org +0.07, union +0.05 | The strike fund at {region} was left alone.
 
 [quota_known]
+arc = yes
 mode = directorate
 when = after:shortfall/1 > 1, after:shortfall/1 < 10
 cooldown = 15
@@ -907,6 +914,7 @@ option = Put every quota back where it was | 20 | tools +0.05, hunger +0.064, ex
 option = Deny that any quota was lowered | 0 | info +0.112, ruling.org +0.03 | It was denied that any quota at {region} had been lowered.
 
 [campaign_tires]
+arc = yes
 mode = directorate
 when = after:samizdat/1 > 2, after:samizdat/1 < 12
 cooldown = 15
@@ -918,6 +926,7 @@ option = Take questions from the floor | 0 | info +0.112, ex.org +0.09, hunger -
 option = End the campaign | 0 | ruling.org -0.05, info +0.048 | The campaign at {region} was ended without notice.
 
 [lottery_contested]
+arc = yes
 mode = communal
 when = after:delegates_flats/1 > 1, after:delegates_flats/1 < 12
 cooldown = 15
@@ -929,6 +938,7 @@ option = Build more from the plan reserve | 90 | pop +0.004, hunger -0.2, tools 
 option = Let the draw stand | 0 | cadre.org +0.04, hunger +0.04 | The draw for the flats at {region} was let stand.
 
 [shift_stays]
+arc = yes
 mode = communal
 when = after:shortages/0 > 1, after:shortages/0 < 10
 cooldown = 15
@@ -942,6 +952,7 @@ option = Keep it posted | 0 | tools +0.05, hunger +0.064, cadre.org +0.04 | The 
 # ---------- Chains, third set (item 822) ----------
 
 [grain_hidden]
+arc = yes
 mode = tributary
 when = after:fat_year/0 > 1, after:fat_year/0 < 12
 cooldown = 15
@@ -953,17 +964,19 @@ option = Put the rate back where it was | 0 | tribute -0.07, ruling.org -0.06, i
 option = Write down the count they give | 0 | tribute -0.04, ex.org +0.04 | The stewards of {region} wrote down the count they were given.
 
 [town_roll]
+arc = yes
 mode = tributary
 when = after:market_charter/1 > 2, after:market_charter/1 < 14
 cooldown = 15
 voice = ruling reaction
 title = The town keeps runaways
 text = The wardens of the free market at {region} enter newcomers on the town roll and ask no lord's leave. Villages have lost their ploughmen to the town since the charter, and the lords want them fetched back.
-option = Fetch them back | 30 | bound +0.16, tools -0.08, militia +0.1, info +0.08 | Riders fetched the runaways out of the town at {region} and back to their villages.
+option = Fetch them back | 30 | bound +0.16, tools -0.1, militia +0.1, info +0.08 | Riders fetched the runaways out of the town at {region} and back to their villages.
 option = A year and a day makes them free | 0 | tools +0.09, ruling.org -0.09, tribute -0.05 | A year and a day on the town roll at {region} was made enough to be free.
 option = Leave it to the lords and the wardens | 0 | ruling.org -0.05, info +0.064 | The lords and the wardens of {region} were left to argue over the runaways.
 
 [works_idle]
+arc = yes
 mode = capitalist
 when = after:boom/0 > 2, after:boom/0 < 12
 cooldown = 15
@@ -975,17 +988,19 @@ option = Keep both open on short time | 60 | w +0.08, hunger -0.14, ruling.org -
 option = Wait for orders | 0 | w -0.05, info +0.08 | The new works at {region} waited for orders.
 
 [dividend_again]
+arc = yes
 mode = capitalist
 when = after:boom/1 > 1, after:boom/1 < 10
 cooldown = 15
 voice = ruling reaction
 title = The investors expect it every year
 text = A dividend was paid out at {region} in a good year. The investors have borrowed against the next one, and ask that it be paid out of the repair fund.
-option = Pay it out of the repair fund | -80 | tools -0.08, info +0.096, hunger +0.09 | A dividend was paid at {region} out of the repair fund.
+option = Pay it out of the repair fund | -80 | tools -0.08, info +0.096, hunger +0.12 | A dividend was paid at {region} out of the repair fund.
 option = Spend the fund on repairs | 0 | tools +0.09, ruling.org -0.12 | The repair fund at {region} was spent on repairs, and the investors went without.
 option = Pay a part of it | 0 | tools -0.04, ruling.org -0.04, info +0.048 | Part of a dividend was paid at {region}, and part of the repairs were done.
 
 [two_rates]
+arc = yes
 mode = capitalist
 when = after:arrivals/1 > 1, after:arrivals/1 < 12
 cooldown = 15
@@ -997,6 +1012,7 @@ option = Keep two rates and two gates | 20 | ex.org -0.12, w -0.06, info +0.064 
 option = Say nothing | 0 | w -0.05, ex.org -0.04 | Nothing was said about the two rates at {region}.
 
 [managers_wait]
+arc = yes
 mode = directorate
 when = after:shortfall/0 > 1, after:shortfall/0 < 10
 cooldown = 15
@@ -1008,6 +1024,7 @@ option = Put a bureau officer in every plant | 30 | ruling.org +0.1, ex.org -0.0
 option = Leave them to learn | 0 | tools -0.04, hunger +0.048 | The new managers of {region} were left to learn the plant.
 
 [copyists_home]
+arc = yes
 mode = directorate
 when = after:samizdat/0 > 2, after:samizdat/0 < 12
 cooldown = 15
@@ -1015,10 +1032,11 @@ voice = ex vanguard
 title = The copyists come home
 text = The copyists taken in the raid at {region} have served their terms. They have been given beds in the same hostels, and the younger hands ask them how the copying was done.
 option = Send them to another province | 30 | ex.org -0.1, info +0.08, hunger +0.04 | The copyists of {region} were sent on to another province.
-option = Give them work in the print shop | 0 | info +0.16, hunger -0.14, ex.org +0.08, ruling.org -0.06 | The copyists of {region} were given work in the state print shop.
+option = Give them work in the print shop | 0 | info +0.16, hunger -0.14, ex.org +0.08, ruling.org -0.1 | The copyists of {region} were given work in the state print shop.
 option = Have them watched | 0 | ex.org +0.06, ruling.org +0.03 | The copyists of {region} were left in the hostels and watched.
 
 [desks_empty]
+arc = yes
 mode = directorate
 when = after:purge_lists/2 > 1, after:purge_lists/2 < 12
 cooldown = 15
@@ -1030,6 +1048,7 @@ option = Promote from the benches | 40 | tools +0.05, ex.org -0.1, hunger -0.05 
 option = Leave the desks empty | 0 | tools -0.05, hunger +0.05 | The desks in the planning office at {region} were left empty.
 
 [cards_traded]
+arc = yes
 mode = communal
 when = after:shortages/2 > 1, after:shortages/2 < 10
 cooldown = 15
@@ -1041,6 +1060,7 @@ option = Raise the ration from the reserve | 90 | hunger -0.2, tools -0.02 | The
 option = Print names on the cards | 0 | cadre.org +0.06, hunger +0.05 | Names were printed on the ration cards at {region}.
 
 [norm_breaks]
+arc = yes
 mode = communal
 when = after:emulation/1 > 1, after:emulation/1 < 10
 cooldown = 15

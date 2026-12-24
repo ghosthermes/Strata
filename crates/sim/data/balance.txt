@@ -144,6 +144,13 @@ port_draws_people = 0.055
 # Arrivals at the gates, Set them to work: what it takes from the wage (-0.15)
 arrivals_work_wage = -0.21
 
+# ---- The reign arc (items 820 to 822) ----
+# 1: the fall of the seat's order waits on the last act, and the questions marked `arc` are asked.
+# 0: neither, as before the arc; a game saved before it replays so.
+reign_arc = 1
+# Toleration: what a tolerated church draws out of the unions (nothing before the arc).
+toleration_org = -0.09
+
 # ---- The last act (dilemmas.rs, item 820) ----
 # The order of the seat would fall, and the fall waits a year on the ruler's answer.
 # Fighting for the order is a throw against the capital's own figures: this much, more for rulers

@@ -32,6 +32,8 @@ pub struct Dilemma {
     /// About something already under way (a war, a general strike, a decree that outlived
     /// its war): asked as soon as its tests hold, without the wait between questions or the dice.
     pub urgent: bool,
+    /// Came with the reign arc: asked only where the sheet's `reign_arc` stands.
+    pub arc: bool,
     pub title: String,
     pub text: String,
     pub options: Vec<Choice>,
@@ -112,7 +114,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Dilemma { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], when: vec![], cooldown: 10, major: false, special: false, urgent: false, voice: (Role::Exploited, Sub::Aware), omen: String::new(), again: vec![], title: String::new(), text: String::new(), options: vec![] });
+                out.push(Dilemma { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], when: vec![], cooldown: 10, major: false, special: false, urgent: false, arc: false, voice: (Role::Exploited, Sub::Aware), omen: String::new(), again: vec![], title: String::new(), text: String::new(), options: vec![] });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("dilemmas.txt: bad line");
@@ -133,6 +135,7 @@ pub fn dilemmas() -> &'static [Dilemma] {
                 "major" => d.major = v == "yes",
                 "special" => d.special = v == "yes",
                 "urgent" => d.urgent = v == "yes",
+                "arc" => d.arc = v == "yes",
                 "cooldown" => d.cooldown = v.parse().expect("dilemmas.txt: cooldown"),
                 "voice" => {
                     let (r, s) = v.split_once(' ').expect("dilemmas.txt: voice needs a class and a stand");
@@ -701,9 +704,10 @@ impl Sim {
         }
         let mode = s.mode();
         let realm = self.realm();
+        let arc = crate::balance::sheet().reign_arc >= 1.0;
         let (mut open, mut urgent): (Vec<(usize, usize)>, Vec<(usize, usize)>) = (vec![], vec![]);
         for (di, d) in dilemmas().iter().enumerate() {
-            if d.special || !d.modes.contains(&mode) {
+            if d.special || !d.modes.contains(&mode) || (d.arc && !arc) {
                 continue;
             }
             if s.dilemma_used.get(&di).map(|&y| year - y < d.cooldown).unwrap_or(false) {

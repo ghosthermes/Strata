@@ -2957,7 +2957,7 @@ impl Sim {
             }
         }
         // (820) The order of the seat itself: the fall waits a year on the ruler's last act.
-        if capital == i && self.player_polity() == Some(pol) && self.seat.as_ref().map(|s| s.region == i && !s.over).unwrap_or(false) {
+        if crate::balance::sheet().reign_arc >= 1.0 && capital == i && self.player_polity() == Some(pol) && self.seat.as_ref().map(|s| s.region == i && !s.over).unwrap_or(false) {
             if year < self.regions[i].pressure.quelled_until {
                 // an order that was fought for and held is not put in question again so soon
                 let text = format!("Year {}: {} in {}, and the order, lately fought for, held.", year, label, self.regions[i].name);

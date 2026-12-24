@@ -80,6 +80,7 @@ sheet!(
     corvee_capacity, corvee_tools, combination_org, emergency_org, short_week_tools, staple_tools, kings_peace_unity, one_man_tools, papers_tools, state_press_clarity, established_church_clarity, plan_reserve_bread, extra_shift_tools, glut_wage_cut_bread, glut_write_off_tools, engineers_struck_tools, lower_quota_tools, board_seat_org, virgin_lands_capacity, new_commons_tools,
     party_propaganda, party_org_ruling, literacy_info, literacy_skill, revival_propaganda, closed_list_unrest, settle_tools, press_licensing_clarity, rival_shrine_unity, port_draws_people, arrivals_work_wage,
     inherited_floors,
+    reign_arc, toleration_org,
 );
 
 const SOURCE: &str = include_str!("../data/balance.txt");
