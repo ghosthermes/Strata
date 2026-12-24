@@ -1653,3 +1653,16 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
 .figwin.ratewin .live em { display: block; margin: 0; } .figwin.ratewin .live > div span { line-height: 1.25; }
 .figwin.ratewin .live { grid-template-columns: repeat(3, minmax(0, 1fr)); } .figwin.ratewin .rate6 > div > .rbadge { letter-spacing: -0.02em; padding: 0.15em 0.2em; }
 .figwin .rate6h, .figwin.ratewin .rate6 > div { grid-template-columns: 6.8em minmax(11em, 1fr) 10em 8em; }
+/* what comes in and what goes out, good by good (items 525 and 529) */
+#card > .figwin.flowwin { width: min(52em, 94vw); max-width: none; }
+.flowwin .flscroll { overflow-x: auto; } .flowwin table.goods.flows { font-size: 0.85em; } .flowwin table.goods .fig { color: var(--yellow-t); }
+.flowwin table.goods .flover th { text-align: center; padding-bottom: 0; } .flowwin table.goods .flover th[colspan="2"]:nth-child(2), .flowwin table.goods .flover th[colspan="5"] { border-bottom: 1px solid var(--line2); }
+.flowwin tr[data-flow] { cursor: pointer; } .flowwin tr[data-flow].on td { background: color-mix(in srgb, var(--accent) 14%, transparent); } .flowwin tr.on button { color: var(--accent-t); }
+.flowwin .flname { display: flex; align-items: baseline; gap: 0.5em; margin: 0 0 0.3em; } .flowwin .flcols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em 1.6em; }
+.flowwin .flist + .flist { margin-top: 0.7em; } .flowwin .flist h3 { display: flex; justify-content: space-between; margin: 0 0 0.25em; font-size: 0.9em; } .flowwin .flist h3 b { color: var(--yellow-t); font-weight: 400; }
+.flowwin .flrow { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) 5em; gap: 0.6em; align-items: center; font-size: 0.85em; } .flowwin .flrow .rbadge { text-align: center; }
+.flowwin .flbar { height: 0.5em; background: linear-gradient(90deg, var(--c) var(--w), transparent 0); }
+.flowwin .flby { display: flex; flex-wrap: wrap; gap: 0.3em; margin-top: 0.4em; font-size: 0.85em; } .flowwin .flby small { flex: 1 0 100%; color: var(--dim); }
+/* (as tall for a good with one line as for one with eight: the table never moves under the pointer) */
+.flowwin .flgood { min-height: 15.5em; }
+.side .flopen { margin: 0.2em 0 0.4em; }

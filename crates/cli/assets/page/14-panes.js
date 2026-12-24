@@ -16,6 +16,7 @@
     if (!c.hidden && !up && !c.classList.contains("float")) return;                       // another card has the floor
     if (LEDGERWIN[key]) { ledgerCard(key, up); return; }
     if (key === RATEWIN) { rateCard(up); return; }
+    if (key === FLOWWIN) { flowCard(up); return; }
     if (!up) { figRan = !!timer; pause(); }
     const [k, title] = FIGWIN[key], g = G[key], idx = realmIdx(), pop = idx.reduce((a, i) => a + F.r[i][2], 0) || 1, all = idx.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
     const worst = idx.map(i => [i, F.r[i][k]]).sort((a, b) => b[1] - a[1]), w0 = worst.length ? worst[0][0] : s.region, wn = esc(world.regions[w0].name);
@@ -101,7 +102,7 @@
       const sites = (F.build && F.build.sites) || []; if (sites.length) sit.push(rich(sites.length + (sites.length === 1 ? " building is" : " buildings are") + " going up.") + ' <button class="linkish" data-sub-go="build">Build</button>');
       const shortG = mk.map((m, k) => [k, m[3]]).filter(x => x[1] > 0.25).sort((a, b) => b[1] - a[1]).slice(0, 3);
       if (shortG.length) sit.push(rich("Short on the market: " + shortG.map(([k, v]) => world.goods[k].toLowerCase() + " (" + pct(v) + ")").join(", ") + ".") + ' <button class="linkish" data-sub-go="market">Market</button>');
-      can = (F.rate ? '<button data-figopen="' + RATEWIN + '">Rate of profit</button>' : "") + '<button data-sub-go="build">Build</button><button data-sub-go="market">Market</button>' + leverLinks(s);
+      can = (F.rate ? '<button data-figopen="' + RATEWIN + '">Rate of profit</button>' : "") + '<button data-figopen="' + FLOWWIN + '">In and out</button><button data-sub-go="build">Build</button><button data-sub-go="market">Market</button>' + leverLinks(s);
     } else {
       const B = F.book, sum = (k, ix) => ix.reduce((a, i) => a + (B[k][i] || 0), 0), sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + n0(Math.abs(v));
       head = n0(s.treasury);

@@ -1385,6 +1385,110 @@ pub extern "C" fn trade_json() -> *const u8 {
     })
 }
 
+/// What a region's market drew of each good this week, by who drew it: the works' methods and
+/// the forges of each trade (`in[trade] = [tools, fuel, ore]`), and [homes, the state, the army,
+/// new plant, building sites]. The rules are `goods.rs`'s own (`Sim::market`), read here and moving
+/// nothing; prices have moved a week since, so these come out a little off the demand the market
+/// kept, and `flows_json` scales them to it.
+fn drawn(r: &strata_sim::history::Region) -> ([[f64; 3]; strata_sim::goods::N], [[f64; 5]; strata_sim::goods::N]) {
+    use strata_sim::goods::*;
+    use strata_sim::society::ClassKind;
+    let (m, dt) = (&r.market, 1.0 / CALLS as f64);
+    let (y, pop) = (r.output.max(1.0), r.pop.max(1.0));
+    let cost = |g: usize| m.price[g].max(0.05);
+    let parts = if r.counted { r.plant_yields().1 } else { [0.0; N] };
+    let mut into: [[f64; 3]; N] = std::array::from_fn(|g| {
+        let (t, f) = r.method_inputs(g);
+        [t * m.supply[g] * parts[g], f * m.supply[g] * parts[g], 0.0]
+    });
+    into[TOOLS][2] += 0.30 * m.supply[TOOLS];
+    into[TOOLS][1] += 0.20 * m.supply[TOOLS];
+    into[ARMS][2] += 0.25 * m.supply[ARMS];
+    into[ARMS][1] += 0.10 * m.supply[ARMS];
+    let mut to = [[0.0; 5]; N];
+    for c in r.classes.iter() {
+        let heads = c.share * pop * dt;
+        let budget = heads * c.income;
+        let mut spent = 0.0;
+        for (g, need) in needs(heat(r)) {
+            let want = heads * need;
+            to[g][0] += want;
+            spent += want.min((budget - spent).max(0.0) / cost(g)) * m.price[g];
+        }
+        let left = (budget - spent).max(0.0);
+        let rich = matches!(c.kind, ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre | ClassKind::Traders | ClassKind::PettyOwners | ClassKind::Landlords);
+        let split = if rich { [(LUX, 0.55), (DATA, 0.20), (CLOTH, 0.15), (FUEL, 0.10)] } else { [(LUX, 0.35), (DATA, 0.15), (CLOTH, 0.25), (FUEL, 0.25)] };
+        for (g, f) in split {
+            to[g][0] += left * f / cost(g);
+        }
+    }
+    let state = r.state_share * y * dt;
+    for (g, f) in [(ARMS, 0.6), (FUEL, 0.2), (DATA, 0.2)] {
+        to[g][1] += state * f / cost(g);
+    }
+    let army = r.mobilised * y * dt;
+    to[ARMS][2] += strata_sim::war::MOBIL_ARMS * army / cost(ARMS);
+    if strata_sim::war::fronts_rule() {
+        to[FUEL][2] += strata_sim::war::munx(0) * army / cost(FUEL);
+        to[ORE][2] += strata_sim::war::munx(1) * army / cost(ORE);
+    }
+    to[TOOLS][3] += m.invest * dt * 0.7 / cost(TOOLS);
+    to[ORE][3] += m.invest * dt * 0.15 / cost(ORE);
+    for g in 0..N {
+        to[g][4] += m.build[g] / TICKS as f64;
+    }
+    (into, to)
+}
+
+/// Where each good of the player's realm came from and went at the last market, a month's worth
+/// (items 525 and 529). Thesis: Victoria 3 lists, for a good, every maker and every buyer.
+/// Counter: Strata's buyers are eight kinds, not hundreds, and a list a region long says less than
+/// one line. Synthesis: one row a good, and one table of what each trade took to work.
+/// {"g": [[made, from abroad, to abroad, works, homes, the state, the army, new plant, sites,
+/// not to be had, laid by (below zero: out of store)] a good], "in": [[tools, fuel, ore] a trade]}.
+/// What was drawn is what was got: the unmet part of every draw is in "not to be had" alone.
+/// "null" before a game.
+#[no_mangle]
+pub extern "C" fn flows_json() -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        let sim = &game.sim;
+        let Some(me) = sim.player_polity() else { return put("null".into()) };
+        use strata_sim::goods::{FUEL, N, ORE, TOOLS};
+        const IN: [usize; 3] = [TOOLS, FUEL, ORE];
+        let k = strata_sim::goods::TICKS as f64;
+        let mut rows = [[0.0f64; 11]; N];
+        let mut took = [[0.0f64; 3]; N];
+        for r in sim.regions.iter().filter(|r| r.polity == me) {
+            let m = &r.market;
+            let (mut into, to) = drawn(r);
+            let got: [f64; N] = std::array::from_fn(|g| {
+                let all: f64 = to[g].iter().sum::<f64>() + IN.iter().position(|x| *x == g).map_or(0.0, |j| into.iter().map(|t| t[j]).sum());
+                if all > 0.0 { m.demand[g] * (1.0 - m.shortage[g]) / all * k } else { 0.0 }
+            });
+            for t in 0..N {
+                for (j, g) in IN.iter().enumerate() {
+                    into[t][j] *= got[*g];
+                    took[t][j] += into[t][j];
+                    rows[*g][3] += into[t][j];
+                }
+            }
+            for g in 0..N {
+                let row = &mut rows[g];
+                row[0] += m.supply[g] * k;
+                row[if m.abroad[g] > 0.0 { 1 } else { 2 }] += m.abroad[g].abs() * k;
+                for j in 0..5 {
+                    row[4 + j] += to[g][j] * got[g];
+                }
+                row[9] += m.demand[g] * m.shortage[g] * k;
+                row[10] += (m.supply[g] + m.imports[g] - m.demand[g] * (1.0 - m.shortage[g])) * k;
+            }
+        }
+        put(format!("{{\"g\":{},\"in\":{}}}", list(rows.iter(), |r| list(r.iter(), |x| num(*x, 1))), list(took.iter(), |r| list(r.iter(), |x| num(*x, 1)))))
+    })
+}
+
 /// The world market as a board (items 710 to 714, Victoria 3's world market read over Strata's
 /// own). Thesis (Victoria 3 since 1.9): every good has one world price, a realm's own price is
 /// read against it, and who makes the most of a good is ranked. Counter: Strata has no world
@@ -2555,6 +2659,41 @@ mod tests {
         let s = OUT.with(|o| o.borrow().clone());
         assert!(s.contains("\"seat\"") && s.contains("\"sel\""));
         assert!(s.ends_with('}'));
+    }
+
+    /// Items 525 and 529: the split of a good's uses is `goods.rs`'s own rule read again, so before
+    /// it is scaled it must come near the demand the market kept, or the two have drifted apart.
+    #[test]
+    fn a_goods_uses_come_to_what_the_market_asked() {
+        use strata_sim::goods::{FUEL, N, ORE, TOOLS};
+        for (seed, from) in [(3, 80), (7, 160)] {
+            new_game_gen(seed, -1, from, 2);
+            for _ in 0..20 {
+                step();
+            }
+            GAME.with(|g| {
+                let g = g.borrow();
+                let sim = &g.as_ref().unwrap().sim;
+                let (mut said, mut kept) = ([0.0; N], [0.0; N]);
+                for r in sim.regions.iter().filter(|r| r.market.price[0] > 0.0) {
+                    let (into, to) = drawn(r);
+                    for g in 0..N {
+                        said[g] += to[g].iter().sum::<f64>();
+                        kept[g] += r.market.demand[g];
+                    }
+                    for t in into {
+                        said[TOOLS] += t[0];
+                        said[FUEL] += t[1];
+                        said[ORE] += t[2];
+                    }
+                }
+                for g in 0..N {
+                    let off = said[g] / kept[g] - 1.0;
+                    println!("seed {seed} good {g}: {:+.1}%", off * 100.0);
+                    assert!(off.abs() < 0.05, "good {g} in world {seed}: the uses come to {:+.1}% of what was asked", off * 100.0);
+                }
+            });
+        }
     }
 
     /// All the page can read of a game: the checksum, the map's print, and its world, frame,
