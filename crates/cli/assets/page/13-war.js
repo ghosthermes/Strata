@@ -227,7 +227,7 @@
     const col = v => v <= 25 ? "red" : v <= 50 ? "orange" : "green";
     const arrow = (d, mine) => !d ? "" : ' <small class="' + ((d > 0) === mine ? "good" : "bad") + '" title="' + esc("since the year before") + '">' + (d > 0 ? "▲" : "▼") + Math.abs(d) + "</small>";
     // (one name fits the box: yours on your side, whoever leads on theirs, and how many stand beside)
-    const side1 = ns => { const at = ns.indexOf(s.polity), all = at > 0 ? [ns[at]].concat(ns.filter(p => p !== s.polity)) : ns; return '<span title="' + esc(all.map(p => F.pn[p]).join(", ")) + '">' + esc(F.pn[all[0]]) + (all.length > 1 ? ' <small class="muted">+' + (all.length - 1) + "</small>" : "") + "</span>"; };
+    const side1 = ns => { const at = ns.indexOf(s.polity), all = at > 0 ? [ns[at]].concat(ns.filter(p => p !== s.polity)) : ns; return '<span title="' + esc(all.map(p => F.pn[p]).join(", ")) + '"><span>' + esc(F.pn[all[0]]) + "</span>" + (all.length > 1 ? ' <small class="muted">+' + (all.length - 1) + "</small>" : "") + "</span>"; };
     const side = (cls, label, names, i, extra) => '<div class="vside ' + cls + '"><small>' + label + '</small><b class="nm">' + side1(names) + "</b>" +
       '<div class="vwill"><span>' + tt("will to fight", "will") + '</span><div class="billbar"><b style="width:' + now[i] + "%;background:var(--" + col(now[i]) + ')"></b></div><b class="fig" style="color:var(--' + col(now[i]) + ')">' + now[i] + "</b>" + arrow(tr[i], i === 0) + "</div>" +
       '<div class="vrow"><span>dead</span><b class="fig">' + Math.round(w.dead[i]).toLocaleString() + "</b></div>" + extra + "</div>";

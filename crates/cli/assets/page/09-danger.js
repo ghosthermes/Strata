@@ -13,10 +13,14 @@
   function dangerNow() {
     const t = realmTotals(); t.strain = Math.max(0, ...F.r.filter(r => r[14]).map(r => r[13])); t.overhang = Math.max(0, F.seat.overhang || 0);
     { const cr = F.seat.credit; t.owed = Math.max(0, -F.seat.treasury); t.limit = cr ? cr[1] : 0; t.debt = cr && cr[1] > 0 && !(cr[2] > 0) ? t.owed / cr[1] : 0; }
-    t.losing = Math.max(0, ...F.wars.filter(w => w.mine).map(w => -w.score * w.mine));
     // (a realm of one region that can lose it is warned by its will alone: until the front goes the
     // engine names no province to give, and by then the end came within weeks, untold. Playtest, 24 Dec)
     const alone = F.r.filter(r => r[1] === F.seat.polity).length <= 1, atRisk = w => w.mine && (w.fold[0][0] >= 0 || alone && (w.mine > 0 || (w.goal || 1) & 33));
+    // (item 1027: the war score is four tenths of the lines until land is taken, so it never reached the
+    // half this warning waits for before a realm of one region had lost the one it stood on. There the
+    // worst of its own lines is the figure: at the end of it the enemy walks in)
+    t.losing = Math.max(0, ...F.wars.filter(w => w.mine).map(w => alone ? Math.max(0, ...(w.lines || []).filter(l => l[w.mine > 0 ? 0 : 1] === F.seat.polity).map(l => -l[2] * w.mine)) : -w.score * w.mine));
+    t.alone = alone;
     t.spent = Math.max(0, ...F.wars.filter(atRisk).map(w => 1 - w.sup[0][0] / 100));
     t.spentLast = alone && F.wars.some(atRisk);
     t.spentFront = F.wars.some(w => atRisk(w) && w.fold[0][0] < 0 && !(w.mine < 0 && (w.goal || 1) & 32));

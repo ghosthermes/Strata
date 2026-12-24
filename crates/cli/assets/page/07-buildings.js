@@ -120,7 +120,10 @@
     const tile = (label, v) => "<div><small>" + label + '</small><b class="fig">' + v + "</b></div>";
     const tiles = pools.map((v, k) => k > 0 && (v >= 0.5 || put[k] >= 0.5) ? tile(esc(OWNER_NAMES[k]) + (k === 1 ? " holds" : " hold"), Math.round(v)) + tile("put in last year", Math.round(put[k])) : "").join("") + tile("levels raised", raised || 0);
     const eaten = !sites.length && pools.some((v, k) => k > 0 && v >= 0.5 && v >= 4.9 * put[k]);
-    return '<div><h3>' + tt("pools", "The owners' building") + qm("The owners' building", POOLS_HELP) + "</h3>" +
+    // (item 1025: councils and a Directorate have no owners' pool. What stands there is what former owners
+    // left half built, or raised before the order changed, so it is named for that)
+    const none = F.seat && (F.seat.mode === 2 || F.seat.mode === 3), head = none ? "Begun by former owners" : "The owners' building";
+    return '<div><h3>' + tt("pools", head) + qm(head, POOLS_HELP) + "</h3>" +
       '<div class="stats tiles">' + tiles + "</div>" +
       (eaten ? '<div class="rbadges"><span class="rbadge" style="--c:var(--orange)" title="' + esc("Their pool is full and nothing here is short enough to build for: what they put by now is eaten.") + '">pool full: what they put by is eaten</span></div>' : "") +
       (sites.length ? '<div class="works">' + sites.map(([i, g, o, done, months]) => '<div class="work"><div class="wh wrap"><span>' + (typeof worksPlate === "function" ? worksPlate(world.buildings[g][0]) + " " : "") + "<b>" + esc(world.buildings[g][0]) + "</b> in " + esc(world.regions[i].name) + "</span><small>" + done.toFixed(1) + " of " + months + " months · " + esc(OWNER_NAMES[o]) + "'s</small></div><div class=\"gbar\" style=\"width:100%\"><i style=\"width:" + Math.round(done / months * 100) + '%;background:var(--aqua)"></i></div></div>').join("") + "</div>" : "") + "</div>";

@@ -373,10 +373,10 @@
         const grave = dg[0].filter(d => {
           // (a debt near its limit stops the clock too: a default takes the realm's works, and orders can still be struck. Playtest 668)
           if (d[0] === "debt") return mayStop("debt", 0, true);
-          if (d[0] === "losing") return warRoom && mayStop("losing", 0);
-          if (d[0] !== "spent" || !dg[1].spentLast) return false;
-          if (warRoom) return mayStop("spent", 0, true);
-          alarm.spent = { on: false, y: -99 }; held.push(d); return false;
+          if (d[0] === "losing" && !dg[1].alone) return warRoom && mayStop("losing", 0);
+          if (!(d[0] === "losing" || d[0] === "spent" && dg[1].spentLast)) return false;
+          if (warRoom) return mayStop(d[0], 0, true);
+          alarm[d[0]] = { on: false, y: -99 }; held.push(d); return false;
         });
         if (grave.length) story.wy = F.y;
         for (const d of dg[0]) if (!grave.includes(d) && !held.includes(d)) toast("<b>" + esc(d[2]) + ".</b> " + rich(d[3](dg[1])), "warn");

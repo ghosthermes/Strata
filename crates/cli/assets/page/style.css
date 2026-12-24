@@ -1359,7 +1359,7 @@ svg.ic { filter: var(--mark-drop); }
 .vside { display: grid; gap: 0.22em; padding: 0.4em 0.55em 0.45em; background: var(--well, var(--deep)); border: 1px solid var(--ink, var(--line)); box-shadow: var(--sunk); min-width: 0; }
 .vside.me { border-left: 3px solid var(--perf-up, var(--green)); } .vside.them { border-right: 3px solid var(--perf-down, var(--red)); text-align: right; }
 .vside > small { font-family: var(--font-data); font-size: 0.72em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
-.vside > .nm { font-size: 1.05em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vside > .nm { font-size: 1.05em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vside > .nm > span { display: flex; gap: 0.35em; } .vside > .nm > span > span { overflow: hidden; text-overflow: ellipsis; } .vside > .nm small { flex: none; } .vside.them > .nm > span { justify-content: flex-end; }
 .vwill { display: grid; grid-template-columns: auto minmax(2em, 1fr) auto auto; gap: 0.4em; align-items: center; font-family: var(--font-data); font-size: 0.82em; }
 .vside.them .vwill { direction: rtl; } .vside.them .vwill > * { direction: ltr; } .vside.them .vwill .billbar { transform: scaleX(-1); }
 .vwill > span, .vrow > span { color: var(--dim); } .vwill > b.fig { font-size: 1.25em; }
