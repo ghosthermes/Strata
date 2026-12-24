@@ -701,7 +701,7 @@
   // --- the player ---
   const PULL = 0.6, REACH = 25, STEP_EVERY = 60;   // how far haste may pull a song toward 65 or 135, the most beats a minute it may move a song from its own pace (a lament stays slow), and the seconds between steps
   const TRIM = 0.7;   // the tune sits under the stings: measured at the master, a full section is about twice the old bass and pad
-  const st = { haste: 0, bpm: 0, bpmOf: null, bpmAt: 0, norm: true, nv: 1, want: null, id: null, piece: null, sec: 0, bar: 0, step: 0, next: 0, sd: 0.2, timer: null, ctx: null, w: {}, on: [], turn: 0, level: 1, mute: {}, prof: null, wait: 0, force: null, pass: 0, turns: 0, song: null, mop: null, fresh: false, thin: 0, rest: null, restAt: 0, restGoal: 0, breaths: 0, bass: null, el: { bass: 1, pad: 1 }, voices: {} };
+  const st = { haste: 0, bpm: 0, bpmOf: null, bpmAt: 0, norm: true, nv: 1, want: null, id: null, piece: null, sec: 0, bar: 0, step: 0, next: 0, sd: 0.2, timer: null, ctx: null, w: {}, on: [], turn: 0, level: 1, mute: {}, prof: null, wait: 0, force: null, pass: 0, turns: 0, song: null, mop: null, fresh: false, heard: null, hold: 45, thin: 0, rest: null, restAt: 0, restGoal: 0, breaths: 0, bass: null, el: { bass: 1, pad: 1 }, voices: {} };
   const hooks = { bar: null };
   const PLAIN = { n: 0, o: { lords: 0, capital: 0, council: 0, directorate: 0 }, war: 0, want: 0, unrest: 0, plenty: 0, key: 0 };
   // The player's colours on the title theme. The record is what share of the years played on this
@@ -723,8 +723,28 @@
   // Which song a game hears. The order's own piece goes once round its form; then, if the realm is
   // at war, in want, in unrest or in plenty, that condition's song takes a turn; then the order's
   // piece again. War is heard before want, want before unrest, unrest before plenty.
+  // What the music has taken in of the realm (item 920. Ghosthermes, 23 Dec, after playing: "music
+  // might be adapting to gameplay slightly too quickly midgame. the intro to gameplay transition is
+  // okay tho"). Thesis: the music follows the realm. Counter: at the top speeds a year passes in
+  // seconds, so a key that moves with each year's end and a condition read at every bar change the
+  // tune under the player mid-phrase. Synthesis: the music keeps its own reading. A condition
+  // (war, want, unrest, plenty) is taken up or let go only at the top of a round, and not within
+  // 45 seconds of the last change. The key and the mood move only where a song's form begins
+  // again, and not within 90 seconds. The first reading of a game is taken at once, a change of
+  // order still breaks the tune at once, and the bench, which sets conditions by hand, hears them at once.
+  const HOLD = 45;
+  function hear(t) {
+    const S = SND.S, h = st.heard, live = st.force || !st.hold;
+    if (!h || live) return (st.heard = { w: realm(), tonic: S.tonic, mode: S.mode, at: t, keyAt: t });
+    if (st.bar === 0 && !st.turn) {
+      const w = realm();
+      if (t - h.at >= st.hold && ['war', 'hunger', 'unrest', 'plenty'].some((k) => w[k] !== h.w[k])) { h.w = w; h.at = t; }
+      if (st.sec === (st.piece && st.piece.loop || 0) && t - h.keyAt >= st.hold * 2 && (h.tonic !== S.tonic || h.mode !== S.mode)) { h.tonic = S.tonic; h.mode = S.mode; h.keyAt = t; }
+    }
+    return h;
+  }
   function song() {
-    const w = realm(), sit = w.war ? 'war' : w.hunger ? 'lament' : w.unrest ? 'rising' : w.plenty ? 'harvest' : null;
+    const w = (st.heard || { w: realm() }).w, sit = w.war ? 'war' : w.hunger ? 'lament' : w.unrest ? 'rising' : w.plenty ? 'harvest' : null;
     // the order's own piece, then the song of the realm's condition; with none, one of the quiet songs, each in its turn
     return st.turns % 2 ? sit || QUIET[((st.turns >> 1) + (SND.S.tonic | 0)) % QUIET.length] : SND.S.mop;
   }
@@ -757,6 +777,7 @@
   const holds = (w, c) => !c || [].concat(c).some((k) => (w[k] || 0) >= 0.1);
   function barStart(t) {
     let id = st.id;
+    const hd = id === 'menu' ? null : hear(t);
     if (id === 'order') {
       if (st.mop && st.mop !== SND.S.mop) { st.turn = 2; st.sec = 2; st.bar = 0; st.turns = 0; st.song = SND.S.mop; st.fresh = false; }   // the order changed: break, then the new order's tune at full
       else if (!st.song || st.fresh) { const was = st.song; st.song = song(); st.fresh = false; if (st.song !== was) { st.sec = 0; st.bar = 0; } }
@@ -764,8 +785,8 @@
     }
     if (!PIECES[id]) id = 'capital';
     const pc = st.piece = PIECES[id], rd = read(pc), menu = id === 'menu';
-    const w = st.w = menu ? lean(st.prof) : realm();
-    const mode = menu ? 'minor' : SND.S.mode, tonic = (menu ? 57 + w.key : SND.S.tonic) + SET.shift;
+    const w = st.w = menu ? lean(st.prof) : hd.w;
+    const mode = menu ? 'minor' : hd.mode, tonic = (menu ? 57 + w.key : hd.tonic) + SET.shift;
     st.ctx = { tonic, mode, scale: SC[pc.scale[mode]] };
     // the pace: the song's own, pulled by the player's haste, on a step of five (see item 802). A set's own slowing comes after
     const home = pc.bpm * w.tempo, h = Math.max(-1, Math.min(1, st.haste)), want = home + Math.max(-REACH, Math.min(REACH, (h > 0 ? 135 - home : home - 65) * h * PULL));
@@ -837,7 +858,7 @@
     if (st.want !== st.id) {   // another piece is asked for: the old one fades, then the new one begins
       if (st.id && !st.wait) { st.wait = A.currentTime + 0.9; fadeG.gain.setTargetAtTime(0, A.currentTime, 0.25); return; }
       if (st.wait && A.currentTime < st.wait) return;
-      st.wait = 0; st.id = st.want; st.pass = 0; st.turns = 0; st.song = null; st.mop = null; st.fresh = false; st.piece = null; st.sec = 0; st.bar = 0; st.step = 0; st.turn = 0; st.next = A.currentTime + 0.12;
+      st.wait = 0; st.id = st.want; st.heard = null; st.pass = 0; st.turns = 0; st.song = null; st.mop = null; st.fresh = false; st.piece = null; st.sec = 0; st.bar = 0; st.step = 0; st.turn = 0; st.next = A.currentTime + 0.12;
       fadeG.gain.cancelScheduledValues(A.currentTime); fadeG.gain.setTargetAtTime(1, A.currentTime, 0.05);
       if (!st.id) { clearInterval(st.timer); st.timer = null; return; }
     }
@@ -876,6 +897,7 @@
     // the breather: true thins the music out now, false holds it full, null leaves it to the clock (in a game only)
     rest(on, now) { st.rest = on == null ? null : !!on; if (now) st.thin = on ? 3 : 0; },
     force(f) { st.force = f || null; },
+    hold(sec) { st.hold = sec == null ? HOLD : +sec; },      // (tests: 0 hears the realm at once)
     peek() { barStart(A.currentTime); return st.on.slice(); },   // (tests: what would sound in the bar st points at)                       // (the bench sets conditions by hand)
     jump(sec) { if (st.piece) { st.sec = Math.min(sec, st.piece.form.length - 1); st.bar = 0; st.step = 0; } },
     turn() { if (st.piece) { st.turn = 2; st.sec = 2; st.bar = 0; st.step = 0; } },
