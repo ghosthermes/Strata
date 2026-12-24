@@ -640,17 +640,6 @@ fn occupation(k: ClassKind, r: &Region, rng: &mut Rng) -> String {
     opts[rng.usize(opts.len())].to_string()
 }
 
-fn ordinal(n: usize) -> String {
-    let suf = match (n % 10, n % 100) {
-        (1, 11) | (2, 12) | (3, 13) => "th",
-        (1, _) => "st",
-        (2, _) => "nd",
-        (3, _) => "rd",
-        _ => "th",
-    };
-    format!("{}{}", n, suf)
-}
-
 impl Sim {
     pub fn new(world: World, seed: u64) -> Self {
         let mut rng = Rng::new(seed ^ 0x5EED_1A55);
@@ -935,15 +924,17 @@ impl Sim {
 
     pub(crate) fn who(&self, f: usize) -> String {
         let fig = &self.figures[f];
-        let art = if fig.occupation.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
-        format!(
-            "{}, {} {} from the {} percentile of the {}",
-            fig.name,
-            art,
-            fig.occupation,
-            ordinal(fig.percentile),
-            fig.class.name()
-        )
+        // how rich, said only at the two ends of the class (item 953: "from the 96th percentile
+        // of the capital" was a table's words in a sentence)
+        // (a ruling class sends only its richest, so there the word would tell nothing)
+        let rich = match fig.percentile {
+            _ if role(fig.class) == Role::Ruling => "",
+            80.. => "better-off ",
+            0..=19 => "poor ",
+            _ => "",
+        };
+        let art = if rich.is_empty() && fig.occupation.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+        format!("{}, {} {}{}", fig.name, art, rich, fig.occupation)
     }
 
     pub(crate) fn set_mode(&mut self, i: usize, mode: Mode, year: i32) {
@@ -1020,7 +1011,7 @@ impl Sim {
             String::new()
         } else {
             let ws: Vec<String> = founders.iter().map(|&f| self.who(f)).collect();
-            format!(" by {}", ws.join(" and "))
+            format!(" by {}", ws.join(", and "))
         };
         let text = format!("Year {}: The {} was founded in {}{}, {}.", year, name, self.regions[i].name, who, cause);
         self.regions[i].insts.push(Institution {
@@ -2125,8 +2116,8 @@ impl Sim {
         // thresholds from the measured spread over 4 worlds x 300 years (examples/quantiles.rs):
         // strain median 0.84, p90 3.4; resonance median 0.03, p90 0.5
         let strain = if r.tension > 2.5 { "strain is high" } else if r.tension > 1.2 { "strain is building" } else { "strain is low" };
-        let motion = if r.resonance > 0.6 { "the rotors are surging together" } else if r.resonance > 0.2 { "the rotors are restless" } else { "the rotors are steady" };
-        let calm = format!("{}, and {}", strain, motion);
+        let motion = if r.resonance > 0.6 { ", and several contradictions are surging together" } else if r.resonance > 0.2 { ", and more than one contradiction is stirring" } else { "" };
+        let calm = format!("{}{}", strain, motion);
         // what troubles the councils, said in place
         let mut councils = String::new();
         if r.mode == Mode::Communal {
@@ -2237,7 +2228,7 @@ impl Sim {
         if p.unrest_years >= 3 && !r.has(InstKind::Militia) && matches!(mode, Mode::Tributary | Mode::Capitalist | Mode::Directorate) {
             let ruler = r.ruling().map(|c| r.classes[c].kind).unwrap_or(ClassKind::Lords);
             let f = self.figure(i, ruler, Sub::Vanguard, year);
-            let cause = format!("after {} restless years frightened the {}", p.unrest_years, ruler.name());
+            let cause = format!("after {} restless years frightened {}", p.unrest_years, ruler.named());
             self.found(i, InstKind::Militia, year, vec![f], cause);
         }
         let r = &self.regions[i];
@@ -2369,11 +2360,12 @@ impl Sim {
         let noun = if tributary { "revolt" } else { "strike" };
         if org < 0.17 {
             let text = format!(
-                "Year {}: A {} called by {} in {} fizzled before it began; too few would walk out.",
+                "Year {}: A {} called by {}, in {} came to nothing: too few would {}.",
                 year,
                 noun,
                 self.who(leader),
-                r.name
+                r.name,
+                if tributary { "rise" } else { "walk out" }
             );
             self.event(year, Some(i), EventKind::StrikeFizzled, text, vec![leader]);
             return;
