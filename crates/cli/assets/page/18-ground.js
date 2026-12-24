@@ -906,11 +906,11 @@ void main(){
     return n => { let l = m.get(n); if (l === undefined) m.set(n, l = gl.getUniformLocation(prog, n)); return l; };
   }
   // (item 891) What is handed to the card, in bytes: each picture or sheet laid into a texture is
-  // counted as it is laid, whichever pass does it. `CARD.of` is the running sum, by which of the
+  // counted as it is laid, whichever pass does it. `CARD_SENT.of` is the running sum, by which of the
   // two contexts took it (0 the flat map's light, 1 the projection's). An empty texture sends nothing.
-  const CARD = { of: [0, 0], n: 0 };
+  const CARD_SENT = { of: [0, 0], n: 0 };
   function cardCount(gl, i) {
-    const add = v => { if (v) { CARD.of[i] += v; CARD.n++; } }, tex = gl.texImage2D, sub = gl.texSubImage2D, buf = gl.bufferData, bsub = gl.bufferSubData;
+    const add = v => { if (v) { CARD_SENT.of[i] += v; CARD_SENT.n++; } }, tex = gl.texImage2D, sub = gl.texSubImage2D, buf = gl.bufferData, bsub = gl.bufferSubData;
     const size = a => { const px = a[a.length - 1]; return (px.width || 0) * (px.height || 0) * 4; };
     gl.texImage2D = function () { const a = arguments; add(a.length > 6 ? (a[8] == null ? 0 : a[8].byteLength !== undefined ? a[8].byteLength : a[3] * a[4] * 4) : size(a)); return tex.apply(gl, a); };
     gl.texSubImage2D = function () { const a = arguments; add(a.length > 7 ? a[4] * a[5] * 4 : size(a)); return sub.apply(gl, a); };
@@ -919,7 +919,7 @@ void main(){
     gl.bufferSubData = function (t, o, d, so, n) { add(n ? n * d.BYTES_PER_ELEMENT : d.byteLength); return bsub.apply(gl, arguments); };
     return gl;
   }
-  if (BENCH) BENCH.cardBytes = () => CARD.of.slice();
+  if (BENCH) BENCH.cardBytes = () => CARD_SENT.of.slice();
   // The light's program and its six sheets, made in the context handed over. `at` is the first of
   // the texture units it takes, `down` lays the first row of the picture at the texture's start (as
   // a canvas copied into a texture lies), for a pass painted into a texture and not onto a canvas.
@@ -946,6 +946,7 @@ void main(){
       const L = lightMake(cardCount(gl, 0), 1, false), b = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      cv.addEventListener("webglcontextlost", cardLost);   // (item 994, 24-projection.js)
       shc.after(cv); Object.assign(SEA_GL, L, { cv, ok: true });
       return SEA_GL;
     } catch (e) { SEA_GL.ok = false; console.warn("sea shader off:", e.message); return null; }

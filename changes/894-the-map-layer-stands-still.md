@@ -27,3 +27,4 @@ other projected maps the borders, fronts and marks are drawn again only when one
   design asks for.
 - **Tests.** `tools/page/compare.js` compares each projected view bare, by the rules it had, and then
   with its marks by squares of 8 pixels, and is shown that it sees a map without them.
+- After a graphics card lets go (item 994) the squares, the stamped pictures and this layer are sent to the new one; `tools/page/cardback.js` compares the picture before and after.

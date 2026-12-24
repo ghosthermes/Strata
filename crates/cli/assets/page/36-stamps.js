@@ -96,6 +96,8 @@ void main() { o = vB.z < 0.5 ? vK : texelFetch(uA, ivec2(clamp(floor(vT), vB.xy,
     gl.texSubImage2D(gl.TEXTURE_2D, 0, s[0], s[1], gl.RGBA, gl.UNSIGNED_BYTE, cv);
     STAMP.slots.set(cv, s); return s;
   }
+  // (item 994: the card let go, so every list's sheet of pictures is begun again and the movers are listed afresh)
+  function stampsForget() { const was = STAMP; for (const Q of STAMPS) { STAMP = Q; stampSheetNew(); } STAMP = was; sparkStill = ""; }
   function stampSheetNew() { STAMP.slots = new Map(); STAMP.words.clear(); STAMP.sx = STAMP.sy = 1; STAMP.sh = 0; STAMP.full = false; }
   // one mark: a box (x, y, w, h) in pixels about the place (X, Y) in tiles
   function stampPut(X, Y, x, y, w, h, ink, alpha, slot, flip, stands) {

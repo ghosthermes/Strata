@@ -197,7 +197,7 @@
     if (now - MT.secAt < 1000) return;
     // a second is closed: what the projection sent in it, then the box reads it
     const sent = PJ && PJ.sent ? PJ.sent.slice() : [0, 0, 0, 0]; MT.cur.sent = sent.map((v, i) => v - (MT.sent0 ? MT.sent0[i] : v)); MT.sent0 = sent;
-    { const by = CARD.of[0] + CARD.of[1], lit = PJ && PJ.gl && PJ.gl.light ? PJ.gl.light.n || 0 : 0; MT.cur.mb = MT.card0 == null ? 0 : (by - MT.card0) / 1048576; MT.cur.lit = MT.lit0 == null ? 0 : lit - MT.lit0; MT.card0 = by; MT.lit0 = lit; }
+    { const by = CARD_SENT.of[0] + CARD_SENT.of[1], lit = PJ && PJ.gl && PJ.gl.light ? PJ.gl.light.n || 0 : 0; MT.cur.mb = MT.card0 == null ? 0 : (by - MT.card0) / 1048576; MT.cur.lit = MT.lit0 == null ? 0 : lit - MT.lit0; MT.card0 = by; MT.lit0 = lit; }
     MT.cur.f.sort((a, b) => a - b); MT.secs.push(MT.cur); if (MT.secs.length > MT_KEEP) MT.secs.shift();
     const S = mtSum([MT.cur]); MT.cur = mtNew(); MT.secAt = now;
     if (MT.el && !MT.tr && !MT.tour && !MT.el.querySelector("textarea")) MT.el.querySelector("pre").textContent = mtLine(S) + "\n" + mtRows(S);

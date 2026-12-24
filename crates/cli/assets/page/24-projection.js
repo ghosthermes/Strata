@@ -734,6 +734,7 @@ void main() {
     const lit = gl.createTexture(); gl.activeTexture(gl.TEXTURE27); gl.bindTexture(gl.TEXTURE_2D, lit); for (const [q, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, q, v);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(4));
     const fb = gl.createFramebuffer();
+    cv.addEventListener("webglcontextlost", cardLost);
     map.parentNode.insertBefore(cv, $("sparks").nextSibling);
     PJ.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
     PJ.gl = { gl, cv, pA, pB, pC, lit, uA, uB, T, fb, key: "" };
@@ -1091,6 +1092,52 @@ void main() {
   }
   // (is every drawing of the map that was asked for done, and is what the screen shows made of it? tools/page/compare.js)
   if (BENCH) BENCH.idle = () => !viewDue && !gPending && !gLate && !PLATE.raf && !(pjOn() && (PJ.pend || PJ.dirty || PJ.rest));
+  // ---- a graphics card that lets go (item 994, third part) ----
+  // A laptop waking, a driver updating itself or another program crashing the card takes every
+  // drawing surface on it away. The game played on, but the globe was black, names and all on
+  // nothing, until the page was loaded again, and the flat map lost its light. So both surfaces
+  // are made anew on fresh canvases and everything is sent to them again. The card may need a
+  // moment, so it is asked a few times, further apart; if it never answers, the flat map, which
+  // needs no card, is shown.
+  const CARD = { t: 0, n: 0, sea: false, pj: false, back: 0, waits: [250, 1000, 3000, 8000] };
+  function cardLost(ev) {
+    ev.preventDefault();
+    if (SEA_GL.gl && SEA_GL.gl.isContextLost()) CARD.sea = true;
+    if (PJ && PJ.gl && PJ.gl.gl.isContextLost()) CARD.pj = true;
+    if (!CARD.t) { CARD.n = 0; CARD.t = setTimeout(cardBack, CARD.waits[0]); }
+  }
+  function cardBack() {
+    CARD.t = 0;
+    if (CARD.sea) {
+      if (SEA_GL.cv) SEA_GL.cv.remove();
+      Object.assign(SEA_GL, { gl: null, cv: null, prog: null, tx: [], ok: null, sentMat: null, sentSlope: null, sentYear: null, sentYearOf: null, sentSky: null, sentSkyOf: null, sentLamp: null, sentLampOf: null, sentSph: null });
+      Object.assign(PLATE, { prog: null, ok: null, tx: [], of: null, key: "", was: null, sphere: null });
+      CARD.sea = !seaGL() || SEA_GL.gl.isContextLost();
+    }
+    if (CARD.pj) {
+      if (PJ.gl) PJ.gl.cv.remove();
+      PJ.gl = null; PJ.has = [];
+      try { CARD.pj = !pjGL() || PJ.gl.gl.isContextLost(); } catch (e) { CARD.pj = true; }
+    }
+    if ((CARD.sea || CARD.pj) && ++CARD.n < CARD.waits.length) { CARD.t = setTimeout(cardBack, CARD.waits[CARD.n]); return; }
+    if (CARD.pj) { CARD.pj = false; pjSet(""); }
+    CARD.sea = false; CARD.back++;
+    cardPaint(); setTimeout(cardPaint, 1500);   // (twice: the plain canvases may come back a little after)
+  }
+  // The browser may keep the plain canvases on the card as well, so a real crash also wiped every
+  // picture kept for the map (the ground's squares, the buildings, the lamps, the weather) and the
+  // logo. All of them are let go here and painted again when next asked for.
+  function cardPaint() {
+    drawLogo(); workSprites.clear(); wayReset(); chartSplot = null; startTint = null;
+    SEA_GL.matKey = null; SEA_GL.sentMat = null; SEA_GL.sentLamp = null; SEA_GL.sentSky = null;
+    NIGHT.cv = null; NIGHT.lamp = null; WX.key = "";
+    if (GR) { GR.chunks.clear(); GR.bases = {}; GR.tint = null; GR.tintKey = ""; }
+    GSAME.key = null; PLATE.was = null; if (PJ) PJ.dirty = 31;
+    stampsForget(); MREC.key = "";   // (items 892 and 894: the stamped pictures and the map's own layer; the squares of 893 are let go with their context)
+    if (started && F) render();
+    reView();
+  }
+  if (BENCH) BENCH.card = () => ({ back: CARD.back, asking: !!CARD.t });
   if (BENCH) BENCH.projWait = ms => { PJ_WAIT = ms; };
   if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, off: (PJ.off || [0, 0, 0, 0]).slice(), pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, sizes: PJ.sizes || 0, exact: !!PJ.exact, ox, oy, places: PJ.places || 0, lit: PJ.gl && PJ.gl.light ? PJ.gl.light.n || 0 : 0, dirty: PJ.dirty, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
   if (BENCH) BENCH.sky = () => { skyBuild(); const c = document.createElement("canvas"); c.width = SKY.w; c.height = SKY.h; const o = new Uint8ClampedArray(SKY.w * SKY.h * 4), [f, bd, ll, nn] = SKY.px; for (let i = 0; i < o.length; i++) o[i] = (i & 3) === 3 ? 255 : Math.max(Math.min(255, f[i] + bd[i]), ll[i], nn[i]); c.getContext("2d").putImageData(new ImageData(o, SKY.w, SKY.h), 0, 0); return c.toDataURL(); };
