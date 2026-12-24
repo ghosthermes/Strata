@@ -58,10 +58,15 @@ const PAGE_PARTS: &[(&str, &str)] = &[
     ("31-councils.js", include_str!("../assets/page/31-councils.js")),
     ("32-reign.js", include_str!("../assets/page/32-reign.js")),
     ("reign.css", include_str!("../assets/page/reign.css")),
+    ("32-meter.js", include_str!("../assets/page/32-meter.js")),
+    ("33-rock.js", include_str!("../assets/page/33-rock.js")),
+    ("34-holds.js", include_str!("../assets/page/34-holds.js")),
+    ("35-keys.js", include_str!("../assets/page/35-keys.js")),
     ("gauges.css", include_str!("../assets/page/gauges.css")),
     ("hover.css", include_str!("../assets/page/hover.css")),
     ("figures.css", include_str!("../assets/page/figures.css")),
     ("22-figures.js", include_str!("../assets/page/22-figures.js")),
+    ("23-woodblock.js", include_str!("../assets/page/23-woodblock.js")),
     ("23-woodcut.js", include_str!("../assets/page/23-woodcut.js")),
 ];
 

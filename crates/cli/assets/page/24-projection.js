@@ -52,13 +52,24 @@
     return (lo + (y1 > y0 ? (y - y0) / (y1 - y0) : 0)) / n;
   }
   function pjAt(t, off, n, x) { const f = Math.max(0, Math.min(n, x * n)), i = Math.min(n - 1, Math.floor(f)); return t[off + i] + (t[off + i + 1] - t[off + i]) * (f - i); }
+  // Item 849 (Raven, 23 Dec, with a picture of leaning towers on the globe: "isometric graphics seem to be getting skewed
+  // instead of being signpost 2ds in globe mode"). The tables hold 128 wedges a sector, each with its own run from the
+  // face's middle outward, and a point was read from the one wedge it fell in. Neighbouring wedges differ a little, so
+  // at a close zoom the ground lay in strips a few pixels out of step: borders ran in stairs, and a building drawn
+  // across several strips was sliced into a lean. A point is now read from the two wedges nearest it, each by its
+  // share (pjRows), here and in the shader, so the ground is whole. The generator's own sums are untouched: the
+  // difference is a small part of a tile.
+  function pjRows(al2) { const fr = al2 * PJ_NA - 0.5, i0 = Math.max(0, Math.min(PJ_NA - 1, Math.floor(fr))), i1 = Math.min(PJ_NA - 1, i0 + 1); return [i0 * (PJ_NT + 1), i1 * (PJ_NT + 1), Math.max(0, Math.min(1, fr - i0))]; }
+  function pjRun(tb, R, t2) { const a = pjAt(tb.c, R[0], PJ_NT, t2); return R[2] > 0 ? a + (pjAt(tb.c, R[1], PJ_NT, t2) - a) * R[2] : a; }
   // flat barycentric to their equal-area place (the generator's warp), and back
   function pjWarp(bc) {
     const tb = pjTables(), m = bc[0] <= bc[1] && bc[0] <= bc[2] ? 0 : bc[1] <= bc[2] ? 1 : 2, t = 1 - 3 * bc[m];
     if (t < 1e-9) return bc;
     const o = [(m + 1) % 3, (m + 2) % 3], e = [1 / 3 + (bc[o[0]] - 1 / 3) / t, 1 / 3 + (bc[o[1]] - 1 / 3) / t], near = e[0] >= e[1] ? 0 : 1;
-    const al = Math.max(0, Math.min(1, 2 * e[1 - near])), al2 = pjInv(tb.m, 0, PJ_NA, al), row = Math.min(PJ_NA - 1, Math.floor(al2 * PJ_NA)) * (PJ_NT + 1);
-    const t2 = pjInv(tb.c, row, PJ_NT, t * t), ef = 1 - al2 / 2, en = al2 / 2, out = [0, 0, 0];
+    const al = Math.max(0, Math.min(1, 2 * e[1 - near])), al2 = pjInv(tb.m, 0, PJ_NA, al), R = pjRows(al2);
+    // (the run of two wedges blended has no table of its own to read backward: it rises all the way, so it is halved to)
+    let lo = 0, hi = 1; const want = t * t; for (let i = 0; i < 34; i++) { const mid = (lo + hi) / 2; if (pjRun(tb, R, mid) < want) lo = mid; else hi = mid; }
+    const t2 = (lo + hi) / 2, ef = 1 - al2 / 2, en = al2 / 2, out = [0, 0, 0];
     out[m] = 1 / 3 - t2 / 3; out[o[near]] = 1 / 3 + (ef - 1 / 3) * t2; out[o[1 - near]] = 1 / 3 + (en - 1 / 3) * t2;
     return out;
   }
@@ -66,8 +77,8 @@
     const tb = pjTables(), m = bw[0] <= bw[1] && bw[0] <= bw[2] ? 0 : bw[1] <= bw[2] ? 1 : 2, t2 = 1 - 3 * bw[m];
     if (t2 < 1e-9) return bw;
     const o = [(m + 1) % 3, (m + 2) % 3], e = [1 / 3 + (bw[o[0]] - 1 / 3) / t2, 1 / 3 + (bw[o[1]] - 1 / 3) / t2], near = e[0] >= e[1] ? 0 : 1;
-    const al2 = Math.max(0, Math.min(1, 2 * e[1 - near])), row = Math.min(PJ_NA - 1, Math.floor(al2 * PJ_NA)) * (PJ_NT + 1);
-    const al = pjAt(tb.m, 0, PJ_NA, al2), t = Math.sqrt(Math.max(0, pjAt(tb.c, row, PJ_NT, t2))), out = [0, 0, 0], E = [0, 0];
+    const al2 = Math.max(0, Math.min(1, 2 * e[1 - near]));
+    const al = pjAt(tb.m, 0, PJ_NA, al2), t = Math.sqrt(Math.max(0, pjRun(tb, pjRows(al2), t2))), out = [0, 0, 0], E = [0, 0];
     E[near] = 1 - al / 2; E[1 - near] = al / 2;
     out[m] = (1 - t) / 3; out[o[0]] = 1 / 3 + (E[0] - 1 / 3) * t; out[o[1]] = 1 / 3 + (E[1] - 1 / 3) * t;
     return out;
@@ -168,6 +179,32 @@
     return [Math.atan2(p[2], p[1]), Math.asin(Math.max(-1, Math.min(1, p[0])))];
   }
   // the scale's bounds: the whole world in the box, and as near as the play map zooms
+  // The pixels a tile that marks are sized and laid out by. Mercator draws its plane finer the
+  // farther north or south the view stands, so there the plane's own pixels a tile change as the
+  // view moves: towns were laid out again and their buildings grew, shrank and changed places on a
+  // pan, and stood too large for the land nearer the equator, out over the sea (items 900, 901).
+  // There marks go by the pixels a tile at the equator, which only the zoom changes.
+  function markCell() { return PJ && PJ.on && PJ.mode === 2 && PJ.cell ? Math.min(PJ.cell, cw) : Math.min(cw, chh); }
+  // the tile under a plane point of any copy
+  function planeTile(X, Y) {
+    const j = Math.floor(Y / H), k = j % 2 === 0 ? j / 2 : (j + 1) / 2;
+    let lx = (((X + k * W / 2) % W) + W) % W, ly = Y - j * H;
+    if (j & 1) { lx = W - lx; ly = H - ly; }
+    return Math.max(0, Math.min(H - 1, Math.floor(ly))) * W + Math.min(W - 1, Math.floor(lx));
+  }
+  // On a projected map a mark is drawn upright in the screen's pixels round its tile. This gives,
+  // for tile i, the way from such an offset (pixels right and down of the tile's middle) to tiles
+  // of the plane, so a layout can ask what ground a picture would stand on (item 900). It reads
+  // the projection as it lies with north up at that tile, which Mercator and the plain map always
+  // are and the globe is at the middle of the view. Null where it cannot be told.
+  function pjMarkTiles(i) {
+    const x = i % W + 0.5, y = ((i / W) | 0) + 0.5, e = 0.35, wr = v => v - 2 * Math.PI * Math.round(v / (2 * Math.PI));
+    const o = pjPlaneLL(x, y), p1 = pjPlaneLL(x + e, y), p0 = pjPlaneLL(x - e, y), q1 = pjPlaneLL(x, y + e), q0 = pjPlaneLL(x, y - e);
+    const cl = Math.max(0.05, Math.cos(o[1])), kx = PJ.mode === 0 ? cl : 1, ky = PJ.mode === 2 ? 1 / cl : 1, S = PJ.S / (2 * e);
+    const a = S * kx * wr(p1[0] - p0[0]), b = -S * ky * (p1[1] - p0[1]), c = S * kx * wr(q1[0] - q0[0]), d = -S * ky * (q1[1] - q0[1]), det = a * d - b * c;
+    if (!(Math.abs(det) > 1e-6)) return null;
+    return (mx, my) => [(d * mx - c * my) / det, (a * my - b * mx) / det];
+  }
   function pjSmin() { return PJ.mode === 0 ? 0.38 * Math.min(PJ.sw, PJ.sh) : Math.max(PJ.sw / (2 * Math.PI), PJ.mode === 1 ? PJ.sh / Math.PI : 0) * 0.98; }
   const pjSmax = () => cw0 * zoomMax() / pjTileAngle();
   function pjClamp() {
@@ -179,6 +216,7 @@
   // Lay the play map's own view (vx, vy, zoom, cw, ox, oy and the box PB) under the projection.
   // A centre or zoom set from outside (a seat taken, a realm framed, a region tapped in the
   // viewer) is taken as the projection's new centre and scale first.
+  const PJ_ZOOM = [0.5, 2];   // (item 932: how far the screen's scale may run from its box's before a new box is cut mid-zoom)
   const PJ_STEP = 16, PJ_ROOM = 0.15, PJ_ROOMY = 0.6, PJ_FREE = 2600, PJ_LEAD = 0.35, PJ_REST = 14;
   let PJ_WAIT = 1500;
   function pjView() {
@@ -211,7 +249,7 @@
     // side and kept for as long as the screen's world lies inside it: while it is kept nothing is
     // drawn or sent, the card only reads the same plane at a new angle. reView draws the layers
     // again when the turning rests, to set the marks upright.)
-    const stretch = PJ.mode === 2 ? Math.min(4, 1 / Math.max(0.2, Math.cos(PJ.lat0))) : 1, cap = Math.min(PJ.maxTex || 4096, 4096) / dpr;
+    const stretch = PJ.mode === 2 ? Math.min(4, 1 / Math.max(0.2, Math.cos(PJ.lat0))) : 1, cap = Math.min(PJ.maxTex || 4096, 4096) / dpr * (PJ.capK || 1);   // (PJ.capK: the meter's trial draws the plane smaller, item 931)
     const v0 = x0 - 4, w0 = y0 - 4, v1 = x1 + 4, w1 = y1 + 4, K = PJ.keep, seen = [x0, y0, x1, y1];
     // (item 844; Raven, 23 Dec: "the globe still extreme flickers if you move it for more than like
     // a couple seconds with wasd. it flickers on mouse drag too". On held keys the kept box ran
@@ -222,13 +260,20 @@
     // whole: pjPaint, PJ.show. When the turning rests the box is cut close again, so a tick of the
     // clock draws no more than it must.)
     const panned = PJ.panned, tight = PJ.cut; PJ.panned = PJ.cut = 0;
-    let kept = !tight && !!K && K.S === PJ.S && K.mode === PJ.mode && K.sw === PJ.sw && K.sh === PJ.sh && K.dpr === dpr && v0 >= K.x0 && w0 >= K.y0 && v1 <= K.x1 && w1 <= K.y1;
+    // (item 932: a zoom stays in its box while the screen's world lies inside it and the scale is within PJ_ZOOM of the
+    // box's own. Each notch of the wheel cut a new box, drew every layer again and remade seven surfaces: on Ghosthermes'
+    // card a hold of a tenth to four tenths of a second a notch. The card reads the same plane larger or smaller meanwhile,
+    // and the box is cut once, to the pixel, when the zoom rests.)
+    const sameS = !!K && (K.S === PJ.S || (!PJ.exact && PJ.S >= K.S * PJ_ZOOM[0] && PJ.S <= K.S * PJ_ZOOM[1]));
+    let kept = !tight && !!K && sameS && K.mode === PJ.mode && K.sw === PJ.sw && K.sh === PJ.sh && K.dpr === dpr && v0 >= K.x0 && w0 >= K.y0 && v1 <= K.x1 && w1 <= K.y1;
     if (kept && panned && !PJ.pend && (!K.roomy || v0 - K.lx < K.x0 || w0 - K.ly < K.y0 || v1 + K.lx > K.x1 || w1 + K.ly > K.y1)) kept = false;
     const roomy = !tight && !!panned && !!K;
+    PJ.cell = Math.max(1 / PJ_STEP, Math.floor(Math.max(0.5, PJ.S * a) * PJ_STEP) / PJ_STEP);   // (a tile's pixels where the projection is true to scale: markCell)
     let cwP;
-    if (kept) { x0 = K.x0; y0 = K.y0; x1 = K.x1; y1 = K.y1; cwP = K.cw; }
+    let pw = 0, ph = 0;
+    if (kept) { x0 = K.x0; y0 = K.y0; x1 = K.x1; y1 = K.y1; cwP = K.cw; pw = K.pw || 0; ph = K.ph || 0; }
     else {
-      cwP = Math.max(0.5, PJ.S * a * stretch);
+      cwP = Math.max(0.5, PJ.S * a * stretch * (PJ.capK || 1));
       // (room to spare: up to PJ_ROOM of the span on each side, and never so much that the plane must be drawn coarser to fit)
       // (a turn's box takes PJ_ROOMY of the span, or where the plane is small on the screen as much as PJ_FREE pixels hold: far out that is the whole world and more)
       const room = (lo, hi) => Math.max(0, Math.min(roomy ? Math.max(PJ_ROOMY * (hi - lo), (PJ_FREE / dpr / cwP - (hi - lo)) / 2) : PJ_ROOM * (hi - lo), (cap / cwP - (hi - lo)) / 2 - PJ_STEP)), mx = room(v0, v1), my = room(w0, w1);
@@ -237,6 +282,8 @@
       // the plane's pixels a tile: as fine as the screen needs at the centre, held so PB fits a texture
       cwP = Math.min(cwP, cap / (x1 - x0), cap / (y1 - y0));
       cwP = Math.max(1 / PJ_STEP, Math.floor(cwP * PJ_STEP) / PJ_STEP);
+      // (item 932: how often the plane takes a new size in pixels is counted, for the meter)
+      { const dw = Math.round(Math.ceil((x1 - x0) * cwP) * dpr), dh = Math.round(Math.ceil((y1 - y0) * cwP) * dpr); if (dw !== PJ.devW || dh !== PJ.devH) PJ.sizes = (PJ.sizes || 0) + 1; PJ.devW = dw; PJ.devH = dh; }
     }
     zoom = cwP / cw0; cw = cwP; chh = cw;
     vx = (x0 + x1) / 2; vy = (y0 + y1) / 2;
@@ -248,10 +295,10 @@
       if (PJ.show) { PJ.show.dx -= vx - bx; PJ.show.dy -= vy - by; }
       seen[0] += vx - bx; seen[2] += vx - bx; seen[1] += vy - by; seen[3] += vy - by;
       PJ.shift = PJ.shift || [0, 0]; PJ.shift[0] -= vx - bx; PJ.shift[1] -= vy - by;   // (where the first plane's corner now lies)
-      PJ.keep = { x0: x0 + vx - bx, y0: y0 + vy - by, x1: x1 + vx - bx, y1: y1 + vy - by, cw: cwP, S: PJ.S, mode: PJ.mode, sw: PJ.sw, sh: PJ.sh, dpr, roomy, lx: PJ.lead[0], ly: PJ.lead[1] };
+      PJ.keep = { x0: x0 + vx - bx, y0: y0 + vy - by, x1: x1 + vx - bx, y1: y1 + vy - by, cw: cwP, pw, ph, S: PJ.S, mode: PJ.mode, sw: PJ.sw, sh: PJ.sh, dpr, roomy, lx: PJ.lead[0], ly: PJ.lead[1] };
     }
     PJ.kept = kept; PJ.seen = seen;
-    PJ.pbw = Math.ceil((x1 - x0) * cw); PJ.pbh = Math.ceil((y1 - y0) * cw);
+    PJ.pbw = pw || Math.ceil((x1 - x0) * cw); PJ.pbh = ph || Math.ceil((y1 - y0) * cw);
     mapBW = PJ.pbw; mapBH = PJ.pbh;
     ox = mapBW / 2 - vx * cw; oy = mapBH / 2 - vy * chh;
     const mw = Math.round(mapBW * dpr), mh = Math.round(mapBH * dpr);
@@ -291,7 +338,8 @@
     PJ.pend = 0; PJ.dirty = 31;
   }
   function pjZoom(f, px, py) {
-    const S0 = PJ.S; PJ.S *= f; pjClamp(); if (PJ.S === S0 || px == null || PJ.mode === 0) return;
+    const S0 = PJ.S; PJ.S *= f; pjClamp(); if (PJ.S !== S0 && !PJ.exact) PJ.panned = 1;   // (a zoom is a move: its box is cut with room, and close again at rest)
+    if (PJ.S === S0 || px == null || PJ.mode === 0) return;
     // (on a flat projection the spot under the pointer stays under it)
     const X = (px - PJ.sw / 2), Y = (PJ.sh / 2 - py);
     PJ.lon0 += X / S0 - X / PJ.S;
@@ -322,8 +370,9 @@ vec3 unwarp(vec3 w) {
   float e0 = 1.0 / 3.0 + (w[o0] - 1.0 / 3.0) / t2, e1 = 1.0 / 3.0 + (w[o1] - 1.0 / 3.0) / t2;
   int near = e0 >= e1 ? 0 : 1;
   float al2 = clamp(2.0 * (near == 0 ? e1 : e0), 0.0, 1.0);
-  int row = min(NA - 1, int(floor(al2 * float(NA))));
-  float al = tab(NA, NA, al2), t = sqrt(max(0.0, tab(row, NT, t2)));
+  // (read from the two wedges nearest, each by its share, so neighbouring wedges meet: item 849)
+  float fr = al2 * float(NA) - 0.5; int r0 = clamp(int(floor(fr)), 0, NA - 1), r1 = min(NA - 1, r0 + 1);
+  float al = tab(NA, NA, al2), t = sqrt(max(0.0, mix(tab(r0, NT, t2), tab(r1, NT, t2), clamp(fr - float(r0), 0.0, 1.0))));
   float E0 = near == 0 ? 1.0 - al / 2.0 : al / 2.0, E1 = 1.0 - E0;
   vec3 r; r[m] = (1.0 - t) / 3.0; r[o0] = 1.0 / 3.0 + (E0 - 1.0 / 3.0) * t; r[o1] = 1.0 / 3.0 + (E1 - 1.0 / 3.0) * t;
   return r;
@@ -382,7 +431,8 @@ void main() {
   vec4 e = floor(texelFetch(tUV, ivec2(gl_FragCoord.xy), 0) * 255.0 + 0.5);
   float u = e.r * 256.0 + e.g, v = e.b * 256.0 + e.a;
   if (u > 65534.5) {
-    if (v > 65534.5 || uSky == 0) { o = vec4(v > 65534.5 ? uRim : uBg, 1.0); return; }
+    // (item 889: with a corona on, the rim's own line is left out, so the air's glow meets the sky's with no drawn edge)
+    if (uSky == 0 || (v > 65534.5 && uCor.y <= 0.0)) { o = vec4(v > 65534.5 ? uRim : uBg, 1.0); return; }
     // the sky: fat pixels, turning with the globe and meeting itself round its width
     // (item 748: "a simple pixel shader for atmospheric lensing ... a little corona of aether?
     // stylistic not realistic") close to the rim the sky is read from a little nearer the globe,
@@ -465,9 +515,13 @@ void main() {
     if (mod(hb.x - hb.y, 4.0) < 1.0 && (t - 0.4) * 4.0 > dd) k = 1.0;
     if (mod(hb.y, 3.0) < 1.0 && (t - 0.7) * 4.0 > dd) k = 1.0;
     g.rgb = mix(g.rgb, uBg, (0.22 * t + 0.34 * k) * uLs);
-    // (item 748) the air seen edge on: a thin lit line inside the rim, on the sun's side
+    // (item 748) the air seen edge on, inside the rim on the sun's side. (Item 889, Raven: the
+    // band was "so sharp it looks like a mistake".) It is a dither now: thickest at the very
+    // edge, thinning inward to scattered pixels, with no line where it ends.
     float lit = max(0.0, dot((fc - uGlobe.xy) / max(1.0, length(fc - uGlobe.xy)), uSun));
-    if (rr > 0.972 && lit * 1.3 > dd + 0.2) g.rgb = mix(g.rgb, uHalo, 0.34 * lit * min(1.0, uCor.y));
+    float ed = clamp((rr - 0.92) / 0.08, 0.0, 1.0); vec2 fb = floor(fc / (uLb * 0.5));
+    float d2 = (BAY[int(mod(fb.x, 4.0)) + 4 * int(mod(fb.y, 4.0))] + 0.5) / 16.0;
+    if (ed > 0.0 && lit * ed * ed * 0.6 > d2) g.rgb = mix(g.rgb, uHalo, (0.35 + 0.4 * ed) * min(1.0, uCor.y));
   }
   g = over(g, texture(tMap, uv)); g = over(g, texture(tSpark, uv));
   o = g;
@@ -645,14 +699,15 @@ void main() {
     for (let i = 0; i <= PJ_NA; i++) D[PJ_NA * (PJ_NT + 1) + i] = tb.m[i];
     gl.activeTexture(gl.TEXTURE4); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, PJ_NT + 1, PJ_NA + 1, 0, gl.RED, gl.FLOAT, D);
     for (let k = 0; k < 4; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
-    gl.useProgram(pA); const uA = n => gl.getUniformLocation(pA, n);
+    gl.useProgram(pA); const uA = uniformsOf(gl, pA);
     gl.uniform1i(uA("tTab"), 4);
     gl.uniform3fv(uA("uTV[0]"), PJ_TV.flat()); gl.uniform1iv(uA("uMiss[0]"), PJ_MISS);
     gl.uniformMatrix3fv(uA("uMinv[0]"), false, PJ_MINV.flatMap(M => M.flat())); gl.uniform2fv(uA("uPV[0]"), PJ_FACES.flatMap(F2 => F2.pv.flat()));
     gl.uniform1f(uA("uHT"), PJ_HT);
-    gl.useProgram(pB); const uB = n => gl.getUniformLocation(pB, n);
+    gl.useProgram(pB); const uB = uniformsOf(gl, pB);
     ["tShade", "tSea", "tMap", "tSpark"].forEach((n, k) => gl.uniform1i(uB(n), k)); gl.uniform1i(uB("tUV"), 5); ["tSky", "tSkyB", "tSkyL", "tSkyN"].forEach((n, k) => gl.uniform1i(uB(n), 6 + k)); gl.uniform1i(uB("tAe"), 10);
     const fb = gl.createFramebuffer();
+    cv.addEventListener("webglcontextlost", cardLost);
     map.parentNode.insertBefore(cv, $("sparks").nextSibling);
     PJ.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
     PJ.gl = { gl, cv, pA, pB, uA, uB, T, fb, key: "" };
@@ -662,7 +717,7 @@ void main() {
   // the view moved
   function pjPaint() {
     const G = PJ.gl; if (!G || !PJ.on) return;
-    const tp0 = BENCH ? performance.now() : 0, dirty0 = PJ.dirty;
+    const tp0 = BENCH ? performance.now() : 0, dirty0 = PJ.pend ? 0 : PJ.dirty;   // (?bench: while a new box is drawn no layer is sent, so none is counted)
     const gl = G.gl, cv = G.cv, dpr = window.devicePixelRatio || 1, w = Math.round(PJ.sw * dpr), h = Math.round(PJ.sh * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h);
@@ -671,8 +726,10 @@ void main() {
     const key = [w, h, PJ.mode, PJ.lon0, PJ.lat0, PJ.S, B.ox, B.oy, B.cw, B.pbw, B.pbh, rx, ry, W, H].join("|");
     if (key !== G.key) {
       G.key = key; gl.useProgram(G.pA); const u = G.uA;
-      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, G.T[5]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, G.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.T[5], 0);
+      // (item 859: the sheet of places is the screen's size. It was made anew for every frame of a turn or a zoom; it is made when that size changes, and drawn over whole otherwise)
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, G.T[5]);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, G.fb);
+      if (G.tw !== w || G.th !== h) { G.tw = w; G.th = h; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, G.T[5], 0); }
       gl.uniform1i(u("uMode"), PJ.mode); gl.uniform1f(u("uLon0"), PJ.lon0); gl.uniform1f(u("uLat0"), PJ.lat0); gl.uniform1f(u("uS"), PJ.S); gl.uniform1f(u("uDpr"), dpr); gl.uniform1f(u("uCw"), B.cw);
       gl.uniform2f(u("uBox"), PJ.sw, PJ.sh); gl.uniform2f(u("uPB"), B.pbw, B.pbh); gl.uniform2f(u("uO"), B.ox, B.oy); gl.uniform2f(u("uRef"), rx, ry); gl.uniform2f(u("uWH"), W, H);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -682,7 +739,7 @@ void main() {
     const sea = SEA_GL && SEA_GL.cv && SEA_GL.cv.style.display !== "none" && SEA_GL.cv.width > 1;
     const src = [shc, sea ? SEA_GL.cv : null, map, $("sparks")];
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; if (BENCH) { PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; } });
+    if (!PJ.pend) src.forEach((c, k) => { if (!c || !(PJ.dirty & (1 << k)) || !c.width || (PJ.hold & (1 << k))) return;   /* (PJ.hold: the meter's trial keeps a layer back, item 931) */ gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, G.T[k]); /* (item 859: the light's canvas may be larger than the box; its top left part is taken) */ if (k === 1 && SEA_GL.uw && (c.width !== SEA_GL.uw || c.height !== SEA_GL.uh)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SEA_GL.uw, SEA_GL.uh, 0, gl.RGBA, gl.UNSIGNED_BYTE, c); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (k < 2) gl.generateMipmap(gl.TEXTURE_2D); PJ.has[k] = PJ.at[k]; PJ.sent = PJ.sent || [0, 0, 0, 0]; PJ.sent[k]++; });
     // (?bench: a layer the card holds that was drawn for another box than the one this frame is placed by shows the
     // wrong lands for a frame: items 844, 846. Counted per layer, and none may ever be counted.)
     if (BENCH) { const bk = B.ox + "|" + B.oy + "|" + B.cw; PJ.off = PJ.off || [0, 0, 0, 0]; src.forEach((c, k) => { if (c && PJ.has[k] && PJ.has[k] !== bk) { PJ.off[k]++; PJ.early = (PJ.early || 0) + 1; } }); }
@@ -791,7 +848,7 @@ void main() {
       if (dy != null && hangs(dy)) dy = null;
       if (!first) { if ((was == null) !== (dy == null)) st.flips++; else if (was != null && was !== dy) st.moves++; }
       if (dy != null && was != null && dy !== was) m.ey += was - dy;   // (it slides to the new spot from the old)
-      if (dy != null) { m.dy = dy; placed.push(box(dy)); } else if (!moving || first) m.dy = null;
+      if (dy != null) { m.dy = dy; placed.push(box(dy)); } else m.dy = null;   // (one that lost its spot mid-move waits for the rest: it does not try again each frame)
       const want = dy != null ? 1 : 0;
       // (a name seen for the first time, as when the map opens or it turns into sight at the rim, is simply there)
       if (first) { m.a = want; m.ex = m.ey = 0; } else m.a = want > m.a ? Math.min(want, m.a + step) : Math.max(want, m.a - step);
@@ -810,6 +867,10 @@ void main() {
     // (a paint is owed while a name slides or fades, and until the view has rested and the names are settled again)
     if (easing || moving) PJ.dirty |= 16;
   }
+  // (?bench: the farthest two plane points a hundredth of a tile apart land from one another on the sphere, in tiles: near a
+  // hundredth where the ground is whole, a quarter of a tile where wedges did not meet: item 849)
+  if (BENCH) BENCH.tear = (n = 6000) => { let s = 7, worst = 0; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, ta = pjTileAngle(), v = (x, y) => { const l = pjPlaneLL(x, y); return pjLL(l[0], l[1]); };
+    for (let i = 0; i < n; i++) { const x = rnd() * W, y = 1 + rnd() * (H - 2), a = rnd() * 6.283, p = v(x, y), q = v(x + 0.01 * Math.cos(a), y + 0.01 * Math.sin(a)); worst = Math.max(worst, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) / ta); } return worst; };
   if (BENCH) BENCH.signStat = () => Object.assign({}, PJ && PJ.signStat || { moves: 0, flips: 0 });
   if (BENCH) BENCH.signStick = v => { PJ_STICK = !!v; };
   // (each name shown: its words, where its middle stands in the box, its width and how far it has faded)
@@ -961,7 +1022,7 @@ void main() {
     else if (!want && pjOn()) pjSet("");
     if (pjOn()) skyLive();
     // (the turning has rested: the layers are drawn for the new angle, item 843, in a box cut close again if the turn's was a roomy one)
-    if (pjOn() && PJ.rest && --PJ.rest === 0) { if (PJ.keep && PJ.keep.roomy) { PJ.cut = 1; reView(); } else mapSoon(); }
+    if (pjOn() && PJ.rest && --PJ.rest === 0) { if (PJ.keep && (PJ.keep.roomy || PJ.keep.S !== PJ.S)) { PJ.cut = 1; reView(); } else mapSoon(); }
     if (pjOn() && PJ.pend && performance.now() - PJ.pend > PJ_WAIT) pjReady(performance.now() - PJ.boxAt > Math.min(PJ_WAIT, 400));   // (a box that will not come whole is shown as it stands)
     // (while a new box is drawn the old one is read at the new angle and scale; where it no longer holds all the
     // screen shows, as after a zoom outward, the picture is left as it stands for the frame or two the new one takes)
@@ -989,9 +1050,55 @@ void main() {
     sizeMap(); reView();
     return true;
   }
+  // ---- a graphics card that lets go (item 994, third part) ----
+  // A laptop waking, a driver updating itself or another program crashing the card takes every
+  // drawing surface on it away. The game played on, but the globe was black, names and all on
+  // nothing, until the page was loaded again, and the flat map lost its light. So both surfaces
+  // are made anew on fresh canvases and everything is sent to them again. The card may need a
+  // moment, so it is asked a few times, further apart; if it never answers, the flat map, which
+  // needs no card, is shown.
+  const CARD = { t: 0, n: 0, sea: false, pj: false, back: 0, waits: [250, 1000, 3000, 8000] };
+  function cardLost(ev) {
+    ev.preventDefault();
+    if (SEA_GL.gl && SEA_GL.gl.isContextLost()) CARD.sea = true;
+    if (PJ && PJ.gl && PJ.gl.gl.isContextLost()) CARD.pj = true;
+    if (!CARD.t) { CARD.n = 0; CARD.t = setTimeout(cardBack, CARD.waits[0]); }
+  }
+  function cardBack() {
+    CARD.t = 0;
+    if (CARD.sea) {
+      if (SEA_GL.cv) SEA_GL.cv.remove();
+      Object.assign(SEA_GL, { gl: null, cv: null, prog: null, tx: [], ok: null, sentMat: null, sentSlope: null, sentYear: null, sentYearOf: null, sentSky: null, sentSkyOf: null, sentLamp: null, sentLampOf: null, sentSph: null });
+      Object.assign(PLATE, { prog: null, ok: null, tx: [], of: null, key: "", was: null, sphere: null });
+      CARD.sea = !seaGL() || SEA_GL.gl.isContextLost();
+    }
+    if (CARD.pj) {
+      if (PJ.gl) PJ.gl.cv.remove();
+      PJ.gl = null; PJ.has = [];
+      try { CARD.pj = !pjGL() || PJ.gl.gl.isContextLost(); } catch (e) { CARD.pj = true; }
+    }
+    if ((CARD.sea || CARD.pj) && ++CARD.n < CARD.waits.length) { CARD.t = setTimeout(cardBack, CARD.waits[CARD.n]); return; }
+    if (CARD.pj) { CARD.pj = false; pjSet(""); }
+    CARD.sea = false; CARD.back++;
+    cardPaint(); setTimeout(cardPaint, 1500);   // (twice: the plain canvases may come back a little after)
+  }
+  // The browser may keep the plain canvases on the card as well, so a real crash also wiped every
+  // picture kept for the map (the ground's squares, the buildings, the lamps, the weather) and the
+  // logo. All of them are let go here and painted again when next asked for.
+  function cardPaint() {
+    drawLogo(); workSprites.clear(); wayReset(); chartSplot = null; startTint = null;
+    SEA_GL.matKey = null; SEA_GL.sentMat = null; SEA_GL.sentLamp = null; SEA_GL.sentSky = null;
+    NIGHT.cv = null; NIGHT.lamp = null; WX.key = "";
+    if (GR) { GR.chunks.clear(); GR.bases = {}; GR.tint = null; GR.tintKey = ""; }
+    GSAME.key = null; PLATE.was = null; if (PJ) PJ.dirty = 31;
+    if (started && F) render();
+    reView();
+  }
+  if (BENCH) BENCH.card = () => ({ back: CARD.back, asking: !!CARD.t });
   if (BENCH) BENCH.projWait = ms => { PJ_WAIT = ms; };
-  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, off: (PJ.off || [0, 0, 0, 0]).slice(), pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
+  if (BENCH) BENCH.proj = () => PJ ? { on: PJ.on, mode: PJ.mode, lon0: PJ.lon0, lat0: PJ.lat0, S: PJ.S, pb: [PJ.pbw, PJ.pbh], frames: PJ.frames || 0, kept: !!PJ.kept, early: PJ.early || 0, off: (PJ.off || [0, 0, 0, 0]).slice(), pend: !!PJ.pend, roomy: !!(PJ.keep && PJ.keep.roomy), sent: (PJ.sent || [0, 0, 0, 0]).slice(), rest: PJ.rest || 0, boxes: PJ.boxes || 0, sizes: PJ.sizes || 0, exact: !!PJ.exact, ox, oy, places: PJ.places || 0, ms: PJ.ms || 0, ups: PJ.up || 0, cw, vx, vy, ref: PJ.uRef, shift: (PJ.shift || [0, 0]).slice() } : { on: false };
   if (BENCH) BENCH.sky = () => { skyBuild(); const c = document.createElement("canvas"); c.width = SKY.w; c.height = SKY.h; const o = new Uint8ClampedArray(SKY.w * SKY.h * 4), [f, bd, ll, nn] = SKY.px; for (let i = 0; i < o.length; i++) o[i] = (i & 3) === 3 ? 255 : Math.max(Math.min(255, f[i] + bd[i]), ll[i], nn[i]); c.getContext("2d").putImageData(new ImageData(o, SKY.w, SKY.h), 0, 0); return c.toDataURL(); };
+  if (BENCH) BENCH.projExact = v => { PJ.exact = !!v; PJ.devW = PJ.devH = 0; };
   if (BENCH) BENCH.projSet = n => { VIEW.proj = n; return pjSet(n); };
   // a tile's centre on the screen (CSS pixels in the box), or null
   if (BENCH) BENCH.projAt = i => { if (!pjOn()) return null; const p = pjToSphere((i % W + 0.5) / W * 2, (((i / W) | 0) + 0.5) / H * PJ_HT); return pjLLScreen(Math.atan2(p[2], p[1]), Math.asin(p[0])); };
@@ -1016,8 +1123,9 @@ void main() {
     const X = (bx - ox) / cw, Y = (by - oy) / chh, e = 0.35;
     const at = (a, b) => { const ll = pjPlaneLL(a, b); return pjLLScreen(ll[0], ll[1]); };
     const s0 = at(X, Y); if (!s0 || s0[0] < -200 || s0[1] < -200 || s0[0] > PJ.sw + 200 || s0[1] > PJ.sh + 200) return false;
-    const sx = at(X + e, Y), sy = at(X, Y + e); if (!sx || !sy) return false;
-    const k = e * cw, a = (sx[0] - s0[0]) / k, b = (sx[1] - s0[1]) / k, c = (sy[0] - s0[0]) / k, d = (sy[1] - s0[1]) / k, det = a * d - b * c;
+    // (read on both sides of the mark, so one standing on a crease between two sectors is righted by the mean of them)
+    const sx = at(X + e, Y), sy = at(X, Y + e), tx0 = at(X - e, Y), ty0 = at(X, Y - e); if (!sx || !sy || !tx0 || !ty0) return false;
+    const k = 2 * e * cw, a = (sx[0] - tx0[0]) / k, b = (sx[1] - tx0[1]) / k, c = (sy[0] - ty0[0]) / k, d = (sy[1] - ty0[1]) / k, det = a * d - b * c;
     // (where the projection squeezes the plane hard, at the globe's rim, a mark is left out: drawn
     // through so strong an inverse it would smear across the plane)
     const T = a * a + b * b + c * c + d * d, smin = Math.sqrt(Math.max(0, (T - Math.sqrt(Math.max(0, T * T - 4 * det * det))) / 2));
@@ -1026,5 +1134,54 @@ void main() {
     ctx.transform(f * d / det, f * -b / det, f * -c / det, f * a / det, 0, 0);
     return true;
   }
+  // The unfolding bends sharply along straight lines of the plane: each face's edges, and the lines
+  // from each corner through the face's middle. The nearest of them to a plane point (in tiles):
+  // its normal and how far along that normal the point stands from it.
+  function pjCrease(X, Y) {
+    const u = 2 * X / W, v = Y * PJ_HT / H; let best = null;
+    for (let i = 0; i < 6; i++) {
+      const th = (i < 3 ? 90 + 60 * i : 60 * (i - 3)) * Math.PI / 180, sp = i < 3 ? PJ_HT : 0.5, nx = Math.cos(th), ny = Math.sin(th);
+      const t = (u * nx + v * ny) / sp, dd = (t - Math.round(t)) * sp * W / 2;
+      if (!best || Math.abs(dd) < Math.abs(best[2])) best = [nx, ny, dd];
+    }
+    return best;
+  }
+  // A mark stood upright at (x, y) of the copy in hand and drawn. One standing across such a line
+  // is drawn in two parts, each through the inverse of the bend on its own side of the line, so
+  // the whole of it stands upright and neither half leans (item 880).
+  function pjStand(ctx, x, y, draw) {
+    const [tx, ty, fl] = CUR_COPY, bx = fl ? tx + W * cw - x : tx + x, by = fl ? ty + H * chh - y : ty + y;
+    const X = (bx - ox) / cw, Y = (by - oy) / chh, cr = pjCrease(X, Y), e = 0.35;
+    const at = (a, b) => { const ll = pjPlaneLL(a, b); return pjLLScreen(ll[0], ll[1]); };
+    const whole = () => { ctx.save(); ctx.translate(x, y); if (pjUpright(ctx, x, y)) draw(); ctx.restore(); };
+    if (!PJ_SPLIT || Math.abs(cr[2]) > Math.min(6, 64 / cw + 0.5)) return whole();
+    const s0 = at(X, Y); if (!s0 || s0[0] < -200 || s0[1] < -200 || s0[0] > PJ.sw + 200 || s0[1] > PJ.sh + 200) return;
+    const [nx, ny, dd] = cr, fx = X - dd * nx, fy = Y - dd * ny, qx = -ny, qy = nx, sf = at(fx, fy); if (!sf) return whole();
+    const side = sg => {
+      const gx = fx + sg * 0.45 * nx, gy = fy + sg * 0.45 * ny;
+      const p1 = at(gx + e * qx, gy + e * qy), p0 = at(gx - e * qx, gy - e * qy), n1 = at(gx + e * nx, gy + e * ny), n0 = at(gx - e * nx, gy - e * ny); if (!p1 || !p0 || !n1 || !n0) return null;
+      const k = 2 * e * cw, t0 = (p1[0] - p0[0]) / k, t1 = (p1[1] - p0[1]) / k, m0 = (n1[0] - n0[0]) / k, m1 = (n1[1] - n0[1]) / k;
+      const a = t0 * qx + m0 * nx, b = t1 * qx + m1 * nx, c = t0 * qy + m0 * ny, d = t1 * qy + m1 * ny, det = a * d - b * c;
+      const T = a * a + b * b + c * c + d * d, smin = Math.sqrt(Math.max(0, (T - Math.sqrt(Math.max(0, T * T - 4 * det * det))) / 2));
+      return !(smin > 0.5) || Math.abs(det) > 1e4 ? null : [a, b, c, d, det];
+    };
+    const A = side(1), B = side(-1); if (!A || !B) return whole();
+    // (where the two sides bend alike there is no line to mind)
+    if (Math.max(Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1]), Math.abs(A[2] - B[2]), Math.abs(A[3] - B[3])) < 0.04 * Math.sqrt(Math.abs(A[4]))) return whole();
+    const loc = (px, py) => fl ? [tx + W * cw - px, ty + H * chh - py] : [px - tx, py - ty], f = fl ? -1 : 1, L = 4000;
+    const Fx = ox + fx * cw, Fy = oy + fy * chh, dx = s0[0] - sf[0], dy = s0[1] - sf[1];
+    for (const sg of [1, -1]) {
+      const [a, b, c, d, det] = sg > 0 ? A : B, hx = Fx - sg * 0.5 * nx, hy = Fy - sg * 0.5 * ny;
+      const o = loc(Fx + (d * dx - c * dy) / det, Fy + (a * dy - b * dx) / det);
+      ctx.save(); ctx.beginPath();
+      [[hx + L * qx, hy + L * qy], [hx - L * qx, hy - L * qy], [hx - L * qx + sg * L * nx, hy - L * qy + sg * L * ny], [hx + L * qx + sg * L * nx, hy + L * qy + sg * L * ny]].forEach((q, i) => { const l = loc(q[0], q[1]); if (i) ctx.lineTo(l[0], l[1]); else ctx.moveTo(l[0], l[1]); });
+      ctx.clip(); ctx.translate(o[0], o[1]); ctx.transform(f * d / det, f * -b / det, f * -c / det, f * a / det, 0, 0); draw(); ctx.restore();
+    }
+    PJ.splits = (PJ.splits || 0) + 1;
+  }
+  let PJ_SPLIT = true;
+  // (bench: how sharply the plane turns on the sphere across the bend line nearest a plane point, in radians, and how far off that line is)
+  if (BENCH) BENCH.kink = (X, Y) => { const [nx, ny, dd] = pjCrease(X, Y), fx = X - dd * nx, fy = Y - dd * ny, v = t => { const l = pjPlaneLL(fx + t * nx, fy + t * ny); return pjLL(l[0], l[1]); }, df = (a, b) => { const p = v(a), q = v(b), d = [p[0] - q[0], p[1] - q[1], p[2] - q[2]], n = Math.hypot(d[0], d[1], d[2]); return d.map(x => x / n); }, a = df(0.8, 0.1), b = df(-0.1, -0.8); return [Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])), Math.abs(dd)]; };
+  if (BENCH) BENCH.standSplit = v => { if (v !== undefined) { PJ_SPLIT = !!v; drawMap(); PJ.dirty = 15; } return PJ && PJ.splits || 0; };
   if (BENCH) BENCH.seats = () => world.regions.map((g, r) => [r, g.cap[1] * W + g.cap[0]]);
   if (BENCH) BENCH.sel = () => sel;

@@ -22,7 +22,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   let got = { none: true };
   for (let world = 0; world < 4 && got.none; world++) {
   if (world) { await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 }); await p.evaluate(() => { const d = document.querySelector('details.setup'); if (d) d.open = true; }); await p.click('#reseed'); await p.waitForTimeout(2500); }
-  await p.click('[data-era="160"]'); await p.waitForTimeout(1500);
+  await p.click('[data-era="160"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.click('#begin'); await p.waitForTimeout(800);
   got = await p.evaluate(() => {
     const S = window.__strata;

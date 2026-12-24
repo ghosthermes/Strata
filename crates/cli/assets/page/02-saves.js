@@ -8,15 +8,21 @@
     for (const [k, t] of keep) th[k] = Object.assign({}, t, { beats: t.beats.slice(-4) });
     return { th, sc: seenCause, sr: seenRisk, st: seenThreat, sb: seenBrew, ad: afterDue, oy: omenYear, s: story, ml: moodLog };
   }
+  // (item 993: a code may come from anyone. The page draws these parts, so each is taken only as the
+  // kind of thing the game itself writes; a script put where a year belongs ran in the page.)
   function storyRestore(m) {
     if (!m || typeof m !== "object") return;
-    const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+    const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {}, num = x => typeof x === "number" && Number.isFinite(x), here = r => Number.isInteger(r) && r >= 0 && r < world.regions.length;
+    const face = f => Array.isArray(f) && f.length > 5 && f.every((x, i) => i === 0 || i === 4 ? typeof x === "string" : x === null || num(x)) ? f : null;
     threads = {};
-    for (const [k, t] of Object.entries(obj(m.th))) if (t && Array.isArray(t.beats)) threads[k] = t;
+    for (const [k, t] of Object.entries(obj(m.th))) {
+      const beats = t && Array.isArray(t.beats) ? t.beats.filter(b => Array.isArray(b) && num(b[0]) && num(b[1])).map(b => [b[0], b[1], String(b[2]), b[3] ? 1 : 0]) : [];
+      if (beats.length) threads[k] = { key: k, beats, title: String(t.title || ""), reg: here(t.reg) ? t.reg : -1, face: face(t.face), go: String(t.go || "overview"), open: !!t.open, y: num(t.y) ? t.y : beats[beats.length - 1][0], omen: num(t.omen) ? t.omen : undefined };
+    }
     seenCause = obj(m.sc); seenRisk = obj(m.sr); seenThreat = obj(m.st); seenBrew = obj(m.sb);
-    afterDue = Array.isArray(m.ad) ? m.ad : []; omenYear = +m.oy || -99;
-    moodLog = Array.isArray(m.ml) ? m.ml.filter(x => Array.isArray(x) && x.length === 4).slice(-24) : [];
-    if (m.s && typeof m.s.quiet === "number") story = { quiet: m.s.quiet, told: obj(m.s.told) };
+    afterDue = Array.isArray(m.ad) ? m.ad.filter(a => a && here(a.reg) && num(a.y) && num(a.unrest) && num(a.hunger)).map(a => Object.assign({}, a, { key: String(a.key), what: String(a.what) })) : []; omenYear = +m.oy || -99;
+    moodLog = Array.isArray(m.ml) ? m.ml.filter(x => Array.isArray(x) && x.length === 4 && num(x[0]) && num(x[1]) && (x[3] === null || num(x[3]))).map(x => [x[0], x[1], String(x[2]), x[3]]).slice(-24) : [];
+    if (m.s && num(m.s.quiet)) story = { quiet: m.s.quiet, told: obj(m.s.told) };
   }
   // ---------- save codes (item 285) ----------
   // Thesis: a save is the seed and the player's choices, replayed, so it is small and it never
@@ -39,7 +45,7 @@
   };
   // A parsed code lifted to SAVE_FORMAT, or a reason it cannot be.
   function liftSave(d) {
-    if (!d || typeof d !== "object" || !Array.isArray(d.log) || !(d.seed > 0)) return "That is not a Strata save code.";
+    if (!d || typeof d !== "object" || !Array.isArray(d.log) || typeof d.seed !== "number" || !(d.seed > 0)) return "That is not a Strata save code.";
     let f = d.f === undefined ? 1 : d.f;
     if (!Number.isInteger(f) || f < 1) return "That is not a Strata save code.";
     if (f > SAVE_FORMAT) return "This save was made on a newer build of the game (save format " + f + ", this build reads up to " + SAVE_FORMAT + "). Open it on version " + (d.v || "a later one") + " or later.";
@@ -47,7 +53,7 @@
     return d;
   }
   function saveCode() { return "STRATA." + b64.to(JSON.stringify({ f: SAVE_FORMAT, v: VERSION, e: ENGINE, g: bootGen, m: RAW.map_print() >>> 0, k: worldSum(), bal: sheetNow(), seed, seat: bootSeat, sa: seatAt, era, log: LOG, st: storyState() })); }
-  let autosaveWarned = false;
+  let autosaveWarned = false, saveNote = null;
   // ---------- the game to continue (item 559) ----------
   // Raven, 22 Dec 2026: "players trying to return to their last played saves will instead be
   // greeted with a wastefully generated world when they boot their game." Thesis (Victoria 3's
@@ -78,22 +84,75 @@
     if (there && !(kept.at && kept.at > there.at)) return;   // (the older build has played on since: its game stands)
     try { localStorage.setItem(OLD_KEY, kept.code); const m = Object.assign({}, kept); delete m.code; delete m.auto; delete m.seed; delete m.era; delete m.rough; localStorage.setItem(OLD_KEY + "-meta", JSON.stringify(m)); } catch (e) {}
   }
+  // (item 993) A save whose code cannot be read (cut short, or not a code at all) is passed over
+  // for the newest that can be, and the menu says so (`skipped`). With none readable the damaged
+  // one is still offered, so the press says what is wrong with it.
+  const codeReads = code => { const d = readCode(code); return !!d && typeof d === "object" && Array.isArray(d.log); };
+  const yearOf = x => Number.isFinite(x.y) ? "Y " + x.y : "year unknown";
   function lastSave() {
     let best = null;
     best = keptAt(SAVE_KEY) || (OLD ? keptAt("strata-save") : null);
-    for (const x of slotsRead()) if (!best || (best.at && x.at > best.at)) best = x;
+    let skipped = !!best && !codeReads(best.code);
+    const slots = slotsRead(), sound = slots.filter(x => codeReads(x.code));
+    if (skipped && sound.length) best = null; else if (best) skipped = false;
+    for (const x of sound.length ? sound : slots) if (!best || (best.at && x.at > best.at)) best = x;
     if (!best) return null;
+    if (skipped) best = Object.assign({}, best, { skipped });
     try {
       const d = JSON.parse(b64.from(best.code.trim().replace(/^STRATA\./, "")));
       best.seed = d.seed; best.era = d.era | 0;
-      if (!best.y) best = Object.assign({}, best, { y: (d.era | 0) + Math.floor(d.log.reduce((a, op) => a + (typeof op === "number" ? op : 0), 0) / (12 * DAYS)) + 1, rough: true });
+      if (!Number.isFinite(best.y) || !best.y) best = Object.assign({}, best, { y: (d.era | 0) + Math.floor(d.log.reduce((a, op) => a + (typeof op === "number" ? op : 0), 0) / (12 * DAYS)) + 1, rough: true });
     } catch (e) {}
     return best;
   }
+  // ---------- one running game, two tabs (item 991) ----------
+  // Two tabs of the game share one autosave, and the last to close a month wrote over the other:
+  // a tab left open on an old year put that year back over hours played since. The tab a game was
+  // last begun or opened in is the one whose game is kept. The other says so at once, on a notice
+  // that stays, and a press on it makes its own game the kept one again.
+  const TAB = Math.random().toString(36).slice(2), TAB_KEY = SAVE_KEY + "-tab";
+  const keepsHere = () => { try { const t = localStorage.getItem(TAB_KEY); return !t || t === TAB; } catch (e) { return true; } };
+  let tabNote = null, keptCode = null, keptOps = "";
+  const opsNow = () => LOG.length + ":" + LOG[LOG.length - 1];
+  function claimSave(code) {
+    try { localStorage.setItem(TAB_KEY, TAB); } catch (e) {}
+    for (const t of [tabNote, saveNote]) if (t) t.remove();
+    tabNote = saveNote = null; autosaveWarned = false;
+    keptCode = null; keptOps = opsNow();
+    try { if (code && localStorage.getItem(SAVE_KEY) === code) keptCode = code; } catch (e) {}
+  }
+  // leaving a game by the menu: kept as always, or by name where another tab's game is the kept one
+  const leaveKept = () => { if (keepsHere()) autosave(); else if (started && !driftUp()) slotSave("", -1); };
+  function tabLook() {
+    if (!started || keepsHere() || tabNote && tabNote.isConnected) return;
+    tabNote = pinned("<b>This game is not being kept.</b> A game was opened in another tab, and that one is now kept on this device. Press here to keep this one instead.", () => { claimSave(); autosave(); if (keptCode) toast("This game is the one kept on this device again.", "ok"); });
+  }
+  window.addEventListener("storage", e => { if (e.key === TAB_KEY) tabLook(); });
+  // a notice that waits to be pressed: no clock takes it, and later notices do not push it out
+  function pinned(html, open) {
+    const t = toast(rich(html), "bad", null, open);
+    clearTimeout(t._t1); clearTimeout(t._t2); t.onpointerenter = t.onpointerleave = null; t._pin = true;
+    return t;
+  }
+  // (item 990) An order given since the month closed was lost with the page: a question answered,
+  // the tab shut, and the question stood unanswered on return. The game is kept as the page goes
+  // too, but only over this same game's own last copy: a new game in its first month, or a copy
+  // another tab or an import has put there, is left as it is.
+  window.addEventListener("pagehide", () => {
+    if (!started || broken || MADE.busy || ENG.fresh || !keptCode || opsNow() === keptOps) return;
+    try { if (localStorage.getItem(SAVE_KEY) === keptCode) autosave(); } catch (e) {}
+  });
+  // (item 990: at a month's end the game is kept before the page has read the new month's figures, so
+  // Continue named the month before the one it opened. The days in the log are the game's own count.)
+  function datedByLog(m) {
+    const n = LOG.reduce((a, op) => a + (typeof op === "number" ? op : 0), 0), mo = Math.floor(n / DAYS);
+    return Object.assign(m, { name: m.name.replace(/\d+$/, String(era + Math.floor(mo / 12) + 1)), y: era + Math.floor(mo / 12) + 1, mo: mo % 12, d: n % DAYS + 1 });
+  }
   function autosave() {
     if (!started || driftUp()) return;
-    try { localStorage.setItem(SAVE_KEY, saveCode()); autosaveWarned = false; try { const m = slotNow(""); delete m.code; localStorage.setItem(SAVE_META, JSON.stringify(m)); } catch (e) {} try { ledgerKeep(); } catch (e) {} }
-    catch (e) { if (!autosaveWarned && !broken) { autosaveWarned = true; try { toast(rich("This browser would not keep your game on this device. Open Save and copy the save code to keep it."), "bad"); } catch (_) {} } }
+    if (!keepsHere()) { tabLook(); return; }
+    try { const code = saveCode(); localStorage.setItem(SAVE_KEY, code); keptCode = code; keptOps = opsNow(); if (saveNote) { saveNote.remove(); saveNote = null; } autosaveWarned = false; try { const m = datedByLog(slotNow("")); delete m.code; localStorage.setItem(SAVE_META, JSON.stringify(m)); } catch (e) {} try { ledgerKeep(); } catch (e) {} }
+    catch (e) { if (!autosaveWarned && !broken) { autosaveWarned = true; try { saveNote = pinned("<b>This game is not being kept.</b> " + (storeOpen() ? "This browser has no room left for it." : "This browser does not let the game store anything here.") + " Press here to copy its save code, which brings it back.", saveCard); } catch (_) {} } }
   }
   // ---------- the ledger of reigns (item 268) ----------
   // Raven, 30 Nov 2026, on the Your reigns list: "would be nice if it mattered somehow across
@@ -105,6 +164,8 @@
   // what it is remembered as, its legacy) are copied to one list on the device when the game is
   // kept, a reign per row, with its world's number so the world can be played again. Nothing is
   // sent anywhere. The title menu (559) opens the list.
+  // may this page keep anything on the device at all? (a frame with storage blocked may not)
+  const storeOpen = () => { try { localStorage.getItem(SAVE_KEY); return true; } catch (e) { return false; } };
   const REIGNS_KEY = "strata-reigns", REIGNS_MAX = 80;
   function ledgerRead() { try { const s = JSON.parse(localStorage.getItem(REIGNS_KEY) || "[]"); return Array.isArray(s) ? s.filter(x => x && typeof x.k === "string" && x.seed >= 1) : []; } catch (e) { return []; } }
   function ledgerWrite(L) { try { localStorage.setItem(REIGNS_KEY, JSON.stringify(L)); return true; } catch (e) { return false; } }
@@ -150,15 +211,29 @@
   function loadSlowly(what, code, kept, done) {
     const d = openCode(code);
     if (typeof d === "string") { done(d); return; }   // (refused before any engine is started for it)
-    slowlyOn(what, REPLAY_NOTE, sheetOf(d), () => done(loadCode(code, false, kept)));
+    slowlyOn(what, REPLAY_NOTE, sheetOf(d), () => done(loadCode(code, false, kept)), { seed: d.seed, era: d.era | 0, gen: d.g >= 1 && d.g <= RAW.gen() ? d.g : RAW.gen(), back: true,
+      // (item 865) no engine could be started on this save's figures: nothing was opened or changed
+      fail: e => done("The engine could not be started for this save, so it was not opened. It is still kept. (" + String((e && e.message) || e).slice(0, 120) + ")") });
   }
+  // (item 902) A load that throws partway must not end on a menu that says nothing: the plate
+  // would lift on the title menu as if Continue had never been pressed. The fault is named, no
+  // game is left half-opened to be autosaved, and the kept save is untouched.
   function loadCode(code, noBack, kept) {
+    try { return loadCode1(code, noBack, kept); }
+    catch (e) {
+      if (broken) throw e;   // the engine stopped: its own card says so
+      started = false; blank = true; sel = -1;
+      return "This save stopped while it was loading, so it was not opened. It is still kept. (" + String((e && e.message) || e).slice(0, 120) + ")";
+    }
+  }
+  function loadCode1(code, noBack, kept) {
     const d = openCode(code);
     if (typeof d === "string") return d;
     pause();   // (a card over the game stops its clock: item 516)
     // (the game on screen, to go back to if this one cannot be replayed; an engine just started
     // for this save holds no game, and the one it replaced ran on other figures)
-    let before = null; if (started && !ENG.fresh) { try { before = saveCode(); } catch (e) {} }
+    let before = MADE.back; MADE.back = null;   // (item 865: taken before the engine was changed for one holding this save's world)
+    if (!before && started && !ENG.fresh) { try { before = saveCode(); } catch (e) {} }
     seed = d.seed; era = d.era | 0; sel = -1;
     const wasBlank = blank;   // (item 559) loaded from the title menu: the frame has not been sized yet
     const hasGen = d.g >= 1 && d.g <= RAW.gen();
@@ -171,7 +246,7 @@
     }
     LOG = d.log; pull(); sel = F.seat ? F.seat.region : sel; histReset(); histTick(); fitRealm();
     try { storyRestore(d.st); } catch (e) {}
-    started = true; $("card").hidden = true; $("card").classList.remove("start", "title"); overlay = "realm"; $("overlay").value = "realm"; if (wasBlank) fit(); render(); clockLook(); plogStart("loaded");
+    started = true; madeRest(); $("card").hidden = true; $("card").classList.remove("start", "title"); overlay = "realm"; $("overlay").value = "realm"; if (wasBlank) fit(); render(); clockLook(); claimSave(code); plogStart("loaded");
     if (hasGen && d.k && d.k === worldSum()) return "";
     // (item 721) the replay is another game than the one saved: never silently. The clock stays
     // stopped on a card that shows both and offers what can honestly be done.
@@ -202,7 +277,7 @@
       '<button id="drift-new"><span>New game</span><small>a new world. The kept game stays under Continue until a new one has run a month</small></button>' +
       '<button id="drift-copy"><span>Copy the save code</span><small>' + (ver ? "it replays as you left it on version " + esc(ver) : "to keep it as it is") + '</small></button></div><div class="muted" id="driftmsg"></div></div>';
     $("drift-on").onclick = () => { c.hidden = true; };
-    $("drift-new").onclick = () => { started = false; PL.run = null; sel = -1; seed = 1 + Math.floor(Math.random() * 9999); slowlyOn("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", null, () => { boot(-1); startCard(); render(); }); };
+    $("drift-new").onclick = () => { started = false; PL.run = null; sel = -1; seed = rollSeed(); slowlyOn("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", null, () => { boot(-1); startCard(); render(); }); };
     if ($("drift-old")) $("drift-old").onclick = () => toOlder($("drift-old"));
     $("drift-copy").onclick = () => copyText("STRATA." + b64.to(JSON.stringify(d)), y => { $("driftmsg").textContent = y ? "Copied." : "This browser blocked the copy. The code is in the box: copy it by hand."; });
   }
@@ -227,11 +302,11 @@
     if (k >= 0 && s[k]) { s.splice(k, 1); }
     else if (s.length >= SLOTS_MAX) return "All " + SLOTS_MAX + " places are taken. Save over one, or delete one first.";
     s.unshift(one);
-    return slotsWrite(s) ? "" : "This device has no room left for another save. Delete one, or copy the code below and keep it elsewhere.";
+    return slotsWrite(s) ? "" : !storeOpen() ? "This browser does not let the game store anything here. Copy the code below and keep it elsewhere." : "This device has no room left for another save. Delete one, or copy the code below and keep it elsewhere.";
   }
   function slotRow(x, k) {
     const when = new Date(x.at), stamp = isNaN(when) ? "" : when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-    return '<div class="slot" data-slot="' + k + '"><div class="badges">' + badge(x.realm || "?", MODE_INK[x.mode] || "gray") + badge("Y " + x.y + " · " + String(x.d || 1).padStart(2, "0") + " " + (MONTH_NAMES[x.mo] || "")) + (x.v && x.v !== VERSION ? badge("v" + x.v, "orange", "Made on an earlier build: it loads, and history is replayed under this one's rules") : "") + '</div><b>' + esc(x.name) + '</b><small class="muted">kept ' + esc(stamp) + '</small><div class="row">' +
+    return '<div class="slot" data-slot="' + k + '"><div class="badges">' + badge(x.realm || "?", MODE_INK[x.mode] || "gray") + badge(yearOf(x) + (Number.isFinite(x.y) ? " · " + String(x.d || 1).padStart(2, "0") + " " + (MONTH_NAMES[x.mo] || "") : "")) + (codeReads(x.code) ? "" : badge("damaged", "red", "This save's code is cut short or changed, and cannot be read")) + (x.v && x.v !== VERSION ? badge("v" + x.v, "orange", "Made on an earlier build: it loads, and history is replayed under this one's rules") : "") + '</div><b>' + esc(x.name || "A game") + '</b><small class="muted">kept ' + esc(stamp) + '</small><div class="row">' +
       '<button data-slotgo="load">Load</button>' + (started ? '<button data-slotgo="over">Save over</button>' : "") + '<button data-slotgo="del">Delete</button></div></div>';
   }
   function saveCard() {
@@ -249,7 +324,10 @@
     $("savecode").value = code;
     if ($("slotnew")) $("slotnew").onclick = () => { const m = slotSave($("slotname").value, -1); saveCard(); $("slotmsg").textContent = m || "Kept."; };
     c.querySelectorAll(".slot button").forEach(b => b.onclick = () => {
-      const k = +b.closest(".slot").dataset.slot, go = b.dataset.slotgo, x = slotsRead()[k]; if (!x) return saveCard();
+      const go = b.dataset.slotgo, own = slots[+b.closest(".slot").dataset.slot];
+      // (item 991: the list may have changed in another tab since it was drawn, so the row's own save is looked for, not its place)
+      const k = own ? slotsRead().findIndex(s => s.code === own.code && s.at === own.at) : -1, x = slotsRead()[k];
+      if (!x) { saveCard(); $("slotmsg").textContent = "The list had changed in another tab. This is how it stands now."; return; }
       if (go === "load") { const was = started; loadSlowly("Loading " + x.name, x.code, x, m => { if (m) { if (!started && !was) { $("slotmsg").textContent = m; return; } saveCard(); $("slotmsg").textContent = m; } }); return; }
       if (go === "over") { const m = slotSave(x.name, k); saveCard(); $("slotmsg").textContent = m || "Kept over " + x.name + "."; return; }
       // a delete asks once, on the button itself

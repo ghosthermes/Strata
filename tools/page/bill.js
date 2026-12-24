@@ -33,12 +33,12 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
   ok(laws.length > 1, 'laws are open to table (' + laws.length + ')');
   for (const [which, law] of [['the most backed', laws[0]], ['the most opposed', laws[laws.length - 1]]]) {
     await start();
-    await p.evaluate(() => strataPanel.open('realm')); await p.click('[data-rail="realm:laws"]'); await p.waitForTimeout(300);
+    await p.evaluate(() => strataPanel.open('realm')); await p.evaluate(() => strataPanel.open('realm', 'laws')); await p.waitForTimeout(300);
     const vis = sel => p.evaluate(q => { const x = [...document.querySelectorAll(q)].find(e => e.offsetParent && !e.disabled); if (x) x.click(); return !!x; }, sel);
     await vis('[data-lawopen="' + law[0] + '"]'); await p.waitForTimeout(300);
     await vis('[data-law="' + law[0] + '"]'); await p.waitForTimeout(300);
     await p.evaluate(() => { const x = document.querySelector('#card .xclose, #card #figclose'); if (x) x.click(); });
-    await p.evaluate(() => strataPanel.open('realm')); await p.click('[data-rail="realm:laws"]'); await p.waitForTimeout(300);
+    await p.evaluate(() => strataPanel.open('realm')); await p.evaluate(() => strataPanel.open('realm', 'laws')); await p.waitForTimeout(300);
     let bl = await bill();
     ok(!!bl && bl.law === law[0], which + ' law is on the table: ' + law[2]);
     if (!bl) continue;
@@ -47,6 +47,10 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
     console.log('     card: ' + w + ' | pin: ' + pn.replace(/\s+/g, ' '));
     const now = bl.rest + (bl.pushed ? bl.push : 0);
     ok(/^sliding back/.test(w) === now < -0.005 || Math.abs(now) <= 0.005, 'the card says which way it moves (' + (now * 100).toFixed(1) + ' a year)');
+    // the rows under it add up to it (item 989), to within the half point each is rounded by
+    const parts = await p.evaluate(() => { const d = [...document.querySelectorAll('.dil')].find(x => x.offsetParent && x.querySelector('.billbar')); return d ? [...d.querySelectorAll('.sides .fig')].map(x => +x.textContent.replace('−', '-')) : []; });
+    const sum = parts.reduce((x, y) => x + y, 0);
+    ok(parts.length > 1 && Math.abs(sum - bl.rest * 100) <= 0.5 * parts.length + 1, 'each side\'s pull adds up to the pace: ' + parts.join(' ') + ' = ' + sum + ' against ' + (bl.rest * 100).toFixed(1));
     ok(/↓/.test(pn) === now < 0, 'the pin marks a bill that is sliding back, and only that');
     const m = w.match(/about (\d+) (month|year)/), says = /to pass$/.test(w) ? 1 : /^.*defeated in/.test(w) ? -1 : 0;
     const due = m ? +m[1] * (m[2] === 'year' ? 12 : 1) : 0;

@@ -38,9 +38,12 @@
     const cvs = document.querySelectorAll(".juicy > canvas.pfx");
     const dt = Math.min(0.05, (now - (pfxLast || now)) / 1000); pfxLast = now;
     if (!cvs.length || !F) return;
+    if (typeof juK === "function" && !juK()) { for (const st of PFX.values()) st.parts.length = 0; return; }   // (Effects off: no grains either)
     const red = C("red"), run = !!timer;
     cvs.forEach(cv => {
-      const m = cv.parentNode, st = PFX.get(m.dataset.k); if (!st || !m.offsetParent) return;
+      const m = cv.parentNode; if (m.classList.contains("jug-quiet")) return;   // (a living gauge has this bar: item 883)
+      const st = PFX.get(m.dataset.k); if (!st || (st.v < 0.02 && !st.parts.length && !st.flash)) return;   // (a figure at nothing throws nothing, and is not measured)
+      if (!m.offsetParent) return;
       const P = 3, Wd = Math.max(8, Math.round(m.clientWidth / P)), Hd = Math.max(4, Math.round(m.clientHeight / P));
       if (cv.width !== Wd || cv.height !== Hd) { cv.width = Wd; cv.height = Hd; }
       const bar = m.querySelector(".bar"); if (!bar) return;
@@ -93,7 +96,10 @@
     // and the box's colour comes from the wounds only
     const calm = col === S("consc"), j = meterJuice ? juiceOf(label, v, col, calm) : null;
     if (j && !calm && (!meterTop || v > meterTop[0])) meterTop = [v, col];
-    return '<div class="meter' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (j ? j.attrs : "") + '>' + (j ? j.canvas : "") + '<span>' + label + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background-color:" + col + '"></i></div></div>';
+    // (item 883) in the box of contradictions the name and its figure share one line (the figure
+    // drops under the name, whole, where the column is too narrow), the bar sits under them and the link is a small foot under the bar, so nothing lands on anything else
+    const link = go ? '<button class="linkish go" ' + go[0] + ">" + esc(go[1]) + " ›</button>" : "";
+    return '<div class="meter' + (j ? " juicy" + (j.flow ? " flowing" : "") : "") + '"' + (j ? j.attrs : "") + '>' + (j ? j.canvas : "") + '<span>' + (j ? '<span class="ml">' + label + "</span>" : label) + " <b style=\"color:var(--fg)\">" + note + "</b>" + (go && !j ? link : "") + '</span><div class="bar"><i style="width:' + Math.min(100, Math.max(0, v * 100)) + "%;background-color:" + col + '"></i></div>' + (go && j ? link : "") + "</div>";
   }
   // where each lever lives: the page of the thing it moves
   const LEVER_HOME = { "Tribute": "budget", "Take": "budget", "Retainers": "causes", "Security": "causes", "Relief": "classes", "Wage pressure": "classes", "Pace of work": "classes", "Discount rate": "budget", "Working hours": "classes", "Equality": "classes", "Reinvestment": "build", "Investment": "build", "Plan investment": "build", "Quotas": "classes" };
@@ -159,7 +165,7 @@
     if (cl - og > 0.2) c.push([cl - og, "The exploited see what is done to them, clarity " + cl.toFixed(2) + ", but are not yet bound together, organisation " + og.toFixed(2) + ": anger without a body."]);
     else if (og - cl > 0.2) c.push([og - cl, "The exploited are organised, " + og.toFixed(2) + ", beyond what they yet see, " + cl.toFixed(2) + ": a body that whoever names its enemy can lead."]);
     else if (cl > 0.5 && og > 0.5) c.push([Math.min(cl, og), "The exploited see clearly and are organised: the order now stands only as long as strain stays low."]);
-    if (hu > 0.3 && un < hu / 3) c.push([hu - un, "Want reaches " + pct(hu) + " but unrest only " + pct(un) + ": it has not yet found its words."]);
+    if (hu > 0.3 && un < hu / 3) c.push([hu - un, "Want reaches " + pct(hu) + " but unrest only " + pct(un) + ": it has not turned to anger yet."]);
     else if (un > 0.2 && hu < un / 3) c.push([un - hu, "Unrest stands at " + pct(un) + " with want at " + pct(hu) + ": this anger is about who rules, not about bread."]);
     const R = strainAt();
     // a strain reading weighs less than a relation between two figures: the meter already shows it
@@ -238,40 +244,42 @@
     let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as ") + rulerTT(s.ruler) + rich(" over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div>";
     // the line, its graph and the aims open from the line in the top row (item 452): "the overview real estate is too valuable to be given to just a line graph score card"
     h += "</div>";
-    if (s.pending) h += dilHTML(s.pending, false);
-    h += riskHTML(s);
-    h += provincesHTML(s);
-    h += brewingHTML();
-    meterJuice = true; meterTop = null;
-    h += '<div class="feeding"><h3>The contradictions you are feeding' + qm("The contradictions you are feeding", "Worst of your realm. When strain is high and clarity meets organisation, expect a crisis. Every lever that raises your line also feeds these. When they break, your reign ends and you go on as whoever takes power. Hover or tap a name for what makes it and where it is worst.") + '</h3><div class="meters">' +
+    // (the page comes as its parts, each written only when asked: `paneParts`, item 850)
+    const head = h, parts = [() => head];
+    parts.push(() => s.pending ? dilHTML(s.pending, false) : "");
+    parts.push(() => riskHTML(s));
+    parts.push(() => provincesHTML(s));
+    parts.push(() => brewingHTML());
+    parts.push(() => { meterJuice = true; meterTop = null;
+    let h = '<div class="feeding"><h3>The contradictions you are feeding' + qm("The contradictions you are feeding", "Worst of your realm. When strain is high and clarity meets organisation, expect a crisis. Every lever that raises your line also feeds these. When they break, your reign ends and you go on as whoever takes power. Hover or tap a name for what makes it and where it is worst.") + '</h3><div class="meters">' +
       meter(tt("hunger", "want"), avg(15), S("instab-hunger"), pct(avg(15)) + spark(trendOf(6), false, true, "Want"), ['data-figopen="hunger"', "what makes it"]) +
       meter(tt("unrest", "unrest"), avg(4), S("instab-unrest"), pct(avg(4)) + spark(trendOf(2), false, true, "Unrest"), ['data-figopen="unrest"', "what makes it"]) +
       meter(tt("strain", "strain"), Math.min(1, strain / 4), S("instab-strain"), strain.toFixed(2) + spark(trendOf(5, "max"), false, false, "The worst strain"), goLever(s.levers[0][0])) +
       (cap[0] === 2 ? meter(tt("encirclement", "encirclement"), worst(17), S("conflict"), pct(worst(17)) + (worst(17) > 0.5 ? " · blockaded" : ""), ['data-sub-go="war"', "War"]) + meter(tt("caste", "caste"), Math.min(1, worst(16) / 0.24), S("instab-caste"), pct(Math.min(1, worst(16) / 0.24)), s.levers.some(l => l[0] === "Equality") ? goLever("Equality") : null) : "") +
       (s.overhang >= 0 ? meter(tt("unsold goods", "unsold goods"), s.overhang, S("instab-unsold"), pct(s.overhang) + (s.overhang >= 1 ? " · piled high" : ""), goLever(s.levers[0][0])) : "") +
       (F.reeling > 0 ? meter(tt("reeling", "reeling"), F.reeling, S("instab-reeling"), pct(F.reeling)) : "") +
-      meter(tt("the exploited", "exploited") + " " + tt("clarity", "clarity"), avg(6), S("consc"), avg(6).toFixed(2) + spark(trendOf(3), false, true, "The exploited's clarity"), ['data-sub-go="classes"', "Classes"]) +
-      meter(tt("the exploited", "exploited") + " " + tt("organisation", "organisation"), avg(7), S("consc"), avg(7).toFixed(2) + spark(trendOf(4), false, true, "The exploited's organisation"), ['data-sub-go="causes"', "Movements"]) + "</div>" +
+      meter('<span class="xw">' + tt("the exploited", "exploited") + " </span>" + tt("clarity", "clarity"), avg(6), S("consc"), avg(6).toFixed(2) + spark(trendOf(3), false, true, "The exploited's clarity"), ['data-sub-go="classes"', "Classes"]) +
+      meter('<span class="xw">' + tt("the exploited", "exploited") + " </span>" + tt("organisation", "organisation"), avg(7), S("consc"), avg(7).toFixed(2) + spark(trendOf(4), false, true, "The exploited's organisation"), ['data-sub-go="causes"', "Movements"]) + "</div>" +
       (() => { const t = readFeeding(s, avg(15), avg(4), avg(6), avg(7)); return t ? '<div class="reading">' + rich(t) + "</div>" : ""; })() +
       (F.calm >= 6 && !(F.reeling > 0) ? '<div class="muted">' + rich(F.calm + " years of " + "long calm" + ". Claimants gather, and more is asked of you.") + "</div>" : "") + "</div>";
     // the box takes the colour of whatever is worst, in the theme's own hue for it
-    meterJuice = false; if (meterTop) h = h.replace('<div class="feeding">', () => '<div class="feeding" style="--acc:' + meterTop[1] + '">');
+    meterJuice = false; if (meterTop) h = h.replace('<div class="feeding">', () => '<div class="feeding" style="--acc:' + meterTop[1] + ";--acc-t:" + wordInk(meterTop[1]) + '">');
+    return h; });
     // Each lever sits on the page of the thing it moves (Victoria 3 keeps wages with the
     // buildings and taxes with the budget). Thesis: one Levers tab is easy to find. Counter-case
     // (the player's): a control apart from what it moves is a form to fill in. So: no tab.
     const FC = LEVER_PAGES.has(subSel.realm) ? forecasts(s) : null;
     const lv = home => { const ks = s.levers.map((l, k) => k).filter(k => leverHome(s.levers[k][0]) === home && leverOpen(s.levers[k])); return ks.length ? '<div class="levs">' + ks.map(k => leverHTML(s, k, FC)).join("") + "</div>" : ""; };
     const withLevers = (html, home) => { const l = lv(home); return l && html ? html.replace("</h3>", () => "</h3>" + l) : html; };
-    h += withLevers(budgetHTML(s), "budget");
-    h += withLevers(queueHTML(), "build");
-    h += marketHTML(s.market, "Market of your realm", null, s, "Prices are against the average good at 1.00. Labour moves toward what is short. Stock is how many months of demand is in store. The last column is the state's hand on that good: press it for five settings, from a hard levy to a heavy subsidy. A subsidy pays for more hands than demand asks, so the realm has plenty of the good and gets what it is for. A levy takes a share of what is made and sells it for the treasury, so the realm goes short and gets the opposite.");
-    h += withLevers(causesHTML(s), "causes");
-    h += withLevers(classesHTML(s), "classes");
-    h += lawsHTML(s);
-    h += hegemonyHTML(s.region);
-    h += warHTML(s);
-    h += "<div><h3>Your reigns</h3>" + s.reigns.slice().reverse().map(reignSum).join("") + "</div>";
-    p.innerHTML = h;
-    subtabs(p, "realm");
+    parts.push(() => withLevers(budgetHTML(s), "budget"));
+    parts.push(() => withLevers(queueHTML(), "build"));
+    parts.push(() => marketHTML(s.market, "Market of your realm", null, s, "Prices are against the average good at 1.00. Stock is how many months of demand is in store. The last column is the state's hand on that good: press it for five settings, from a hard levy to a heavy subsidy. A subsidy pays more hands than demand asks for, so the good is plentiful. A levy takes a share of what is made and sells it for the treasury, so the realm goes short. Some goods do more: cloth calms the ruled, arms and luxuries draw the rulers together, and data keeps the exploited from seeing clearly. A levy does the reverse."));
+    parts.push(() => withLevers(causesHTML(s), "causes"));
+    parts.push(() => withLevers(classesHTML(s), "classes"));
+    parts.push(() => lawsHTML(s));
+    parts.push(() => hegemonyHTML(s.region));
+    parts.push(() => warHTML(s));
+    parts.push(() => "<div><h3>Your reigns</h3>" + s.reigns.slice().reverse().map(reignSum).join("") + "</div>");
+    paneParts(p, "realm", parts);
   }
 

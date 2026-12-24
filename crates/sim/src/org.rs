@@ -122,11 +122,11 @@ impl Sim {
         };
         self.orgs.push(org);
         let text = format!(
-            "Year {}: {} was founded in {}, organising the {}.",
+            "Year {}: {} was founded in {}, organising {}.",
             year,
             name,
             self.regions[home].name,
-            class.name()
+            class.named()
         );
         self.event(year, Some(home), EventKind::Organisation, text, vec![]);
         self.orgs.len() - 1
@@ -184,12 +184,12 @@ impl Sim {
             self.orgs[o].class = class;
             self.orgs[o].members *= 0.4;
             let text = format!(
-                "Year {}: With the {} gone as a class in {}, {} had to rebuild among the {}.",
+                "Year {}: With {} gone as a class in {}, {} had to rebuild among {}.",
                 year,
-                old.name(),
+                old.named(),
                 self.regions[home].name,
                 self.orgs[o].name,
-                class.name()
+                class.named()
             );
             self.event(year, Some(home), EventKind::Organisation, text, vec![]);
         }

@@ -48,6 +48,16 @@
     // (a projected map's new box is shown when its ground is whole; at once, coarse squares and all, when the box before it
     // no longer covers the screen, as after a zoom outward; and never before the start sheet is painted for it: items 844, 846)
     if (PJ && !gPlate && (!gLate || !pjCovered())) pjReady(); }); };
+  // Thesis: the sun, the weather and the waves each move on their own clock, and each asks for
+  // the map when it has moved. Counter: at speeds 4 and 5 the page already draws the map at every
+  // beat, five times a second, and the three clocks beside it brought that to ten: half the
+  // drawings showed a sun a hair further on and nothing else. Synthesis (item 851): while the
+  // beats are coming that fast, what the clocks moved is shown by the next beat's drawing, at
+  // most a fifth of a second on; at speeds 1 to 3, where beats are days apart, they ask as before.
+  let beatDrew = 0;
+  const mapWithBeat = () => { if (timer && speed >= 4 && performance.now() - beatDrew < 450) { MAPN.rode++; return; } mapSoon(); };
+  const MAPN = { drawn: 0, rode: 0 };
+  if (BENCH) BENCH.mapDraws = () => ({ drawn: MAPN.drawn, rode: MAPN.rode, laid: LIV.laid || 0, kept: LIV.kept || 0 });
   function reView() {
     const bw = mapBW, bh = mapBH; if (!W || bw < 8) return;
     view(bw, bh); lastSpark = 0; tipCell = -2;
@@ -110,7 +120,7 @@
     if (reg < 0 || chartOn()) return null;
     const s = F.r[reg];
     switch (overlay) {
-      case "realm": return s[14] ? [S("own"), 0.4] : [MODE_COL[s[0]], 0.16];
+      case "realm": return s[14] ? [S("own"), 0.2] : [MODE_COL[s[0]], 0.16];
       case "mode": return [MODE_COL[s[0]], 0.42];
       case "polity": return [POL_COL[s[1] % POL_COL.length], 0.42];
       case "unrest": return [S("instab-unrest"), Math.min(0.85, s[4] * 1.1)];
@@ -119,7 +129,7 @@
       case "concentration": return [C("yellow"), Math.min(0.85, (s[24] || 0) * 1.5)];
       case "strength": { const top = Math.max(1e-6, ...(F.mil || [1])); return [S("conflict"), 0.08 + 0.75 * ((F.mil || [])[s[1]] || 0) / top]; }
       case "principal": return [ROT_COL[s[5]], 0.45];
-      case "culture": return [POL_COL[(world.regions[reg].cul * 3 + 1) % POL_COL.length], 0.42];
+      case "culture": return [culCol(world.regions[reg].cul), 0.42];
       default: return null;
     }
   }
@@ -139,7 +149,7 @@
     strain: () => [() => S("instab-strain"), r => Math.min(1, 0.06 + F.r[r][13] / 3), r => MODE_COL[F.r[r][0]], false],
     strength: () => { const top = Math.max(1e-6, ...(F.mil || [1])); return [() => S("conflict"), r => 0.06 + 0.8 * ((F.mil || [])[F.r[r][1]] || 0) / top, r => MODE_COL[F.r[r][0]], false]; },
     principal: () => [r => ROT_COL[F.r[r][5]], chartWeight(), r => MODE_COL[F.r[r][0]], false],
-    culture: () => { const c = r => POL_COL[(world.regions[r].cul * 3 + 1) % POL_COL.length]; return [c, chartWeight(), c, false]; },
+    culture: () => { const c = r => culCol(world.regions[r].cul); return [c, chartWeight(), c, false]; },
     hegemony: () => [r => hegStain(r)[0], r => hegStain(r)[1], r => MODE_COL[F.r[r][0]], false],
     // (item 514: how much of the plant a few houses hold; the cartel forms at a half)
     concentration: () => [() => C("yellow"), r => Math.min(1, 0.06 + 1.5 * (F.r[r][24] || 0)), r => MODE_COL[F.r[r][0]], false],
@@ -178,6 +188,7 @@
   $("strata").addEventListener("click", e => { const b = e.target.closest("[data-stratum]"); if (!b) return; const k = +b.dataset.stratum; SL[k] = SL[k] ? 0 : 1; strataLook(); drawMap(); });
   let lastKey = "";
   function drawMap() {
+    MAPN.drawn++;
     spPal();
     if (!F) return;
     if (pjOn()) { PJ.dirty |= 4; pjStamp(2); PJ.signs = new Map(); }   // (the names are handed over afresh: item 766)
@@ -201,7 +212,7 @@
     for (let gy = 5; gy < H; gy += 5) { const Y = Math.round(gy * chh) + 0.5; ctx.moveTo(0, Y); ctx.lineTo(W * cw, Y); }
     ctx.stroke(); ctx.restore(); }
     // the lights on the night side, under the borders (the living map, 0.100.0)
-    if (LOOP && SL[1]) nightLights(ctx);
+    if (LOOP && SL[1] && GL === "terrain") nightLights(ctx);
     // the towns, under the borders (the living map, 0.101.0)
     if (LOOP && started && !wire && SL[1]) { livingTowns(ctx); livingWorks(ctx); }
     // Before a game the map is the ground itself with each order's colour washed flat over its
@@ -212,14 +223,15 @@
     // the causes chart: each region glows by how angry and hungry it is, whatever its rulers call themselves
     else if (wire && CHARTS[overlay]) { const [col, wt, ray, holes] = CHARTS[overlay](); drawWire(ctx, col, wt, overlay, holes, ray); }
     else if (wire && overlay === "trade") { tradePull(); drawWire(ctx, r => tradeStain(r)[0], r => tradeStain(r)[1], "trade:" + TRADE.g + ":" + TRADE.key, false); if (SL[2]) tradeChart(ctx); }
-    else if (wire) drawWire(ctx, r => MODE_COL[F.r[r][0]], r => Math.min(1, 0.12 + 1.1 * Math.max(F.r[r][4], F.r[r][15])), "causes", false);
+    // (item 978: the stain is one quiet ink, how sore the land is; in the orders' inks a tributary land read as a petition by the key, and a communal one as a rising)
+    else if (wire) drawWire(ctx, () => C("dim"), r => Math.min(1, 0.12 + 1.1 * Math.max(F.r[r][4], F.r[r][15])), "causes", false, r => MODE_COL[F.r[r][0]]);
     else if (SL[3]) {
       // Atlas borders (slice 4, memo section 3: "Distinct territorial boundaries"): a realm's
       // border and the coast are a bright line on a dark casing; the line between two regions
       // of one realm is a run of short dashes, as a province line is drawn under a frontier.
       if (LOOP) {
         // kept in tile units and drawn at the copy's scale (a looping map's tiles are square)
-        const { pe, re } = gpaths(); ctx.save(); ctx.scale(cw, chh); ctx.lineCap = "square";
+        const { pe, re } = gpaths(); ctx.save(); ctx.scale(cw, chh); ctx.lineCap = "round";
         ctx.globalAlpha = 0.9; ctx.lineWidth = 1 / cw; ctx.strokeStyle = C("line2"); ctx.stroke(re);
         ctx.globalAlpha = 0.55; ctx.lineWidth = 3.4 / cw; ctx.strokeStyle = "#000"; ctx.stroke(pe);
         ctx.globalAlpha = 0.8; ctx.lineWidth = 1.3 / cw; ctx.strokeStyle = C("fg"); ctx.stroke(pe);
@@ -245,7 +257,15 @@
       }
     }
     if (started && !wire) warMarks(ctx);
-    if (started && !wire && LOOP && sel >= 0) { ctx.save(); ctx.scale(cw, chh); ctx.strokeStyle = S("sel"); ctx.lineWidth = 2 / cw; ctx.stroke(gselPath()); ctx.restore(); }
+    // (item 977: with another land picked nothing showed which was yours, since the one bright line
+    // went round the pick. Yours keeps its solid line; a pick that is not the whole of it is dashed.)
+    if (started && !wire && LOOP) {
+      const own = gownPath(), picked = sel >= 0 && !(own && GR.ownN === 1 && F.r[sel] && F.r[sel][14]);
+      ctx.save(); ctx.scale(cw, chh); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      if (own) { ctx.globalAlpha = 0.6; ctx.strokeStyle = "#000"; ctx.lineWidth = 4 / cw; ctx.stroke(own); ctx.globalAlpha = 1; ctx.strokeStyle = S("own"); ctx.lineWidth = 2 / cw; ctx.stroke(own); }
+      if (picked) { const p = gselPath(); ctx.lineCap = "butt"; ctx.globalAlpha = 0.75; ctx.strokeStyle = "#000"; ctx.lineWidth = 3.4 / cw; ctx.stroke(p); ctx.globalAlpha = 1; ctx.setLineDash([6 / cw, 5 / cw]); ctx.strokeStyle = S("sel"); ctx.lineWidth = 2 / cw; ctx.stroke(p); }
+      ctx.restore();
+    }
     else if (started && !wire) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x; if (world.region[i] !== sel) continue;
       const o = (j, ok) => ok && world.region[j] === sel;
@@ -261,7 +281,7 @@
       if (!seen(x * cw, y * chh, 24)) return;
       // near enough that the seat's own town is drawn in its tile, the mark stands over the town
       // (over as the copy is seen: a turned copy's top is its bottom)
-      const over = LOOP && started && cw >= HOUSES_NEAR, up = over ? townUp(y * W + x) * livUnit() + fs * 0.6 : 0, my = (y + 0.5) * chh + (FLIP ? up : -up);
+      const over = LOOP && started && markCell() >= HOUSES_NEAR, up = over ? townUp(y * W + x) * livUnit() + fs * 0.6 : 0, my = (y + 0.5) * chh + (FLIP ? up : -up);
       if (over) { ctx.fillStyle = C("deep"); upright(ctx, x * cw + cw / 2, my, () => ctx.fillRect(-fs / 2 - 1, -fs / 2 - 1, fs + 2, fs + 2)); }
       else if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
       ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
@@ -277,24 +297,24 @@
     if (started) causeMarks(ctx, wire && overlay === "causes");
     if (SL[3]) atlasNames(ctx);
     });
-    let items;
+    // (item 886, Raven: "some of the map modes have explainer text that might be superfluous
+    // claudeslop") the key is swatches with a word or two; what a view means is in its tooltip.
+    // A figure's chart shows the two ends of its scale, faint and full.
+    let items; const faint = c => "color-mix(in srgb, " + c + " 30%, transparent)", ends = (c, lo, hi) => [[faint(c), lo], [c, hi]];
     if (overlay === "realm") items = [[S("own"), "your realm"]];
-    else if (overlay === "causes") items = [[C("yellow"), "petition"], [C("orange"), "strike"], [C("red"), "rising"], [C("fg"), "lines show whose example a cause followed"]];
+    else if (overlay === "causes") items = [[C("yellow"), "petition"], [C("orange"), "strike"], [C("red"), "rising"]];
     else if (overlay === "mode") items = MODES.map((m, i) => [MODE_COL[i], m]);
     else if (overlay === "principal") items = world.rotors.map((m, i) => [ROT_COL[i], m]);
-    else if (overlay === "unrest") items = [[S("instab-unrest"), "brighter is angrier"]];
-    else if (overlay === "hunger") items = [[S("instab-hunger"), "brighter is deeper in want"]];
-    else if (overlay === "strain") items = [[S("instab-strain"), "brighter is nearer to breaking"]];
-    else if (overlay === "hegemony") items = [[C("fg"), "stained in the colour of the order the ruled read toward, stronger as they withhold consent"], [C("red"), "organic crisis"]];
-    else if (overlay === "concentration") items = [[C("yellow"), "brighter where fewer houses hold more of the plant"]];
-    else if (overlay === "strength") items = [[S("conflict"), "brighter realms are stronger in arms"]];
-    else if (overlay === "culture") items = world.cultures.map((n, c) => [POL_COL[(c * 3 + 1) % POL_COL.length], n]);
-    else if (overlay === "polity") items = [[C("fg"), "bright borders are polity borders"]];
+    else if (overlay === "unrest") items = ends(S("instab-unrest"), "quiet", "near rising");
+    else if (overlay === "hunger") items = ends(S("instab-hunger"), "provided for", "destitute");
+    else if (overlay === "strain") items = ends(S("instab-strain"), "slack", "near breaking");
+    else if (overlay === "hegemony") items = MODES.slice(0, 4).map((m, i) => [MODE_COL[i], "reads " + m]).concat([[C("orange"), "organic crisis"]]);
+    else if (overlay === "concentration") items = ends(C("yellow"), "many houses", "cartel ground");
+    else if (overlay === "strength") items = ends(S("conflict"), "weak", "strong");
+    else if (overlay === "culture") items = world.cultures.map((n, c) => [culCol(c), n]);
     else items = [];
-    // (in a figure's chart the borders take each region's order's colour)
-    if (started && ["unrest", "hunger", "strain", "strength", "principal", "hegemony", "concentration"].includes(overlay)) items.push([C("line2"), "borders in each order's colour"]);
     if (overlay === "trade") items = null;
-    const keyHTML = groundMode() && overlay !== "terrain" ? groundKey(overlay) : !items ? tradeKey() : items.map(([c, l], i) => '<span><i style="background:' + c + '"></i>' + (overlay === "mode" ? tt(MODE_TT[i], l) : esc(l)) + "</span>").join(" ") + " ◆ a region's seat ♛ your seat " + (wire ? "" : '<span class="wkkey">' + tt("works", "works") + " stand where built</span>");
+    const keyHTML = groundMode() && overlay !== "terrain" ? groundKey(overlay) : !items ? tradeKey() : items.map(([c, l], i) => '<span><i style="background:' + c + '"></i>' + (overlay === "mode" ? tt(MODE_TT[i], l) : esc(l)) + "</span>").join(" ") + (overlay === "realm" ? " <span>◆ seat</span> <span>♛ your seat</span> " + (wire ? "" : '<span class="wkkey">' + tt("works", "works") + "</span>") : "");
     // (the key is written only when it changes: a write each frame of a pan made the page
     // work out its styles again before the next frame's colours could be read)
     if (keyHTML !== lastKey) { lastKey = keyHTML; $("key").innerHTML = keyHTML; }
@@ -314,6 +334,14 @@
   const POL_MODE = { Fiefs: 0, Combine: 1, "Free Commune": 2, Directorate: 3, Wastes: 4 };
   const polMode = p => { const m = POL_WORD.exec(F.pn[p] || ""); return m ? POL_MODE[m[1]] : -1; };
   let geoDrawn = 0; if (BENCH) BENCH.geo = () => ({ geo: world.geo, drawn: geoDrawn, zoom });
+  // (item 979: an order's ink is mixed for a dark window; set over daylit grass or snow the blue and the
+  // red sank into it. Over the ground a realm's name takes some of the page's own light, enough to
+  // read, and keeps its hue. A land lettered in a view's own ink stood on a stain of the same ink, and sank likewise)
+  const nameInk = c => /^#[0-9a-f]{6}$/i.test(c) && /^#[0-9a-f]{6}$/i.test(C("fg")) ? mixh(c, C("fg"), 0.42) : c;
+  // ?bench: the realms' and regions' names in the last drawing, and how many had no clear room (item 979)
+  const NAMED = [0, 0, 0]; if (BENCH) BENCH.lettered = () => { NAMED.fill(0); drawMap(); return NAMED.slice(); };
+  if (BENCH) BENCH.ownLine = () => { drawMap(); return { lands: GR.ownN, line: !!GR.ownPath }; };
+  if (BENCH) BENCH.inkOf = c => hex(c);
   function atlasNames(ctx) {
     let by;
     if (LOOP) by = gatlas();
@@ -328,7 +356,12 @@
     }
     const mine = F.seat && !F.seat.over ? F.seat.polity : -1, placed = [];   // (before a game, the realm picked: always named, in the selection ink)
     const span = LOOP ? W * cw : 0, hit = (q, b, dx) => q[0] + dx < b[2] && b[0] < q[2] + dx && q[1] < b[3] && b[1] < q[3];
-    const free = b => !placed.some(q => hit(q, b, 0) || (span && (hit(q, b, span) || hit(q, b, -span))));
+    const over = (l, b) => { for (const q of l) if (q[1] < b[3] && b[1] < q[3] && (hit(q, b, 0) || (span && (hit(q, b, span) || hit(q, b, -span))))) return true; return false; }, free = b => !over(placed, b);
+    // (item 979: only the seat's own mark was kept clear, so a name could be struck through by its town
+    // or by an army's flag. Those are kept clear too wherever there is room; where there is none the
+    // name stands as it did, since a name partly covered still beats a realm with none)
+    // (and a name far out of view is not placed at all: the search is made for those that can be seen)
+    const things = LOOP && started && !pjOn() && !chartOn() ? mapThings() : [], spot = (at, l) => l.find(y => free(at(y)) && !over(things, at(y))) ?? l.find(y => free(at(y)));
     ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
     ctx.font = "16px " + C("font-display");
     let spaced = "0px";
@@ -348,13 +381,14 @@
     const lands = viewBlobs();
     if (lands) viewTrendMarks(ctx, cw, chh, (x, y, draw) => upright(ctx, Math.round(((LOOP ? ((x % W) + W) % W : x) + 0.5) * cw), Math.round((y + 0.5) * chh), draw));
     if (lands) for (const b of lands) {
+      const ink = nameInk(b.col);
       const tw = b.trend ? ctx.measureText(" " + b.trend.said).width : 0;
-      if (pj) { sign((((b.x % W) + W) % W) + 0.5, b.y + 0.5, [21, -21, 42], b.trend ? [[b.name, b.col], [" " + b.trend.said, b.trend.up ? C("red") : C("green")]] : [[b.name, b.col]], { lw: 4, sa: 0.82 }); continue; }
+      if (pj) { sign((((b.x % W) + W) % W) + 0.5, b.y + 0.5, [21, -21, 42], b.trend ? [[b.name, ink], [" " + b.trend.said, b.trend.up ? C("red") : C("green")]] : [[b.name, ink]], { lw: 4, sa: 0.82 }); continue; }
       const bx = LOOP ? ((b.x % W) + W) % W : b.x, X = Math.round((bx + 0.5) * cw), Y0 = Math.round((b.y + 0.5) * chh), w = ctx.measureText(b.name).width + tw + 16, at = y => [X - w / 2, y - 11, X + w / 2, y + 11];
       const Y = [Y0 + 21, Y0 - 21, Y0 + 42].find(y => free(at(y))); if (Y == null) continue;
       placed.push(at(Y));
       upright(ctx, X, Y, () => {
-        ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(b.name, -tw / 2, 0); ctx.fillStyle = b.col; ctx.fillText(b.name, -tw / 2, 0);
+        ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(b.name, -tw / 2, 0); ctx.fillStyle = ink; ctx.fillText(b.name, -tw / 2, 0);
         // the land's change over the year, in the alarm ink when it rose and the calm one when it fell (item 531)
         if (b.trend) { const nw = ctx.measureText(b.name).width, al = ctx.textAlign; ctx.textAlign = "left"; const x0 = al === "center" ? nw / 2 - tw / 2 : nw - tw / 2; ctx.strokeText(" " + b.trend.said, x0, 0); ctx.fillStyle = b.trend.up ? C("red") : C("green"); ctx.fillText(" " + b.trend.said, x0, 0); ctx.textAlign = al; }
       });
@@ -367,16 +401,18 @@
         for (let k = 0; k < e.pts.length; k += 2) { const d = (e.pts[k] - cx) ** 2 + ((e.pts[k + 1] - cy) * ASP) ** 2; if (d < bd) { bd = d; bx = e.pts[k]; bY = e.pts[k + 1]; } }
       }
       if (LOOP) bx = ((bx % W) + W) % W;
-      if (pj) { sign(bx + 0.5, bY + 0.5, [0, 21, -21], [[name, p === mine ? S("own") : MODE_COL[polMode(p)] || MODE_COL[e.mode] || C("fg")]], { lw: 4, sa: 0.82, must: p === mine }); continue; }
+      if (pj) { sign(bx + 0.5, bY + 0.5, [0, 21, -21], [[name, p === mine ? S("own") : nameInk(MODE_COL[polMode(p)] || MODE_COL[e.mode] || C("fg"))]], { lw: 4, sa: 0.82, must: p === mine }); continue; }
       // at the heart of the land, else just below or above it (a one-region realm's heart is its
       // seat's mark); your own realm is always named
       const X = Math.round((bx + 0.5) * cw), Y0 = Math.round((bY + 0.5) * chh), w = ctx.measureText(name).width + 16, at = y => [X - w / 2, y - 11, X + w / 2, y + 11];
-      let Y = [Y0, Y0 + 21, Y0 - 21].find(y => free(at(y)));
+      if (!seen(X, Y0, 300)) continue;
+      let Y = spot(at, [Y0, Y0 + 21, Y0 - 21, Y0 + 42, Y0 - 42, Y0 + 63, Y0 - 63]);
       if (Y == null) { if (p !== mine) continue; Y = Y0 + 21; }
+      NAMED[0]++; if (BENCH && over(things, at(Y))) NAMED[2]++;
       placed.push(at(Y));
       upright(ctx, X, Y, () => {
         ctx.strokeStyle = "rgba(0,0,0,0.82)"; ctx.lineWidth = 4; ctx.strokeText(name, 0, 0);
-        ctx.fillStyle = p === mine ? S("own") : MODE_COL[polMode(p)] || MODE_COL[e.mode] || C("fg"); ctx.fillText(name, 0, 0);
+        ctx.fillStyle = p === mine ? S("own") : nameInk(MODE_COL[polMode(p)] || MODE_COL[e.mode] || C("fg")); ctx.fillText(name, 0, 0);
       });
     }
     // Named geography (item 492, C4 of the outside review of 16 Dec: "ranges, rivers and seas
@@ -407,9 +443,10 @@
       letter("0px");
       world.regions.forEach((g, r) => {
         // (below the seat's town and its buildings once they are drawn, 0.102.0)
-        const X = Math.round((g.cap[0] + 0.5) * cw), Y = Math.round(LOOP && started && cw >= HOUSES_NEAR ? (g.cap[1] + 0.5) * chh + (townDown(g.cap[1] * W + g.cap[0]) + 1.2) * livUnit() + 9 : (g.cap[1] + 1) * chh + 9), w = ctx.measureText(g.name).width + 12, box = [X - w / 2, Y - 10, X + w / 2, Y + 10];
-        if (pj) { sign(g.cap[0] + 0.5, g.cap[1] + 0.5, [Y - (g.cap[1] + 0.5) * chh], [[g.name, r === sel ? S("sel") : C("dim")]], { sa: 0.78, hh: 10 }); return; }
-        if (!free(box)) return; placed.push(box);
+        const X = Math.round((g.cap[0] + 0.5) * cw), Yb = Math.round(LOOP && started && markCell() >= HOUSES_NEAR ? (g.cap[1] + 0.5) * chh + (townDown(g.cap[1] * W + g.cap[0]) + 1.2) * livUnit() + 9 : (g.cap[1] + 1) * chh + 9), w = ctx.measureText(g.name).width + 12, at = y => [X - w / 2, y - 10, X + w / 2, y + 10];
+        if (pj) { sign(g.cap[0] + 0.5, g.cap[1] + 0.5, [Yb - (g.cap[1] + 0.5) * chh], [[g.name, r === sel ? S("sel") : C("dim")]], { sa: 0.78, hh: 10 }); return; }
+        if (!seen(X, Yb, 300)) return;
+        const Y = spot(at, [Yb, Yb + 11, Yb + 22]); if (Y == null) return; placed.push(at(Y)); NAMED[1]++;
         upright(ctx, X, Y, () => {
           ctx.strokeStyle = "rgba(0,0,0,0.78)"; ctx.lineWidth = 3; ctx.strokeText(g.name, 0, 0);
           ctx.fillStyle = r === sel ? S("sel") : C("dim"); ctx.fillText(g.name, 0, 0);
@@ -428,13 +465,16 @@
     // on a looping map the cells past an edge are the ones across the seam
     const cell = LOOP ? (x, y) => { if (y < 0) { y = -y - 1; x = W - 1 - x; } else if (y >= H) { y = 2 * H - 1 - y; x = W / 2 - 1 - x; } return world.region[y * W + ((x % W) + W) % W]; }
       : (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : world.region[y * W + x];
+    // (item 977: on a looping map a border was cut at the seam and each half straightened by itself, so the
+    // two missed each other there; now it is walked across, and its places run on past the edge)
+    const col = LOOP ? x => ((x % W) + W) % W : x => x;
     const VW = W + 1, hE = (x, y) => cell(x, y - 1) !== cell(x, y), vE = (x, y) => cell(x - 1, y) !== cell(x, y);
     // the four ways out of a corner: east, south, west, north
-    const out = (x, y, d) => d === 0 ? x < W && hE(x, y) : d === 1 ? y < H && vE(x, y) : d === 2 ? x > 0 && hE(x - 1, y) : y > 0 && vE(x, y - 1);
+    const out = (x, y, d) => d === 0 ? (LOOP || x < W) && hE(x, y) : d === 1 ? y < H && vE(x, y) : d === 2 ? (LOOP || x > 0) && hE(x - 1, y) : y > 0 && vE(x, y - 1);
     const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
     const deg = (x, y) => out(x, y, 0) + out(x, y, 1) + out(x, y, 2) + out(x, y, 3);
     const seenH = new Uint8Array(VW * (H + 1)), seenV = new Uint8Array(VW * (H + 1));
-    const mark = (x, y, d) => { const a = d === 0 ? [seenH, x, y] : d === 1 ? [seenV, x, y] : d === 2 ? [seenH, x - 1, y] : [seenV, x, y - 1]; const k = a[2] * VW + a[1], was = a[0][k]; a[0][k] = 1; return was; };
+    const mark = (x, y, d) => { const a = d === 0 ? [seenH, x, y] : d === 1 ? [seenV, x, y] : d === 2 ? [seenH, x - 1, y] : [seenV, x, y - 1]; const k = a[2] * VW + col(a[1]), was = a[0][k]; a[0][k] = 1; return was; };
     // which region lies on the side the normal (-dy, dx) points to, and which on the other
     const sides = (x, y, d) => d === 0 ? [cell(x, y), cell(x, y - 1)] : d === 1 ? [cell(x - 1, y), cell(x, y)] : d === 2 ? [cell(x - 1, y - 1), cell(x - 1, y)] : [cell(x, y - 1), cell(x - 1, y - 1)];
     const chains = [], nodes = [];
@@ -448,11 +488,11 @@
       }
       chains.push({ pts, n, o });
     };
-    for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) {
+    for (let y = 0; y <= H; y++) for (let x = 0; x < (LOOP ? W : W + 1); x++) {
       const g = deg(x, y); if (g < 3) continue;
       const around = new Set([cell(x, y), cell(x - 1, y), cell(x, y - 1), cell(x - 1, y - 1)]);
       nodes.push([x, y, around.size]);
-      for (let d = 0; d < 4; d++) if (out(x, y, d)) { const a = d === 0 ? seenH[y * VW + x] : d === 1 ? seenV[y * VW + x] : d === 2 ? seenH[y * VW + x - 1] : seenV[(y - 1) * VW + x]; if (!a) walk(x, y, d); }
+      for (let d = 0; d < 4; d++) if (out(x, y, d)) { const a = d === 0 ? seenH[y * VW + x] : d === 1 ? seenV[y * VW + x] : d === 2 ? seenH[y * VW + col(x - 1)] : seenV[(y - 1) * VW + x]; if (!a) walk(x, y, d); }
     }
     // rings that touch no junction: islands, and regions wholly inside another
     for (let y = 0; y <= H; y++) for (let x = 0; x < W; x++) if (hE(x, y) && !seenH[y * VW + x]) walk(x, y, 0);
@@ -467,9 +507,14 @@
       else stack.push([0, last]);
       while (stack.length) { const [a, b] = stack.pop(); if (b - a < 2) continue; const [k, d] = far(p, a, b); if (k > 0 && d > EPS) { keep[k] = 1; stack.push([a, k], [k, b]); } }
       c.ray = p.filter((_, k) => keep[k]);
-      // a ring too small to keep three corners would collapse to a line: give it its bounding diamond
-      if (ring && c.ray.length < 4) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; c.ray = [[x0, my], [mx, y0], [x1, my], [mx, y1], [x0, my]]; }
+      // a ring too small to keep three corners would collapse to a line: it keeps its own shape (item
+      // 977: it was given a diamond, which on the causes view is the mark of a petition), and one
+      // that would be a speck on the screen is left out when it is drawn
+      if (ring && c.ray.length < 4) c.ray = p;
+      if (ring) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } c.wide = Math.sqrt((x1 - x0) * (y1 - y0)); }
     }
+    // (a border that runs over the edge is laid from the next copy too, for when its own is off the box)
+    if (LOOP) for (const c of chains.slice()) { let x0 = 1e9, x1 = -1e9; for (const [x] of c.ray) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } if (x1 > W) chains.push(Object.assign({}, c, { ray: c.ray.map(([x, y]) => [x - W, y]), again: 1 })); else if (x0 < 0) chains.push(Object.assign({}, c, { ray: c.ray.map(([x, y]) => [x + W, y]), again: 1 })); }
     chartGeo = { chains, nodes };
   }
   // Works on the map: each stands on the cell it was built on. A five by five pixel sign for
@@ -506,8 +551,8 @@
   function workMarks(ctx) {
     // (with the living map's towns drawn, these stand among them on ground of their own and are
     // drawn in the towns' own pass, back to front: 19-living.js builtPlan, item 732)
-    if (LOOP && GR && cw >= TOWN_NEAR) return;
-    const px = Math.max(1, Math.round(Math.min(cw, chh) / 6.4)), sun = LOOP && nightOn() && NIGHT.phase !== null ? sunDir() : null;
+    if (LOOP && GR && markCell() >= TOWN_NEAR) return;
+    const px = Math.max(1, Math.round(markCell() / 6.4)), sun = LOOP && nightOn() && NIGHT.phase !== null ? sunDir() : null;
     for (const [cell, kind, built, reg, done] of F.wk || []) {
       const x = cell % W, y = Math.floor(cell / W); if (!WORK_SIGN[kind]) continue;
       // a work going up rises out of its scaffold, a row of its sign for every fifth of its
@@ -600,16 +645,25 @@
     if (!SL[3]) return;
     // ---- rays
     const P = ([x, y]) => [x * cw, y * chh];
+    // (item 977: each piece was moved aside by its own square and drawn alone, so where a border
+    // turned the pieces gaped or crossed. Each corner is moved once, along the middle of its two
+    // pieces' squares, and the whole is one line; a ring closes on itself.)
     const ray = (pts, off, col, w, a) => {
+      const Q = pts.map(P).filter((q, k, l) => !k || q[0] !== l[k - 1][0] || q[1] !== l[k - 1][1]), n = Q.length; if (n < 2) return;
+      const ring = n > 3 && Q[0][0] === Q[n - 1][0] && Q[0][1] === Q[n - 1][1], N = [];
+      for (let k = 0; k + 1 < n; k++) { const dx = Q[k + 1][0] - Q[k][0], dy = Q[k + 1][1] - Q[k][1], L = Math.hypot(dx, dy); N.push([-dy / L, dx / L]); }
       ctx.strokeStyle = col; ctx.lineWidth = w; ctx.globalAlpha = a; ctx.beginPath();
-      for (let k = 0; k + 1 < pts.length; k++) { const [x1, y1] = P(pts[k]), [x2, y2] = P(pts[k + 1]), L = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / L * off, ny = (x2 - x1) / L * off; ctx.moveTo(x1 + nx, y1 + ny); ctx.lineTo(x2 + nx, y2 + ny); }
-      ctx.stroke(); ctx.globalAlpha = 1;
+      for (let k = 0; k < (ring ? n - 1 : n); k++) {
+        const p = N[k ? k - 1 : ring ? n - 2 : 0], q = N[k < n - 1 ? k : n - 2], d = Math.min(1.8, 1 / Math.max(0.3, (1 + p[0] * q[0] + p[1] * q[1]) / 2)) * off / 2, x = Q[k][0] + (p[0] + q[0]) * d, y = Q[k][1] + (p[1] + q[1]) * d;
+        if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      }
+      if (ring) ctx.closePath(); ctx.stroke(); ctx.globalAlpha = 1;
     };
-    ctx.lineCap = "round";
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
     const beam = (pts, off, col, strong) => { if (strong) ray(pts, off, col, 4.5, 0.13); ray(pts, off, col, strong ? 1.15 : 0.8, strong ? 1 : 0.3); };
     const pick = [];
     for (const c of chartGeo.chains) {
-      const n = c.n, o = c.o;
+      const n = c.n, o = c.o; if (c.wide * cw < 6) continue;
       const strong = n < 0 || o < 0 || F.r[n][1] !== F.r[o][1] || F.r[n][0] !== F.r[o][0];
       if (!strong) { beam(c.ray, 0, rayOf(n), false); }
       else { if (n >= 0) beam(c.ray, o < 0 ? 0 : 1.4, rayOf(n), true); if (o >= 0) beam(c.ray, n < 0 ? 0 : -1.4, rayOf(o), true); }
@@ -620,7 +674,7 @@
       ctx.fillStyle = rayOf(n >= 0 ? n : o); ctx.globalAlpha = strong ? 0.95 : 0.4;
       // (item 505: seen from far off before a game the corners crowd into white speckle, so the
       // start map leaves them out until the view is close enough to tell them apart)
-      if (!(wash && zoom < 1.3)) for (let k = 1; k + 1 < c.ray.length; k++) { const [x, y] = P(c.ray[k]); ctx.fillRect(x - 1.25, y - 1.25, 2.5, 2.5); }
+      if (!(wash && zoom < 1.3) && !(c.wide * cw < 30)) for (let k = 1; k + 1 < c.ray.length; k++) { const [x, y] = P(c.ray[k]); ctx.fillRect(x - 1.25, y - 1.25, 2.5, 2.5); }
       ctx.globalAlpha = 1;
     }
     // the seat you are looking at, traced once more just inside its own border
@@ -934,7 +988,11 @@
     const dpr = window.devicePixelRatio || 1, bw = mapBW, bh = mapBH;
     if (!borderCells) borders();
     if (!SL[4]) { sparks = []; bursts = []; }
-    const fighting = SL[4] && (F.wars.length || bursts.length), cars = tradeFlowOn() || tradeCarsOn() || picketsOn() || debatesOn() || floatsOn() || walkersOn();
+    // (item 859: a war with no battle bursting and no spark alight draws nothing here since the
+    // standing smoke went (item 532), yet while any war stood in the world the layer was painted,
+    // and on a projected map sent to the card, twenty times a second, paused or not. It is the
+    // bursts that keep it moving. With reduced motion the fronts' steady pixels are drawn as before.)
+    const fighting = SL[4] && (bursts.length || (still && F.wars.length)), cars = tradeFlowOn() || tradeCarsOn() || picketsOn() || debatesOn() || floatsOn() || walkersOn();
     // the caravans alone, paused and with the view where it was, are left as they were drawn: an
     // open page holds still, and its canvas need not be painted again
     // (item 843: the same holds with no caravan at all. An empty layer was painted, and on a projected

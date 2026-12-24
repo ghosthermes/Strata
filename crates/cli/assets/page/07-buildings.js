@@ -28,7 +28,7 @@
     if (!sh) return "";
     const on = sh.map((x, k) => [x, k]).filter(([x]) => x >= 0.005).sort((a, b) => b[0] - a[0]);
     if (!on.length) return "";
-    return '<div class="ownl"><span class="obar" aria-hidden="true">' + on.map(([x, k]) => '<i style="width:' + (x * 100).toFixed(1) + "%;background:var(--" + OWNER[k][1] + ')"></i>').join("") + "</span><small>" + tt("held by", lead || "Held by") + " " + on.map(([x, k]) => '<span style="color:var(--' + OWNER[k][1] + ')">' + esc(OWNER[k][0]) + "</span> " + pct(x)).join(" · ") + "</small></div>";
+    return '<div class="ownl"><span class="obar" aria-hidden="true">' + on.map(([x, k]) => '<i style="width:' + (x * 100).toFixed(1) + "%;background:var(--" + OWNER[k][1] + ')"></i>').join("") + "</span><small>" + tt("held by", lead || "Held by") + " " + on.map(([x, k]) => '<span style="color:var(--' + OWNER[k][1] + '-t)">' + esc(OWNER[k][0]) + "</span> " + pct(x)).join(" · ") + "</small></div>";
   }
   // capital here held from abroad (item 40): it is counted in capital's share above
   function abroadLine(ab) {
@@ -37,9 +37,9 @@
   }
   function buildingsHTML(plant, i, mine, mk) {
     const [rows, counted, jobs, struck, owned] = plant, [HANDS, SITES, QUEUE] = world.plantK, full = F.build && F.build.sites.length >= QUEUE, theirs = !mine && F.sel && F.sel.i === i ? F.sel.theirs : null;
-    let h = "<div><h3>" + tt("buildings", "Buildings") + (mine ? qm("Buildings", "Each level gives room to " + HANDS + " hands (a Fuel works or Mine level, " + world.plantK[5] + "). Hands with room in a building turn out more than twice what hands working at home do, and people drift toward buildings with room. Your people keep half of every trade housed by themselves; what you order goes beyond that. An order joins your realm's queue; builders work " + SITES + " sites at a time." + (F.seat && F.seat.mode === 0 ? " Under the lords this cuts both ways: what you build is counted in your line beside the granary, and wears slower than grain rots, but tools outgrowing the old order is what ends it." : "")) : "") + "</h3>" +
+    let h = "<div><h3>" + tt("buildings", "Buildings") + (mine ? qm("Buildings", "Each level gives room to " + HANDS + " hands (a Fuel works or Mine level, " + world.plantK[5] + "). Hands with room in a building turn out more than twice what hands working at home do, and people drift toward buildings with room. Your people keep half of every trade housed by themselves; what you order goes beyond that. An order joins your realm's queue; builders work " + (F.build && F.build.at || SITES) + " sites at a time." + (F.seat && F.seat.mode === 0 ? " Under the lords this cuts both ways: what you build is counted in your line beside the granary, and wears slower than grain rots, but tools outgrowing the old order is what ends it." : "")) : "") + "</h3>" +
       (mine ? "" : '<div class="muted">' + rich("You do not rule here, so you cannot order anything. Its owners build at the usual pace: room for half the hands in every trade. Its rulers order more out of a small share of what their treasury takes in (about a thirtieth), for whatever the realm is short of.") + (theirs ? " " + rich("Their treasury holds " + theirs[0].toLocaleString() + (theirs[1].length ? ", and " + theirs[1].length + (theirs[1].length === 1 ? " level is" : " levels are") + " on order here." : ", and nothing is on order here.") + handWords(theirs[2]) + lawsWords(theirs[3], theirs[4])) : "") + "</div>") +
-      (struck > 0.005 ? '<div class="readout" style="color:var(--orange)">' + rich("A strike is on: " + Math.round(struck * 100) + " of every hundred hands with room in a building here are out over a cause, and while they are out their places turn out nothing. Everyone else works as before, and your building sites are not touched: what you have on order goes on rising. It lasts until the cause is answered or wears itself down, and a year at most: then the strike fund is dry and the strikers go back to work.") + ' <button class="linkish" data-sub-go="causes">Causes</button></div>' : "") + ownersLine(owned, "All buildings here are held by") + abroadLine(plant[5]) + '<div class="works">';
+      (struck > 0.005 ? '<div class="readout" style="color:var(--orange-t)">' + rich("A strike is on: " + Math.round(struck * 100) + " of every hundred hands with room in a building here are out over a cause, and while they are out their places turn out nothing. Everyone else works as before, and your building sites are not touched: what you have on order goes on rising. It lasts until the cause is answered or wears itself down, and a year at most: then the strike fund is dry and the strikers go back to work.") + ' <button class="linkish" data-sub-go="causes">Causes</button></div>' : "") + ownersLine(owned, "All buildings here are held by") + abroadLine(plant[5]) + '<div class="works">';
     h += workforceHTML(rows, i) + (mine ? wforeBox() : "");
     h += rows.map(([lvl, hands, staffed, housed, yld, own, sale, buy, scale, , bar, cap, trade], g) => {
       const [name, home, months, cost, help] = world.buildings[g], q = mine ? onOrder(g, i) : theirs ? theirs[1].filter(x => x === g).length : 0, m = mk ? mk[g] : null;
@@ -52,15 +52,15 @@
       const no = full || !!bar || landFull, why = bar ? "The " + bar + " forbids new levels while it stands; those standing keep working. " : landFull ? GROUND_FULL[g] + " here (room for " + cap + "). " : full ? "Your queue is full. " : "Click to add one level to your construction queue. ";
       const nb = mine ? nameBtn("<b>" + esc(name) + "</b>", 'data-order="' + g + "," + i + '"', "Order a " + name.toLowerCase() + " in " + world.regions[i].name, why + cost + " a month for " + months + " months, paid while builders work on it." + (bar || landFull ? "" : " Open the row to order five."), no) : "<b>" + esc(name) + "</b>";
       // (each building's picture, as the map draws it, under the region's order's roofs: item 229)
-      return '<details class="work"><summary class="wh wrap"><span>' + buildingIcon(g, F.r[i] ? F.r[i][0] : 4) + nb + " ×" + lvl + (cap >= 0 ? ' <small class="tth" data-t="' + esc(regTip("Room in the ground", roomWords(g, world.regions[i].name, cap))) + '">of ' + cap + "</small>" : "") + (q ? ' <small style="color:var(--yellow)">+' + q + " on order</small>" : "") + "</span><small>" + esc(world.goods[g]) + " · " + (trade ? tradeTip(trade, i) + " · " : "") + Math.round(hands).toLocaleString() + " hands · " + pct(housed) + " housed" + (m ? " · price " + m[2].toFixed(2) + (m[3] > 0.1 ? ' · <span style="color:var(--red)">short ' + pct(m[3]) + "</span>" : "") : "") + (bar ? ' · <span class="bad">' + tt(bar.toLowerCase(), "barred by law") + "</span>" : "") + '</small><span class="gbar" title="how full the building is" style="width:5em"><i style="width:' + Math.round(staffed * 100) + "%;background:var(--" + col + ')"></i></span></summary>' +
+      return '<details class="work"><summary class="wh wrap"><span>' + buildingIcon(g, F.r[i] ? F.r[i][0] : 4) + nb + " ×" + lvl + (cap >= 0 ? ' <small class="tth" data-t="' + esc(regTip("Room in the ground", roomWords(g, world.regions[i].name, cap))) + '">of ' + cap + "</small>" : "") + (q ? ' <small style="color:var(--yellow-t)">+' + q + " on order</small>" : "") + "</span><small>" + esc(world.goods[g]) + " · " + (trade ? tradeTip(trade, i) + " · " : "") + Math.round(hands).toLocaleString() + " hands · " + pct(housed) + " housed" + (m ? " · price " + m[2].toFixed(2) + (m[3] > 0.1 ? ' · <span style="color:var(--red-t)">short ' + pct(m[3]) + "</span>" : "") : "") + (bar ? ' · <span class="bad">' + tt(bar.toLowerCase(), "barred by law") + "</span>" : "") + '</small><span class="gbar" title="how full the building is" style="width:5em"><i style="width:' + Math.round(staffed * 100) + "%;background:var(--" + col + ')"></i></span></summary>' +
         '<small class="muted">' + esc(help + " At home this trade is " + home + ".") + '</small><small>' + esc(state.replace(/^./, c => c.toUpperCase()) + ". ") + '<span class="' + (yld >= 1.02 ? "good" : yld < 0.98 ? "bad" : "") + '">' + esc("Output ×" + yld.toFixed(2)) + "</span>" + esc(" against half its hands housed.") + (scale > 1.005 ? " " + tt("economy of scale", "Scale") + esc(" +" + Math.round((scale - 1) * 100) + "% a housed hand.") : "") + "</small>" + (lvl > 0 ? ownersLine(own) : "") +
-        (mine ? '<div class="decs"><button data-order="' + g + "," + i + '"' + (no ? " disabled" : "") + "><span>Order one more</span><small>" + (landFull ? esc(GROUND_FULL[g].toLowerCase()) : bar ? "the " + esc(bar) + " forbids it" : cost + " a month for " + months + " months") + '</small></button><button data-order="' + g + "," + i + '" data-times="5"' + (no ? " disabled" : "") + "><span>Order five</span><small>" + cost + " a month each, " + SITES + " at a time</small></button>" + ownDeals(g, i, lvl, own, sale, buy) + "</div>" : "") + "</details>";
+        (mine ? '<div class="decs"><button data-order="' + g + "," + i + '"' + (no ? " disabled" : "") + "><span>Order one more</span><small>" + (landFull ? esc(GROUND_FULL[g].toLowerCase()) : bar ? "the " + esc(bar) + " forbids it" : cost + " a month for " + months + " months") + '</small></button><button data-order="' + g + "," + i + '" data-times="5"' + (no ? " disabled" : "") + "><span>Order five</span><small>" + cost + " a month each, " + (F.build && F.build.at || SITES) + " at a time</small></button>" + ownDeals(g, i, lvl, own, sale, buy) + "</div>" : "") + "</details>";
     }).join("");
     return h + "</div>" + (counted && jobs ? jobsHTML(jobs, i) : "") + "</div>";
   }
   // who works how: what has been built decides the relation people work under
   const JOBS_NOTE = [
-    "Under the lords, built-up trades other than farming are towns, and towns are traders: they grow in number and in what they take from the land. Lords have never liked rich traders.",
+    "Under the lords, built-up trades other than farming are towns, and towns are traders: they grow in number and in what they take from the land. Rich traders owe the lords less.",
     "Under capital, a trade moved into buildings is a trade whose masters and smallholders have become hands: fewer work on their own account, more live by a wage or wait for one. Where the estates of the old order still hold buildings and are paid rent for them, some of those who own are landlords: they dwindle as the estates' plant wears out and capital's replaces it.",
     "Under the councils, plant needs offices: the cadre grows with what it has to run, and a larger cadre is a step toward a caste.",
     "Under the Directorate, plant needs offices: the cadre grows with what it has to run."];
@@ -90,7 +90,7 @@
     h += '<div class="readout">' + esc("Of every hundred working hands here, " + Math.round(housed * 100) + " have room in a building and " + (100 - Math.round(housed * 100)) + " work at home." + (vacancy > 0.005 ? " Room stands empty for " + pct(vacancy) + " of the people. They are hired as the wage cycle allows: in a downturn layoffs run ahead of hiring, so the unwaged can grow beside empty room." : "")) + "</div>";
     h += '<div class="works">' + cls.map(([k, share, usual]) => {
       const moved = shaped.includes(k) && Math.abs(share - usual) > 0.0005, up = share > usual;
-      return '<div class="work"><div class="wh wrap"><span><b>' + esc(CLASSES[k]) + "</b> " + (share * 100).toFixed(1) + "%</span><small" + (moved ? ' style="color:var(--' + (up ? "yellow" : "aqua") + ')"' : "") + ">" + (k === 9 ? "as many as the rent keeps" : k === 3 && mode === 1 && cls.some(c => c[0] === 9) ? "those who own, less the landlords" : moved ? (up ? "▲ " : "▼ ") + "usually " + (usual * 100).toFixed(1) + "% · moved by what is built" : shaped.includes(k) ? "as usual" : (k === 5 || k === 6) && work ? "follows the wage cycle" : "not moved by buildings") + "</small></div></div>";
+      return '<div class="work"><div class="wh wrap"><span><b>' + esc(CLASSES[k]) + "</b> " + (share * 100).toFixed(1) + "%</span><small" + (moved ? ' style="color:var(--' + (up ? "yellow" : "aqua") + '-t)"' : "") + ">" + (k === 9 ? "as many as the rent keeps" : k === 3 && mode === 1 && cls.some(c => c[0] === 9) ? "those who own, less the landlords" : moved ? (up ? "▲ " : "▼ ") + "usually " + (usual * 100).toFixed(1) + "% · moved by what is built" : shaped.includes(k) ? "as usual" : (k === 5 || k === 6) && work ? "follows the wage cycle" : "not moved by buildings") + "</small></div></div>";
     }).join("") + "</div>";
     return h;
   }
@@ -111,7 +111,7 @@
   // The owners' own building (item 302, Victoria 3's investment pool): what they put by and
   // what they have on order with it. Not the treasury's, and not hers to order or strike.
   const OWNER_NAMES = ["the realm", "capital", "the estates", "those who work it"];
-  const POOLS_HELP = TEXT.help.pools.text.join(" ");
+  const POOLS_HELP = TEXT.help.pools.text;
   function poolsHTML(b) {
     const P = b.pools; if (!P) return "";
     const [pools, put, raised, sites] = P, has = pools.some((v, k) => k > 0 && v >= 0.5) || sites.length || raised;
@@ -120,9 +120,12 @@
     const tile = (label, v) => "<div><small>" + label + '</small><b class="fig">' + v + "</b></div>";
     const tiles = pools.map((v, k) => k > 0 && (v >= 0.5 || put[k] >= 0.5) ? tile(esc(OWNER_NAMES[k]) + (k === 1 ? " holds" : " hold"), Math.round(v)) + tile("put in last year", Math.round(put[k])) : "").join("") + tile("levels raised", raised || 0);
     const eaten = !sites.length && pools.some((v, k) => k > 0 && v >= 0.5 && v >= 4.9 * put[k]);
-    return '<div><h3>' + tt("pools", "The owners' building") + qm("The owners' building", POOLS_HELP) + "</h3>" +
+    // (item 1025: councils and a Directorate have no owners' pool. What stands there is what former owners
+    // left half built, or raised before the order changed, so it is named for that)
+    const none = F.seat && (F.seat.mode === 2 || F.seat.mode === 3), head = none ? "Left by former owners" : "The owners' building";
+    return '<div><h3>' + tt("pools", head) + qm(head, POOLS_HELP) + "</h3>" +
       '<div class="stats tiles">' + tiles + "</div>" +
-      (eaten ? '<div class="rbadges"><span class="rbadge" style="--c:var(--orange)" title="' + esc("Their pool is full and nothing here is short enough to build for: what they put by now is eaten.") + '">pool full: what they put by is eaten</span></div>' : "") +
+      (eaten ? '<div class="rbadges"><span class="rbadge" style="--c:var(--orange)" title="' + esc("Nothing here is short enough to build for.") + '">pool full: what they put by is eaten</span></div>' : "") +
       (sites.length ? '<div class="works">' + sites.map(([i, g, o, done, months]) => '<div class="work"><div class="wh wrap"><span>' + (typeof worksPlate === "function" ? worksPlate(world.buildings[g][0]) + " " : "") + "<b>" + esc(world.buildings[g][0]) + "</b> in " + esc(world.regions[i].name) + "</span><small>" + done.toFixed(1) + " of " + months + " months · " + esc(OWNER_NAMES[o]) + "'s</small></div><div class=\"gbar\" style=\"width:100%\"><i style=\"width:" + Math.round(done / months * 100) + '%;background:var(--aqua)"></i></div></div>').join("") + "</div>" : "") + "</div>";
   }
   // A realm nobody plays keeps a statute book of its own (0.54): what is in force there, and
@@ -137,12 +140,21 @@
   // pictures take room, and no figure from the old line may be lost. Synthesis: a dense yard of
   // small tiles shows every works on one screen; the full figures move into one section window
   // for the works picked, each in a place of its own.
-  const YARD = { pick: -1 }, SHOP = { pick: 0 }, PIX = new Map();
+  const YARD = { pick: -1 }, SHOP = { pick: 0 }, PIX = new Map(), PIX_KEEP = 2000;   // (the oldest picture is let go past PIX_KEEP: the counted figures make a new one for every count)
   // a work (granary, road...) as the map draws it: its sign as a block (item 450)
   function workImg(k, p, sc) { const c = workSprite(k, 5, true, p); return imgOf(pixOf("ws|" + k + "|" + p + "|" + theme, () => c), sc, c.width, world.works[k][0]); }
   // the shop's list picks a work (the yard's own clicks are read with the pane's)
   $("pane-realm").addEventListener("click", e => { const sp = e.target.closest("[data-shop]"); if (sp) { SHOP.pick = +sp.dataset.shop; renderRealm(); } });
-  const pixOf = (key, make) => { const k = key + "|" + C("fg") + C("dim") + C("red"); let u = PIX.get(k); if (!u) { u = make().toDataURL(); PIX.set(k, u); } return u; };
+  // (item 864) A small picture drawn here is read straight back as an image address. On a
+  // machine with a graphics card the browser draws a canvas on the card, and reading it back
+  // waits on the card: Raven's meter, 23 Dec, named the region page at 214 ms where the same page
+  // takes 9 ms with no card, and the Build page's first writing at 473 ms: a newly opened region
+  // asks for up to sixteen such pictures and a new game's first page for forty.
+  // READ tells the browser the canvas will be read, so it is drawn in memory. The pictures
+  // are whole pixels set one by one, so they come out the same either way. (The sprites the map
+  // draws are made the same way in `isoPic`, since the pages read those back too.)
+  const READ = { willReadFrequently: true };
+  const pixOf = (key, make) => { const k = key + "|" + C("fg") + C("dim") + C("red"); let u = PIX.get(k); if (!u) { u = make().toDataURL(); PIX.set(k, u); if (PIX.size > PIX_KEEP) PIX.delete(PIX.keys().next().value); } return u; };
   const imgOf = (u, sc, w, alt) => '<img class="pix" src="' + u + '" style="width:' + (w * sc) + 'px" alt="' + esc(alt || "") + '">';
   // a works as the map draws it, taller by its levels
   function worksImg(g, mode, lv, p, sc) { const c = worksPic(g, p, mode, lv); return imgOf(pixOf("w|" + g + "|" + mode + "|" + p + "|" + c.height, () => c), sc, c.width, world.buildings[g][0]); }
@@ -150,7 +162,7 @@
   function risingImg(g, mode, done, months, sc) {
     const pic = worksPic(g, 3, mode, 1), H = pic.height, h = Math.round(H * Math.min(1, done / Math.max(1, months)));
     return imgOf(pixOf("r|" + g + "|" + mode + "|" + h, () => {
-      const c = document.createElement("canvas"); c.width = pic.width; c.height = H; const x = c.getContext("2d");
+      const c = document.createElement("canvas"); c.width = pic.width; c.height = H; const x = c.getContext("2d", READ);
       x.globalAlpha = 0.16; x.drawImage(pic, 0, 0); x.globalAlpha = 1; x.drawImage(pic, 0, H - h, pic.width, h, 0, H - h, pic.width, h);
       if (h < H) { x.fillStyle = C("dim"); for (let X = 2; X < c.width; X += 6) x.fillRect(X, H - h, 1, 1); }
       return c;
@@ -161,7 +173,7 @@
   function marksImg(g, short, sc) {
     const miss = Math.round(10 * Math.max(0, Math.min(1, short)));
     return imgOf(pixOf("m|" + g + "|" + miss, () => {
-      const c = document.createElement("canvas"); c.width = 70; c.height = 5; const x = c.getContext("2d"), m = MARK[g];
+      const c = document.createElement("canvas"); c.width = 70; c.height = 5; const x = c.getContext("2d", READ), m = MARK[g];
       for (let k = 0; k < 10; k++) { const hollow = k >= 10 - miss; x.fillStyle = hollow ? C("red") : C("dim");
         for (let r = 0; r < 5; r++) for (let q = 0; q < 5; q++) if (m[r][q] === "X") { const edge = r === 0 || q === 0 || r === 4 || q === 4 || m[r - 1][q] !== "X" || m[r + 1][q] !== "X" || m[r][q - 1] !== "X" || m[r][q + 1] !== "X"; if (!hollow || edge) x.fillRect(k * 7 + q, r, 1, 1); } }
       return c;
@@ -175,7 +187,7 @@
   function figsImg(n, lit, unit, sc) {
     const f = n / unit, full = Math.max(1, Math.ceil(f - 1e-9)), on = Math.round(lit / unit);
     return imgOf(pixOf("f|" + full + "|" + on + "|" + Math.round(7 * (f - Math.floor(f))), () => {
-      const c = document.createElement("canvas"); c.width = full * 9; c.height = 14; const x = c.getContext("2d");
+      const c = document.createElement("canvas"); c.width = full * 9; c.height = 14; const x = c.getContext("2d", READ);
       for (let k = 0; k < full; k++) { x.fillStyle = k < on ? C("fg") : C("dim"); const cut = k === Math.floor(f) ? Math.round(7 * (f - Math.floor(f))) : 7;
         FIG.forEach((r, y) => { for (let q = 0; q < cut; q++) if (r[q] === "X") x.fillRect(k * 9 + 1 + q, y, 1, 1); }); }
       return c;
@@ -189,7 +201,28 @@
   // Thesis: one pair of copies is the works' own effect on the same dice. Counter: over ten years
   // the dice compound, and one pair can show a farm bringing hunger. Synthesis: three pairs on
   // three throws, averaged, the box filling as each comes in (about half a second a pair).
-  const WFORE_YEARS = 10, WFORE_ROLLS = 3, WF = { cache: new Map(), want: null, job: null };
+  const WFORE_YEARS = 10, WFORE_ROLLS = 3, WF = { cache: new Map(), want: null, job: null, run: null };
+  // ---------- a forecast is run in short turns (item 862) ----------
+  // Raven's frame meter, 23 Dec 2026, at speed 5 on the globe: the middle frame took 16.8 ms and
+  // the game still drew 18 frames a second, with stalls to 350 ms that no timed part owned.
+  // Thesis: a forecast is worked out "between frames", a roll at a time, so the page never waits.
+  // Counter: one roll is five years of days in one call (ten years twice for a works), 100 to
+  // 240 ms measured, and a page of levers asks for more than a hundred rolls back to back, begun
+  // again every third year while the clock runs: with Budget, Build, Movements or Classes open
+  // the page was held a quarter of the time. Synthesis: the engine keeps the copy between calls
+  // (`fore_begin`, `fore_run`, `fore_end`), and each turn here runs it a few days and stops at
+  // FORE_TURN milliseconds: longer with the clock stopped, shortest at speeds 4 and 5, where the
+  // beat needs the frame. Same copy, same dice, same days: the answer is the one call's answer.
+  const FORE_DAYS = 3, FORE_TURN = [12, 8, 4], FORE_GAP = [0, 4, 10], FORE_STAT = { turns: 0, longest: 0, rolls: 0 };
+  const foreHow = () => !timer ? 0 : speed >= 4 ? 2 : 1;
+  const foreGap = () => FORE_GAP[foreHow()];
+  // one turn of the forecast in `slot`: 1 more to run, 0 done, -1 nothing there
+  function foreTurn(slot) {
+    const t = performance.now(), lim = FORE_TURN[foreHow()]; let more;
+    do more = RAW.fore_run(slot, FORE_DAYS); while (more > 0 && performance.now() - t < lim);
+    const d = performance.now() - t; FORE_STAT.turns++; if (d > FORE_STAT.longest) FORE_STAT.longest = d; if (more === 0) FORE_STAT.rolls++;
+    return more;
+  }
   function wforeKey(g, i, m) { return [seed, F.y, F.mo, g, i, m].join("|"); }
   const wforeDone = k => { const c = WF.cache.get(k); return c && (c.dead || c.rolls.length >= WFORE_ROLLS); };
   // the mean of the copies, field by field (null where any copy has none)
@@ -199,9 +232,15 @@
     wforeShow();
     if (WF.job || wforeDone(WF.want.key)) return;
     WF.job = setTimeout(function work() {
-      WF.job = null; const w = WF.want; if (!w || wforeDone(w.key)) { wforeShow(); return; }
+      WF.job = null; const w = WF.want; if (!w || wforeDone(w.key)) { WF.run = null; wforeShow(); return; }
       let c = WF.cache.get(w.key); if (!c) { c = { rolls: [], dead: false }; WF.cache.set(w.key, c); if (WF.cache.size > 64) WF.cache.delete(WF.cache.keys().next().value); }
-      let d = null; try { RAW.forecast_works(w.g, w.i, w.m, WFORE_YEARS, c.rolls.length); d = read(); } catch (e) { d = null; }
+      // (item 862) a pair of copies is begun once and run a few days a turn, so no turn holds the page
+      let d = null;
+      try {
+        if (!WF.run || WF.run.key !== w.key || WF.run.roll !== c.rolls.length) WF.run = RAW.fore_works_begin(w.g, w.i, w.m, WFORE_YEARS, c.rolls.length) < 0 ? null : { key: w.key, roll: c.rolls.length };
+        if (WF.run) { if (foreTurn(1) > 0) { WF.job = setTimeout(work, foreGap()); return; } RAW.fore_end(1); d = read(); }
+      } catch (e) { d = null; }
+      WF.run = null;
       if (!d || !d.with || !d.base) c.dead = true; else c.rolls.push(d);
       wforeShow();
       if (!wforeDone(w.key)) WF.job = setTimeout(work, 30);
@@ -238,6 +277,13 @@
   }
   // ?bench: the raw forecast, for tools/page/works.js
   if (BENCH) window.__strata.forecast = (g, i, m) => { RAW.forecast_works(g, i, m, WFORE_YEARS, 0); return read(); };
+  // ?bench, for tools/page/forecast.js: a forecast run whole and the same one run in steps of
+  // `days`, as the engine wrote each; and what the turns have cost
+  if (BENCH) { window.__strata.foreBoth = (kind, a, days) => {
+    const out = () => JSON.stringify(read()), step = slot => { let n = 0; while (RAW.fore_run(slot, days) > 0) n++; RAW.fore_end(slot); return n; };
+    if (kind === "lever") { RAW.forecast(a[0], a[1], a[2], 1, a[3]); const whole = out(); RAW.fore_begin(a[0], a[1], a[2], a[3]); const n = step(0); return { whole, steps: out(), n }; }
+    RAW.forecast_works(a[0], a[1], a[2], a[3], a[4]); const whole = out(); if (RAW.fore_works_begin(a[0], a[1], a[2], a[3], a[4]) < 0) return { whole, steps: "null", n: 0 }; const n = step(1); return { whole, steps: out(), n };
+  }; window.__strata.foreStat = zero => { const s = Object.assign({ job: !!foreJob, left: foreJob ? foreJob.todo.length : 0, kept: !!fore.data, keptY: fore.y }, FORE_STAT); if (zero) FORE_STAT.turns = FORE_STAT.longest = FORE_STAT.rolls = 0; return s; }; }
   // (a pane drawn again keeps the forecast last asked for)
   const wforeBox = () => '<div class="wfore" data-wfore>' + wforeHTML() + "</div>";
   document.addEventListener("mouseover", e => { const t = e.target.closest && e.target.closest("[data-order],[data-method]"); if (t) wforeFrom(t); });
@@ -262,18 +308,18 @@
     // (item 571: the builders work more sites at once the more regions the realm holds)
     const [HANDS, , QUEUE] = world.plantK, SITES = b.at || world.plantK[1], s = F.seat, full = b.sites.length >= QUEUE;
     const hcol = v => v >= 0.95 ? "green" : v >= 0.5 ? "yellow" : "orange", mode = s && F.r[s.region] ? F.r[s.region][0] : 4;
-    let h = '<div style="min-width:0"><h3>' + tt("construction", "Construction") + qm("Construction", "Your realm's builders work " + SITES + " sites at a time, in the order shown, and more as the realm holds more regions. A site is paid for month by month and eats tools, ore and fuel; short of those it stands half idle. The queue holds " + QUEUE + " orders. ▲ builds an order first, ✕ strikes it. Works (granary, road, port, workshop quarter, school, fort) do not wait in this queue: each region raises up to two of its own at a time, and they are listed here under the sites while they rise.") + "</h3>";
+    let h = '<div style="min-width:0"><h3>' + tt("construction", "Construction") + qm("Construction", "Your realm's builders work " + SITES + " sites at a time, in the order shown, and more as the realm holds more regions. A site is paid for month by month and eats tools, ore and fuel; short of those it stands half idle. The queue holds " + QUEUE + " orders. ▲ builds an order first, ✕ strikes it. Works (granary, road, port, workshop quarter, school, fort, waterworks) do not wait in this queue: each region raises up to two of its own at a time, and they are listed here under the sites while they rise.") + "</h3>";
     // works rising anywhere in the realm belong in this box too (0.36: they were begun from here and then nowhere to be seen)
     const rising = []; for (const [i, ws] of b.works || []) ws.forEach((w, k) => { if (w[1] >= 0) rising.push([i, k, w[1], w[2]]); });
-    h += '<div class="lh2"><span>sites at work <b>' + Math.min(SITES, b.sites.length) + " of " + SITES + "</b></span><span>on order <b" + (full ? ' style="color:var(--red)"' : "") + ">" + b.sites.length + " of " + QUEUE + "</b></span><span>works rising <b>" + rising.length + "</b></span></div>";
+    h += '<div class="lh2"><span>sites at work <b>' + Math.min(SITES, b.sites.length) + " of " + SITES + "</b></span><span>on order <b" + (full ? ' style="color:var(--red-t)"' : "") + ">" + b.sites.length + " of " + QUEUE + "</b></span><span>works rising <b>" + rising.length + "</b></span></div>";
     // what the orders on the books still cost, against the treasury (item 541: both of the first
     // full games strangers sent defaulted, on orders placed over an empty treasury)
     const due = Math.ceil(b.sites.reduce((x, [, g, done, months]) => x + Math.max(0, months - done) * world.buildings[g][3], 0) + rising.reduce((x, [, k, done]) => x + Math.max(0, world.works[k][1] - done) * world.works[k][2], 0));
-    if (s && due > 0) { const lent = Math.ceil(due - Math.max(0, s.treasury)); h += '<div class="lh2 duebar"><span>still to pay <b>' + due.toLocaleString() + "</b></span><span>treasury <b" + (s.treasury < 0 ? ' style="color:var(--red)"' : "") + ">" + Math.floor(s.treasury).toLocaleString() + "</b></span>" + (lent > 0 ? '<span class="oncredit" style="color:var(--red)">on credit <b style="color:var(--red)">' + lent.toLocaleString() + "</b></span>" + (s.credit && lent > Math.max(0, s.credit[0] + Math.min(0, s.treasury)) + 0.5 ? '<span class="overcredit" style="color:var(--red)" title="' + esc("The orders on the books need more than the realm may borrow. Sites take credit as they build, up to the limit. Past it they stand idle, and if the take falls while the debt stands the realm defaults.") + '">may borrow <b style="color:var(--red)">' + Math.max(0, Math.floor(s.credit[0] + Math.min(0, s.treasury))).toLocaleString() + "</b> ⚠</span>" : "") : "") + "</div>"; }
+    if (s && due > 0) { const lent = Math.ceil(due - Math.max(0, s.treasury)); h += '<div class="lh2 duebar"><span>still to pay <b>' + due.toLocaleString() + "</b></span><span>treasury <b" + (s.treasury < 0 ? ' style="color:var(--red-t)"' : "") + ">" + Math.floor(s.treasury).toLocaleString() + "</b></span>" + (lent > 0 ? '<span class="oncredit" style="color:var(--red-t)">on credit <b style="color:var(--red-t)">' + lent.toLocaleString() + "</b></span>" + (s.credit && lent > Math.max(0, s.credit[0] + Math.min(0, s.treasury)) + 0.5 ? '<span class="overcredit" style="color:var(--red-t)" title="' + esc("The orders on the books need more than the realm may borrow. Sites take credit as they build, up to the limit. Past it they stand idle, and if the take falls while the debt stands the realm defaults.") + '">may borrow <b style="color:var(--red-t)">' + Math.max(0, Math.floor(s.credit[0] + Math.min(0, s.treasury))).toLocaleString() + "</b> ⚠</span>" : "") : "") + "</div>"; }
     h += b.sites.length ? '<div class="works">' + b.sites.slice(0, 8).map(([i, g, done, months, pace, paid], k) => {
       const [name, , , cost] = world.buildings[g], on = k < SITES;
       // why a site at work is not moving, said on the site (Raven, 1 Dec: a strike read as if it had stopped her farms)
-      const stall = !on ? "" : !paid ? ' · <b style="color:var(--red)">stopped: your treasury cannot pay this week\'s ' + Math.ceil(cost / 4) + "</b>" : pace < 0.95 ? ' · <b style="color:var(--yellow)">at ' + Math.round(pace * 100) + "% pace: " + esc(world.regions[i].name) + " is short of tools or ore</b>" : "";
+      const stall = !on ? "" : !paid ? ' · <b style="color:var(--red-t)">stopped: your treasury cannot pay this week\'s ' + Math.ceil(cost / 4) + "</b>" : pace < 0.95 ? ' · <b style="color:var(--yellow-t)">at ' + Math.round(pace * 100) + "% pace: " + esc(world.regions[i].name) + " is short of tools or ore</b>" : "";
       return '<div class="work site"><span class="rise" title="' + esc(Math.round(done / months * 100) + "% raised") + '">' + risingImg(g, mode, on ? done : 0, months, 1) + '</span><div class="wh wrap"><span><b>' + esc(name) + "</b> in " + esc(world.regions[i].name) + "</span><small>" + (on ? done.toFixed(1) + " of " + months + " months · " + cost + " a month" + stall : "waiting its turn") + '</small><span><button data-hurry="' + k + '"' + (k ? "" : " disabled") + ' aria-label="Build this first" title="Build this first">▲</button> <button data-cancel="' + k + '" aria-label="Strike this order" title="Strike this order">✕</button></span></div></div>';
     }).join("") + (b.sites.length > 8 ? '<div class="muted">' + esc("And " + (b.sites.length - 8) + " more waiting their turn.") + "</div>" : "") + "</div>" : rising.length ? "" : '<div class="readout">' + rich("Nothing is on order. Your builders are idle.") + "</div>";
     h += poolsHTML(b);
@@ -281,7 +327,7 @@
       const [name, months, cost] = world.works[k];
       return '<div class="work"><div class="wh wrap"><span><b>' + esc(name) + '</b> in <button class="linkish" data-goto="' + i + '" data-gosub="works">' + esc(world.regions[i].name) + "</button></span><small>" + (halted ? "halted at " : "") + Math.floor(done) + " of " + months + " months · " + cost + ' a month · a work</small><span><button data-halt="' + k + '" data-at="' + i + '">' + (halted ? "Resume" : "Halt") + '</button></span></div><div class="gbar" style="width:100%"><i style="width:' + Math.round(done / months * 100) + "%;background:var(--" + (halted ? "gray" : "yellow") + ')"></i></div></div>';
     }).join("") + "</div>";
-    if (b.raised && b.raised[1] >= 0) h += '<div class="muted">' + esc("Last finished: " + world.buildings[b.raised[2]][0] + " in " + world.regions[b.raised[1]].name + ". " + b.raised[0] + " levels raised under this seat.") + "</div>";
+    if (b.raised && b.raised[1] >= 0) h += '<div class="muted">' + esc("Last finished: " + world.buildings[b.raised[2]][0] + " in " + world.regions[b.raised[1]].name + ". " + b.raised[0] + (b.raised[0] === 1 ? " level" : " levels") + " raised under this seat.") + "</div>";
     h += "</div>";
     // Victoria 3's buildings list became a yard and a section (item 464): a tile for each
     // building, drawn as the map draws it, taller by its levels; the building picked opens in
@@ -320,8 +366,8 @@
       const unit = figUnit(hands, 30), short = m ? m[3] : 0;
       // (the works' plate under its picture: a standing works, so the gauges may light its firebox)
       h += '<div class="section"><div class="secpic">' + worksImg(g, mode, lvl, 4, 1) + (typeof worksPlate === "function" && worksPlate(world.buildings[g][0]) ? '<span class="secplate" data-yard="' + g + '">' + worksPlate(world.buildings[g][0]) + "</span>" : "") + '</div><div class="secbody">' +
-        '<div class="wh wrap"><span>' + nb + " ×" + lvl + (q ? ' <small style="color:var(--yellow)">+' + q + " on order</small>" : "") + "</span> <small>" + esc(world.goods[g]) + (rs[0][1][12] ? " · " + tradeTip(rs[0][1][12], rs[0][0]) : "") + (bar ? ' · <span class="bad">' + tt(bar.toLowerCase(), "barred by law") + "</span>" : "") + "</small></div>" +
-        '<div class="srow"><span>hands</span><span>' + (hands >= 1 ? figsImg(hands, hands * housed, unit, 1) : "") + '</span><small>' + rich(Math.round(hands).toLocaleString() + " hands, ") + '<span style="color:var(--' + hcol(housed) + ')">' + pct(housed) + " housed</span>" + (hands >= 1 ? '<span class="muted">' + esc(" · each figure " + unit.toLocaleString() + ", the dim ones at home") + "</span>" : "") + "</small></div>" +
+        '<div class="wh wrap"><span>' + nb + " ×" + lvl + (q ? ' <small style="color:var(--yellow-t)">+' + q + " on order</small>" : "") + "</span> <small>" + esc(world.goods[g]) + (rs[0][1][12] ? " · " + tradeTip(rs[0][1][12], rs[0][0]) : "") + (bar ? ' · <span class="bad">' + tt(bar.toLowerCase(), "barred by law") + "</span>" : "") + "</small></div>" +
+        '<div class="srow"><span>hands</span><span>' + (hands >= 1 ? figsImg(hands, hands * housed, unit, 1) : "") + '</span><small>' + rich(Math.round(hands).toLocaleString() + " hands, ") + '<span style="color:var(--' + hcol(housed) + '-t)">' + pct(housed) + " housed</span>" + (hands >= 1 ? '<span class="muted">' + esc(" · each figure " + unit.toLocaleString() + ", the dim ones at home") + "</span>" : "") + "</small></div>" +
         (m ? '<div class="srow"><span>goods</span><span>' + marksImg(g, short, 2) + "</span><small>" + (short > 0.005 ? '<span class="bad">short ' + pct(short) + "</span>" : "met") + "</small></div>" +
           '<div class="srow"><span>price</span><span>' + rich(m[2].toFixed(2)) + "</span><small>" + esc(priceWord(m[2])) + "</small></div>" : "") +
         '<small class="muted">' + esc(help + " One level: " + cost + " a month for " + months + " months.") + "</small>" +
@@ -343,7 +389,7 @@
     // row with its own Build, Halt or reason (every control of the old rows kept). A work the
     // treasury cannot pay dims, and stays on the list.
     if (b.works && b.works.length) {
-      h += '<div style="min-width:0"><h3>' + tt("works", "Works of your realm") + qm("Works of your realm", "Granary, road, port, workshop quarter, school and fort: lasting things a region builds once, up to three of each. Pick one on the list to see it in full; Raise begins one where there is least of it, and each region's row has its own Build. A work is paid for month by month and eats tools, ore and fuel while it rises; a region raises two at a time. A region's own page shows the same list.") + "</h3>";
+      h += '<div style="min-width:0"><h3>' + tt("works", "Works of your realm") + qm("Works of your realm", "Granary, road, port, workshop quarter, school, fort and waterworks: lasting things a region builds once, up to three of each. Pick one on the list to see it in full; Raise begins one where there is least of it, and each region's row has its own Build. A work is paid for month by month and eats tools, ore and fuel while it rises; a region raises two at a time. A region's own page shows the same list.") + "</h3>";
       const rows = world.works.map(([name, months, cost, fx, help], k) => {
         const rs = b.works.map(([i, ws]) => [i, ws[k]]), lvl = rs.reduce((a, [, w]) => a + w[0], 0), rising = rs.filter(([, w]) => w[1] >= 0).length;
         const can = rs.filter(([, w]) => w[1] < 0 && !w[3]).sort((x, y) => x[1][0] - y[1][0])[0], poor = s.funds < cost;
@@ -356,7 +402,7 @@
       // was what the realm may spend, its credit included, so an order placed on an empty treasury
       // looked paid for. Now the treasury is the treasury, the room to borrow stands beside it, and
       // an order the treasury cannot carry through says how much of it would be borrowed.)
-      const onCredit = (r, s) => { const all = r.cost * r.months, own = Math.max(0, s.treasury), owe = Math.ceil(all - own); return r.can && !r.poor && owe > 0 ? '<div class="lvnote oncredit" style="color:var(--red)">' + rich("On credit: " + owe.toLocaleString() + " of its " + all.toLocaleString() + " would be borrowed" + (F.seat.credit && F.seat.credit.length > 4 ? ", at " + (F.seat.credit[4] / 10) + " in 100 a year" : "") + ".") + "</div>" : ""; };
+      const onCredit = (r, s) => { const all = r.cost * r.months, own = Math.max(0, s.treasury), owe = Math.ceil(all - own); return r.can && !r.poor && owe > 0 ? '<div class="lvnote oncredit" style="color:var(--red-t)">' + rich("On credit: " + owe.toLocaleString() + " of its " + all.toLocaleString() + " would be borrowed" + (F.seat.credit && F.seat.credit.length > 4 ? ", at " + (F.seat.credit[4] / 10) + " in 100 a year" : "") + ".") + "</div>" : ""; };
       const r = rows[SHOP.pick], ri = r.can ? r.can[0] : -1, short = Math.ceil(r.cost - s.funds);
       h += '<div class="sdetail"><div class="secpic">' + workImg(r.k, 4, 1) + '</div><div><b class="nm">' + esc(r.name) + " ×" + r.lvl + (r.rising ? ' <small>+' + r.rising + " rising</small>" : "") + "</b>" +
         '<div class="ledger"><span>a month</span><b>' + r.cost + "</b><span>months</span><b>" + r.months + '</b><span>treasury</span><b' + (r.poor || s.treasury < 0 ? ' class="bad"' : "") + ">" + Math.floor(s.treasury).toLocaleString() + "</b>" + (s.funds > Math.max(0, s.treasury) + 0.5 ? "<span>may borrow</span><b>" + Math.floor(s.funds - Math.max(0, s.treasury)).toLocaleString() + "</b>" : "") + "</div>" + onCredit(r, s) +
@@ -380,22 +426,22 @@
       const [sup, dem, price, short, imp, lab, stock] = m, name = world.goods[g];
       const pc = price > 1.25 ? "bad" : price < 0.8 ? "good" : "", fill = Math.max(0, Math.min(1, 1 - short));
       const lv = hand ? ctl.hand[g][0] : 0, open = hand && handOpen.has(g);
-      return '<tr><td class="gi">' + GOOD_GLYPH[g] + '</td><td>' + tt("good:" + name, name) + chainMarks(g) + '</td><td class="num ' + pc + '">' + price.toFixed(2) + (price > 1.25 ? " ▲" : price < 0.8 ? " ▼" : "") + "</td>" + (hand ? wmPriceCell(g) : "") + '<td><div class="gbar"><i style="width:' + (fill * 100) + "%;background:" + (short > 0.25 ? C("red") : short > 0.08 ? C("yellow") : C("aqua")) + '"></i></div></td><td class="num ' + (short > 0.08 ? "bad" : "") + '">' + (short > 0.005 ? "−" + Math.round(short * 100) + "%" : "met") + '</td><td class="num dim">' + (Math.abs(imp) < 1 ? "·" : (imp > 0 ? "in " : "out ") + fmtK(Math.abs(imp))) + '</td><td class="num dim">' + (stock > 0.02 ? Math.round(stock * 12) + " mo" : "·") + "</td>" + (hand ? "" : '<td class="num dim">' + Math.round(lab * 100) + "%</td>") +
-        (hand ? '<td class="hc"><button data-handopen="' + g + '" aria-expanded="' + open + '" aria-label="' + esc("The state's hand on " + name + ": " + HAND_NAMES[lv + 2]) + '" style="color:var(--' + (lv < 0 ? "orange" : lv > 0 ? "aqua" : "dim") + ')">' + HAND_BTN[lv + 2] + "</button></td>" : "") + "</tr>" + (open ? handRow(g, ctl) : "");
+      return '<tr><td class="gi">' + GOOD_GLYPH[g] + '</td><td>' + tt("good:" + name, name) + chainMarks(g) + '</td><td class="num ' + pc + '">' + price.toFixed(2) + (price > 1.25 ? " ▲" : price < 0.8 ? " ▼" : "") + "</td>" + (hand ? wmPriceCell(g) : "") + '<td><div class="gbar"><i style="width:' + (fill * 100) + "%;background:" + (short > 0.25 ? C("red") : short > 0.08 ? C("yellow") : C("aqua")) + '"></i></div></td><td class="num ' + (short > 0.08 ? "bad" : "") + '">' + (short > 0.005 ? "−" + Math.round(short * 100) + "%" : "met") + '</td><td class="num dim">' + (Math.abs(imp) < 1 ? "·" : (imp > 0 ? "in " : "out ") + fmtK(Math.abs(imp))) + '</td><td class="num dim">' + (stock > 0.02 ? Math.round(stock * 12) + '<span class="mo"> mo</span>' : "·") + "</td>" + (hand ? "" : '<td class="num dim">' + Math.round(lab * 100) + "%</td>") +
+        (hand ? '<td class="hc"><button data-handopen="' + g + '" aria-expanded="' + open + '" aria-label="' + esc("The state's hand on " + name + ": " + HAND_NAMES[lv + 2]) + '" style="color:var(--' + (lv < 0 ? "orange" : lv > 0 ? "aqua" : "dim") + '-t)">' + HAND_BTN[lv + 2] + "</button></td>" : "") + "</tr>" + (open ? handRow(g, ctl) : "");
     }).join("");
-    return "<div><h3>" + tt("market", title) + (help ? qm(title, help) : "") + '</h3>' + (note ? '<div class="muted">' + rich(note) + "</div>" : "") + '<table class="goods' + (hand ? " ctl" : "") + '"><thead><tr><th></th><th>good</th><th>price</th>' + (hand ? "<th>" + tt("world market", "world") + "</th>" : "") + '<th>supply</th><th>short</th><th>trade</th><th>stock</th>' + (hand ? '<th style="text-align:right">' + tt("hand on goods", "state") + "</th>" : "<th>labour</th>") + "</tr></thead><tbody>" + rows + "</tbody></table>" + (ctl ? marketCtl(ctl) : "") + "</div>";
+    return "<div><h3>" + tt("market", title) + (help ? qm(title, help) : "") + '</h3>' + (note ? '<div class="muted">' + rich(note) + "</div>" : "") + '<table class="goods' + (hand ? " ctl" : "") + '"><thead><tr><th></th><th>good</th><th>price</th>' + (hand ? "<th>" + tt("world market", "world") + "</th>" : "") + '<th>supply</th><th>short</th><th>trade</th><th title="Months in store">stock</th>' + (hand ? '<th style="text-align:right">' + tt("hand on goods", "state") + "</th>" : "<th>labour</th>") + "</tr></thead><tbody>" + rows + "</tbody></table>" + (ctl ? marketCtl(ctl) : "") + "</div>";
   }
   // the five settings for one good, opened under its row in the market table
   function handRow(g, s) {
     const level = s.hand[g][0], name = world.goods[g], f = (g === 6 && s.mode === 2) ? LUX_COUNCILS : (g === 6 && s.mode === 1) ? LUX_CAPITAL : GOOD_FOR[g];
     const yr = l => { const y = handYear(g, l, s); return Math.abs(y) < 0.05 ? "nothing" : (y > 0 ? "+" : "−") + Math.abs(y).toFixed(Math.abs(y) < 10 ? 1 : 0) + " a year"; };
     return '<tr class="handrow"><td colspan="9"><div class="steps" role="group" aria-label="' + esc("The state's hand on " + name) + '">' + [-2, -1, 0, 1, 2].map(l => '<button data-hand="' + g + "," + l + '" aria-pressed="' + (l === level) + '" title="' + esc(HAND_NAMES[l + 2]) + '">' + HAND_BTN[l + 2] + "</button>").join("") + '</div><div class="fore">' + [-2, -1, 0, 1, 2].map(l => { const y = handYear(g, l, s); return '<span class="' + (y > 0.05 ? "good" : y < -0.05 ? "bad" : "") + '"><i>' + yr(l) + "</i></span>"; }).join("") +
-      '</div><small class="fx"><b style="color:var(--orange)">Levy:</b> ' + esc(f[1]) + '. <b style="color:var(--aqua)">Aid:</b> ' + esc(f[0]) + ". " + Math.round(s.market[g][5] * 100) + "% of working hands are at this trade.</small></td></tr>";
+      '</div><small class="fx"><b style="color:var(--orange-t)">Levy:</b> ' + esc(f[1]) + '. <b style="color:var(--aqua-t)">Aid:</b> ' + esc(f[0]) + ". " + Math.round(s.market[g][5] * 100) + "% of working hands are at this trade.</small></td></tr>";
   }
   // Trade policy is a law since 0.63 (item 253, Victoria 3's trade laws). A border's stance: 0 open, 1 tariff, 2 closed, 3 mercantile.
   const STANCE_WORD = ["open", "tariff", "closed", "imports cut"];
   // what each trade law does, at a glance, by its stance: [words, good for you?]
-  const TRADE_FX = [[["shortages filled from abroad", 1], ["no customs revenue", 0]], [["treasury takes 15%", 1], ["own works +12%", 1], ["trade cut to a quarter, both ways", 0], ["dearer stalls, as far as you import", 0]], [["own works +12%", 1], ["nothing crosses", 0], ["merchants ruined", 0]], [["exports go out freely", 1], ["treasury takes 15% of imports", 1], ["own works +12%", 1], ["imports cut to a quarter", 0]]];
+  const TRADE_FX = [[["shortages filled from abroad", 1], ["no customs revenue", 0]], [["treasury takes 15%", 1], ["own works +20%", 1], ["trade cut to a quarter, both ways", 0], ["dearer stalls, as far as you import", 0]], [["own works +20%", 1], ["nothing crosses", 0], ["merchants ruined", 0]], [["exports go out freely", 1], ["treasury takes 15% of imports", 1], ["own works +20%", 1], ["imports cut to a quarter", 0]]];
   const CUSTOM_WORDS = ["lords take tolls at every border", "capital keeps every door open", "the councils trade freely with their own kind and warily with owners", "the plan trades with its own kind and shuts out the market"];
   function marketCtl(s) {
     const hand = s.hand && world.handK, net = hand ? s.hand.reduce((a, [l], g) => a + handYear(g, l, s), 0) : 0, broke = s.funds <= 0 && hand && s.hand.some(x => x[0] > 0);
@@ -405,12 +451,12 @@
     return (hand ? '<div class="lh2" style="margin-top:0.5em"><span>' + rich("Levies and aid, all goods") + '</span><b class="' + (net > 0.5 ? "good" : net < -0.5 ? "bad" : "") + '">' + (Math.abs(net) < 0.5 ? "nothing in or out" : (net > 0 ? "+" : "−") + Math.round(Math.abs(net)) + " a year") + "</b></div>" + (broke ? '<div class="readout bad" style="border-color:var(--red)">' + rich("The treasury is empty: no subsidy is being paid.") + "</div>" : "") : "") + worldMarketHTML(s) +
       '<div class="lever" style="margin-top:0.9em"><div class="lh"><span>' + tt("trade policy", "Trade policy") + "</span><b>" + (now ? esc(now[1]) : s.mode === 1 ? "Free trade, by custom" : "Custom") + "</b></div>" +
       (tl.length ? '<div class="fore wrapok" style="grid-template-columns:repeat(' + tl.length + ',minmax(0,1fr))">' + tl.slice().sort((a, b) => order.indexOf(stOf(a)) - order.indexOf(stOf(b))).map(l => '<span><button class="linkish" data-lawopen="' + l[0] + '">' + (l[7] ? "● " : "○ ") + esc(l[1]) + "</button>" + byStance(stOf(l)).map(([w, ok]) => '<i class="' + (ok ? "good" : "bad") + '">' + esc(w) + "</i>").join("") + "</span>").join("") + "</div>" : "") +
-      "<small class=\"muted\">" + rich(now ? "A law: changing it means a bill, fought over by the classes. The Laws page has it." : "No trade law stands, so custom rules: " + (CUSTOM_WORDS[s.mode] || "") + ". Custom keeps no customs house: no revenue and no shelter for your works. " + (tl.length ? "A trade law is passed on the Laws page." : "Your order has no trade laws yet: the plan decides what crosses, and only an embargo is yours to set.")) + "</small>" +
+      "<small class=\"muted\">" + rich(now ? "A law: changing it means a bill, fought over by the classes. The Laws page has it." : s.mode === 4 ? "The warband keeps no trade law. Only an embargo is yours to set." : "No trade law stands, so custom rules: " + (CUSTOM_WORDS[s.mode] || "") + ". Custom keeps no customs house: no revenue and no shelter for your works. " + (tl.length ? "A trade law is passed on the Laws page." : "Your order has no trade laws yet: the plan decides what crosses, and only an embargo is yours to set.")) + "</small>" +
       ((s.borders || []).length ? '<div class="borders"><div class="lh2"><span>Border by border' + qm("Border by border", "Every border follows your trade policy unless you embargo it. A border is as shut as its warier side wants it.") + "</span></div>" + s.borders.map(([q, mine, theirs, mode, war, eff]) => '<div class="border"><span class="bn"><i style="background:' + MODE_COL[mode] + '"></i>' + esc(F.pn[q]) + '</span><small class="muted">' + (war ? "at war: nothing crosses" : "yours " + STANCE_WORD[eff] + " · theirs " + STANCE_WORD[theirs]) + '</small><span class="bs">' + [[3, "follow policy"], [2, "embargo"]].map(([n, l]) => '<button data-border="' + q + "," + n + '" aria-pressed="' + ((mine === 2) === (n === 2)) + '">' + l + "</button>").join("") + "</span></div>").join("") + "</div>" : "") + capitalAbroad(s) + "</div>";
   }
   // Capital abroad (item 40, Victoria 3's foreign investment): where your capital may build
   // abroad, where theirs may build in your land, and what each holds.
-  const ABROAD_HELP = TEXT.help.abroad.text.join(" ");
+  const ABROAD_HELP = TEXT.help.abroad.text;
   function capitalAbroad(s) {
     const C = s.capital; if (!C) return "";
     const [fund, mean, raised, sites, exports, most, rows] = C;
@@ -472,7 +518,8 @@
     // on a phone the banners sit over the map and must not reach down over the tabs; when there
     // are too many, the oldest goes, unless it is the one being read
     const most = matchMedia("(orientation: portrait)").matches ? 2 : 3, box = $("toasts");
-    while (box.children.length > most) ([...box.children].find(c => c._held == null) || box.firstChild).remove();
+    while (box.children.length > most) ([...box.children].find(c => c._held == null && !c._pin) || box.firstChild).remove();
+    return t;
   }
   // A popup on a clock holds while the mouse is on it (Raven, 4 Dec 2026, 3:38 PM PT: "the year
   // end card popup doesnt persist if moused over"), as Victoria 3's toasts do. Thesis: a card

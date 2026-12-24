@@ -1,11 +1,13 @@
   // The map's performance harness (item 401, tools/page/perf.js) opens the page with ?bench and
   // reads these figures; without the flag nothing is kept and nothing is exposed.
   const BENCH = /[?&]bench\b/.test(location.search) ? { boot: [], frameBytes: 0, worldBytes: 0, wasmBytes: () => X.memory.buffer.byteLength } : null;
-  if (BENCH) window.STRATA_BENCH = BENCH;
+  if (BENCH) { window.STRATA_BENCH = BENCH; BENCH.made = MADE; BENCH.sum = () => worldSum(); }   // (made: worlds made beside the page, item 865)
   const read = () => { if (BENCH) BENCH.frameBytes = X.out_len(); return JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len()))); };
 
   const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
   const MODE_COL = [C("yellow"), C("blue"), C("red"), C("purple"), C("gray")];
+  // (item 995: the same five as words wear them)
+  const MODE_WORD = ["yellow", "blue", "red", "purple", "gray"].map(k => "var(--" + k + "-t)");
   const ROT_COL = [C("orange"), C("purple"), C("aqua"), C("green")];
   const CLASSES = ["lords", "peasants", "traders", "capital", "petty owners", "proletariat", "unwaged", "commoners", "cadre", "landlords"];
   const SUBS = ["atomised", "aware", "reaction", "vanguard"];
@@ -21,6 +23,8 @@
   const BIOME_COL = ["#3b5f63", "#4f7a78", "#d5c4a1", "#d79921", "#b57614", "#98971a", "#79740e", "#427b58", "#689d6a", "#a89984", "#bdae93", "#ebdbb2"];
   const BIOMES = ["ocean", "shallows", "beach", "desert", "steppe", "grassland", "forest", "jungle", "wetland", "tundra", "mountain", "snow"];
   const POL_COL = ["#fabd2f", "#83a598", "#fb4934", "#d3869b", "#8ec07c", "#fe8019", "#b8bb26", "#458588", "#b16286", "#689d6a", "#d65d0e", "#cc241d", "#98971a", "#d79921"];
+  // (item 978) the peoples' inks, the first ones as far apart as they come: taken by threes from the list above, two neighbours were both orange
+  const CUL_COL = [1, 0, 3, 4, 2, 7, 5, 8, 6, 9, 11, 12, 10, 13].map(k => POL_COL[k]), culCol = c => CUL_COL[c % CUL_COL.length];
   const KCLASS = k => k === 11 || k === 14 ? "k-trans" : k === 10 || k === 20 ? "k-crisis" : k === 19 ? "k-dec" : k === 15 ? "k-epoch" : "";
 
   let W, H, world, F = null, sel = -1, events = [], openEv = new Set(), figures = [], overlay = "realm", tab = "realm", lfilter = "realm";
@@ -34,6 +38,10 @@
   let era = 80, bionicOn = false, bionicPick = false, timer = null, started = false, seed = 1 + Math.floor(Math.random() * 9999), pauseOn = true, lvupOn = true, plogOn = false, plogPick = false, plogV = 0, dayMin = 4, wxOn = true;
   try { const s = JSON.parse(localStorage.getItem("strata-game") || "{}"); if (s.bionicPick === true) { bionicPick = true; bionicOn = s.bionic === true && BIONIC_SHOWN; } if ([0, 80, 160, 240].includes(s.era)) era = s.era; if (s.dysfont === true) document.body.classList.add("dysfont"); if (s.fold) document.body.classList.add("mapfold"); if (s.lvup === false) lvupOn = false; if ([0, 2, 4, 8].includes(s.day)) dayMin = s.day; if (s.wx === false) wxOn = false; if (s.plogPick === true) { plogPick = true; plogOn = s.plog === true; plogV = +s.plogV || 1; } } catch (e) {}
   let eraKept = era;   // (the era last begun in, not the one being looked at on the start card)
+  // (item 865) The first world is asked for here, while the rest of the page is still being set
+  // up: the world a link names, or the one a first visit opens on. With a game kept and no link
+  // the page opens on the title menu, which asks for its own (aheadTitle).
+  try { const lw = linkWorld(); if (MADE.on && (lw || !hasSave())) worldWant(lw ? lw.seed : seed, lw ? lw.era : era, lw && lw.gen >= 1 && lw.gen <= RAW.gen() ? lw.gen : RAW.gen(), triesFor(null), false); } catch (e) {}
   const save = () => { try { localStorage.setItem("strata-game", JSON.stringify({ bionic: bionicOn, bionicPick, dysfont: document.body.classList.contains("dysfont"), theme, lvup: lvupOn, plog: plogOn, plogPick, plogV, day: dayMin, wx: wxOn, era: eraKept, fold: document.body.classList.contains("mapfold") })); } catch (e) {} };
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

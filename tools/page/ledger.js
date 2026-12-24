@@ -20,7 +20,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 60000 });
-  await p.click('[data-era="80"]'); await p.waitForTimeout(1500);
+  await p.click('[data-era="80"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.click('#begin'); await p.waitForTimeout(800);
   await p.evaluate(() => { const S = window.__strata; for (let m = 0; m < 14; m++) S.month(); });
   await p.waitForTimeout(400);
@@ -66,7 +66,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const owe = await p.evaluate(() => { const F = window.__strata.frame(), cols = F.r[0].length; const set = () => { for (const r of window.__strata.frame().r) if (r[14]) { r[20] = 0.6; r[21] = 60; r[22] = 0.2; r[23] = 0.6; r[24] = 0.7; } }; set(); document.querySelector('#ticker .res[data-fig="total product"] .v').click(); /* (opening a window stops the clock, and a stopped clock reads the frame afresh: the figures are set again and the open window drawn again) */ set(); document.querySelector('#ticker .res[data-fig="total product"] .v').click(); const f = document.querySelector('#card .ledgerwin'); return { cols, text: f ? f.textContent : '' }; });
   ok(owe.cols >= 24, `every region carries its works' debt, rate, profit and credit tension (${owe.cols} columns)`);
   ok(owe.cols >= 25 && /a few houses hold 70% of the plant/.test(owe.text), 'Product: where capital is concentrated, how much a few houses hold (item 514)');
-  ok(/The works owe the banks 60 in 100 of a year's product/.test(owe.text) && /profit of enterprise/.test(owe.text) && /interest takes 60%/.test(owe.text), 'Product: the works\' debt, the division of the surplus and the region where interest bites');
+  ok(/The works owe the banks 60% of a year's product/.test(owe.text) && /profit of enterprise/.test(owe.text) && /interest takes 60%/.test(owe.text), 'Product: the works\' debt, the division of the surplus and the region where interest bites');
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await b.close();

@@ -41,7 +41,7 @@
     if (sel < 0 || !F.sel) { p.dataset.mode = ""; p.innerHTML = '<div class="muted">Choose a region on the map.</div>'; return; }
     const g = world.regions[sel], s = F.r[sel], d = F.sel;
     p.dataset.mode = s[0];   // the region's own order, not yours (slice 5)
-    let h = '<div data-always="1"><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_COL[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div>" + foreignRow(s[1], !!s[14]) + remakeRow(sel, s) + movesRow(sel) + enclosureRow(sel) + learnRow(sel) + "</div>";
+    let h = '<div data-always="1"><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_WORD[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div>" + foreignRow(s[1], !!s[14]) + remakeRow(sel, s) + movesRow(sel) + enclosureRow(sel) + learnRow(sel) + "</div>";
     h += '<div class="stats">' + [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"], [pct(s[8]), "ruling class income"], [s[13].toFixed(2), "strain"], [s[12].toFixed(2), "resonance"], [pct(s[15]), "want"], [s[6].toFixed(2), "clarity"], [s[7].toFixed(2), "organisation"]].map(([b, l]) => "<div><b>" + b + "</b><span>" + rich(l) + "</span></div>").join("") + "</div>";
     if (d.acts && d.acts.length && started) h += '<div class="acts"><div class="muted">' + rich("Act here, this month. Each rests a while before it can be used in this region again.") + '</div><div class="decs">' + world.acts.map(([name, cost, rest, fx, help], k) => { const w = d.acts[k], poor = F.seat.funds < cost; return '<button data-act="' + k + '"' + (w > 0 || poor ? " disabled" : "") + ' title="' + esc(help) + '"><span>' + esc(name) + "</span><small>" + esc(fx) + "</small><small>" + (cost > 0 ? "costs " + cost : "free") + " · " + (w > 0 ? "ready in " + w + " mo" : "rests " + rest + " mo") + "</small></button>"; }).join("") + "</div></div>";
     const rr = readRegion(sel);
@@ -81,7 +81,7 @@
     const tot = d.ds.reduce((a, x) => a + x[2], 0) || 1;
     h += "<div><h3>The capital, " + tt("district", "district by district") + "</h3><div style=\"display:grid;gap:0.5em\">" + d.ds.map(x => {
       const col = x[4] > 0.5 ? C("red") : x[4] > 0.2 ? C("orange") : C("aqua");
-      return '<div class="district"><div class="dh"><b>' + esc(x[0]) + "</b><span>" + Math.round(x[2]).toLocaleString() + '</span></div><div class="dg" style="color:' + col + '">' + esc(x[1].repeat(Math.max(1, Math.round(x[2] / tot * 50)))) + '</div><div class="muted">' + pct(x[4]) + " poor · income " + x[3].toFixed(2) + " · unrest " + pct(x[5]) + "</div></div>";
+      return '<div class="district"><div class="dh"><b>' + esc(x[0]) + "</b><span>" + Math.round(x[2]).toLocaleString() + '</span></div><div class="dg" style="color:' + wordInk(col) + '">' + esc(x[1].repeat(Math.max(1, Math.round(x[2] / tot * 50)))) + '</div><div class="muted">' + pct(x[4]) + " poor · income " + x[3].toFixed(2) + " · unrest " + pct(x[5]) + "</div></div>";
     }).join("") + "</div></div>";
     h += hegemonyHTML(sel);
     if (d.insts.length) h += "<div><h3>Institutions</h3><div class=\"muted\">" + d.insts.map(x => esc(x[0]) + " (" + pct(x[1]) + ")").join(" · ") + "</div></div>";
@@ -134,9 +134,21 @@
     if (e.type === "keydown") { const again = box.querySelector('[data-ev="' + k + '"]'); if (again) again.focus(); }
     return true;
   }
+  // Whose history a line is (item 972). Every ruler's laws, works and wars are written with the
+  // same marks as the player's, and "Your realm" had let all of them in: a new player's own
+  // legends opened on roads and ports finished in realms across the sea. A line is yours if it
+  // stands in a region you rule, if it is a law or a work of a region you ruled in this sitting
+  // (a lost seat keeps its history), or if it is a war or a peace that names your realm.
+  const HELD = { world: null, set: new Set() };
+  function mineLine() {
+    if (HELD.world !== world) { HELD.world = world; HELD.set = new Set(); }
+    const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0)); for (const i of realm) HELD.set.add(i);
+    // (a realm's name changes its first word with its order: "Fiefs Ouva", then "Combine Ouva")
+    const me = F.seat && !F.seat.over && F.pn[F.seat.polity] ? F.pn[F.seat.polity].replace(/^\S+ (?=\S)/, "") : "";
+    return e => realm.has(e[1]) || (e[2] === 19 && (e[1] < 0 || HELD.set.has(e[1]))) || ((e[2] === 20 || e[2] === 21) && !!me && e[3].includes(me));
+  }
   function renderLegends() {
-    const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
-    const keep = e => lfilter === "all" || (lfilter === "sel" ? e[1] === sel : (realm.has(e[1]) || e[2] === 19 || e[2] === 15 || e[2] === 20 || e[2] === 21));
+    const mine = mineLine(), keep = e => lfilter === "all" || (lfilter === "sel" ? e[1] === sel : mine(e) || e[2] === 15);
     const list = []; events.forEach((e, k) => { if (keep(e)) list.push(k); });
     // A chronicle (item 355): the year stands once in the margin, at the first line written under
     // it, with a rule above; a year in which one of your reigns began is headed with the order
@@ -147,9 +159,19 @@
   }
   $("events").addEventListener("click", e => toggleLeg(e, renderLegends));
   $("events").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, renderLegends)) e.preventDefault(); });
+  const TICKED = { world: null, n: 0, day: 0 };
   function renderTick() {
-    const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
-    const e = F.ev.filter(e => realm.has(e[1]) || e[2] === 19).pop() || F.ev[F.ev.length - 1];
+    // (item 973: at the fourth speed a drought across the sea took the line from your own strike
+    // within days. A line of yours stands a season before the world's news may follow it, and the
+    // weather over other realms' fields is left to the legends.)
+    // (read from the list of all that has come, for at the fast speeds several days' news arrive
+    // between two drawings and the newest day alone would miss your own)
+    const day = F.y * 360 + F.mo * 30 + (F.d || 0), later = TICKED.world === world && TICKED.n <= events.length && !!$("tick").querySelector(".y");
+    const news = later ? events.slice(TICKED.n) : events, own = news.filter(mineLine()).pop();
+    if (!later) TICKED.day = -90; else if (own) TICKED.day = day;
+    TICKED.world = world; TICKED.n = events.length;
+    const held = day >= TICKED.day && day - TICKED.day < 90;
+    const e = own || (held ? null : news.filter(x => x[2] !== 22).pop());
     if (e) $("tick").innerHTML = '<span class="y">Y ' + e[0] + "</span>" + rich(strip(e[3]));
   }
   // ---------- an open page holds still (item 388) ----------
@@ -162,6 +184,69 @@
   // redraw, take the block under the pointer (with the pointer elsewhere, the first block in
   // view) and where it stands on screen; after it, scroll the page so that it stands there
   // still. A block is found again by its kind and its steady words, not by its figures.
+  // ---------- a page redrawn keeps what did not change (item 850) ----------
+  // Thesis: a page is written whole from the frame, so it can never show a stale figure. Counter
+  // (Raven, 23 Dec 2026: "My main concern now is performance optimization"; measured at the top
+  // speed, the page and the top row being thrown away and built again five times a second cost
+  // five times what the engine did, most of it the browser styling and laying out thousands of
+  // elements that came back the same). Synthesis: the page is still written whole, but into a
+  // spare sheet; `mend` then walks the standing page beside it and changes only what differs, a
+  // figure's text, a bar's width, a row that came or went. What comes out is the page the string
+  // describes, element for element; what did not change is never touched, so the browser has
+  // nothing to style, lay out or paint for it, a flowing bar keeps its stride and a tooltip its
+  // anchor.
+  // Kept as they stand: a gauge's own canvas and the marks it leaves on its host (`.jug`, the
+  // `jug-` classes: the gauges put them there after the page is written and take them away
+  // themselves), and the size a drawer gave a canvas.
+  const MEND = { n: 0, kept: 0, changed: 0, same: 0, unseen: 0 };
+  const mendOurs = n => n.nodeType === 1 && (n.classList.contains("jug") || n.classList.contains("jug-shine"));
+  function mendAttrs(o, n) {
+    const cv = o.tagName === "CANVAS";
+    for (let i = o.attributes.length - 1; i >= 0; i--) { const a = o.attributes[i].name; if (!n.hasAttribute(a) && !(cv && (a === "width" || a === "height"))) { if (a === "class") { const keep = [...o.classList].filter(c => c.startsWith("jug-")); if (keep.length) { if (o.className !== keep.join(" ")) o.className = keep.join(" "); continue; } } o.removeAttribute(a); } }
+    for (let i = 0; i < n.attributes.length; i++) {
+      const a = n.attributes[i]; let v = a.value;
+      if (a.name === "class") { for (const c of o.classList) if (c.startsWith("jug-") && !n.classList.contains(c)) v += " " + c; }
+      if (o.getAttribute(a.name) !== v) o.setAttribute(a.name, v);
+    }
+    if (o.tagName === "INPUT" || o.tagName === "SELECT" || o.tagName === "TEXTAREA") { if (n.hasAttribute("value") && o.value !== n.value) o.value = n.value; if (o.checked !== undefined && o.checked !== n.hasAttribute("checked")) o.checked = n.hasAttribute("checked"); }
+  }
+  // (`first` and `stop` bound a run of `old`'s children when only that run is being written)
+  function mend(old, neu, first, stop) {
+    let o = first === undefined ? old.firstChild : first, n = neu.firstChild; stop = stop || null;
+    while (n) {
+      const next = n.nextSibling;
+      while (o !== stop && mendOurs(o)) o = o.nextSibling;
+      if (o === stop) { old.insertBefore(n, stop); MEND.changed++; }
+      else if (o.isEqualNode(n)) { o = o.nextSibling; MEND.kept++; }
+      else if (o.nodeType === 1 && n.nodeType === 1 && o.tagName === n.tagName && o.namespaceURI === n.namespaceURI && o.id === n.id) { mendAttrs(o, n); mend(o, n); o = o.nextSibling; }
+      else if (o.nodeType === 3 && n.nodeType === 3) { o.data = n.data; o = o.nextSibling; MEND.changed++; }
+      else { old.insertBefore(n, o); MEND.changed++; }
+      n = next;
+    }
+    while (o !== stop) { const next = o.nextSibling; if (!mendOurs(o)) { old.removeChild(o); MEND.changed++; } o = next; }
+  }
+  const MEND_SHEET = document.createElement("template");
+  // the page `el` comes to read as `html`; `dress` (the inner tabs) is done on the spare sheet first
+  function mendHTML(el, html, dress) {
+    MEND.n++;
+    MEND_SHEET.innerHTML = html;
+    if (dress) dress(MEND_SHEET.content);
+    if (MEND.off || !el.firstChild) { el.textContent = ""; el.appendChild(MEND_SHEET.content); } else mend(el, MEND_SHEET.content);
+    MEND_SHEET.innerHTML = "";
+  }
+  // ?bench: the page as mended against the same page written whole (tools/page/mend.js)
+  if (BENCH) BENCH.mendCheck = () => {
+    const read = () => ["pane-realm", "ticker"].map(id => { const c = $(id).cloneNode(true); c.querySelectorAll(".jug, .jug-shine").forEach(e => e.remove()); c.querySelectorAll("canvas").forEach(e => { e.removeAttribute("width"); e.removeAttribute("height"); }); c.querySelectorAll("[class]").forEach(e => { [...e.classList].forEach(k => { if (k.startsWith("jug-")) e.classList.remove(k); }); if (!e.getAttribute("class")) e.removeAttribute("class"); });
+      // (what the clock of the wall moves between two writings: a flowing bar's place in its stride, a figure mid-roll)
+      c.querySelectorAll("[style]").forEach(e => e.setAttribute("style", e.getAttribute("style").replace(/--del:[^;]*/, ""))); if (id === "ticker") c.querySelectorAll(".res > .v").forEach(e => { e.textContent = ""; e.removeAttribute("style"); });
+      // (a mended element may hold the same attributes in another order)
+      c.querySelectorAll("*").forEach(e => { const at = [...e.attributes].map(x => [x.name, x.value]).sort((x, y) => x[0] < y[0] ? -1 : 1); for (const [k] of at) e.removeAttribute(k); for (const [k, v] of at) e.setAttribute(k, v); });
+      return c.innerHTML; });
+    render(); const a = read(); MEND.off = true; render(); const b = read(); MEND.off = false; render(); const c = read();
+    const diff = (x, y) => { if (x === y) return null; let i = 0; while (i < x.length && x[i] === y[i]) i++; return [x.slice(Math.max(0, i - 80), i + 80), y.slice(Math.max(0, i - 80), i + 80)]; };
+    return { pane: diff(a[0], b[0]), top: diff(a[1], b[1]), paneBack: diff(c[0], b[0]), topBack: diff(c[1], b[1]) };
+  };
+  if (BENCH) { BENCH.mend = () => ({ n: MEND.n, kept: MEND.kept, changed: MEND.changed, same: MEND.same, unseen: MEND.unseen, off: !!MEND.off }); BENCH.mendOff = v => { MEND.off = !!v; }; }
   let ptrAt = null, holdOff = false;
   document.addEventListener("pointermove", e => { ptrAt = e.pointerType === "touch" ? null : [e.clientX, e.clientY]; }, { passive: true });
   const shown = el => el.getClientRects().length > 0;
@@ -220,6 +305,7 @@
     document.body.classList.toggle("choosing", !started);
     $("year").innerHTML = dateLabel();
     if (pressing()) { renderDue = true; drawMap(); return; }
+    if (timer) beatDrew = performance.now();
     if (timer && speed >= 5 && performance.now() - fullAt < 200) {
       mapSoon();
       if (!fullLater) fullLater = setTimeout(() => { fullLater = 0; render(); }, 200);
@@ -231,8 +317,10 @@
     holdStill($("pane-" + tab), () => {
       renderTicker();
       renderAlerts();
-      if (F.seat) $("who").innerHTML = '<span class="chip" style="background:' + MODE_COL[F.seat.mode] + '">' + rulerTT(F.seat.ruler) + "</span>";
-      drawMap();
+      if (F.seat) $("who").innerHTML = '<span class="chip" style="background:' + MODE_WORD[F.seat.mode] + '">' + rulerTT(F.seat.ruler) + "</span>";
+      // (item 851: with the clock running the map is drawn at the next frame, not inside the beat, so the
+      // beat's own work and the map's fall on two frames and neither is held as long; paused, at once)
+      if (timer) mapSoon(); else drawMap();
       if (tab === "realm") renderRealm(); else if (tab === "region") renderRegion(); else renderLegends();
     });
     if (started) renderTick();
@@ -409,11 +497,11 @@
     };
     const n0 = x => narrow && Math.abs(x) >= 10000 ? (x / 1000).toFixed(1) + "k" : Math.round(x).toLocaleString(), pc = x => Math.round(x * 100) + "%", pp = x => Math.round(x * 100) + " pt";
     const dn = x => narrow && Math.abs(x) >= 1000 ? (x / 1000).toFixed(1) + "k" : n0(x);
-    $("ticker").innerHTML =
+    mendHTML($("ticker"),
       (started ? "" : '<div class="res whose"><span class="k">You picked</span><span class="v">' + esc(F.pn[s.polity]) + "</span></div>") +
       cell("treasury", "Treasury", n0(now.treasury), p ? now.treasury - p.treasury : null, true, dn, spark((trend() || { t: [] }).t, true, false, "Treasury")) +
       cell("line", s.line, n0(now.line), p ? now.line - p.line : null, true, dn, spark(s.series.slice(-11).map(x => x[1]), true, false, s.line)) +
-      cell("food store", narrow ? "Food" : "Food in store", (now.food < 1 ? '<span style="color:var(--hunger, var(--instab-hunger))">' : "<span>") + now.food.toFixed(1) + "</span>" + unit(now.food < 1 ? "months, thin" : "months"), p ? now.food - p.food : null, true, x => x.toFixed(1)) +
+      cell("food store", narrow ? "Food" : "Food in store", (now.food < 1 ? '<span style="color:var(--hunger-t)">' : "<span>") + now.food.toFixed(1) + "</span>" + unit(now.food < 1 ? "months, thin" : "months"), p ? now.food - p.food : null, true, x => x.toFixed(1)) +
       cell("total product", "Product", n0(now.output) + unit("a month"), p ? now.output - p.output : null, true, dn) +
       // (before a game the card covers the rest of the row, and gives the people and the regions itself)
       (!started ? "" :
@@ -422,10 +510,10 @@
       cell("hunger", "Want", pc(now.hunger), p ? now.hunger - p.hunger : null, false, pp, spark(trendOf(6), false, true, "Want")) +
       cell("unrest", "Unrest", pc(now.unrest), p ? now.unrest - p.unrest : null, false, pp, spark(trendOf(2), false, true, "Unrest")) +
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
-      (F.wars.some(w => w.mine) ? '<div class="res ico"><span class="k ik" style="color:var(--conflict)">' + iconTT("war", "At war") + '</span><span class="v" style="color:var(--perf-down)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : ""));
+      (F.wars.some(w => w.mine) ? '<div class="res ico"><span class="k ik" style="color:var(--conflict-t)">' + iconTT("war", "At war") + '</span><span class="v" style="color:var(--perf-down-t)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : "")));
     // a realm with long figures can outgrow the one-row bar on a narrow frame: the cells then sit
-    // closer, so no figure is cut off at the bar's end
-    { const tk = $("ticker"); tk.classList.remove("tight"); if (tk.scrollWidth > tk.clientWidth + 1) tk.classList.add("tight"); }
+    // closer, and if that is not enough their lines are cut short and then go (item 960), so no figure is cut off at the bar's end
+    { const tk = $("ticker"); tk.classList.remove("tight", "tighter", "tightest"); for (const c of ["tight", "tighter", "tightest"]) if (tk.scrollWidth > tk.clientWidth + 1) tk.classList.add(c); }
   }
   // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
   const SUBS_DEF = {
@@ -448,8 +536,13 @@
   // What the player has unfolded stays unfolded when the month turns and the panel is redrawn.
   const openDet = new Set(), detKey = d => { if (d.dataset.dk) return d.dataset.dk; const x = d.querySelector("summary span"); return x ? x.textContent : ""; };
   document.addEventListener("toggle", e => { const d = e.target; if (d.tagName !== "DETAILS" || d.dataset.restoring) return; if (d.open) openDet.add(detKey(d)); else openDet.delete(detKey(d)); }, true);
-  function subtabs(p, key) {
-    for (const d of p.querySelectorAll("details")) if (openDet.has(detKey(d))) { d.dataset.restoring = "1"; d.open = true; setTimeout(() => delete d.dataset.restoring, 0); }
+  // (`p` is the page, or the spare sheet a page is written on before it is mended, item 850; `pane` is
+  // then the page that stands. On the sheet a fold is opened by its attribute alone: the mark that
+  // tells the listener "this was not the player" would be copied onto the standing fold and never
+  // lifted, and a fold opened off the page tells the listener only what it already holds.)
+  function subtabs(p, key, pane) {
+    pane = pane || p;
+    for (const d of p.querySelectorAll("details")) if (openDet.has(detKey(d))) { if (pane !== p) { d.setAttribute("open", ""); continue; } d.dataset.restoring = "1"; d.open = true; setTimeout(() => delete d.dataset.restoring, 0); }
     const defs = SUBS_DEF[key], kids = [...p.children];
     kids.forEach(k => { const h = k.querySelector(":scope > h3"), t = h ? h.textContent.trim().toLowerCase() : ""; const d = defs.find(d => d[2] && d[2].test(t)); k.dataset.sub = d ? d[0] : "overview"; });
     const have = new Set(kids.map(k => k.dataset.sub));
@@ -459,10 +552,60 @@
     bar.innerHTML = defs.filter(d => have.has(d[0])).map(d => { const b = subBadge(key, d[0]); return '<button data-sub="' + d[0] + '" aria-pressed="' + (d[0] === subSel[key]) + '">' + d[1] + (b ? '<i class="' + (b === "!" ? "hot" : "") + '">' + b + "</i>" : "") + "</button>"; }).join("");
     p.prepend(bar);
     // (read when the frame is laid out anyway: read here, it made the page lay out every render)
-    const on = bar.querySelector('[aria-pressed="true"]'); if (on) requestAnimationFrame(() => { if (bar.isConnected && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - 24); });
+    if (bar.querySelector('[aria-pressed="true"]')) requestAnimationFrame(() => { const live = pane.querySelector(":scope > nav.subtabs"), on = live && live.querySelector('[aria-pressed="true"]'); if (on && live.scrollWidth > live.clientWidth) live.scrollLeft = Math.max(0, on.offsetLeft - 24); });
     // a block marked data-always heads every page of its tab (whose region this is)
     kids.forEach(k => k.hidden = !k.dataset.always && k.dataset.sub !== subSel[key]);
-    bar.onclick = e => { const b = e.target.closest("[data-sub]"); if (!b) return; subSel[key] = b.dataset.sub; p.scrollTop = 0; holdOff = true; render(); };
+    bar.onclick = e => { const b = e.target.closest("[data-sub]"); if (!b) return; subSel[key] = b.dataset.sub; pane.scrollTop = 0; holdOff = true; render(); };
+  }
+  // ---------- a page written part by part (item 850) ----------
+  // Thesis: a tab is one long page, written whole, and its inner tabs only hide what is not asked
+  // for; nothing then can be out of step. Counter: the realm's page is nine inner pages, and at
+  // the top speed all nine were written, read by the browser and thrown away five times a second
+  // to show one. Synthesis: the page comes as its parts, each written only when asked. A part
+  // whose words came out the same as last time is left standing unread. And while the clock runs
+  // fast, a part that stands wholly on inner pages not open is not written at all, for a second at
+  // most (`PANE_WHOLE_MS`): the page is written whole again each second, at any pause, at speeds
+  // 1 to 3, and the moment another inner page is opened. Which part stands on which inner page is
+  // learned from the last whole writing, never assumed; a part that wrote nothing last time is
+  // always asked again, so a question or a war arrives at once.
+  const PANE_WHOLE_MS = 1000, PANES = new WeakMap();
+  const subOf = (k, defs) => { const h = k.querySelector(":scope > h3"), t = h ? h.textContent.trim().toLowerCase() : ""; const d = defs.find(d => d[2] && d[2].test(t)); return d ? d[0] : "overview"; };
+  const subBarHTML = (key, have) => SUBS_DEF[key].filter(d => have.has(d[0])).map(d => { const b = subBadge(key, d[0]); return '<button data-sub="' + d[0] + '" aria-pressed="' + (d[0] === subSel[key]) + '">' + d[1] + (b ? '<i class="' + (b === "!" ? "hot" : "") + '">' + b + "</i>" : "") + "</button>"; }).join("");
+  function paneParts(p, key, parts) {
+    MEND.n++;
+    const defs = SUBS_DEF[key], body = n => !(n.nodeType === 1 && (n.tagName === "NAV" && n.classList.contains("subtabs") || mendOurs(n)));
+    let P = PANES.get(p), bar = p.firstElementChild && p.firstElementChild.matches("nav.subtabs") ? p.firstElementChild : null;
+    // (anything else that wrote the page since, an empty realm's line or a fallen one's, starts it afresh)
+    const sound = !MEND.off && !!P && !!bar && P.w === world && P.cnt.length === parts.length && [...p.childNodes].filter(body).length === P.cnt.reduce((a, b) => a + b, 0);
+    if (!sound) {
+      p.textContent = ""; bar = document.createElement("nav"); bar.className = "subtabs"; p.appendChild(bar);
+      bar.onclick = e => { const b = e.target.closest("[data-sub]"); if (!b) return; subSel[key] = b.dataset.sub; p.scrollTop = 0; holdOff = true; render(); };
+      P = { w: world, strs: [], cnt: parts.map(() => 0), subs: [], always: [], at: 0, sub: null, have: new Set(["overview"]) }; PANES.set(p, P);
+    }
+    const now = performance.now(), fast = sound && !!timer && speed >= 4 && now - P.at < PANE_WHOLE_MS && P.sub === subSel[key];
+    const skip = (n, c) => { while (c > 0 && n) { if (body(n)) c--; n = n.nextSibling; } return n; };
+    let node = bar.nextSibling;
+    for (let k = 0; k < parts.length; k++) {
+      if (fast && P.subs[k] && P.subs[k].size && !P.subs[k].has(subSel[key]) && !P.always[k]) { node = skip(node, P.cnt[k]); MEND.unseen++; continue; }
+      const str = parts[k]() || "";
+      if (str === P.strs[k]) { node = skip(node, P.cnt[k]); MEND.same++; continue; }
+      MEND_SHEET.innerHTML = str;
+      const fresh = MEND_SHEET.content, subs = new Set(); let always = false;
+      for (const c of [...fresh.childNodes]) { if (c.nodeType !== 1) { if (c.nodeType !== 3 || !c.data.trim()) fresh.removeChild(c); continue; } c.dataset.sub = subOf(c, defs); subs.add(c.dataset.sub); if (c.dataset.always) always = true; }
+      for (const d of fresh.querySelectorAll("details")) if (openDet.has(detKey(d))) d.setAttribute("open", "");
+      const n = fresh.childNodes.length, stop = skip(node, P.cnt[k]);
+      mend(p, fresh, node, stop);
+      P.strs[k] = str; P.cnt[k] = n; P.subs[k] = subs; P.always[k] = always; node = stop;
+    }
+    if (!fast) {
+      P.have = new Set(["overview"]); for (const set of P.subs) if (set) for (const x of set) P.have.add(x);
+      if (key === "realm") railHave = P.have;
+      if (!P.have.has(subSel[key])) subSel[key] = "overview";
+      P.at = now; P.sub = subSel[key];
+    }
+    const bh = subBarHTML(key, P.have);
+    if (P.bar !== bh || !bar.firstChild) { P.bar = bh; mendHTML(bar, bh); MEND.n--; const on = bar.querySelector('[aria-pressed="true"]'); if (on) requestAnimationFrame(() => { if (bar.isConnected && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, on.offsetLeft - 24); }); }
+    for (let c = bar.nextElementSibling; c; c = c.nextElementSibling) { const h = !c.dataset.always && c.dataset.sub !== subSel[key]; if (c.hidden !== h) c.hidden = h; }
   }
   $("tick").addEventListener("click", e => { if (started && !e.target.closest(".tt")) showTab("legends"); });
   $("who").addEventListener("click", () => { if (!started) return; if (F.seat && F.seat.mode === 2 && !F.seat.over) { councilsCard(); return; } subSel.realm = "overview"; showTab("realm"); });
@@ -501,23 +644,40 @@
   // the game is open.
   const POLITICS = ["causes", "classes", "laws", "hegemony"], wideSet = new Set(POLITICS.map(s => "realm:" + s));
   const railKey = () => tab === "realm" ? "realm:" + subSel.realm : tab;
-  $("rail").innerHTML = RAIL.map(([k, name, ic, note], j) => '<button type="button" data-rail="' + k + '" data-tut="rail-' + k.replace("realm:", "") + '" data-tiphead="' + name + '" title="' + esc(note) + '" aria-label="' + name + '" aria-pressed="false"' + (k === "region" ? ' class="gap"' : "") + (j < 9 && j !== 4 ? ' aria-keyshortcuts="F' + (j + 1) + '"' : "") + ">" + icon(ic) + "<i></i></button>").join("");
+  // (item 881) Ghosthermes, 23 Dec: "everything under politics menu could just be one ui button on
+  // the left gameplay menu", and "clicking the politics tab while its open will cycle through the
+  // tabs inside the politics window if the window is already open. if its closed, it just opens the
+  // window at the last opened or default politics tab." So the rail carries one mark for the four,
+  // RAIL stays the table of pages (titles, tabs, marks), and the four are tabs in the page's head
+  // whether it lies over the map or beside it.
+  const POL_KEY = "politics", isPol = k => k.startsWith("realm:") && POLITICS.includes(k.slice(6));
+  const polHave = () => POLITICS.filter(s => !railHave || railHave.has(s));
+  let polLast = POLITICS[0];
+  const RAIL_SHOWN = RAIL.filter(r => !isPol(r[0]));
+  RAIL_SHOWN.splice(RAIL_SHOWN.findIndex(r => r[0] === "realm:war"), 0, [POL_KEY, "Politics", "causes", "Movements, classes, laws and hegemony. Press again for the next of the four."]);
+  // F1 to F9 by place on the rail, F5 left to the browser
+  const RAIL_F = [1, 2, 3, 4, 6, 7, 8, 9];
+  // what the one mark carries for the four: an alarm from any, else the movements afoot, else a bill on the table
+  const polBadge = () => { const b = polHave().map(s => subBadge("realm", s)); return b.includes("!") ? "!" : b.find(x => /^\d+$/.test(x)) || b.find(Boolean) || ""; };
+  $("rail").innerHTML = RAIL_SHOWN.map(([k, name, ic, note], j) => '<button type="button" data-rail="' + k + '" data-tut="rail-' + k.replace("realm:", "") + '" data-tiphead="' + name + '" title="' + esc(note) + '" aria-label="' + name + '" aria-pressed="false"' + (k === "region" ? ' class="gap"' : "") + (RAIL_F[j] ? ' aria-keyshortcuts="F' + RAIL_F[j] + '"' : "") + ">" + icon(ic) + "<i></i></button>").join("");
   function railSync() {
     document.body.classList.toggle("panelshut", !panelOpen);
     const on = railKey(), def = RAIL.find(r => r[0] === on);
-    const wide = panelOpen && wideSet.has(on), pol = on.startsWith("realm:") && POLITICS.includes(on.slice(6));
+    const wide = panelOpen && wideSet.has(on), pol = isPol(on);
+    if (pol) polLast = on.slice(6);
+    document.body.classList.toggle("polpage", panelOpen && pol);
     document.body.classList.toggle("panelfull", wide);
-    const tl = (def ? icon(wide && pol ? "causes" : def[2]) : "") + (wide && pol ? "Politics" : def ? def[1] : "");
+    const tl = (def ? icon(pol ? "causes" : def[2]) : "") + (pol ? "Politics" : def ? def[1] : "");
     if ($("paneltitle").dataset.h !== tl) { $("paneltitle").dataset.h = tl; $("paneltitle").innerHTML = tl; }
     $("panelwide").setAttribute("aria-pressed", String(wide));
-    const th = wide && pol ? POLITICS.filter(s => !railHave || railHave.has(s)).map(s => { const r = RAIL.find(r => r[0] === "realm:" + s), bd = subBadge("realm", s); return '<button type="button" data-rail="' + r[0] + '" aria-pressed="' + (r[0] === on) + '">' + r[1] + (bd ? '<i class="' + (bd === "!" ? "hot" : "") + '">' + bd + "</i>" : "") + "</button>"; }).join("") : "";
+    const th = pol ? polHave().map(s => { const r = RAIL.find(r => r[0] === "realm:" + s), bd = subBadge("realm", s); return '<button type="button" data-rail="' + r[0] + '" aria-pressed="' + (r[0] === on) + '">' + r[1] + (bd ? '<i class="' + (bd === "!" ? "hot" : "") + '">' + bd + "</i>" : "") + "</button>"; }).join("") : "";
     if ($("paneltabs").dataset.h !== th) { $("paneltabs").dataset.h = th; $("paneltabs").innerHTML = th; }
     renderPins(); reignDraw();
     for (const b of $("rail").children) {
-      const k = b.dataset.rail, sub = k.startsWith("realm:") ? k.slice(6) : null;
-      const p = String(panelOpen && k === on); if (b.getAttribute("aria-pressed") !== p) b.setAttribute("aria-pressed", p);
-      const h = !!(sub && sub !== "overview" && railHave && !railHave.has(sub)); if (b.hidden !== h) b.hidden = h;
-      const bd = sub ? subBadge("realm", sub) : "", i = b.lastChild;
+      const k = b.dataset.rail, sub = k.startsWith("realm:") ? k.slice(6) : null, one = k === POL_KEY;
+      const p = String(panelOpen && (one ? pol : k === on)); if (b.getAttribute("aria-pressed") !== p) b.setAttribute("aria-pressed", p);
+      const h = one ? !polHave().length : !!(sub && sub !== "overview" && railHave && !railHave.has(sub)); if (b.hidden !== h) b.hidden = h;
+      const bd = one ? polBadge() : sub ? subBadge("realm", sub) : "", i = b.lastChild;
       if (i.textContent !== bd) { i.textContent = bd; i.className = bd === "!" ? "hot" : ""; }
     }
   }
@@ -525,13 +685,19 @@
   function closePanel() { panelOpen = false; railSync(); }
   $("rail").onclick = e => {
     const b = e.target.closest("[data-rail]"); if (!b || !started) return;
+    if (b.dataset.rail === POL_KEY) {
+      // open: the next of the four, round and round; shut: the one last read, or the first
+      const have = polHave(); if (!have.length) return;
+      const on = railKey(), at = panelOpen && isPol(on) ? have.indexOf(on.slice(6)) : -1;
+      openPanel("realm", at >= 0 ? have[(at + 1) % have.length] : have.includes(polLast) ? polLast : have[0]); return;
+    }
     if (panelOpen && b.dataset.rail === railKey()) { closePanel(); return; }
     const [t, sub] = b.dataset.rail.split(":"); openPanel(t, sub);
   };
   $("panelclose").onclick = closePanel;
   // the wide page's head keeps clear of the clock, however long the clock's word is
   if (window.ResizeObserver) new ResizeObserver(() => { const w = $("timebox").offsetWidth; if (w) document.querySelector(".frame").style.setProperty("--timew", w + "px"); }).observe($("timebox"));
-  $("panelwide").onclick = () => { const k = railKey(); if (wideSet.has(k)) wideSet.delete(k); else wideSet.add(k); railSync(); };
+  $("panelwide").onclick = () => { const k = railKey(), ks = isPol(k) ? POLITICS.map(x => "realm:" + x) : [k], on = wideSet.has(k); for (const x of ks) { if (on) wideSet.delete(x); else wideSet.add(x); } railSync(); };   // (the four of politics go over the map or beside it together, so a walk through them keeps its shape)
   $("paneltabs").onclick = e => { const b = e.target.closest("[data-rail]"); if (!b) return; const [t, sub] = b.dataset.rail.split(":"); openPanel(t, sub); };
   // ---------- the outliner's pins (item 553) ----------
   // Victoria 3's outliner keeps what is under way in sight on the right edge. Here: the wars you
@@ -541,12 +707,17 @@
   function renderPins() {
     const el = $("pins"), s = F && F.seat; if (!el) return;
     if (!started || !s || s.over) { if (!el.hidden) el.hidden = true; return; }
-    const groups = [], row = (sub, ic, name, fig, col, mark) => '<button type="button" data-alert="' + sub + '">' + (mark || icon(ic)) + '<span class="ins">' + esc(name) + "</span>" + (fig ? "<b" + (col ? ' style="color:var(--' + col + ')"' : ' class="fig"') + ">" + esc(fig) + "</b>" : "") + "</button>";
+    const groups = [], row = (sub, ic, name, fig, col, mark) => '<button type="button" data-alert="' + sub + '">' + (mark || icon(ic)) + '<span class="ins">' + esc(name) + "</span>" + (fig ? "<b" + (col ? ' style="color:var(--' + col + '-t)"' : ' class="fig"') + ">" + esc(fig) + "</b>" : "") + "</button>";
     const wars = (F.wars || []).filter(w => w.mine);
     if (wars.length) groups.push(["war", "War", wars.length, wars.map(w => { const them = (w.mine > 0 ? w.b : w.a)[0], f = Math.round(w.score * w.mine * 100); const wl = w.sup ? [w.sup[0][0], w.sup[1][0]] : null; return row("war", "war", F.pn[them], (f > 0 ? "+" : "") + f, f >= 0 ? "perf-up" : "perf-down") + (wl ? '<span class="pinwill" title="' + esc("Will to fight: yours " + wl[0] + ", theirs " + wl[1]) + '"><i style="width:' + wl[0] / 2 + '%"></i><u style="width:' + wl[1] / 2 + '%"></u></span>' : ""); })]);
     if (s.bill) { const l = s.laws.find(x => x[0] === s.bill.law); if (l) groups.push(["laws", "Bill", 1, [row("laws", "laws", l[1], (s.bill.progress < 0 ? "−" : "") + Math.abs(Math.round(Math.min(1, s.bill.progress) * 100)) + "%" + (billCourse(s.bill).now < 0 ? " ↓" : ""))]]); }
     const sites = (F.build && F.build.sites) || [];
-    if (sites.length) groups.push(["build", "Construction", sites.length, sites.slice(0, 4).map(x => row("build", "tools", world.buildings[x[1]][0] + ", " + world.regions[x[0]].name, x[2].toFixed(1) + "/" + x[3], "", typeof worksPlate === "function" ? worksPlate(world.buildings[x[1]][0]) : "")).concat(sites.length > 4 ? ['<button type="button" data-alert="build"><span>' + (sites.length - 4) + " more</span></button>"] : [])]);
+    // (item 966) orders of one building in one region share a row: five farms read "×5", with the furthest one's months
+    if (sites.length) {
+      const same = new Map(); for (const x of sites) { const k = x[0] + ":" + x[1], g = same.get(k); if (g) g.n++; else same.set(k, { x, n: 1 }); }
+      const rows = [...same.values()];
+      groups.push(["build", "Construction", sites.length, rows.slice(0, 4).map(({ x, n }) => row("build", "tools", world.buildings[x[1]][0] + (n > 1 ? " ×" + n : "") + ", " + world.regions[x[0]].name, x[2].toFixed(1) + "/" + x[3], "", typeof worksPlate === "function" ? worksPlate(world.buildings[x[1]][0]) : "")).concat(rows.length > 4 ? ['<button type="button" data-alert="build"><span>' + rows.slice(4).reduce((t, r) => t + r.n, 0) + " more</span></button>"] : [])]);
+    }
     const cs = (s.causes || []).slice().sort((a, b) => b[5] - a[5]);
     if (cs.length) groups.push(["causes", "Movements", cs.length, cs.slice(0, 4).map(c => row("causes", "causes", c[3], RUNGS[c[5]], RUNG_COL[c[5]])).concat(cs.length > 4 ? ['<button type="button" data-alert="causes"><span>' + (cs.length - 4) + " more</span></button>"] : [])]);
     const h = groups.map(([id, name, n, rows]) => '<section><button type="button" class="ph" data-pinfold="' + id + '" aria-expanded="' + !pinFold.has(id) + '">' + (pinFold.has(id) ? "▸ " : "▾ ") + name + '<b class="fig">' + n + "</b></button>" + (pinFold.has(id) ? "" : rows.join("")) + "</section>").join("");
@@ -559,11 +730,16 @@
   };
   // (the page's own hook for the tutorial and the page tests: open a page by name, or shut it)
   window.strataPanel = { open: openPanel, close: closePanel, isOpen: () => panelOpen, at: railKey };
-  // Esc shuts the page, once nothing lies over it (a card, a tooltip, the map's menu); F1 to F9 open the realm's pages, F5 left out
+  // Esc shuts the page, once nothing lies over it (a card, a tooltip, the map's menu); F1 to F9 press the rail's marks in order, F5 left out
   document.addEventListener("keydown", e => {
     if (!started || !$("card").hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (e.key === "Escape" && panelOpen && $("modemenu").hidden && !document.querySelector(".tip")) { closePanel(); return; }
+    // (item 882) Ghosthermes, 23 Dec: "pressing esc should bring up the mini main menu". With nothing
+    // left to shut (no page, no tooltip, no map menu, no tutorial note; a card returned above), Esc
+    // opens the menu, which stops the clock; Esc again shuts it, as it shuts any card. The other
+    // Esc listeners are not let hear this press, or the card's own would shut the menu as it opens.
+    if (e.key === "Escape" && !panelOpen && $("modemenu").hidden && !document.querySelector(".tip") && !(typeof TUT !== "undefined" && TUT.cur) && !e.repeat) { e.stopImmediatePropagation(); e.preventDefault(); menuCard(); return; }
     // (F5 stays the browser's: it loads the page again)
-    const f = /^F([1-46-9])$/.exec(e.key); if (f && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { const b = $("rail").children[+f[1] - 1]; if (b && !b.hidden) { e.preventDefault(); b.click(); } }
+    const f = /^F([1-46-9])$/.exec(e.key); if (f && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) { const b = $("rail").children[RAIL_F.indexOf(+f[1])]; if (b && !b.hidden) { e.preventDefault(); b.click(); } }
   }, true);
 

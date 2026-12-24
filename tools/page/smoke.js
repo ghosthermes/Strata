@@ -11,7 +11,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   for (const [shape, w, h, touch] of [['landscape', 1280, 720, false], ['portrait', 390, 844, true]]) {
     const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: touch });
     const errs = []; p.on('pageerror', e => errs.push(e.message));
-    await p.goto(PAGE); await p.waitForTimeout(700);
+    await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(700);
     check(shape + ': the start card offers a seat', await p.$('#begin') !== null, null);
     // the theme card's palette strips run the width of each pack (Raven's QA note, 4 Dec: squashed)
     await p.evaluate(() => { const d = document.querySelector('details.setup'); if (d) d.open = true; }); await p.click('#themebtn'); await p.waitForTimeout(250);
@@ -35,6 +35,11 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
       const r = await p.$(`#rail [data-rail="${key}"]`);
       if (!r || !(await r.isVisible())) continue;
       await r.click({ timeout: 2000 }).then(() => opened.push(key), () => {}); await p.waitForTimeout(150);
+      // (item 881) the four pages of politics share one mark: each is a tab in the page's head
+      if (key === 'politics') for (const k of await p.$$eval('#paneltabs [data-rail]', xs => xs.map(x => x.dataset.rail))) {
+        const t = await p.$(`#paneltabs [data-rail="${k}"]`);
+        if (t && await t.isVisible()) { await t.click({ timeout: 2000 }).then(() => opened.push(k), () => {}); await p.waitForTimeout(150); }
+      }
     }
     for (const tab of ['realm', 'region', 'legends']) {
       const t = await p.$(`.tabs [data-tab="${tab}"]`);

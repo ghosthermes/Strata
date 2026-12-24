@@ -39,6 +39,13 @@ await open();await p.click('[data-proj=""]');await p.waitForTimeout(300);await p
 const back=await p.evaluate(()=>({on:STRATA_BENCH.proj().on,cls:document.body.classList.contains('proj'),v:STRATA_BENCH.view()}));
 ok(!back.on&&!back.cls&&back.v.zoom>=1,'the play map\'s own projection comes back (zoom '+back.v.zoom.toFixed(2)+')');
 ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('strata-view')).proj==='') ,'the choice is kept on this device');
+// item 860 (Raven, 23 Dec: "the ocean wave texture seems to tile with the authagraph instead of the globe meridians"): on a
+// projected map the swell is counted across the sphere, from a texture of every tile's place on it laid out once
+{const ms=await p.evaluate(()=>STRATA_BENCH.sphMs());ok(ms>0&&ms<3000,'the sea on a projected map is counted across the sphere (its texture laid out once, in '+Math.round(ms)+' ms)')}
+// item 849 (Raven, 23 Dec, with a picture of leaning towers: "isometric graphics seem to be getting skewed instead of being signpost
+// 2ds in globe mode"): the ground was laid on the sphere in strips a little out of step, which sliced a building into a lean
+{const t=await p.evaluate(()=>STRATA_BENCH.tear());ok(t<0.05,'the plane lies on the sphere whole: two points a hundredth of a tile apart land no farther than '+t.toFixed(3)+' of a tile from one another')}
+{const [k,far]=await p.evaluate(()=>STRATA_BENCH.kink(165.3,200)),[k2]=await p.evaluate(()=>STRATA_BENCH.kink(247.5,143.2));ok(k>0.1&&far<0.31&&k2<k,'the lines where the unfolding bends are known to the page: by a corner the plane turns '+k.toFixed(2)+' rad across one, at an edge\'s middle '+k2.toFixed(2))}
 // item 766: on a projected map the names are flat signposts over it, none lettered on the bent plane
 for(const mode of ['globe','plain','mercator']){
   await p.evaluate(m=>STRATA_BENCH.projSet(m),mode);await p.waitForTimeout(1200);
@@ -66,7 +73,7 @@ await p.evaluate(()=>STRATA_BENCH.projSet('globe'));await p.waitForTimeout(1200)
 // (item 844: the turn's first step cuts one roomy box, so one move and one sending are its due)
 {await p.waitForTimeout(2500);const a=await p.evaluate(()=>STRATA_BENCH.proj());
  await p.mouse.move(box.x+box.width/2,box.y+box.height/2-30);await p.mouse.down();
- for(let k=1;k<=12;k++)await p.mouse.move(box.x+box.width/2,box.y+box.height/2-30+k*4);
+ for(let k=1;k<=12;k++){await p.mouse.move(box.x+box.width/2,box.y+box.height/2-30+k*4);await p.waitForTimeout(40)}   // (a frame a step: steps that land in one frame are one move, and that one cuts the box)
  const d=await p.evaluate(()=>STRATA_BENCH.proj());await p.mouse.up();
  ok(Math.abs(d.lat0-a.lat0)>0.01&&d.kept&&d.boxes-a.boxes<=1,'globe: a turn north or south keeps the plane\'s box ('+(d.boxes-a.boxes)+' moves)');
  ok(d.ups-a.ups<=2,'globe: and sends the card no layer while it turns ('+(d.ups-a.ups)+' sent)');
@@ -125,12 +132,34 @@ await p.evaluate(()=>STRATA_BENCH.projSet(''));
  ok(z.boxes-a.boxes>=5&&z.early===0&&!z.pend,'start screen globe: through zooms and a turn the sheet is never sent under a box it was not painted for ('+(z.boxes-a.boxes)+' boxes, '+z.early+' early)');
  // every layer, in a game too: zooms, a drag, held keys, and zooming through a turn (a second box cut while the first is drawn)
  await p.click('#begin');await p.waitForTimeout(500);for(let i=0;i<4&&!(await p.$eval('#card',c=>c.hidden));i++){const go=await p.$('#card #goon');if(go)await go.click().catch(()=>{});else await p.keyboard.press('Escape');await p.waitForTimeout(200)}await p.evaluate(()=>{try{strataPanel.close()}catch(e){}});await p.waitForTimeout(2000);
- await p.keyboard.press('Space');await p.mouse.move(m.x+m.width/2,m.y+m.height/2);const g0=await p.evaluate(()=>STRATA_BENCH.proj());
+ await p.keyboard.press('Space');await p.mouse.move(m.x+m.width/2,m.y+m.height/2);
+ // (item 932: a zoom now stays in its box; this check wants many boxes cut through a turn, so it runs the old way, a box a zoom step)
+ await p.evaluate(()=>STRATA_BENCH.projExact(true));const g0=await p.evaluate(()=>STRATA_BENCH.proj());
  for(const d of [-300,-300,300,300,-300]){await p.mouse.wheel(0,d);await p.waitForTimeout(500)}
  await p.mouse.down();for(let k=1;k<=30;k++){await p.mouse.move(m.x+m.width/2+k*8,m.y+m.height/2+Math.sin(k/6)*100);await p.waitForTimeout(30)}await p.mouse.up();
  for(let i=0;i<8;i++){await p.keyboard.down('d');await p.mouse.wheel(0,i%2?300:-300);await p.waitForTimeout(500);await p.keyboard.up('d')}await p.waitForTimeout(2500);
- const g=await p.evaluate(()=>STRATA_BENCH.proj());
+ const g=await p.evaluate(()=>STRATA_BENCH.proj());await p.evaluate(()=>STRATA_BENCH.projExact(false));
  ok(g.boxes-g0.boxes>=8&&g.off.every(n=>n===0),'globe in a running game: no frame is placed by one box while a layer holds another ('+(g.boxes-g0.boxes)+' boxes, off '+g.off.join(',')+')');
+ // item 932 (Raven's trial, 23 Dec: the globe is smooth left alone and every long hold falls at a new box): a zoom keeps its box
+ // while the scale stays near the box's own, and the box is cut close once the zoom rests
+ {await p.waitForTimeout(1500);const z0=await p.evaluate(()=>STRATA_BENCH.proj());
+  for(let i=0;i<3;i++){await p.mouse.wheel(0,-100);await p.waitForTimeout(350)}const z1=await p.evaluate(()=>STRATA_BENCH.proj());
+  for(let i=0;i<60&&(await p.evaluate(b=>{const q=STRATA_BENCH.proj();return q.boxes===b||q.pend||q.rest>0},z1.boxes));i++)await p.waitForTimeout(500);   /* (the rest is counted in frames, and a frame is long where there is no card) */const z2=await p.evaluate(()=>STRATA_BENCH.proj());
+  ok(z1.S>z0.S*1.3&&z1.boxes-z0.boxes<=1&&z1.off.every(n=>n===0),'(932) three notches of zoom cut at most one box ('+(z1.boxes-z0.boxes)+'), where each cut one');
+  ok(z2.boxes>z1.boxes&&!z2.roomy&&!z2.pend&&z2.off.every(n=>n===0),'(932) at rest the box is cut close for the new scale ('+(z2.boxes-z1.boxes)+' more, roomy '+z2.roomy+', waiting '+z2.pend+', off '+z2.off.join(',')+')');}
+ // item 885 (Raven, 23 Dec: "the wasd panning speed (at least for globe mode) is too fast at maximum zoom out, and appropriate
+ // and the more zoomed in levels"): far out the keys' pace follows the globe's size, close in it is the box's as before
+ {const far=await p.evaluate(()=>{document.querySelector('#mapzoom [data-z="0"]').click();return [STRATA_BENCH.panPace(),STRATA_BENCH.proj().S]});
+  for(let i=0;i<14;i++){await p.mouse.wheel(0,-300);await p.waitForTimeout(80)}await p.waitForTimeout(500);
+  const near=await p.evaluate(()=>[STRATA_BENCH.panPace(),STRATA_BENCH.proj().S]);
+  ok(far[0]/far[1]>1.2&&far[0]/far[1]<1.3&&near[0]>2*far[0]&&near[0]/near[1]<1,'held keys turn the globe calmly far out ('+(far[0]/far[1]*57.3).toFixed(0)+' degrees a second) and move it a box in about a second close in ('+near[0].toFixed(0)+' px a second)')}
+ // items 900, 901 (Raven, 23 Dec, on Mercator: "some of my city's buildings appear on the sea. some buildings redraw before my eyes,
+ // even while still", "the building redraw sometimes moves the buildings around"): Mercator draws its plane finer as the view goes
+ // north or south, and buildings were sized and laid out by that; now only the zoom sets their size
+ {await p.evaluate(()=>STRATA_BENCH.projSet('mercator'));await p.waitForTimeout(2500);
+  const rd=()=>p.evaluate(()=>[STRATA_BENCH.townStep()[2],STRATA_BENCH.proj().cw,STRATA_BENCH.proj().lat0]);const a=await rd();
+  await p.keyboard.down(a[2]>0?'s':'w');await p.waitForTimeout(1500);await p.keyboard.up(a[2]>0?'s':'w');await p.waitForTimeout(2500);const c=await rd();
+  ok(c[0]===a[0]&&Math.abs(c[2]-a[2])>0.05,'on Mercator a pan north or south leaves the buildings their size (unit '+a[0]+' and '+c[0]+', the plane drawn at '+a[1]+' then '+c[1]+' px a tile)')}
  await p.close()}
 ok(!errs.length,'no page errors '+errs.join(';'));
 await b.close();process.exit(bad?1:0)})();

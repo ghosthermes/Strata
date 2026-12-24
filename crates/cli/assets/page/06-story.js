@@ -3,7 +3,13 @@
     const fr = $("frame"), w = fr.clientWidth, portrait = fr.clientHeight > w;
     fr.style.setProperty("--fs", Math.max(11, Math.min(17, portrait ? w / 27 : w / 78)) + "px");
     fr.style.setProperty("--fw", w + "px");   // (item 550) the docked page takes its width from the frame's
-    sizeMap(); drawMap(); shDirty = true;
+    snug(); sizeMap(); drawMap(); shDirty = true;
+  }
+  // (item 969) how many letters the frame is across, by its width and by the text size picked on the
+  // View card: under 85 the page beside the map is laid out for a narrow screen, under 74 closer still
+  function snug() {
+    const fr = $("frame"), u = parseFloat(fr.style.getPropertyValue("--fs")) * (parseFloat(fr.style.getPropertyValue("--uis")) || 1), n = fr.clientWidth / u;
+    document.body.classList.toggle("snug", n < 85); document.body.classList.toggle("snugger", n < 74);
   }
   // The map box changes size whenever the bars around it do (a new ticker cell, a wrapped
   // top bar). Re-measure then, or the borders drift off the land they belong to.
@@ -19,10 +25,14 @@
     bootGen = gen || RAW.gen();
     ENG.fresh = false;   // (item 720) this engine holds a game now
     const t0 = BENCH ? performance.now() : 0;
-    X.new_game_gen(seed, seat, era, bootGen); LOG = []; bootSeat = seat;
+    // (item 865) the engine may already hold this very world, made beside the page with nobody
+    // seated: then the seat is all that is left to take, and the game is the same game
+    const made = ENG.made === madeKey(seed, era, bootGen, ENG.tries); ENG.made = null;
+    if (!(made && (seat === -1 || (RAW.reseat && X.reseat(seat))))) X.new_game_gen(seed, seat, era, bootGen);
+    LOG = []; bootSeat = seat;
     const t1 = BENCH ? performance.now() : 0;
     X.world_json(); world = read(); W = world.W; H = world.H; groundLoad();
-    if (BENCH) { BENCH.boot.push({ era, engine: t1 - t0, world: performance.now() - t1 }); BENCH.worldBytes = BENCH.frameBytes; }
+    if (BENCH) { BENCH.boot.push({ era, seed, made, engine: t1 - t0, world: performance.now() - t1 }); BENCH.worldBytes = BENCH.frameBytes; }
     fallen = false; moodLog = []; events = []; openEv = new Set(); figures = []; borderCells = null; chartGeo = null; chartSplot = null; sparks = []; bursts = []; sh = null; alarm = {}; newsMute = {}; causeRung = {}; threads = {}; seenCause = {}; seenRisk = {}; seenThreat = {}; seenBrew = {}; afterDue = []; omenYear = -99; story = { quiet: -99, told: {} };
     pull();
     seatAt = F.seat.region;   // (item 720) the seat as taken, kept in the save: the offer is a rule that can change
@@ -54,7 +64,7 @@
     $("card").hidden = false; $("card").classList.add("start");
     $("card").innerHTML = '<div class="making"><h2>' + esc(what) + "</h2><div class=\"muted\">" + rich("History is being run from the Severance to the year you arrive. This takes a few seconds.") + "</div></div>";
     // (item 720) a new world is made on the sheet as written, whatever the last game loaded ran on
-    requestAnimationFrame(() => setTimeout(() => engineOn(null).catch(() => {}).then(then), 0));
+    requestAnimationFrame(() => setTimeout(() => worldOn(null).then(() => null, e => e || new Error("engine")).then(e => { if (!(e && engineFailed(null, e))) then(); }), 0));
   }
   function pull() {
     X.frame_json(sel);
@@ -82,7 +92,7 @@
     // thread sends one in six; the rest are only written down, to be read in the run-up.
     if (o.omen && started && F.y - omenYear >= 2 && F.y - (t.omen === undefined ? -99 : t.omen) >= 6) {
       omenYear = t.omen = F.y;
-      toast('<span class="bh" style="color:var(--yellow)">Coming · ' + esc(t.reg >= 0 ? world.regions[t.reg].name : "") + "</span>" + (t.face ? faceImg(t.face) : "") + esc(text), "legend omen", "yellow", () => eventCard(key));
+      toast('<span class="bh" style="color:var(--yellow-t)">Coming · ' + esc(t.reg >= 0 ? world.regions[t.reg].name : "") + "</span>" + (t.face ? faceImg(t.face) : "") + esc(text), "legend omen", "yellow", () => eventCard(key));
     }
     return t;
   }
@@ -114,7 +124,7 @@
       const top = (feeds || []).slice().sort((a, b) => b[1] - a[1])[0];
       const lvl = near >= 1 && chance > 0 && !(grace > 0) ? 2 : near >= 0.75 ? Math.max(1, Math.min(was, 1)) : near < 0.6 ? 0 : Math.min(was, 1);
       const o = { title: cap ? "Strain in the capital" : "Strain in " + nm, reg, go: "overview" };
-      if (lvl > was) beat(key, lvl === 1 ? "Strain is gathering in " + nm + (top ? ", fed most by " + top[0] : "") + ". Left alone it becomes a crisis." : (cap ? "A crisis can now break in " + nm + ", your capital, in any year" : nm + " can now break in any year, and may rise against you") + (chance >= 1 ? ": it is due when this year turns." : ": about " + Math.max(1, Math.round(chance * 100)) + " chances in 100 each year."), Object.assign({ omen: true }, o));
+      if (lvl > was) beat(key, lvl === 1 ? "Strain is gathering in " + nm + (top ? ", fed most by " + top[0] : "") + ". Left alone it becomes a crisis." : (cap ? "A crisis can now break in " + nm + ", your capital, in any year" : nm + " can now break in any year, and may rise against you") + (chance >= 1 ? ": it is due when this year turns." : ": about " + Math.max(1, Math.round(chance * 100)) + " in 100 each year."), Object.assign({ omen: true }, o));
       if (lvl === 0 && was > 0) beat(key, "The pressure in " + nm + " has eased.", Object.assign({ close: true }, o));
       seenRisk[reg] = lvl;
     }
@@ -124,7 +134,7 @@
       const key = "war:" + q, was = seenThreat[q] || 0, nm = F.pn[q]; near.add(q);
       const lvl = ch > 0 ? 2 : ratio >= 1 ? Math.max(1, Math.min(was, 1)) : ratio < 0.85 ? 0 : Math.min(was, 1);
       const o = { title: "The " + nm, reg: s.region, go: "war" };
-      if (lvl > was) beat(key, lvl === 2 ? "The " + nm + " has " + ratio.toFixed(1) + " times your strength in arms, and its rulers make war on weaker neighbours. Expect a declaration: about " + Math.max(1, Math.round(ch * 100)) + " chances in 100 over the next five years, and again after that until you are stronger." : "The " + nm + " has grown as strong in arms as you. Its rulers make war on neighbours they outmatch.", Object.assign({ omen: true }, o));
+      if (lvl > was) beat(key, lvl === 2 ? "The " + nm + " has " + ratio.toFixed(1) + " times your strength in arms, and its rulers make war on weaker neighbours. The chance that it declares war on you within five years is about " + Math.max(1, Math.round(ch * 100)) + " in 100. The danger lasts until you are as strong." : "The " + nm + " has grown as strong in arms as you. Its rulers make war on neighbours they outmatch.", Object.assign({ omen: true }, o));
       if (lvl === 0 && was > 0) beat(key, "The " + nm + " no longer outmatches you.", Object.assign({ close: true }, o));
       seenThreat[q] = lvl;
     }
@@ -151,13 +161,14 @@
     if (F.mo === 0) {
       for (const a of afterDue.filter(a => F.y >= a.y)) {
         const r = F.r[a.reg], nm = world.regions[a.reg].name;
+        const went = (x, z) => pct(x) === pct(z) ? " held at " + pct(z) : " went from " + pct(x) + " to " + pct(z);
         const txt = AFTER + " years after " + a.what + ": " + (r && r[14]
-          ? "unrest in " + nm + " went from " + pct(a.unrest) + " to " + pct(r[4]) + ", want from " + pct(a.hunger) + " to " + pct(r[15]) + ". " + (r[4] - a.unrest >= 0.05 ? "It has not settled." : r[4] - a.unrest <= -0.05 ? "It has calmed." : "Little has changed.")
+          ? "unrest in " + nm + went(a.unrest, r[4]) + ", want" + went(a.hunger, r[15]) + ". " + (r[4] - a.unrest >= 0.05 ? "It has not settled." : r[4] - a.unrest <= -0.05 ? "It has calmed." : "Little has changed.")
           // (841) a province of the realm under another order is still the realm's, and can still rise against it
           : r && r[1] === s.polity ? nm + " is still in your realm, under another order. Your laws do not run there."
           : nm + " is no longer yours.");
         beat(a.key, txt, {});
-        toast('<span class="bh" style="color:var(--aqua)">Looking back · ' + esc(nm) + "</span>" + esc(txt), "legend", "aqua");
+        toast('<span class="bh" style="color:var(--aqua-t)">Looking back · ' + esc(nm) + "</span>" + esc(txt), "legend", "aqua");
       }
       afterDue = afterDue.filter(a => F.y < a.y);
     }
@@ -168,7 +179,7 @@
     afterDue.push({ key, reg, what, y: F.y + AFTER, unrest: r[4], hunger: r[15] });
   }
   // the run-up shown on a stop: the dated beats of the threads behind it, oldest first
-  function runupHTML(keys, reg, skip) {
+  function runupHTML(keys, reg, told, skip) {
     const ks = new Set(keys.filter(k => threads[k]));
     const gather = () => { const out = []; for (const k of ks) for (const b of threads[k].beats) if (F.y - b[0] <= RUNUP_YEARS && !(skip && skip.test(b[2]))) out.push(b); return out; };
     let bs = gather();
@@ -176,15 +187,23 @@
     // only while it is still out (item 814: a cause that faded years ago did not bring this)
     if (!bs.length && reg >= 0) { for (const k of Object.keys(threads)) if (threads[k].reg === reg && (/^strain:/.test(k) || (/^cause:/.test(k) && threads[k].open))) ks.add(k); bs = gather(); }
     bs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const seen = new Set(); bs = bs.filter(b => !seen.has(b[2]) && seen.add(b[2])).slice(-5);
+    const seen = new Set(); bs = bs.filter(b => !seen.has(b[2]) && seen.add(b[2]));
+    // (a line that says the pressure eased, in the very year the order went, is taken back by the next)
+    bs = bs.filter((b, i) => !(/^The pressure in .* has eased/.test(b[2]) && bs[i + 1] && bs[i + 1][0] === b[0])).slice(-5);
+    // (nor does the run-up open with the very news the card is about to tell)
+    if (told) bs = bs.filter(b => strip(b[2]) !== told);
     if (!bs.length) return "";
     return '<div class="runup"><h3>How it came to this</h3>' + bs.map(b => "<div><b>Y " + b[0] + "</b> " + rich(b[2]) + "</div>").join("") + "</div>";
   }
   // a face on a stop: the portrait, who they are, and what they are already known for
+  // (a deed is the first sentence of its line, set to follow a colon or a semicolon)
+  const deed = e => strip(e[3]).replace(/^Year (\d+): /, "year $1, ").replace(/([a-z)])\. .*$/s, "$1").replace(/\.$/, "").replace(/^(The|A|An|In) /, w => w.toLowerCase());
   function whoHTML(f, lead, brief) {
     if (!f) return "";
     const i = figIdx(f), deeds = i < 0 || brief ? [] : events.filter(e => e[4] && e[4].includes(i) && e[0] < F.y).slice(-2);
-    return '<div class="whoface">' + faceImg(f, true) + "<span><b>" + esc(f[0]) + "</b> " + esc(lead) + "<small>" + esc(cap1(f[4]) + ", aged " + Math.max(16, nowYear() - f[5]) + ".") + (deeds.length ? " Known for: " + deeds.map(e => esc(strip(e[3]).replace(/^Year (\d+): /, "year $1, ").replace(/\.$/, ""))).join("; ") + "." : "") + "</small></span></div>";
+    // (known for what names them; what you decided while they stood by was not their doing)
+    const by = (is, lead) => { const d = [...new Set(deeds.filter(is).map(deed))]; return d.length ? esc(lead + d.join("; ") + ".") : ""; };
+    return '<div class="whoface">' + faceImg(f, true) + "<span><b>" + esc(f[0]) + "</b> " + esc(lead) + "<small>" + esc(cap1(f[4]) + ", aged " + Math.max(16, nowYear() - f[5]) + ".") + by(e => e[3].includes(f[0]), " Known for: ") + by(e => !e[3].includes(f[0]), " Was present: ") + "</small></span></div>";
   }
   const cap1 = t => t ? t[0].toUpperCase() + t.slice(1) : "";
   // what is brewing: the open threads, most recent first, on the Realm overview
@@ -283,13 +302,13 @@
     const warEnd = warEnds(warsWas, landBefore);
     if (F.seat && F.seat.over && !fallen) { fallen = true; pause(); render(); plogNote("FELL"); fallCard(); return; }
     // (a reign's end has its own card; the wars it ended wait at the edge as a letter)
-    const warLetter = end => toast('<span class="bh" style="color:var(--yellow)">Peace with the ' + esc(end.w.name) + "</span>" + esc("The war is over. Open this for how it ended."), "legend", "yellow", () => { pause(); warEndCard(end); });
+    const warLetter = end => toast('<span class="bh" style="color:var(--yellow-t)">Peace with the ' + esc(end.w.name) + "</span>" + esc("The war is over. Open this for how it ended."), "legend", "yellow", () => { pause(); warEndCard(end); });
     if (F.seat && F.seat.reigns.length > before) { story.quiet = F.y + REST_AFTER_END; noteStop(); pause(); render(); plogNote("REIGN ENDED"); reignCard(); if (warEnd) { warEnd.by = "reign"; warLetter(warEnd); } return; }
     // a war that ends breaks a rest, but is never the third stop of one year: then it comes as a letter that opens the card
     if (warEnd && pauseOn && !(story.sy === F.y && story.sn >= 2) && mayStop("warend", warEnd.w.name, true)) { pause(); render(); warEndCard(warEnd); return; }
     if (warEnd) warLetter(warEnd);
-    if (F.build && raisedWas >= 0 && F.build.raised[0] > raisedWas && F.build.raised[1] >= 0) toast("<b>" + esc(world.buildings[F.build.raised[2]][0]) + "</b> finished in " + esc(world.regions[F.build.raised[1]].name) + ": room for " + world.plantK[0] + " more hands.", "ok");
-    if (F.seat && F.seat.aims && aimsWas >= 0) { const A = F.seat.aims, n = A.got.filter(g => g >= 0).length; if (n > aimsWas) toast('<span class="bh" style="color:var(--yellow)">An aim reached</span>' + esc(F.seat.line + " at " + Math.round(A.at[n - 1]).toLocaleString() + ". History will call this " + A.names[n - 1] + ". +" + A.worth.slice(aimsWas, n).reduce((a, b) => a + b, 0) + " to your legacy."), "legend", "yellow"); }
+    if (F.build && raisedWas >= 0 && F.build.raised[0] > raisedWas && F.build.raised[1] >= 0) toast("<b>" + esc(world.buildings[F.build.raised[2]][0]) + "</b> finished in " + esc(world.regions[F.build.raised[1]].name) + ": room for " + (/^(Fuel works|Mine)$/.test(world.buildings[F.build.raised[2]][0]) ? world.plantK[5] : world.plantK[0]) + " more hands.", "ok");
+    if (F.seat && F.seat.aims && aimsWas >= 0) { const A = F.seat.aims, n = A.got.filter(g => g >= 0).length; if (n > aimsWas) toast('<span class="bh" style="color:var(--yellow-t)">An aim reached</span>' + esc(F.seat.line + " at " + Math.round(A.at[n - 1]).toLocaleString() + ". History will call this " + A.names[n - 1] + ". +" + A.worth.slice(aimsWas, n).reduce((a, b) => a + b, 0) + " to your legacy."), "legend", "yellow"); }
     // A letter from the other camp is a question with a day on it: it is written into the war's
     // thread, and the clock stops for it unless the player has turned stops off.
     if (F.seat && !F.seat.over) {
@@ -299,7 +318,7 @@
         const txt = "The " + F.pn[q] + [" offers a peace with nothing changing hands.", " offers to give up " + rn(w.take) + " for peace.", " names its price for peace: " + rn(w.give) + "."][t];
         writeBeat(key, txt, { title: "The " + F.pn[q], reg: F.seat.region, go: "war" });
         if (pauseOn && timer && warMay(() => mayStop("offer", q, true))) { pause(); subSel.realm = "war"; showTab("realm"); render(); eventCard(key); return; }
-        toast('<span class="bh" style="color:var(--yellow)">A letter from the other camp</span>' + esc(txt), "legend", "yellow", () => eventCard(key));
+        toast('<span class="bh" style="color:var(--yellow-t)">A letter from the other camp</span>' + esc(txt), "legend", "yellow", () => eventCard(key));
       }
     }
     // a rising in your own realm is an emergency: stop the clock and show it
@@ -315,7 +334,10 @@
       // A crisis your order rode out is news, not a question: it comes as a letter. What stops the
       // clock is a province lost or overturned, or a war that now includes you, and then only
       // if the storyteller does not owe you quiet.
-      const crisis = fresh.find(e => F.y >= (newsMute[e[2]] || 0) && ((realmBefore.has(e[1]) && (e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity]))) && (e[2] === 20 ? warMay(warStop) : mayStop("news" + e[2], e[1])));
+      // (item 988: a commune next door voting an arms levy because your realm rings it is told as war
+      // news and names you, so it stopped the clock under the heading "War" with no war on. It is
+      // told in the news line; your own commune ringed still stops, under its own heading)
+      const crisis = fresh.find(e => !(ringed(e) && !realmBefore.has(e[1])) && F.y >= (newsMute[e[2]] || 0) && ((realmBefore.has(e[1]) && (e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity]))) && (e[2] === 20 ? warMay(warStop) : mayStop("news" + e[2], e[1])));
       if (crisis) { noteStop(); pause(); flash(crisis); render(); crisisCard(crisis); return; }
     }
     // A question left open when the year turned was settled without you, by its last answer.
@@ -340,7 +362,7 @@
       // question stopped the clock and a run went past four stops a decade. A lesser question
       // stops it only when the storyteller owes no rest; in a rest it waits at the edge and may lapse.)
       if (timer && (12 - F.mo) * SPEEDS[speed - 1] / 1000 < DIL_MIN_S && mayStop("dilemma", F.seat.pending.title)) { pause(); render(); dilemmaCard(); return; }
-      shownDil = F.y + F.seat.pending.title; toast("<b>A question for you:</b> " + esc(F.seat.pending.title) + '. <span class="muted">It waits on the right edge, under the clock, any month this year.</span>', "warn");
+      shownDil = F.y + F.seat.pending.title; toast("<b>A question for you:</b> " + esc(F.seat.pending.title) + '. <span class="muted">It waits under the clock until the year ends.</span>', "warn");
     }
     if (F.y >= 400) pause();
     render();
@@ -359,10 +381,10 @@
         const grave = dg[0].filter(d => {
           // (a debt near its limit stops the clock too: a default takes the realm's works, and orders can still be struck. Playtest 668)
           if (d[0] === "debt") return mayStop("debt", 0, true);
-          if (d[0] === "losing") return warRoom && mayStop("losing", 0);
-          if (d[0] !== "spent" || !dg[1].spentLast) return false;
-          if (warRoom) return mayStop("spent", 0, true);
-          alarm.spent = { on: false, y: -99 }; held.push(d); return false;
+          if (d[0] === "losing" && !dg[1].alone) return warRoom && mayStop("losing", 0);
+          if (!(d[0] === "losing" || d[0] === "spent" && dg[1].spentLast)) return false;
+          if (warRoom) return mayStop(d[0], 0, true);
+          alarm[d[0]] = { on: false, y: -99 }; held.push(d); return false;
         });
         if (grave.length) story.wy = F.y;
         for (const d of dg[0]) if (!grave.includes(d) && !held.includes(d)) toast("<b>" + esc(d[2]) + ".</b> " + rich(d[3](dg[1])), "warn");
@@ -371,11 +393,13 @@
     }
   }
   // ---------- dilemmas and crises: a pause always comes with something to do ----------
-  const BAD_UP = new Set(["unrest", "clarity", "organisation", "cadre privilege", "war weariness"]);
+  const BAD_UP = new Set(["unrest", "clarity", "organisation", "cadre privilege", "war weariness", "bread prices"]);
+  // (item 1032: dearer bread, idle hands and a split among the rulers were painted as gains)
+  const BAD_DOWN = new Set(["wages", "land", "people", "tools", "the front", "the bill", "rulers' unity", "hands at work", "militia"]);
   function fxHTML(list) {
     return '<span class="fx">' + list.map(f => {
       const m = f.match(/^(.*) ([+−])(.*)$/); if (!m) return '<span class="decree">' + esc(f) + "</span>";
-      const k = keyOf(m[1]), up = m[2] === "+", bad = BAD_UP.has(m[1]) ? up : !up && ["wages", "land", "people", "tools", "the front", "the bill"].includes(m[1]) ? true : false;
+      const k = keyOf(m[1]), up = m[2] === "+", bad = BAD_UP.has(m[1]) ? up : !up && BAD_DOWN.has(m[1]);
       return '<span class="' + (bad ? "up" : "down") + '">' + (k ? tt(k, m[1]) : esc(m[1])) + " " + m[2] + m[3] + "</span>";
     }).join("") + "</span>";
   }

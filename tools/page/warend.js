@@ -28,23 +28,41 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.goto(PAGE); await p.waitForSelector('#begin'); await p.waitForTimeout(300);
   await p.click('#begin'); await p.waitForTimeout(300);
   await p.evaluate(() => { document.querySelector('#card').hidden = true; });
+  // One look at the page, and one step on: answer an open card, keep the clock running.
+  const look = () => p.evaluate(() => {
+    const c = document.querySelector('#card'), l = document.querySelector('#lvup'), f = window.__strata.frame();
+    const rows = l && !l.hidden ? [...l.querySelectorAll('.row')].map(r => [...r.children].map(x => x.textContent)) : null;
+    return { card: c.hidden ? '' : c.innerText, plate: rows ? l.querySelector('.plate').textContent : '', rows, run: document.querySelector('#clock').dataset.run, over: !!(f.seat && f.seat.over) };
+  });
+  const step = async st => {
+    if (st.card) await p.evaluate(() => { const c = document.querySelector('#card'); const o = c.querySelector('[data-opt]:not([disabled])') || c.querySelector('button'); if (o) o.click(); c.hidden = true; });
+    if (st.run !== '1') await p.click('#play').catch(() => {});
+    await p.waitForTimeout(250);
+  };
+  // The year's cards are read on the world's own first years, before the recorded game is loaded:
+  // on an engine that has since moved this world the recorded realm falls within two years, and a
+  // fallen realm is shown no year's card. A card counts its figures up after it opens, so each
+  // year keeps the last reading of its card, and the year still on screen at the end is left out.
+  await p.evaluate(() => document.querySelector('#speed [data-s="5"]').click());
+  const years = [];
+  for (let k = 0; k < 400 && years.length < 4; k++) {
+    const st = await look();
+    if (st.over) break;
+    if (st.rows) { const y = years.find(y => y.plate === st.plate); if (y) y.rows = st.rows; else years.push({ plate: st.plate, rows: st.rows }); }
+    await step(st);
+  }
+  if (years.length >= 4) years.pop();
+  await p.evaluate(() => { const b = document.querySelector('#pause'); if (document.querySelector('#clock').dataset.run === '1' && b) b.click(); document.querySelector('#card').hidden = true; });
   await p.click('#savebtn'); await p.waitForTimeout(200);
   await p.fill('#savecode', RUN.code); await p.click('#saveload');
   await p.waitForFunction(() => /^Y 168/.test(document.querySelector('#year').innerText), null, { timeout: 60000 });
   await p.evaluate(() => { document.querySelector('#card').hidden = true; document.querySelector('#speed [data-s="5"]').click(); });
-  const years = []; let war = '';
+  let war = '';
   for (let k = 0; k < 600 && !war; k++) {
-    const st = await p.evaluate(() => {
-      const c = document.querySelector('#card'), l = document.querySelector('#lvup');
-      const rows = l && !l.hidden ? [...l.querySelectorAll('.row')].map(r => [...r.children].map(x => x.textContent)) : null;
-      return { card: c.hidden ? '' : c.innerText, plate: rows ? l.querySelector('.plate').textContent : '', rows, run: document.querySelector('#clock').dataset.run };
-    });
-    if (st.rows && !years.some(y => y.plate === st.plate)) years.push({ plate: st.plate, rows: st.rows });
+    const st = await look();
     if (/Peace with the/.test(st.card)) { war = st.card; break; }
-    if (years.length >= 4) break;
-    if (st.card) await p.evaluate(() => { const c = document.querySelector('#card'); const o = c.querySelector('[data-opt]:not([disabled])') || c.querySelector('button'); if (o) o.click(); c.hidden = true; });
-    if (st.run !== '1') await p.click('#play').catch(() => {});
-    await p.waitForTimeout(250);
+    if (st.over) break;
+    await step(st);
   }
   if (/Peace with the Combine Joxqu/.test(war)) check('the war ends on its card', true, '');
   else {

@@ -22,12 +22,12 @@
   const hegCol = h => h >= 0.6 ? "green" : h >= ORGANIC_H ? "yellow" : "red";
   const ORGANIC_H = 0.35;
   // the map's Hegemony view: each seat stained in the colour of the order its ruled read
-  // toward, as strongly as they withhold consent; red where the old cannot rule and the new
+  // toward, as strongly as they withhold consent; orange where the old cannot rule and the new
   // cannot be born
   function hegStain(r) {
     const h = hegAll()[r];
     if (!h || h[1] === null) return [C("faint"), 0.06];
-    if (h[4]) return [C("red"), 0.95];
+    if (h[4]) return [C("orange"), 0.95];   // (item 978: red is the communal order's here)
     return [h[6] !== null ? MODE_COL[h[6]] : MODE_COL[F.r[r][0]], Math.min(1, 0.06 + 1.1 * (1 - h[0]))];
   }
   function hegemonyHTML(r) {
@@ -114,7 +114,7 @@
     h += ls.map(([l, base, now, core, name]) => {
       const p = CONG.pick.find(x => x[0] === l), q = p ? p[1] : 0, bar = v => '<i style="flex:' + ((v + 1) / 2).toFixed(3) + ';background:var(--class-1)"></i><i style="flex:' + ((1 - v) / 2).toFixed(3) + ';background:var(--class-3)"></i>';
       const steps = open ? [-2, -1, 1, 2].map(s => '<button data-amend="' + l + ":" + s + '" aria-pressed="' + (q === s) + '"' + (core && s * base < 0 ? " disabled" : "") + ">" + (s > 0 ? "+" : "\u2212") + (Math.abs(s) === 2 ? "1" : "\u00bd") + "</button>").join("") : "";
-      return '<div class="strow" title="' + esc((core ? "Core law: cannot be amended against the order. " : "") + "The creed said " + base.toFixed(2) + ", now " + now.toFixed(2)) + '"><span>' + esc(name) + (core ? " \u26bf" : "") + "</span><b>" + now.toFixed(2) + (Math.abs(now - base) > 0.001 ? " <small>was " + base.toFixed(2) + "</small>" : "") + '</b><span class="lean" style="flex:1">' + bar(now) + "</span>" + (steps ? '<span class="lineset">' + steps + "</span>" : "") + "</div>";
+      return '<div class="strow" title="' + esc((core ? "Core law: cannot be amended against the order. " : "") + "The creed said " + base.toFixed(2) + ", now " + now.toFixed(2)) + '"><span>' + esc(name) + (core ? " <small>core</small>" : "") + "</span><b>" + now.toFixed(2) + (Math.abs(now - base) > 0.001 ? " <small>was " + base.toFixed(2) + "</small>" : "") + '</b><span class="lean" style="flex:1">' + bar(now) + "</span>" + (steps ? '<span class="lineset">' + steps + "</span>" : "") + "</div>";
     }).join("");
     if (open) h += '<div class="row"><button data-congress="1"' + (CONG.pick.length ? "" : " disabled") + ">Call the congress" + (CONG.pick.length ? " \u00b7 " + CONG.pick.length + " amendment" + (CONG.pick.length > 1 ? "s" : "") : "") + "</button></div>";
     return h;
@@ -122,7 +122,8 @@
   const APP_LINES = ["Censored", "Guided", "Customary", "Lenient", "Open"], KEEP_POST = 3;
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-raise],[data-line],[data-amend],[data-congress],[data-drive]"); if (!b || !started) return;
-    if (b.dataset.drive) { if (X.start_drive(+b.dataset.drive)) { HEG.key = ""; render(); } return; }
+    // (item 994: the world is read again after each order here, as after every other: while it was not, the treasury on the page was the one before the last order, and a drive or a post it could no longer pay for stood open and did nothing when pressed)
+    if (b.dataset.drive) { if (X.start_drive(+b.dataset.drive)) { HEG.key = ""; pull(); render(); } return; }
     if (b.dataset.amend) {
       const [l, q] = b.dataset.amend.split(":").map(Number), at = CONG.pick.findIndex(x => x[0] === l);
       if (at >= 0 && CONG.pick[at][1] === q) CONG.pick.splice(at, 1);
@@ -132,11 +133,11 @@
     }
     if (b.dataset.congress) {
       const [a, z] = [CONG.pick[0] || [-1, 0], CONG.pick[1] || [-1, 0]];
-      if (X.call_congress(a[0], a[1], z[0], z[1])) { CONG.pick = []; HEG.key = ""; render(); }
+      if (X.call_congress(a[0], a[1], z[0], z[1])) { CONG.pick = []; HEG.key = ""; pull(); render(); }
       return;
     }
-    if (b.dataset.raise) { const [r, k] = b.dataset.raise.split(":").map(Number); if (X.raise_apparatus(r, k)) { HEG.key = ""; orderDue = true; render(); } }
-    else if (X.set_line(+b.dataset.line)) { HEG.key = ""; render(); }
+    if (b.dataset.raise) { const [r, k] = b.dataset.raise.split(":").map(Number); if (X.raise_apparatus(r, k)) { HEG.key = ""; orderDue = true; pull(); render(); } }
+    else if (X.set_line(+b.dataset.line)) { HEG.key = ""; pull(); render(); }
   });
   // ?bench: the read as the page holds it, for tools/page/hegemony.js
   if (BENCH) BENCH.hegemony = r => { if (r === undefined) r = F.seat ? F.seat.region : 0; const all = hegAll(), j = hegOf(r); return { r, all: all.length, j, html: hegemonyHTML(r), stain: hegStain(r) }; };

@@ -2328,7 +2328,7 @@ impl Sim {
                     } else if !self.played(w.a[0]) && sa < backx(1) * sb {
                         backs.push((k, true));
                     } else if mine_in(me, &w) {
-                        let text = format!("Year {}: The crisis between the {} and the {} has run out. The shooting has started.", year, self.polities[w.a[0]].name, self.polities[w.b[0]].name);
+                        let text = format!("Year {}: The {} and the {} found no terms in time. The war has begun.", year, self.polities[w.a[0]].name, self.polities[w.b[0]].name);
                         let cap = self.seat.as_ref().map(|s| s.region).unwrap_or(0);
                         self.event(year, Some(cap), EventKind::War, text, vec![]);
                     }

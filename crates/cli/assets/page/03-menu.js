@@ -31,14 +31,18 @@
     if (!started) return;
     pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
-    c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich("Your game is kept on this device at the end of every month.") + '</div><div class="decs">' +
+    c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich(saveNote ? "This game is not being kept on this device. Save and load has its code to copy." : "Your game is kept on this device at the end of every month.") + '</div><div class="decs">' +
       '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
-      '<button id="m-main"><span>Main menu</span><small>continue, start a new world, or load a game. This game stays under Continue until a new one has run a month</small></button>' +
-      '<button id="m-theme"><span>Theme</span><small>colours of the whole screen, the map included</small></button>' +
-      '<button id="m-view"><span>View</span><small>the world as a globe or a flat map, a softer night, text size, layout and motion</small></button>' +
-      '<button id="m-sound"><span>Sound</span><small>volume, the bassline, and what is heard</small></button>' +
+      '<button id="m-main"><span>Main menu</span><small>this game stays under Continue until a new one has run a month</small></button>' +
+      '<button id="m-theme"><span>Theme</span></button>' +
+      '<button id="m-view"><span>View</span><small>globe or flat map, text size, layout, motion</small></button>' +
+      '<button id="m-sound"><span>Sound</span></button>' +
       '<button id="m-log"><span>Copy my play log</span><small>a code of this game to paste in a comment</small></button>' +
-      '<button id="m-about"><span>About</span><small>this version, what is in it, and how it was made</small></button></div>' +
+      '<button id="m-about"><span>About</span></button>' +
+      // (item 882) Ghosthermes, 23 Dec: "a quit game button that would quit to desktop for downloaded copies".
+      // Only where the game is a file on the player's own disk. A browser lets a page shut its own tab
+      // only in some cases, so the game is kept first and, where the tab stays, a line says so.
+      (location.protocol === "file:" ? '<button id="m-quit" title="Keeps this game, then closes this tab."><span>Quit</span></button>' : "") + "</div>" +
       '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + '<label class="muted"><input type="checkbox" id="m-lvup" ' + (lvupOn ? "checked" : "") + "> year's end card</label>" + tutToggle() + (LOOP ? '<label class="muted">day and night <select id="m-day">' + [[0, "off"], [2, "a day in 2 min"], [4, "a day in 4 min"], [8, "a day in 8 min"]].map(([v, t]) => '<option value="' + v + '"' + (v === dayMin ? " selected" : "") + ">" + t + "</option>").join("") + "</select></label>" + '<label class="muted"><input type="checkbox" id="m-wx" ' + (wxOn ? "checked" : "") + "> weather on the map</label>" : "") + (plogCan() ? '<label class="muted"' + (PL.net && plogOn && plogPid() ? ' title="This browser\'s play log number: ' + plogPid() + '. To have your logs removed, note it before you turn logs off and quote it in a comment on the itch.io page."' : "") + '><input type="checkbox" id="m-plog" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div></div>";
     $("m-resume").onclick = () => { c.hidden = true; };
     $("m-save").onclick = saveCard;
@@ -52,7 +56,12 @@
     if ($("m-day")) $("m-day").onchange = e => { dayMin = +e.target.value; save(); if (nightOn()) nightBuild(); drawMap(); };
     if ($("m-wx")) $("m-wx").onchange = e => { wxOn = e.target.checked; save(); WX.key = ""; drawMap(); };
     $("m-lvup").onchange = e => { lvupOn = e.target.checked; save(); if (!lvupOn) { const l = $("lvup"); l.hidden = true; l._held = l._next = null; } };
-    $("m-main").onclick = () => { plogNote("LEFT FOR THE MAIN MENU"); PL.run = null; autosave(); started = false; sel = -1; if (lastSave()) { blank = true; titleCard(); } else making("Back to the start", () => { boot(-1); startCard(); render(); }); };
+    if ($("m-quit")) $("m-quit").onclick = () => {
+      leaveKept(); plogNote("QUIT");
+      window.close();
+      setTimeout(() => { const q = $("m-quit"); if (q && !window.closed) { q.disabled = true; q.insertAdjacentHTML("beforeend", "<small>Your game is kept. You can close this tab now.</small>"); } }, 400);
+    };
+    $("m-main").onclick = () => { plogNote("LEFT FOR THE MAIN MENU"); PL.run = null; leaveKept(); started = false; sel = -1; if (lastSave()) { blank = true; titleCard(); } else making("Back to the start", () => { boot(-1); startCard(); render(); }); };
   }
   $("brand").onclick = menuCard; $("menubtn").onclick = menuCard;
   // The logo (art slice 6, item 461; gate D, Raven's card 8 Dec: "redraw as a core sample"): the

@@ -26,14 +26,14 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   for (const era of eras.reverse()) {
     await p.goto('about:blank'); await p.goto(PAGE);
     await p.waitForSelector('#begin', { timeout: 60000 });
-    await p.click(`[data-era="${era}"]`); await p.waitForTimeout(1500);
+    await p.click(`[data-era="${era}"]`); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
     await p.click('#begin'); await p.waitForTimeout(800);
     seat = await p.evaluate(() => { const s = window.__strata.frame().seat; return s ? s.levers.map(l => l[0]) : null; });
     if (seat && seat.includes('Pace of work')) break;
   }
   ok(seat && seat.length >= 4 && seat[3] === 'Pace of work', `a seat under capital holds the pace of work as its fourth lever (${seat})`);
   await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(250);
-  const sub = await p.$('[data-rail="realm:classes"]'); if (sub) await sub.click();
+  await p.evaluate(() => strataPanel.open('realm', 'classes'));
   await p.evaluate(() => { const g = document.querySelector('[data-sub-go="classes"]'); if (g && !document.querySelector('.lever[data-lever="Pace of work"]')) g.click(); });
   await p.waitForTimeout(500);
   const row = p.locator('.lever[data-lever="Pace of work"]').first();
@@ -45,9 +45,9 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   // the lever's name explains itself on hover, in the glossary's own words (text/glossary.txt)
   const word = row.locator('.tt[data-t="pace of work"]').first();
   if (await word.count()) {
-    await word.hover({ force: true }); await p.waitForFunction(() => [...document.querySelectorAll('.tip')].some(t => /How hard the day is driven/.test(t.innerText)), null, { timeout: 4000 }).catch(() => {});
+    await word.hover({ force: true }); await p.waitForFunction(() => [...document.querySelectorAll('.tip')].some(t => /How hard the working day is driven/.test(t.innerText)), null, { timeout: 4000 }).catch(() => {});
     const tip = await p.evaluate(() => [...document.querySelectorAll('.tip')].map(t => t.innerText).join(' | '));
-    ok(/How hard the day is driven/.test(tip), 'the Pace of work explains itself on hover');
+    ok(/How hard the working day is driven/.test(tip), 'the Pace of work explains itself on hover');
   } else ok(false, 'the Pace of work carries a hover');
   await p.mouse.move(2, 2); await p.waitForTimeout(400);
   await row.locator('button[data-j="3"]').click(); await p.waitForTimeout(400);

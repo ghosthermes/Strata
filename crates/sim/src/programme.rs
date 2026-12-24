@@ -15,7 +15,7 @@
 //! Each order has one programme that builds its line, one that settles with the ruled and one
 //! that holds or extends the realm. The councils' three are their three troubles: scarcity, the
 //! caste, encirclement.
-use crate::player::{aim_tiers, Reign};
+use crate::player::{aim_tiers, grouped, Reign};
 use crate::society::Mode;
 
 /// What an aim counts. Every kind is a figure a reign already keeps.
@@ -142,14 +142,14 @@ impl Reign {
 /// What reaching an aim is written down as.
 pub fn aim_words(aim: Aim, line: &str, asked: f64) -> String {
     match aim {
-        Aim::Line(_) => format!("{} reached {:.0}", line, asked),
+        Aim::Line(_) => format!("{} reached {}", line, grouped(asked)),
         Aim::Laws(n) => format!("{} laws were enacted", n),
         Aim::Quiet(n) => format!("{} years closed quiet", n),
         Aim::Land(1) => "A region was gained".to_string(),
         Aim::Land(n) => format!("{} regions were gained", n),
-        Aim::People(_) => format!("The realm's people passed {:.0}", asked),
+        Aim::People(_) => format!("The realm's people passed {}", grouped(asked)),
         Aim::NoBlow(n) => format!("{} years ran with no blow", n),
-        Aim::Fed(x) => format!("{:.0} more were fed or freed", x),
+        Aim::Fed(x) => format!("{} more were fed or freed", grouped(x)),
     }
 }
 

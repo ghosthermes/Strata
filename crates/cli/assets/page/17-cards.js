@@ -24,14 +24,14 @@
   const eraBadges = y => {
     const e = ERAS[y], [orders, hu, un, wars] = e.usual;
     return badge(e.hard[0], e.hard[1], "How hard a start this usually is, against the other eras") +
-      orders.map(([m, x]) => '<span class="chip" style="background:' + MODE_COL[m] + '" title="' + esc("The share of the map this order holds at year " + y + " in most worlds") + '">' + MODES[m] + " " + Math.round(x * 100) + "%</span>").join(" ") + " " +
+      orders.map(([m, x]) => '<span class="chip" style="background:' + MODE_WORD[m] + '" title="' + esc("The share of the map this order holds at year " + y + " in most worlds") + '">' + MODES[m] + " " + Math.round(x * 100) + "%</span>").join(" ") + " " +
       (hu === null ? badge("want to come", "orange", "Nothing has been lived yet: the first harvests are thin") : badge(pct(hu), hu > 0.3 ? "orange" : "", "Want across the world, in most worlds", "hunger")) +
       (wars ? badge(String(wars), "", (wars === 1 ? "1 war" : wars + " wars") + " under way, in most worlds", "war") : "");
   };
   // A badge: a short word on a tint of its colour, read before any sentence (Raven, same note:
   // "badging behind some text to make it more easy to approach in a prioritized manner").
   // (item 513: a badge can lead with its figure's mark in place of the word; the title then names it)
-  const badge = (text, col, title, ic) => '<span class="badge' + (ic ? " ib" : "") + '"' + (col ? ' style="--b:var(--' + col + ')"' : "") + (title ? ' title="' + esc(title) + '"' : "") + ">" + (ic ? icon(ic, title ? "" : ic) : "") + esc(text) + "</span>";
+  const badge = (text, col, title, ic) => '<span class="badge' + (ic ? " ib" : "") + '"' + (col ? ' style="--b:var(--' + col + '-t)"' : "") + (title ? ' title="' + esc(title) + '"' : "") + ">" + (ic ? icon(ic, title ? "" : ic) : "") + esc(text) + "</span>";
   // The realm's own story so far. Thesis: the chronicle already holds it, every line since the
   // Severance. Counter: a hundred and sixty years of lines is a wall, and "players hate
   // unrewarding reading". Synthesis: the few lines that made this realm what it is (how it came
@@ -122,26 +122,31 @@
   // some players already paid".) One dim line at the foot of the title menu, outside the rows, so
   // Continue keeps its place. The words name no shop and no price; the address is this one
   // constant, to be changed when the game is sold somewhere else.
+  // (item 887, Raven 23 Dec: "i like that About says the version on its button, but do the other main
+  // menu buttons need subtitles?") The rows are plain names. Continue keeps its line, which game and
+  // when it was kept, and About its version; what the other lines said is each row's tip. Then: "and load showing total
+  // saves". Load game counts the games kept by name, the ones its window lists, and says nothing with none.
   const SUPPORT_URL = "https://blacklotusreforged.itch.io/strata/purchase";
   function titleCard() {
     const c = $("card"), last = lastSave(), slots = slotsRead().length, led = ledgerRead();
     titleAt = null;
     c.hidden = false; c.classList.add("start", "title");
+    titleRock();
     // (item 723) a game this build set aside because it could not replay it, where the build that can rides beside this one
     const older = OLDER && !OLD ? keptAt(OLD_KEY) : null;
     const when = last && last.at ? new Date(last.at) : null, stamp = when && !isNaN(when) ? when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
-    const date = last ? (last.rough ? "about Y " + last.y : "Y " + last.y + " · " + String(last.d || 1).padStart(2, "0") + " " + (MONTH_NAMES[last.mo] || "")) : "";
+    const date = last ? (last.rough ? "about Y " + last.y : !Number.isFinite(last.y) ? yearOf(last) : "Y " + last.y + " · " + String(last.d || 1).padStart(2, "0") + " " + (MONTH_NAMES[last.mo] || "")) : "";
     c.innerHTML = '<div><h2>Strata</h2>' +
       '<div class="decs">' +
-      (last ? '<button id="continue" aria-pressed="true"><span>Continue</span><span class="badges">' + (last.realm ? badge(last.realm, MODE_INK[last.mode] || "gray") : "") + badge(date) + (last.v && last.v !== VERSION ? badge("v" + last.v, "orange", "Made on an earlier build: it loads, and history is replayed under this one's rules") : "") + "</span><small>" + esc((last.auto ? "kept at the month's end" : "saved as " + last.name) + (stamp ? ", " + stamp : "")) + "</small></button>" : "") +
-      '<button id="newgame"><span>New game</span><small>a new world, its history run to the year you arrive</small></button>' +
-      '<button id="loadgame"><span>Load game</span><small>' + (slots ? slots + (slots === 1 ? " game" : " games") + " kept by name, or a save code" : "paste a save code") + "</small></button>" +
+      (last ? '<button id="continue" aria-pressed="true"><span>Continue</span><span class="badges">' + (last.realm ? badge(last.realm, MODE_INK[last.mode] || "gray") : "") + badge(date) + (last.v && last.v !== VERSION ? badge("v" + last.v, "orange", "Made on an earlier build: it loads, and history is replayed under this one's rules") : "") + "</span><small>" + esc((last.auto ? "kept on this device" : "saved as " + (last.name || "a game")) + (stamp ? ", " + stamp : "")) + "</small></button>" : "") +
+      '<button id="newgame" title="A new world, its history run to the year you arrive."><span>New game</span></button>' +
+      '<button id="loadgame" title="' + (slots ? slots + (slots === 1 ? " game" : " games") + " kept by name, or paste a save code." : "Paste a save code.") + '"><span>Load game</span>' + (slots ? "<small>" + slots + (slots === 1 ? " save" : " saves") + "</small>" : "") + "</button>" +
       (older ? '<button id="oldgame"><span>An older game</span><span class="badges">' + (older.realm ? badge(older.realm, MODE_INK[older.mode] || "gray") : "") + (older.y ? badge("Y " + older.y) : "") + "</span><small>opens in version " + esc(OLDER.v) + ", under the rules it was played on</small></button>" : "") +
       (OLD ? '<button id="tonew"><span>Back to the current version</span><small>this is version ' + VERSION + ", kept for games begun under its rules</small></button>" : "") +
-      (led.length ? '<button id="reigns"><span>Your reigns</span><span class="badges">' + badge(led.length + (led.length === 1 ? " reign" : " reigns")) + badge("best legacy " + signed(Math.max(...led.map(x => x.legacy)))) + "</span><small>every reign played on this device, and the world each was in</small></button>" : "") +
-      '<button id="titleset"><span>Settings</span><small>theme, view, sound, tutorials</small></button>' +
-      '<button id="titleabout"><span>About</span><small>version ' + VERSION + ", what is in it, and how it was made</small></button></div>" +
-      '<div class="muted" id="titlemsg"></div>' +
+      (led.length ? '<button id="reigns" title="Every reign played on this device, and the world each was in."><span>Your reigns</span><span class="badges">' + badge(led.length + (led.length === 1 ? " reign" : " reigns")) + badge("best legacy " + signed(Math.max(...led.map(x => x.legacy)))) + "</span></button>" : "") +
+      '<button id="titleset" title="Theme, view, sound and tutorials."><span>Settings</span></button>' +
+      '<button id="titleabout" title="What is in this version, and how it was made."><span>About</span><small>version ' + VERSION + "</small></button></div>" +
+      '<div class="muted" id="titlemsg">' + (last && last.skipped ? "The game last kept on this device is damaged and cannot be read. Continue opens the newest save that can." : "") + '</div>' +
       '<a class="support" id="titlesupport" href="' + SUPPORT_URL + '" target="_blank" rel="noopener" title="Opens the game\'s own page in a new tab. Nothing is sent from here.">Support Strata</a></div>';
     if (last) $("continue").onclick = () => loadSlowly("Loading your game", last.code, last, m => {
       if (!blank) { if (m) toast(rich(m), "warn"); }
@@ -154,6 +159,7 @@
     if (OLD) $("tonew").onclick = () => { location.href = "../index.html"; };
     $("titleset").onclick = settingsCard;
     if (led.length) $("reigns").onclick = reignsCard;
+    aheadTitle();   // (item 866) the worlds this menu can ask for are made while it is read
   }
   // ---------- settings, from the title menu (item 700) ----------
   // Thesis: the title menu is where a player sets the game up before any world is made, as on
@@ -179,10 +185,10 @@
   // food, product and treasury windows opened this card instead. Found by tools/page/rate.js, 22 Dec)
   function reignsCard() {
     const c = $("card"), L = ledgerRead(); c.hidden = false; c.classList.remove("start");
-    const who = ["The lords", "Capital", "The councils", "The Directorate", "No one"];
+    const who = ["The lords", "Capital", "The councils", "The Directorate", "The warband"];
     const worlds = new Set(L.map(x => x.seed + "." + x.era + "." + x.gen)).size, years = L.reduce((a, x) => a + Math.max(0, x.to - x.from), 0), best = L.length ? Math.max(...L.map(x => x.legacy)) : 0;
     const row = (x, k) => '<div class="slot" data-reign="' + k + '"><div class="badges">' + badge(x.realm || who[x.mode] || "?", MODE_INK[x.mode] || "gray") + badge((who[x.mode] || "") + ", year " + x.from + (x.open ? " on" : " to " + x.to)) + (x.legacy === best && L.length > 1 ? badge("best", "yellow") : "") + "</div><b>" + esc(x.as) + "</b><small>" + tt("legacy", "legacy") + rich(" " + signed(x.legacy) + " · aims " + x.aims + " of 3 · " + Math.max(0, x.to - x.from) + (x.to - x.from === 1 ? " year" : " years")) + '</small><div class="row"><button data-reigngo="1">Play this world again</button><span class="muted">' + esc("world " + x.seed + ", from year " + x.era) + "</span></div></div>";
-    c.innerHTML = '<div><h2>Your reigns</h2><div class="ledger"><span>' + rich(L.length + (L.length === 1 ? " reign" : " reigns") + " · " + worlds + (worlds === 1 ? " world" : " worlds") + " · " + years + " years ruled") + "</span><span>" + tt("legacy", "Best legacy") + " <b>" + signed(best) + '</b></span></div><div class="muted" id="ledgermsg">' + rich("Kept on this device and sent nowhere. A reign still running is counted to the month its game was last kept.") + '</div><div class="slots">' + L.map(row).join("") + '</div><div class="row"><button id="goon" aria-pressed="true">Back</button><button id="ledgerclear">Clear the list</button></div></div>';
+    c.innerHTML = '<div><h2>Your reigns</h2><div class="ledger"><span>' + rich(L.length + (L.length === 1 ? " reign" : " reigns") + " · " + worlds + (worlds === 1 ? " world" : " worlds") + " · " + years + " years ruled") + "</span><span>" + tt("legacy", "Best legacy") + " <b>" + signed(best) + '</b></span></div><div class="muted" id="ledgermsg">' + rich("Kept on this device and sent nowhere. A reign still running is counted to the month its game was last kept.") + '</div><div class="slots">' + L.map(row).join("") + '</div><div class="row beginrow"><button id="goon" aria-pressed="true">Back</button><button id="ledgerclear">Clear the list</button></div></div>';
     $("goon").onclick = () => { if (started) c.hidden = true; else startCard(); };
     $("ledgerclear").onclick = e => {
       if (!e.target.dataset.sure) { e.target.dataset.sure = "1"; e.target.classList.add("warn"); e.target.textContent = "Clear every reign for good"; return; }
@@ -192,11 +198,13 @@
       const b = e.target.closest("[data-reigngo]"); if (!b) return;
       const x = L[+b.closest(".slot").dataset.reign]; if (!x) return;
       seed = x.seed; era = x.era;
-      slowly("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", () => {
-        const first = !world; boot(-1, x.gen >= 1 && x.gen <= RAW.gen() ? x.gen : undefined);
+      // (item 993: on the figures as they are now, not those of an old save opened before it)
+      const gen = x.gen >= 1 && x.gen <= RAW.gen() ? x.gen : RAW.gen();
+      slowlyOn("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", null, () => {
+        const first = !world; boot(-1, gen);
         if (x.seat >= 0 && F.r[x.seat] && F.r[x.seat][1] >= 0) { sel = x.seat; reseat(sel); }
         if (first) fit(); startCard(); render();
-      });
+      }, { seed, era, gen });
     };
   }
   function startCard() {
@@ -208,7 +216,7 @@
     const polMode = {};
     for (const x of F.r) { const m = polMode[x[1]] || (polMode[x[1]] = MODES.map(() => 0)); m[x[0]] += x[2]; }
     const counts = MODES.map((m, i) => Object.values(polMode).filter(w => w.indexOf(Math.max(...w)) === i).length);
-    const have = MODES.map((m, i) => counts[i] ? '<span class="chip" style="background:' + MODE_COL[i] + '">' + tt(MODE_TT[i], counts[i] + " " + m) + "</span>" : "").join(" ");
+    const have = MODES.map((m, i) => counts[i] ? '<span class="chip" style="background:' + MODE_WORD[i] + '">' + tt(MODE_TT[i], counts[i] + " " + m) + "</span>" : "").join(" ");
     overlay = "mode"; $("overlay").value = "mode"; drawMap();
     $("card").hidden = false; $("card").classList.add("start");
     const pols = [...new Set(F.r.map(x => x[1]))], nPol = pols.length, un = F.r.reduce((a, x) => a + x[4], 0) / F.r.length;
@@ -218,7 +226,7 @@
       const pop = idx.reduce((a, i) => a + F.r[i][2], 0) || 1, avg = k => idx.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
       const hu = avg(15), un = avg(4), st = Math.max(0, ...idx.map(i => F.r[i][13])), nc = (F.seat.causes || []).length, war = F.wars.some(w => w.mine);
       // at the Severance nothing has been lived yet, so every reading is an empty zero: say what the first years are instead
-      if (F.y === 0) return { col: "orange", name: "An untried seat", tag: "lean years ahead", text: "Nothing has been lived here yet. The harvests after the Severance are thin: expect about half the people hungry for years, a famine in a bad year, and anger in the villages by the time the quiet years end.", figs: "" };
+      if (F.y === 0) return { col: "orange", name: "An untried seat", tag: "lean years ahead", text: "Nothing has been lived here yet. The harvests after the Severance are thin: expect about half the people hungry for years, a famine in a bad year, and anger in the villages after.", figs: "" };
       const food = realmTotals().food;
       // (item 658: never calmer than the rupture meter the realm's page opens on)
       const rc = (F.risks || []).find(x => x[0] === F.seat.region);
@@ -242,7 +250,7 @@
     const order = '<div class="order"><div><span class="lbl">' + tt("lever", "levers") + "</span> " + F.seat.levers.map(l => { const [name, lo, hi, v, , def] = l, at = (STEPS[name] || ["Lowest", "Low", "Middle", "High", "Highest"])[stepOf(lo, hi, def, v)]; return '<span class="lv">' + esc(name) + ' <span class="at">' + esc(at) + "</span></span>"; }).join("") + "</div>" +
       (feeds.length ? '<div><span class="lbl">' + tt("what feeds strain", "contradictions") + '</span><span class="muted small">how near each stands to its limit</span><ul class="feeds">' + feeds.map(([name, x]) => "<li>" + badge(name, near(x)) + '<span class="lim" style="--b:var(--' + (near(x) || "dim") + ')"><i style="width:' + Math.round(Math.min(1, x) * 100) + '%"></i></span><span class="fig">' + pct(Math.min(1, x)) + "</span></li>").join("") + "</ul></div>" : "") +
       (F.y > 0 ? '<div class="reading">' + rich(readSeat()) + "</div>" : "") + "</div>";
-    const modeChip = (i, label) => '<span class="chip" style="background:' + MODE_COL[i] + '">' + tt(MODE_TT[i], label) + "</span>";
+    const modeChip = (i, label) => '<span class="chip" style="background:' + MODE_WORD[i] + '">' + tt(MODE_TT[i], label) + "</span>";
     const mood = un > 0.45 ? ["unrest high everywhere", "red"] : un > 0.25 ? ["unrest rising", "orange"] : un > 0.08 ? ["unrest low", "green"] : ["no one organised yet", ""];
     // The card's order (item 490; Raven's card, 15 Dec: "Pinned seat, one ordered page"). The
     // picked realm and its rating stay at the top while the rest scrolls: when you arrive, who
@@ -251,7 +259,7 @@
     $("card").innerHTML = '<div data-mode="' + sr[0] + '">' +
       '<div class="pinned"><h2>Choose who you play</h2>' +
       '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + "</b>" + modeChip(sr[0], MODES[sr[0]]) + ' <span class="muted">' + tt("seat", "seat") + " " + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
-      '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + ')">' + hard.name + '</b> <span class="muted">' + hard.tag + "</span>" + (hard.text ? "<div>" + rich(hard.text) + "</div>" : "") + '<div class="badges">' + hard.figs + holds + "</div></div></div>" +
+      '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + '-t)">' + hard.name + '</b> <span class="muted">' + hard.tag + "</span>" + (hard.text ? "<div>" + rich(hard.text) + "</div>" : "") + '<div class="badges">' + hard.figs + holds + "</div></div></div>" +
       '<div class="muted small">' + rich("Choose any realm on the map, or use the arrows. Each realm's land is washed in the colour of its mode of production.") + "</div>" +
       '<div class="band"><h3>When you arrive</h3><div class="muted small">' + rich("One world, run forward by the engine to the year you pick. Its realms, wars and overturnings come out of the simulation, and nothing is placed by hand. The badges say what most worlds look like by then.") + '</div><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span class="en">' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + '</small><span class="badges">' + eraBadges(y) + '</span><span class="why">' + esc(ERAS[y].why) + "</span></button>").join("") + "</div>" +
       '<div class="badges world"><span class="lbl">this world, year ' + F.y + "</span> " + badge(nPol + " realms") + have + " " + badge(mood[0], mood[1]) + "</div></div>" +
@@ -264,7 +272,7 @@
       '<div class="grp"><h4>Options</h4><div class="row"><button id="themebtn">Theme</button><button id="viewbtn">View</button><button id="soundbtn">Sound</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
       '<div class="muted small">' + esc("Theme: " + Object.keys(PACKS).length + " colour packs for the screen and the map. View: globe or flat map, text size, a softer night, less motion. Sound: volume and what is heard.") + "</div>" +
       '<div class="row"><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + tutToggle() + (plogCan() ? '<label class="muted"><input type="checkbox" id="plogon" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div>" +
-      '<div class="muted small">' + esc(PL.net ? "Play logs go to the developer while this box is ticked: a line of figures for each year, your choices and the save code, with a random number for this browser and no name. Untick it and nothing is sent." : PL.db ? "Play logs go to the developer only if this box is ticked: a line of figures for each year, your choices and the save code, with no name." : "This copy sends nothing to anyone: no play log, no tracking. Your games are kept on this device.") + "</div></div></details>" +
+      '<div class="muted small">' + esc(PL.net ? "Play logs go to the developer while this box is ticked: a line of figures for each year, your choices, the save code and how smoothly the game ran, with the name of your graphics card, a random number for this browser and no name. Untick it and nothing is sent." : PL.db ? "Play logs go to the developer only if this box is ticked: a line of figures for each year, your choices and the save code, with no name." : "This copy sends nothing to anyone: no play log, no tracking. Your games are kept on this device.") + "</div></div></details>" +
       '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div></div>";
     const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); reseat(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
     $("prevpol").onclick = () => turn(-1); $("nextpol").onclick = () => turn(1);
@@ -273,8 +281,9 @@
     if (tl) { tl.onclick = e => toggleLeg(e, again); tl.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, again)) e.preventDefault(); }; }
     // (item 266: what is already brewing at the start is read before the first frame, so the
     // Overview opens whole instead of growing a block on the first day)
-    $("begin").onclick = () => { feedThreads([]); started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); eraKept = era; save(); plogStart("new"); };
-    $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : 1 + Math.floor(Math.random() * 9999); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
+    $("begin").onclick = () => { feedThreads([]); started = true; madeRest(); $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); claimSave(); eraKept = era; save(); plogStart("new"); };
+    $("reseed").onclick = () => { const typed = Math.min(1e9, Math.max(1, Math.floor(+$("seed").value) || 1));   // (a whole number up to a thousand million: what a world's link can carry)
+      seed = typed !== seed ? typed : rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
     $("loadbtn").onclick = saveCard;
     $("aboutbtn").onclick = aboutCard;
@@ -284,21 +293,22 @@
     if ($("plogon")) $("plogon").onchange = e => { if (PL.net) plogSet(e.target.checked); else { plogOn = e.target.checked; plogPick = true; save(); } };
     if ($("resume")) $("resume").onclick = () => { const last = lastSave(); if (last) loadSlowly("Loading your game", last.code, last, m => { if (m) toast(rich(m), "warn"); }); };
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; making("Arriving in year " + era, () => { boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; }); };
+    aheadStart();   // (item 866) the other eras of this world and the next new world are made while this card is read
   }
   // Conquered to the last region: there is no realm left to be. The world goes on, and can be watched.
   function fallCard() {
     const last = events.filter(e => e[2] === 19 && /Your realm is gone/.test(e[3])).pop();
     $("card").hidden = false;
-    $("card").innerHTML = '<div><h2>Your realm is gone</h2><div>' + rich(last ? strip(last[3]).replace(/^Your realm is gone\.\s*/, "") : "") + '</div>' + (F.seat && F.seat.reigns.length ? reignSum(F.seat.reigns[F.seat.reigns.length - 1]) + '<div class="ledger"><span>' + tt("legacy", "Legacy") + " of " + F.seat.reigns.length + " reign" + (F.seat.reigns.length === 1 ? "" : "s") + " <b>" + signed(F.seat.legacy[2]) + '</b></span><span class="muted">' + rich("the rulers' account " + Math.round(F.seat.legacy[0]).toLocaleString() + " · the toll on the ruled " + Math.round(F.seat.legacy[1]).toLocaleString()) + "</span></div>" : "") + '<div>' + rich("The world goes on without you. You can watch what becomes of it, or begin again in a new one.") + '</div><div class="row"><button id="goon" aria-pressed="true">Watch on</button><button id="restart">New world</button></div></div>';
+    $("card").innerHTML = '<div><h2>Your realm is gone</h2><div>' + rich(last ? strip(last[3]).replace(/^Your realm is gone\.\s*/, "") : "") + '</div>' + (F.seat && F.seat.reigns.length ? reignSum(F.seat.reigns[F.seat.reigns.length - 1]) + '<div class="ledger"><span>' + tt("legacy", "Legacy") + " of " + F.seat.reigns.length + " reign" + (F.seat.reigns.length === 1 ? "" : "s") + " <b>" + signed(F.seat.legacy[2]) + '</b></span><span class="muted">' + rich("the rulers' account " + Math.round(F.seat.legacy[0]).toLocaleString() + " · the toll on the ruled " + Math.round(F.seat.legacy[1]).toLocaleString()) + "</span></div>" : "") + '<div>' + rich("The world goes on without you. You can watch what becomes of it, or begin again in a new one.") + '</div><div class="row beginrow"><button id="goon" aria-pressed="true">Watch on</button><button id="restart">New world</button></div></div>';
     $("goon").onclick = () => { $("card").hidden = true; showTab("legends"); };
-    $("restart").onclick = () => { started = false; seed = 1 + Math.floor(Math.random() * 9999); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
+    $("restart").onclick = () => { started = false; seed = rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
   }
   function reignCard() {
     const s = F.seat, last = events.filter(e => e[2] === 19 && /Your reign/.test(e[3])).pop();
     $("card").hidden = false;
-    $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + rich(last ? strip(last[3]) : "") + "</div>" + runupHTML(["strain:" + s.region], -1) + (s.reigns.length > 1 ? reignSum(s.reigns[s.reigns.length - 2]) : "") + reignLineHTML(s) + reignAccessionHTML(s) + "<div>" + rich("A fall ends a reign, not the game. You go on as " + s.ruler + ", with a new line: " + s.line.toLowerCase() + ". Your legacy so far, over " + (s.reigns.length - 1) + " reign" + (s.reigns.length === 2 ? "" : "s") + ": " + signed(s.legacy[2]) + ".") + '</div><div class="row"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
+    $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + rich(last ? strip(last[3]) : "") + "</div>" + runupHTML(["strain:" + s.region], -1) + (s.reigns.length > 1 ? reignSum(s.reigns[s.reigns.length - 2]) : "") + reignLineHTML(s) + reignAccessionHTML(s) + "<div>" + rich("A fall ends a reign, not the game. You go on as " + s.ruler + ". " + (s.line === "Capital" ? "Your line is now the tools behind each head, in capital's hands." : "Your line is now " + s.line.toLowerCase() + ".") + " Your legacy so far, over " + (s.reigns.length - 1) + " reign" + (s.reigns.length === 2 ? "" : "s") + ": " + signed(s.legacy[2]) + ".") + '</div><div class="row beginrow"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
     $("goon").onclick = () => { $("card").hidden = true; showTab("realm"); };
-    $("restart").onclick = () => { started = false; seed = 1 + Math.floor(Math.random() * 9999); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
+    $("restart").onclick = () => { started = false; seed = rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
   }
 
   // ---------- controls ----------
@@ -326,8 +336,9 @@
     const id = timer, now = performance.now(), dt = Math.min(200, now - tickAt); tickAt = now;
     dayDue += dt * DAYS / SPEEDS[speed - 1];
     const n = Math.min(DAYS, Math.floor(dayDue)); dayDue -= n;
-    if (n > 0) stepYear(n);
-    if (timer === id) timer = setTimeout(tick, FRAME);   // not paused or restarted by what just happened
+    // (item 994: a fault in drawing one page is still reported, but it does not take the clock with it)
+    try { if (n > 0) stepYear(n); }
+    finally { if (timer === id) timer = setTimeout(tick, FRAME); }   // not paused or restarted by what just happened
   }
   const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; let speed = 3;
   // the date now: the day about to be lived, of the year after the last one closed
@@ -378,12 +389,12 @@
       // (the shape of the map sits with the map's views too, not only in the View card: Raven,
       // 22 Dec, could not find it)
       (LOOP && W && !(PJ && PJ.fail) ? '<div class="shape"><h4>Projection</h4>' + PROJS.map(([k, t]) => '<button type="button" data-shape="' + k + '" aria-pressed="' + ((VIEW.proj || "") === k) + '">' + t + "</button>").join("") + "</div>" : "") +
-      [...$("overlay").querySelectorAll("optgroup")].map(g => '<div class="col"><h4>' + esc(g.label) + "</h4>" + [...g.children].filter(o => !o.disabled).map(o => '<button type="button" class="tth" data-t="' + viewKey(o.value) + '" data-mode="' + o.value + '" aria-pressed="' + (o.value === overlay) + '">' + modeRow(o) + "<small>" + esc(o.dataset.note || "") + "</small></button>").join("") + "</div>").join("");
-    const cur = m.querySelector('[data-mode][aria-pressed="true"]'); if (cur) cur.focus({ preventScroll: true });
+      [...$("overlay").querySelectorAll("optgroup")].map(g => '<div class="col"><h4>' + esc(g.label) + "</h4>" + [...g.children].filter(o => !o.disabled).map(o => '<button type="button" class="tth" data-t="' + viewKey(o.value) + '" data-mode="' + o.value + '" aria-pressed="' + (o.value === overlay) + '">' + modeRow(o) + (o.dataset.note ? "<small>" + esc(o.dataset.note) + "</small>" : "") + "</button>").join("") + "</div>").join("");
+    const cur = m.querySelector('[data-mode][aria-pressed="true"]'); closeFrom(0); lastDown = Date.now(); if (cur) cur.focus({ preventScroll: true });   // (the page's own focus opens no tip over the list)
   }
   $("modebtn").onclick = () => modeMenu($("modemenu").hidden);
   $("modemenu").onclick = e => { const sh = e.target.closest("[data-shape]"); if (sh) { projPick(sh.dataset.shape); modeMenu(true); return; } const b = e.target.closest("[data-mode]"); if (!b) return; $("overlay").value = b.dataset.mode; $("overlay").onchange(); modeMenu(false); $("modebtn").focus({ preventScroll: true }); };
-  document.addEventListener("pointerdown", e => { if (!$("modemenu").hidden && !e.target.closest("#modemenu, #modebtn")) modeMenu(false); }, true);
+  document.addEventListener("pointerdown", e => { if (!$("modemenu").hidden && !e.target.closest("#modemenu, #modebtn, #tutor")) modeMenu(false); }, true);
   document.addEventListener("keydown", e => {
     if ($("modemenu").hidden) return;
     if (e.key === "Escape") { modeMenu(false); $("modebtn").focus({ preventScroll: true }); return; }
@@ -454,6 +465,7 @@
     else {
       loading("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.");
       await painted();
+      await whileMade(() => worldMade(ENG.tries, { seed, era, gen: lw && lw.gen >= 1 && lw.gen <= RAW.gen() ? lw.gen : RAW.gen() }));   // (item 865)
       boot(-1, lw && lw.gen >= 1 && lw.gen <= RAW.gen() ? lw.gen : undefined);
       if (lw && lw.seat >= 0 && F.r[lw.seat] && F.r[lw.seat][1] >= 0) { sel = lw.seat; reseat(sel); }
       fit();

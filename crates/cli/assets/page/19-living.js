@@ -135,7 +135,7 @@
     const now = performance.now(), dt = nightAt ? now - nightAt : 0; nightAt = now;
     if (!timer || !nightOn() || !F || document.hidden) return;
     NIGHT.phase = (NIGHT.phase + dt / (dayMin * 60000)) % 1;
-    nightBuild(); mapSoon();
+    nightBuild(); mapWithBeat();
   }, 400);
   // ?bench: the night's cost and where the sun stands, for tools/page/night.js
   if (BENCH) BENCH.nightTo = ph => { nightPos(); NIGHT.phase = ph; nightBuild(); drawMap(); };
@@ -166,15 +166,18 @@
     const s = SEASON.s, dir = m => { const a = 2 * Math.PI * m / 12; return s[0] * Math.cos(a) + s[1] * Math.sin(a); };
     // how far the north stands toward its warmest month (mid July), its spring, its dry late summer and its autumn
     const warm = dir(6.5), spring = dir(4), dry = dir(7.8), fall = dir(9.7), up = x => Math.max(0, x) ** 1.5;
+    // (item 852: a tile is north or south and nothing between, so each of the three takes two values
+    // over the whole world; they were worked out again, a power each, for every tile of the land)
+    const upFall = [up(-fall), up(fall)], upDry = [up(-dry), up(dry)], upSpring = [up(-spring), up(spring)];
     for (let i = 0, o = 0; i < N; i++, o += 4) {
       const north = P[3 * i] >= 0 ? 1 : -1, a = amp[i], t = tm[i] + a * warm * north, b = GR.g21[i], land = GR.h8[i] > 0, some = Math.min(1, a / 8);
       let sn = 0, tint = 0, kind = 0, fresh = 0;
       if (land && !GR.lake[i]) {
         // snow where the month's mean is under a degree or two, thin where little falls
         sn = Math.max(0, Math.min(1, (1.5 - t) / 5)) * Math.min(1, 0.35 + rain[i] / 400);
-        const lf = (SEASON_LEAF[b] || 0) * up(fall * north), st = (SEASON_STRAW[b] || 0) * up(dry * north);
+        const h = north > 0 ? 1 : 0, lf = (SEASON_LEAF[b] || 0) * upFall[h], st = (SEASON_STRAW[b] || 0) * upDry[h];
         if (lf >= st) { tint = lf * some; kind = 1; } else tint = st * some;
-        fresh = (SEASON_FRESH[b] || 0) * up(spring * north) * some;
+        fresh = (SEASON_FRESH[b] || 0) * upSpring[h] * some;
       } else sn = Math.max(0, Math.min(1, (-2.5 - t) / 5));
       D[o] = 255 * sn; D[o + 1] = 255 * Math.min(1, tint); D[o + 2] = 255 * kind; D[o + 3] = 255 * Math.min(1, fresh);
     }
@@ -209,9 +212,18 @@
   // the sphere's radius in km, as the engine sends it (generator 4's world is larger)
   let R_KM = 6371;
   const WX_FAST = 4;   // the speed from which moving systems are not drawn
+  // (item 903, Raven: "weather could move a bit slower and smoother i'd say; at least
+  // cosmetically") The systems are shown on a clock of their own, WX.td, that never runs faster
+  // than WX_PACE days a second. At the first speed that is the engine's own pace, and the map
+  // shows each system where it is. Faster than that the map cannot keep up, so it shows the
+  // engine's weather a week at a time, slowed: it plays the week it has (WX.ej) through at that
+  // pace, then takes up the week the engine has reached, each fading in and out. What the weather
+  // does to harvests, roads and quays is the engine's and is not touched.
+  const WX_PACE = 0.9, WX_FADE = 0.7;
   const WXG = 24;      // cells a side of the grid the sphere's tiles are sorted into
-  const wxOnNow = () => LOOP && wxOn && !!GR;
-  function wxReset() { WX.sky = null; WX.skyOn = false; WX.nsky = 0; Object.assign(WX, { at: -2, j: null, cv: null, img: null, cells: null, cellAt: null, painted: null, np: 0, built: 0, key: "" }); }
+  // (item 978: over the height, the warmth or the rock a storm's flecks read as one more figure of the view, so it is shown over the land itself alone)
+  const wxOnNow = () => LOOP && wxOn && !!GR && GL === "terrain";
+  function wxReset() { WX.ej = null; WX.sky = null; WX.skyOn = false; WX.nsky = 0; Object.assign(WX, { at: -2, j: null, cv: null, img: null, cells: null, cellAt: null, painted: null, np: 0, built: 0, key: "" }); }
   // the engine's week, read again only when it has moved on
   function wxPull() {
     const at = X.weather_at();
@@ -255,7 +267,9 @@
   function wxBuild() {
     const j = WX.j; wxCells();
     if (!WX.cv) { WX.cv = document.createElement("canvas"); WX.cv.width = W; WX.cv.height = H; WX.img = WX.cv.getContext("2d").createImageData(W, H); WX.painted = new Int32Array(W * H); }
-    const D = WX.img.data, dith = cw < NIGHT_DITHER, T = wxDay();
+    const D = WX.img.data, dith = cw < NIGHT_DITHER;
+    if (!WX.ej || Math.abs(wxDay() - WX.td) > 60) wxEpisode();
+    const T = WX.td, ej = WX.ej, fadeEp = WX.slow ? Math.max(0, Math.min(1, (T - WX.td0) / WX_FADE, (ej.first + ej.days - T) / WX_FADE)) : 1;
     for (let k = 0; k < WX.np; k++) D[4 * WX.painted[k] + 3] = 0;
     WX.np = 0;
     // (item 685) where the ground is lit on the graphics card the moving systems are not painted
@@ -284,14 +298,14 @@
     }
     // the systems, where the engine has them today and tomorrow, as far between as the day has run
     const before = WX.np;
-    if (speed < WX_FAST) for (const [kind, born, life, sev, spin, seed, tr] of j.s) {
+    if (speed < WX_FAST) for (const [kind, born, life, sev, spin, seed, tr] of ej.s) {
       if (T < born || T >= born + life) continue;
-      const t = Math.max(0, Math.min(j.days, T - j.first)), k = Math.min(j.days - 1, Math.floor(t)), f = t - k;
+      const t = Math.max(0, Math.min(ej.days, T - ej.first)), k = Math.min(ej.days - 1, Math.floor(t)), f = t - k;
       let p = [0, 1, 2].map(c => tr[3 * k + c] + (tr[3 * k + 3 + c] - tr[3 * k + c]) * f);
       const l = Math.hypot(...p); p = p.map(c => c / l);
-      const R = j.reach[kind], chord = 2 * Math.sin(R / R_KM / 2), cl = Math.hypot(p[1], p[2]) || 1e-6;
+      const R = ej.reach[kind], chord = 2 * Math.sin(R / R_KM / 2), cl = Math.hypot(p[1], p[2]) || 1e-6;
       const e = [0, -p[2] / cl, p[1] / cl], n = [p[1] * e[2] - p[2] * e[1], p[2] * e[0] - p[0] * e[2], p[0] * e[1] - p[1] * e[0]];
-      const age = T - born, col = WX_COL[kind], str = (0.55 + 0.45 * sev) * Math.min(1, age / 0.8, (born + life - T) / 0.8);
+      const age = T - born, col = WX_COL[kind], str = (0.55 + 0.45 * sev) * Math.min(1, age / 0.8, (born + life - T) / 0.8) * fadeEp;
       wxNear(p, chord, (i, qx, qy, qz) => {
         const ex = (qx * e[0] + qy * e[1] + qz * e[2]) * R_KM, ny = (qx * n[0] + qy * n[1] + qz * n[2]) * R_KM, d = Math.hypot(ex, ny) / R;
         if (d >= 1) return;
@@ -309,6 +323,17 @@
     WX.cv.getContext("2d").putImageData(WX.img, 0, 0);
     WX.built++; WX.key = WX.at + "|" + dith + "|" + (speed < WX_FAST) + "|" + sky;
   }
+  // take up the week the engine has reached: from its first day when it is to be played slowed, from today otherwise
+  function wxEpisode() { WX.ej = WX.j; WX.td = WX.td0 = WX.slow ? WX.j.first : Math.max(WX.j.first, Math.min(WX.j.first + WX.j.days, wxDay())); WX.tl = 0; WX.eps = (WX.eps || 0) + 1; }
+  // move the systems' own clock on by the time that has passed, never faster than WX_PACE
+  function wxClock(now) {
+    const real = DAYS * 1000 / SPEEDS[speed - 1], dt = WX.tl ? Math.min(0.5, (now - WX.tl) / 1000) : 0; WX.tl = now;
+    WX.slow = real > WX_PACE * 1.05;
+    if (!WX.ej) { wxEpisode(); return; }
+    if (!WX.slow) { const T = wxDay(); if (T >= WX.ej.first + WX.ej.days || T < WX.ej.first) wxEpisode(); else WX.td = T; return; }
+    WX.td += WX_PACE * dt;
+    if (WX.td >= WX.ej.first + WX.ej.days) wxEpisode();
+  }
   // laid over the ground in each copy (groundDraw), one pixel a tile, under the night
   function weatherLayer() {
     if (!wxOnNow() || !F) return null;
@@ -324,7 +349,7 @@
     if (!timer || !wxOnNow() || !F || document.hidden) return;
     wxPull(); if (!WX.j) return;
     if (speed >= WX_FAST && WX.key.startsWith(WX.at + "|" + (cw < NIGHT_DITHER) + "|false")) return;
-    wxBuild(); mapSoon();
+    wxClock(performance.now()); wxBuild(); mapWithBeat();
   }, 150);
   // what the weather has cost a region's harvest in its year, and what it does to its roads and
   // its quays this week, for the ground box of the region's page; nothing when it has cost little
@@ -354,7 +379,7 @@
     return out;
   };
   // ?bench: what the weather holds and has drawn, for tools/page/weather.js
-  if (BENCH) BENCH.weather = () => { if (wxOnNow() && F) wxPull(); const j = WX.j; return { on: wxOnNow(), at: WX.at, systems: j ? j.s.length : 0, kinds: j ? j.s.map(s => s[0]) : [], spells: j ? j.sp.map(s => [s[0], s[6]]) : [], built: WX.built, painted: WX.np, moving: WX.moving || 0, lost: j ? j.lost : null, grain: j ? j.gr : null, day: F ? wxDay() : 0, first: j ? j.first : 0 }; };
+  if (BENCH) BENCH.weather = () => { if (wxOnNow() && F) wxPull(); const j = WX.j; return { td: WX.td, day: F ? wxDay() : 0, slow: !!WX.slow, eps: WX.eps || 0, on: wxOnNow(), at: WX.at, systems: j ? j.s.length : 0, kinds: j ? j.s.map(s => s[0]) : [], spells: j ? j.sp.map(s => [s[0], s[6]]) : [], built: WX.built, painted: WX.np, moving: WX.moving || 0, lost: j ? j.lost : null, grain: j ? j.gr : null, day: F ? wxDay() : 0, first: j ? j.first : 0 }; };
 
   // ---------- the living map (M8 slice 4): towns and armies (items 398, 399) ----------
   // Raven, 4 Dec: "more visual detail on zoom, visual representations of standing armies".
@@ -461,7 +486,7 @@
   const rgbs = (c, k) => "rgb(" + Math.round(c[0] * k) + "," + Math.round(c[1] * k) + "," + Math.round(c[2] * k) + ")";
   // a drawing unit as the works' signs take it (10-map.js workMarks), so a town stands beside a
   // mine at the same scale
-  const livUnit = () => Math.max(1, Math.round(Math.min(cw, chh) / 3.2));
+  const livUnit = () => Math.max(1, Math.round(markCell() / 3.2));
   // where a town's houses stand round its middle, in units, and how far the town reaches up
   const TOWN_UP = 3;
   // how far the town standing on a tile reaches from its middle as it was last drawn, in units:
@@ -535,7 +560,7 @@
         else if (R.n % 2) { a = R.hi + lane; R.hi = a + w; } else { a = R.lo - lane - w; R.lo = a; }
         R.n++;
         const x = a - r * row, y = Math.round(a / 2 + r * row / 2) + up;
-        if (!free || free(x, y, it.g)) { out.push([it, x, y, r, a]); j++; break; }
+        if (!free || free(x, y, it.g, it)) { out.push([it, x, y, r, a]); j++; break; }
       }
     }
     return out;
@@ -543,18 +568,27 @@
   // everything built, laid out on the sheet: for each town its pictures, and the works on the land
   function builtPlan(near, works) {
     livingNow();
-    const shops = works ? shopsNow() : null, fwd = FLIP ? -1 : 1;
+    // (item 901: a turned copy of the plane lays its towns out turned, as it is seen on the flat map.
+    // On a projected map every mark is righted wherever its copy lies, and which copy a town is
+    // drawn from changes as the view moves, so there one layout serves every copy and a town
+    // keeps its buildings where they stand.)
+    const mc = markCell(), turned = FLIP && !pjOn(), shops = works ? shopsNow() : null, fwd = turned ? -1 : 1;
     const u = livUnit(), p = Math.max(1, Math.round(u / 2)), pl = Math.max(1, p - 1), lane = Math.max(2, Math.round(TOWN_LANE * u)), row = Math.round(TOWN_ROW * u), gap = Math.max(1, lane >> 1);
-    const key = [near, works, FLIP, u, cw, chh, WAY.shopKey, works ? F.lv.map(l => l ? l[1] + "." + l[2] : "").join(",") : ""].join("|");
-    if (LIV.lay && LIV.lay.F === F && LIV.lay.key === key) return LIV.lay;
-    const S = sheetNew(), at = i => [fwd * (i % W + 0.5) * cw, fwd * (((i / W) | 0) + 0.5) * chh];
+    const key = [near, works, turned, u, mc, WAY.shopKey, works ? F.lv.map(l => l ? l[1] + "." + l[2] : "").join(",") : ""].join("|");
+    // (item 851: the plan was kept for one reading of the world only, and the world is read again at
+    // every beat, so every town was laid out again five times a second at the top speed. It is kept
+    // now for as long as what it is laid out from stands: the works ordered, the towns with their
+    // houses and orders, and each region's order.)
+    const sig = (F.wk || []).map(w => w[0] + ":" + w[1]).join(",") + "|" + LIV.towns.map(t => t.join(":")).join(",") + "|" + F.r.map(r => r ? r[0] : "-").join("");
+    if (LIV.lay && LIV.lay.w === world && LIV.lay.sig === sig && LIV.lay.key === key) { LIV.lay.F = F; LIV.kept = (LIV.kept || 0) + 1; return LIV.lay; }
+    const S = sheetNew(), at = i => [fwd * (i % W + 0.5) * mc, fwd * (((i / W) | 0) + 0.5) * mc];
     let passed = 0;   // places left empty because the ground was another's
     const take = (X, Y) => (x, y, g) => { const R = groundAt(X + x, Y + y, g); if (!sheetFree(S, R, gap)) { passed++; return false; } sheetTake(S, R); return true; };
     // first the realms' works going up or standing (10-map.js workMarks: the signs of what was
     // ordered built, each at its own cell), since those say where a thing is; then the works on
     // the land, each at its tile; one whose ground is another's stands a little along
     // (a picture's size is the same by day and by night, so the day's is measured)
-    const land = [], signs = [], spx = Math.max(1, Math.round(Math.min(cw, chh) / 6.4));
+    const land = [], signs = [], spx = Math.max(1, Math.round(mc / 6.4));
     (F.wk || []).forEach((w, n) => {
       if (!WORK_SIGN[w[1]]) return;
       const c = workSprite(w[1], 5, false, spx, false), g = picGround(c), [X, Y] = at(w[0]), free = take(X, Y);
@@ -583,9 +617,15 @@
       if (near) { for (const [k, c] of blocks) pics.push({ q: ["works", k, c], g: wg(k, c) }); for (let h = 0; h < Math.min(6, houses); h++) pics.push({ q: ["house"], g: hg }); }
       else if (blocks.length) { const top = blocks.slice().sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]; pics.push({ q: ["works", top[0], top[1]], g: wg(top[0], top[1]) }); }
       else pics.push({ q: ["house"], g: hg });
-      const [X, Y] = at(i); towns[n] = townPlan(pics, lane, row, u, take(X, Y));
+      // (item 900; Raven, 23 Dec: "some of my city's buildings appear on the sea". A place whose
+      // ground's middle lies on water, the sea's or a lake's, is not taken: the picture tries the
+      // town's next place, as it does where the ground is another's. The seat's own mark stays.)
+      const [X, Y] = at(i), free = take(X, Y), inv = pjOn() ? pjMarkTiles(i) : (mx, my) => [fwd * mx / cw, fwd * my / chh], x0 = i % W + 0.5, y0 = ((i / W) | 0) + 0.5;
+      const dry = (x, y, g, it) => { if (!inv || it.q[0] === "sign") return true; const t = inv(x + (g[0] + g[1]) / 2, y + (g[0] - g[1]) / 4), j = planeTile(x0 + t[0], y0 + t[1]); return GR.h8[j] > 0 && !GR.lake[j]; };
+      towns[n] = townPlan(pics, lane, row, u, (x, y, g, it) => dry(x, y, g, it) && free(x, y, g));
     }
-    return (LIV.lay = { F, key, towns, land, signs, spx, taken: S.n, passed });
+    LIV.laid = (LIV.laid || 0) + 1;
+    return (LIV.lay = { F, w: world, sig, key, towns, land, signs, spx, taken: S.n, passed });
   }
   // everything built is queued here and drawn in one pass, back to front (livingWorks ends it)
   const builtPut = (key, cx, cy, pad, draw, what) => LIV.queue.push([key, LIV.queue.length, cx, cy, pad, draw, what]);
@@ -597,8 +637,8 @@
   }
   function livingTowns(ctx) {
     LIV.queue = []; LIV.pics = []; LIV.plan = []; LIV.reach = new Map();
-    if (cw < TOWN_NEAR || !GR) return;
-    const u = livUnit(), near = cw >= HOUSES_NEAR, works = cw >= BUILD_NEAR && !!F.lv, p = Math.max(1, Math.round(u / 2));
+    if (markCell() < TOWN_NEAR || !GR) return;
+    const u = livUnit(), near = markCell() >= HOUSES_NEAR, works = markCell() >= BUILD_NEAR && !!F.lv, p = Math.max(1, Math.round(u / 2));
     const lay = builtPlan(near, works), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, fwd = FLIP ? -1 : 1;
     LIV.towns.forEach(([i, houses, mode, seat], n) => {
       const plan = lay.towns[n]; if (!plan) return;
@@ -694,6 +734,20 @@
   // the banners, over the works: a pole in the land's ivory and a flag in the realm's own
   // order's colour, your own with a gilt finial (a pale flag would read as a white one), and
   // near, a pip for every ARMY_PIP of its strength under the flag, in rows of five
+  // where the towns and the armies' flags stand on the sheet, for the names to keep off (item 979)
+  const armyOff = (i, pw, wide) => Math.max(cw / 2, (townSide(i) + 0.6) * livUnit()) + pw + 2 + wide;
+  function mapThings() {
+    // each as it is seen, from its tile's middle: left, top, right, bottom (a turned copy's sheet is turned with it)
+    const out = [], u = livUnit(), k = FLIP ? -1 : 1, put = (i, l, t, r, b) => { const x = (i % W + 0.5) * cw, y = (((i / W) | 0) + 0.5) * chh; if (seen(x, y, 300)) out.push([x + Math.min(k * l, k * r), y + Math.min(k * t, k * b), x + Math.max(k * l, k * r), y + Math.max(k * t, k * b)]); };
+    if (markCell() >= HOUSES_NEAR && LIV.reach) for (const [i, R] of LIV.reach) put(i, -R[0] * u, -R[2] * u, R[1] * u, R[3] * u);
+    if (cw >= ARMY_NEAR && LIV.armies) {
+      const b = Math.max(1.5, cw / 4), pips = cw >= PIPS_NEAR, st = Math.max(2, Math.round(b * 0.6)) + 3, pw = Math.max(1, Math.round(b / 2)), wide = Math.max(3 * b, pips ? 5 * st : 0);
+      for (const [i] of LIV.armies) { const off = armyOff(i, pw, wide); put(i, -off - 2, -5 * b - 2, -off + wide + pw, 0); }
+    }
+    if (debatesOn()) for (const b of F.bl) { const i = debateTown(b[0]), cy = (townUp(i) + 2) * u; put(i, -4 * u, -cy - 2.6 * u, 4 * u, -cy + 2.5 * u); }
+    if (picketsOn()) F.r.forEach((_, r) => { const n = picketCount(r); if (!n) return; const i = picketTown(r); if (i >= 0) { const y0 = (townDown(i) + 0.5) * u; put(i, -n * u, y0 - 2.6 * u, n * u + u, y0 + 2 * u); } });
+    return out;
+  }
   function livingArmies(ctx) {
     if (cw < ARMY_NEAR || !GR) return;
     livingNow();
@@ -702,7 +756,7 @@
     // the seat's mark and its town stay clear
     const q = Math.max(2, Math.round(b * 0.6)), st = q + 3, pw = Math.max(1, Math.round(b / 2));
     for (const [i, m, p] of LIV.armies) {
-      const off = Math.max(cw / 2, (townSide(i) + 0.6) * livUnit()) + pw + 2 + Math.max(3 * b, pips ? 5 * st : 0);
+      const off = armyOff(i, pw, Math.max(3 * b, pips ? 5 * st : 0));
       const x = i % W, y = (i / W) | 0, col = MODE_COL[polMode(p)] || C("fg");
       upright(ctx, Math.round((x + 0.5) * cw + (FLIP ? off : -off)), Math.round(y * chh + chh / 2), () => {
         LIV.drawn[1]++;
@@ -724,6 +778,8 @@
   // ?bench: what the living map holds, for tools/page/living.js
   if (BENCH) BENCH.worksPx = () => LIV.worksPx || null;
   // ?bench: every town picture as it stands: [town, kind, row, place along the row, width, depth, screen x, screen y]
+  // (bench: on the flat map, how many of the towns' pictures other than a seat's mark stand with their ground's middle on water, of how many)
+  if (BENCH) BENCH.townsWet = () => { if (pjOn() || !LIV.lay) return [-1, 0]; let wet = 0, all = 0; const f = LIV.lay.key.split("|")[2] === "true" ? -1 : 1; LIV.towns.forEach(([i], n) => (LIV.lay.towns[n] || []).forEach(([it, x, y]) => { if (it.q[0] === "sign") return; all++; const g = it.g, j = planeTile(i % W + 0.5 + f * (x + (g[0] + g[1]) / 2) / cw, ((i / W) | 0) + 0.5 + f * (y + (g[0] - g[1]) / 4) / chh); if (!(GR.h8[j] > 0 && !GR.lake[j])) wet++; })); return [wet, all]; };
   if (BENCH) BENCH.townRows = sizes => townPlan(sizes.map(g => ({ g })), 10, 28, 7).map(x => x.slice(1));
   if (BENCH) BENCH.builtLeft = () => { const l = LIV.lay; if (!l) return null; let got = 0; LIV.towns.forEach((t, n) => { if (!l.towns[n]) return; got += l.towns[n].length; }); return { taken: l.taken, towns: got, land: l.land.length, moved: l.land.filter(x => x[5]).length, passed: l.passed }; };
   if (BENCH) BENCH.builtPass = () => { drawMap(); return (LIV.passed || []).slice(); };
@@ -771,25 +827,43 @@
   const WAY = { trees: null, links: null, roadKey: "", roads: null, order: null, fieldKey: "", fields: null, pats: null, marks: null, shops: null, shopKey: "", sprites: new Map(), icons: new Map() };
   function wayReset() { Object.assign(WAY, { idle: 0, trees: null, links: null, roadKey: "", roads: null, order: null, fieldKey: "", fields: null, pats: null, marks: null, shops: null, shopKey: "" }); WAY.sprites.clear(); }
   // the cheapest way over land, round the lakes, dearer up a slope and across a great river
-  let WD = null, WP = null, WS = null, wStamp = 0;
+  // (item 980: a search is an object that can be left and taken up again, so a long one can be made in short turns; its
+  // book is the three tables below, and a search left half made keeps a book of its own)
+  let WBOOK = null;
+  const wayBook = () => ({ D: new Float64Array(W * H), P: new Int32Array(W * H), S: new Int32Array(W * H), stamp: 0 });   // (in float64: a cost rounded to float32 on the way in compared unequal on the way out, and the search churned)
   const wayCost = (i, j, diag) => (diag ? 1.41 : 1) * (1 + 10 * Math.abs(GR.h8[j] - GR.h8[i]) / 120 + 2 * Math.max(0, GR.h8[j] / 120 - 0.3)) + ((GR.riv[j] & 3) >= 2 ? 0.8 : 0);
-  function wayTree(src, ok, stop, cost = wayCost) {
-    const N = W * H; if (!WD) { WD = new Float64Array(N); WP = new Int32Array(N); WS = new Int32Array(N); }   // (in float64: a cost rounded to float32 on the way in compared unequal on the way out, and the search churned)
-    const st = ++wStamp, hc = [0], hi = [src]; WD[src] = 0; WP[src] = -1; WS[src] = st;
-    const push = (c, i) => { let k = hc.length; hc.push(c); hi.push(i); while (k > 0) { const p = (k - 1) >> 1; if (hc[p] <= hc[k]) break; [hc[p], hc[k]] = [hc[k], hc[p]]; [hi[p], hi[k]] = [hi[k], hi[p]]; k = p; } };
-    const pop = () => { const c = hc[0], i = hi[0], lc = hc.pop(), li = hi.pop(); if (hc.length) { hc[0] = lc; hi[0] = li; let k = 0; for (;;) { const a = 2 * k + 1, b = a + 1; let m = k; if (a < hc.length && hc[a] < hc[m]) m = a; if (b < hc.length && hc[b] < hc[m]) m = b; if (m === k) break; [hc[m], hc[k]] = [hc[k], hc[m]]; [hi[m], hi[k]] = [hi[k], hi[m]]; k = m; } } return [c, i]; };
-    while (hc.length) {
-      const [d, i] = pop(); if (d > WD[i]) continue; if (i === stop) break;
-      for (let k = 0; k < 8; k++) {
-        const j = gnb(i, k); if (!ok(j)) continue;
-        const nd = d + cost(i, j, k >= 4);
-        if (WS[j] !== st || nd < WD[j]) { WS[j] = st; WD[j] = nd; WP[j] = i; push(nd, j); }
+  function wayOpen(book, src, ok, stop, cost) {
+    const st = ++book.stamp; book.D[src] = 0; book.P[src] = -1; book.S[src] = st;
+    return { book, st, ok, stop, cost, hc: [0], hi: [src] };
+  }
+  // carries a search on for about `ms`, or to its end if none is given; true when it is done
+  function wayRun(w, ms) {
+    const { ok, stop, cost, hc, hi, st } = w, { D, P, S } = w.book, till = ms ? performance.now() + ms : 0;
+    for (let n = 1; hc.length; n++) {
+      if (till && !(n & 127) && performance.now() > till) return false;
+      // the cheapest tile off the heap
+      const d = hc[0], i = hi[0], lc = hc.pop(), li = hi.pop(), len = hc.length;
+      if (len) { let k = 0; for (;;) { const a = 2 * k + 1, b = a + 1; let m = k, c = lc; if (a < len && hc[a] < c) { m = a; c = hc[a]; } if (b < len && hc[b] < c) m = b; if (m === k) break; hc[k] = hc[m]; hi[k] = hi[m]; k = m; } hc[k] = lc; hi[k] = li; }
+      if (d > D[i]) continue; if (i === stop) break;
+      for (let q = 0; q < 8; q++) {
+        const j = gnb(i, q); if (!ok(j)) continue;
+        const nd = d + cost(i, j, q >= 4);
+        if (S[j] !== st || nd < D[j]) {
+          S[j] = st; D[j] = nd; P[j] = i;
+          let k = hc.length; hc.push(nd); hi.push(j);
+          while (k > 0) { const p = (k - 1) >> 1; if (hc[p] <= nd) break; hc[k] = hc[p]; hi[k] = hi[p]; k = p; }
+          hc[k] = nd; hi[k] = j;
+        }
       }
     }
-    return st;
+    return true;
+  }
+  function wayTree(src, ok, stop, cost = wayCost) {
+    if (!WBOOK || WBOOK.D.length !== W * H) WBOOK = wayBook();
+    const w = wayOpen(WBOOK, src, ok, stop, cost); wayRun(w); return w;
   }
   // the way back from a tile to the tree's root, or null if the tree never reached it
-  function wayBack(st, from) { if (WS[from] !== st) return null; const out = []; for (let i = from, n = 0; i >= 0 && n < 4000; i = WP[i], n++) out.push(i); return Int32Array.from(out); }
+  function wayBack(w, from) { const { S, P } = w.book; if (S[from] !== w.st) return null; const out = []; for (let i = from, n = 0; i >= 0 && n < 4000; i = P[i], n++) out.push(i); return Int32Array.from(out); }
   const landOf = (j, a, b) => GR.h8[j] > 0 && !GR.lake[j] && (world.region[j] === a || world.region[j] === b);
   // found once a world: each region's ways from its places to its seat, and from each seat to the
   // seats of the regions beside it
@@ -811,6 +885,25 @@
     for (const [, kind, b, reg] of F.wk || []) if (kind === 1 && b) built[reg]++;
     return world.regions.map((g, r) => built[r] ? (F.r[r] && F.r[r][3] >= ROAD_RAIL ? 2 : 1) : 0);
   }
+  // (item 904) Raven's reports, 23 Dec 2026: the first drawing of the map after a game opens held
+  // the page 350 to 520 ms. Profiled, most of it is three tables that hang on the world alone and
+  // were made inside that first drawing: every tile's place on the sphere with the weather's cells
+  // over it, each region's places, and the ways between them. Thesis: make them when first wanted.
+  // Counter: they are first wanted all at once, in the frame the player is watching for. Synthesis:
+  // they are made one at a time while the page is idle, as soon as a world stands (the start
+  // screen, or the moments after a saved game opens), and the first drawing finds them ready. The
+  // same tables, made by the same calls: nothing drawn changes.
+  const WARM = { of: null, step: 0, n: 0 };
+  const warmIdle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1200 }) : setTimeout(f, 60);
+  function livingWarm() {
+    if (!GR || !world || !LOOP || WARM.of === GR) return;
+    const of = WARM.of = GR; WARM.step = 0;
+    const steps = [() => nightPos(), () => wxCells(), () => townSites(), () => wayFind(), () => gstreams()];
+    const next = () => { if (GR !== of || WARM.step >= steps.length) return; try { steps[WARM.step++](); WARM.n++; } catch (e) { return; } warmIdle(next); };
+    warmIdle(next);
+  }
+  setInterval(livingWarm, 500);
+  if (BENCH) BENCH.warm = () => ({ steps: WARM.n, done: WARM.of === GR && WARM.step >= 4, night: !!NIGHT.pos, cells: !!WX.cells, ways: !!WAY.trees });
   // the roads as three paths in tile units, one a grade, kept until the towns or grades change
   function wayPaths() {
     wayFind(); livingNow();
@@ -944,7 +1037,7 @@
     }
     g.fillStyle = "rgba(168,206,198,0.5)"; g.fill(crest);
   }
-  setInterval(() => { if (timer && F && LOOP && !document.hidden && GL === "terrain") { WAVE.step++; mapSoon(); } }, 700);
+  setInterval(() => { if (timer && F && LOOP && !document.hidden && GL === "terrain") { WAVE.step++; mapWithBeat(); } }, 700);
   if (BENCH) BENCH.waves = () => WAVE.step;
 
   function livingGround(g, s, k) {
@@ -960,7 +1053,8 @@
       g.strokeStyle = "rgba(40,36,32,0.6)"; g.lineWidth = px(Math.max(3.4, dev / 4)); g.stroke(road);
       g.strokeStyle = "rgba(214,198,164,1)"; g.lineWidth = px(Math.max(2, dev / 7)); g.stroke(road);
       g.strokeStyle = "rgba(29,32,33,0.95)"; g.lineWidth = px(Math.max(2, dev / 6)); g.stroke(rail);
-      g.setLineDash([px(1), px(Math.max(2, dev / 4))]); g.strokeStyle = "rgba(146,131,116,1)"; g.lineWidth = px(Math.max(3, dev / 3.5)); g.stroke(rail); g.setLineDash([]);
+      // (item 976: with round ends each sleeper came out a ball and the line a string of beads)
+      g.lineCap = "butt"; g.setLineDash([px(Math.max(1, dev / 18)), px(Math.max(2, dev / 7))]); g.strokeStyle = "rgba(146,131,116,1)"; g.lineWidth = px(Math.max(3, dev / 4)); g.stroke(rail); g.setLineDash([]);
     }
     g.restore();
   }
@@ -975,7 +1069,9 @@
     const n = rows[0].length, m = rows.length, Wf = n * p, Dp = D * p, off = Math.floor(Dp / 2) + 1;
     const cwid = Wf + Dp + 2, chgt = off + m * p + Math.floor(Wf / 2) + 2;
     const c = document.createElement("canvas"); c.width = cwid; c.height = chgt;
-    const x = c.getContext("2d"), im = x.createImageData(cwid, chgt), d = im.data;
+    // (item 864: these pictures are also read back as image addresses for the pages, which on a
+    // graphics card waits on the card; `READ` has the browser keep them in memory. Same pixels.)
+    const x = c.getContext("2d", READ), im = x.createImageData(cwid, chgt), d = im.data;
     const put = (X, Y, rgb) => { if (X < 0 || Y < 0 || X >= cwid || Y >= chgt) return; const o = (Y * cwid + X) * 4; d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2]; d[o + 3] = 255; };
     const sh = (rgb, f) => rgb.map(v => Math.min(255, Math.round(v * f)));
     const fy = X => off + Math.floor(X / 2);   // the near face's top, at column X: it falls toward the near corner
@@ -1077,13 +1173,13 @@
   }
   // the mines and fuel works, and the shops beside the towns, drawn with the towns
   function livingWorks(ctx) {
-    if (cw < BUILD_NEAR || !GR || !F.lv) { builtDraw(ctx); return; }
+    if (markCell() < BUILD_NEAR || !GR || !F.lv) { builtDraw(ctx); return; }
     // (item 743: a mine or a fuel works out on the land is drawn a step smaller than a town's
     // blocks. At the towns' own unit one works stood as large as the town beside it, since a town
     // at the middle zooms is a single block; the movers were scaled down for the same reason.)
     const u = livUnit(), pt = Math.max(1, Math.round(u / 2)), p = Math.max(1, pt - 1), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, marks = markSites();
     LIV.worksPx = [pt, p];
-    const fwd = FLIP ? -1 : 1, lay = builtPlan(cw >= HOUSES_NEAR, true);
+    const fwd = FLIP ? -1 : 1, lay = builtPlan(markCell() >= HOUSES_NEAR, true);
     // (each stands with the middle of its picture over its tile's middle, half a unit down, or a
     // little along where that ground was another's: builtPlan)
     for (const [i, kind, mode, lx, ly] of lay.land) {
@@ -1122,8 +1218,15 @@
   // each good's colour, from the pack's palette: grain's gold, fuel's soot, ore's iron, cloth,
   // tools, arms, luxuries, data
   const GOOD_INK = ["yellow", "gray", "blue", "aqua", "orange", "red", "purple", "green"];
-  const TRADE = { key: "", j: null, t: 0, g: 0, at: [], land: null, sea: new Map(), seaIdle: 0, cars: null, carsKey: "", drawn: 0 };
-  function tradeReset() { Object.assign(TRADE, { key: "", j: null, land: null, cars: null, carsKey: "", seaIdle: 0 }); TRADE.sea.clear(); }
+  const TRADE = { key: "", j: null, t: 0, g: 0, at: [], land: null, sea: new Map(), seaIdle: 0, seaBook: null, turns: 0, cars: null, carsKey: "", drawn: 0 };
+  // (?bench: the sea ways found so far in short turns, how many are still wanted, and how many of
+  // those found differ from the same search made in one go)
+  if (BENCH) BENCH.seaWays = check => {
+    const say = w => w && [...w.xs].join() + "|" + [...w.ys].join(), book = check ? wayBook() : null; let off = 0;
+    if (check) for (const [k, way] of TRADE.sea) { const a = Math.floor(k / 1000), b = k % 1000, w = seaOpen(book, a, b); wayRun(w); if (say(seaPath(w, b)) !== say(way)) off++; }
+    return { found: TRADE.sea.size, sailed: [...TRADE.sea.values()].filter(Boolean).length, left: TRADE.j ? TRADE.j.l.filter(l => l[2] && !TRADE.sea.has(l[0] * 1000 + l[1])).length : -1, turns: TRADE.turns, off };
+  };
+  function tradeReset() { Object.assign(TRADE, { key: "", j: null, land: null, cars: null, carsKey: "", seaIdle: 0, seaBook: null }); TRADE.sea.clear(); }
   // the engine's last market, read again only when a week has passed
   function tradePull() {
     if (!F) return null;
@@ -1152,23 +1255,41 @@
   }
   // the ways between seats by land (found with the roads), and by sea, found when first wanted:
   // the cheapest way from seat to seat over the region's own land and the open sea
+  const seaWet = j => GR.h8[j] <= 0 && !GR.lake[j];
+  function seaOpen(book, a, b) {
+    const sites = townSites(), cost = (i, j, diag) => (diag ? 1.41 : 1) * (seaWet(j) ? 0.5 : wayCost(i, j, false));
+    return wayOpen(book, sites[a][0], q => seaWet(q) || landOf(q, a, b), sites[b][0], cost);
+  }
+  // a ship sails from shore to shore: the legs over land to the seats are left to the carts
+  function seaPath(w, b) {
+    const p = wayBack(w, townSites()[b][0]); let k0 = -1, k1 = -1;
+    if (p) for (let k = 0; k < p.length; k++) if (seaWet(p[k])) { if (k0 < 0) k0 = k; k1 = k; }
+    return k1 - k0 >= 2 ? carPath(p.slice(Math.max(0, k0 - 1), k1 + 2)) : null;
+  }
   function seaWays(j) {
     const want = j.l.filter(l => l[2] && !TRADE.sea.has(l[0] * 1000 + l[1]));
+    TRADE.seaJ = j;
     if (!want.length || TRADE.seaIdle) return;
-    TRADE.seaIdle = 1;
-    (window.requestIdleCallback || setTimeout)(() => {
-      TRADE.seaIdle = 0; if (!GR || !started) return;
-      const sites = townSites(), wet = j => GR.h8[j] <= 0 && !GR.lake[j];
-      const cost = (i, j, diag) => (diag ? 1.41 : 1) * (wet(j) ? 0.5 : wayCost(i, j, false));
-      for (const [a, b] of want) {
-        const st = wayTree(sites[a][0], q => wet(q) || landOf(q, a, b), sites[b][0], cost), p = wayBack(st, sites[b][0]);
-        // a ship sails from shore to shore: the legs over land to the seats are left to the carts
-        let k0 = -1, k1 = -1; if (p) for (let k = 0; k < p.length; k++) if (wet(p[k])) { if (k0 < 0) k0 = k; k1 = k; }
-        TRADE.sea.set(a * 1000 + b, k1 - k0 >= 2 ? carPath(p.slice(Math.max(0, k0 - 1), k1 + 2)) : null);
-      }
-      TRADE.cars = null;
-    });
+    // (items 933 and 980. All the ways wanted were found in one idle task, and one frame just after a game opened took
+    // 1933 ms; then one way a task, each still a search over the world's waters of 60 to 120 ms, two or three times that
+    // on a slow machine, and a game's first half minute held one every quarter second. Now a search is carried on for
+    // SEA_TURN ms at a time and left where it stands. The same ways, found in the same order.)
+    const run = TRADE.seaIdle = { of: GR }, [a, b] = want[0];
+    const soon = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 30);
+    let w = null;
+    const turn = () => {
+      if (TRADE.seaIdle !== run) return;
+      if (GR !== run.of || !started) { TRADE.seaIdle = 0; TRADE.seaBook = null; return; }
+      if (!w) w = seaOpen(TRADE.seaBook || (TRADE.seaBook = wayBook()), a, b);
+      TRADE.turns++; if (!wayRun(w, SEA_TURN)) { soon(turn); return; }
+      TRADE.sea.set(a * 1000 + b, seaPath(w, b));
+      TRADE.seaIdle = 0;
+      // (the ships set out when the last of the ways is found; until then the next search follows at once)
+      if (want.length > 1 && TRADE.seaJ) seaWays(TRADE.seaJ); else { TRADE.cars = null; TRADE.seaBook = null; }
+    };
+    soon(turn);
   }
+  const SEA_TURN = 5;   // ms
   // the caravans of this week: [way, good, forward, phase, kind, tiles a second, lane] (kind: 0
   // cart, 1 train, 2 ship)
   function tradeCars() {
@@ -1512,7 +1633,7 @@
   function tradeKey() {
     // (each good is its sign alone, but the one shown, which carries its name: the key is one line)
     const pick = (world.goods || []).map((n, g) => '<button type="button" class="badge" data-tradeg="' + g + '" aria-pressed="' + (g === TRADE.g) + '" aria-label="' + esc(n) + '" title="' + esc(n) + '" style="--b:var(--' + GOOD_INK[g] + ')">' + GOOD_GLYPH[g] + (g === TRADE.g ? " " + esc(n) : "") + "</button>").join("");
-    return '<span class="tgoods">' + pick + "</span> " + [["red", "short"], ["orange", "dear"], ["aqua", "cheap"]].map(([c, l]) => '<span><i style="background:var(--' + c + ')"></i>' + l + "</span>").join(" ") + " <span>rays: wider is more, dashed by sea, marks run to the buyer</span>";
+    return '<span class="tgoods">' + pick + "</span> " + [["red", "short"], ["orange", "dear"], ["aqua", "cheap"]].map(([c, l]) => '<span><i style="background:var(--' + c + ')"></i>' + l + "</span>").join(" ");
   }
   $("key").addEventListener("click", e => { const b = e.target.closest("[data-tradeg]"); if (!b) return; TRADE.g = +b.dataset.tradeg; drawMap(); });
   // a region's line in the map's tooltip, in the Trade chart
@@ -1538,7 +1659,7 @@
   const PICKET_SHARE = 0.05, PICKET_MAX = 10;
   const PICKETS = { drawn: 0 };
   const picketCount = r => { const out = F.r[r] ? F.r[r][18] || 0 : 0; return out > 0.004 ? Math.min(PICKET_MAX, Math.ceil(out / PICKET_SHARE - 1e-9)) : 0; };
-  const picketsOn = () => LOOP && started && !!GR && !!F && !chartOn() && !!SL[4] && cw >= TOWN_NEAR && F.r.some((s, r) => picketCount(r) > 0);
+  const picketsOn = () => LOOP && started && !!GR && !!F && !chartOn() && !!SL[4] && markCell() >= TOWN_NEAR && F.r.some((s, r) => picketCount(r) > 0);
   // where a region's pickets stand: its largest town but the seat's, or the seat's where it has
   // only the one
   function picketTown(r) {
@@ -1581,7 +1702,7 @@
   const DEBATE_BENCHES = 9, DEBATE_STALL = 0.02;
   const DEBATES = { drawn: 0 };
   const debateAyes = b => Math.max(0, Math.min(DEBATE_BENCHES, Math.round(DEBATE_BENCHES * (b[1] + 0.5) / 1.5)));
-  const debatesOn = () => LOOP && started && !!GR && !!F && !chartOn() && !!SL[3] && cw >= TOWN_NEAR && (F.bl || []).length > 0;
+  const debatesOn = () => LOOP && started && !!GR && !!F && !chartOn() && !!SL[3] && markCell() >= TOWN_NEAR && (F.bl || []).length > 0;
   // where a seat's house stands: its seat's town, or its seat where the town is not drawn
   function debateTown(r) {
     livingNow();
@@ -1664,10 +1785,10 @@
   function livingFloats(ctx) {
     if (!floatsOn()) return;
     const age = still ? FLOAT_RISE : Math.min(FLOAT_RISE, Math.max(0, TRADE.t - FLOAT.t0)), k = age / FLOAT_RISE, ease = 1 - (1 - k) * (1 - k);
-    const px = cw >= TOWN_NEAR * 2 ? 16 : 12, font = px + "px " + C("font-display"), u = livUnit();
+    const px = markCell() >= TOWN_NEAR * 2 ? 16 : 12, font = px + "px " + C("font-display"), u = livUnit();
     const n = new Map();
     for (const [r, words, col] of FLOAT.list) {
-      if (!(F.r[r] && F.r[r][14]) && cw < TOWN_NEAR) continue;
+      if (!(F.r[r] && F.r[r][14]) && markCell() < TOWN_NEAR) continue;
       const line = n.get(r) || 0; n.set(r, line + 1);
       const [x, y] = world.regions[r].cap;
       upright(ctx, Math.round((x + 0.5) * cw), Math.round((y + 0.5) * chh), () => {
@@ -1712,7 +1833,7 @@
   var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1, corona: 2 };
   try { Object.assign(VIEW, JSON.parse(localStorage.getItem("strata-view") || "{}")); } catch (e) {}
   function viewApply() {
-    const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis);
+    const fr = $("frame"); fr.style.setProperty("--uis", VIEW.uis); snug();
     document.body.classList.toggle("dense", !!VIEW.dense); document.body.classList.toggle("calm", !!VIEW.calm);
     try { localStorage.setItem("strata-view", JSON.stringify(VIEW)); } catch (e) {}
   }

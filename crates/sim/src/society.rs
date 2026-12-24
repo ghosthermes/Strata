@@ -92,6 +92,10 @@ impl ClassKind {
             ClassKind::Landlords => "landlords",
         }
     }
+    /// The class inside a sentence: "the landlords", but "capital".
+    pub fn named(self) -> String {
+        if self == ClassKind::Capital { self.name().to_string() } else { format!("the {}", self.name()) }
+    }
     /// Does this class own or command the means of production?
     pub fn rules(self) -> bool {
         matches!(self, ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre)

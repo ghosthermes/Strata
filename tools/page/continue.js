@@ -37,6 +37,19 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('a returning player opens on the title menu', s.title && s.ids[0] === 'continue', s);
   check('and no world was made to show it', !s.world, s);
   const badges = await p.$$eval('#continue .badge', xs => xs.map(x => x.textContent));
+  // plain rows (item 887): only Continue and About carry a line under the name; the rest say theirs in a tip
+  const rows = await p.$$eval('#card .decs button', xs => xs.map(x => ({ id: x.id, small: (x.querySelector('small') || {}).textContent || '', tip: x.getAttribute('title') || x.dataset.tip || x.dataset.owntip || '', h: x.getBoundingClientRect().height })));
+  check('only Continue and About carry a line under the name', rows.filter(r => r.small).map(r => r.id).join() === 'continue,titleabout' && !(await p.evaluate(() => (JSON.parse(localStorage.getItem('strata-slots') || '[]') || []).length)) && /^version [0-9.]+$/.test(rows.find(r => r.id === 'titleabout').small), rows);
+  // Load game counts the games kept by name, the same ones its window lists
+  const reopen = async () => { await p.click('#titleabout'); await p.waitForTimeout(200); await p.click('#goon'); await p.waitForSelector('#loadgame'); };
+  await p.evaluate(() => localStorage.setItem('strata-slots', JSON.stringify([{ name: 'First', realm: 'A', mode: 1, y: 81, mo: 0, d: 1, at: Date.now(), v: '0', code: 'STRATA.x' }, { name: 'Second', realm: 'B', mode: 2, y: 82, mo: 0, d: 1, at: Date.now(), v: '0', code: 'STRATA.y' }])));
+  await reopen();
+  const lg = await p.$eval('#loadgame', x => (x.querySelector('small') || {}).textContent || '');
+  await p.click('#loadgame'); await p.waitForTimeout(200); const listed = await p.$$eval('#card .slot', xs => xs.length); await p.click('#goon'); await p.waitForSelector('#loadgame');
+  check('Load game says how many saves its window lists', listed === 2 && lg === '2 saves', { listed, lg });
+  await p.evaluate(() => localStorage.removeItem('strata-slots')); await reopen();
+  check('and nothing with none kept', !(await p.$('#loadgame small')), 0);
+  check('the plain rows are shorter than Continue', rows.filter(r => !r.small).every(r => r.h < rows[0].h * 0.7), rows.map(r => r.h));
   check('Continue names the realm and the date', badges[0] === kept.meta.realm && /^Y \d+ · \d{2} [A-Z][a-z]{2}$/.test(badges[1]), badges);
   await p.click('#loadgame'); await p.waitForTimeout(200); await p.click('#goon'); await p.waitForTimeout(200);
   s = await shown(); check('Load game goes back to the title menu', s.title && s.ids[0] === 'continue' && !s.world, s);
@@ -66,6 +79,8 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('the theme picked on the menu is the game\'s', (await p.evaluate(() => JSON.parse(localStorage.getItem('strata-game')).theme)) === pack0, pack0);
   check('and it plays on', (await p.evaluate(() => __strata.frame().d + 30 * __strata.frame().mo + 360 * __strata.frame().y)) > kept.f.d + 30 * kept.f.mo + 360 * kept.f.y, 0);
   // an autosave from before this build has no line beside it: Continue is still there, its year counted
+  // (taken away on the title menu: a page left with a game running keeps it, line and all, item 990)
+  await p.goto('about:blank'); await p.goto(PAGE); await p.waitForSelector('#continue', { timeout: 60000 });
   await p.evaluate(() => { localStorage.removeItem('strata-save-meta'); });
   await p.goto('about:blank'); await p.goto(PAGE); await p.waitForSelector('#continue', { timeout: 60000 });
   const old = await p.$$eval('#continue .badge', xs => xs.map(x => x.textContent));

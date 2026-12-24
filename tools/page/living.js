@@ -22,7 +22,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 60000 });
   // a world eighty years on, where wars are more often under way
-  await p.click('[data-era="80"]'); await p.waitForTimeout(1500);
+  await p.click('[data-era="80"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.click('#begin'); await p.waitForTimeout(800);
   await p.mouse.move(5, 5);
   const L = await p.evaluate(() => STRATA_BENCH.living());
@@ -64,6 +64,8 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.evaluate(i => STRATA_BENCH.look(i, 16), seat); await p.waitForTimeout(300);
   const near = await p.evaluate(() => STRATA_BENCH.livingDrawn());
   ok(near[2] > 0 && near[1] > 0, `near, the seat's own town is drawn beside its banner (${near})`);
+  // item 900 (Raven, 23 Dec: "some of my city's buildings appear on the sea"): no house or works takes ground whose middle is water
+  { const [wet, all] = await p.evaluate(() => STRATA_BENCH.townsWet()); ok(wet === 0 && all > 100, `no town sets a building on water (${wet} of ${all} pictures)`); }
   await p.evaluate(i => STRATA_BENCH.look(i, 9), seat); await p.waitForTimeout(300);
   const nine = await p.evaluate(() => STRATA_BENCH.livingDrawn());
   ok(nine[3] > 0, `nearer, the buildings show (${nine[3]} drawn)`);

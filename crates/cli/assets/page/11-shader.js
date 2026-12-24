@@ -6,7 +6,9 @@
   const PK = 3, PKY = 4, shc = $("shade"), shx = shc.getContext("2d");
   let PW = 0, PH = 0, sh = null, shT = 0, shLast = 0, shDirty = true, regRGB = null, regDens = null, regUn = null, regAct = null, regSeed = null, bioRGB = null, regPat = null, regDis = null, regOcc = null, regOccD = null, regOccRGB = null;
   const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  const hex = c => { const n = parseInt(c.replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  // (item 977: an ink read back from the page comes as rgb(...), which was read as black: your own land
+  // was laid under a dark wash where its light one was meant)
+  const hex = c => { if (c[0] === "r") return c.match(/\d+/g).slice(0, 3).map(Number); const n = parseInt(c.replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   // smooth noise from a small random tile, for mottling and for clouds
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16);
   const SEA = [[38, 74, 78], [30, 62, 70], [23, 50, 60], [18, 40, 52], [13, 30, 42]];
@@ -300,13 +302,17 @@
     else if (z === 0) { zoom = 1; vx = W / 2; vy = H / 2; reView(); } else zoomBy(z > 0 ? 1.5 : 1 / 1.5);
   });
   // WASD and the arrows pan while held, at a pace set by the box, not by the zoom
+  // (on the globe far out the box is much wider than the globe, and that pace spun it: there the
+  // pace is set by the globe's own size, 1.4 of its radius to the box's one, whichever is less: item 885)
   const held = new Set(), PAN_KEYS = { w: [0, 1], a: [1, 0], s: [0, -1], d: [-1, 0], arrowup: [0, 1], arrowleft: [1, 0], arrowdown: [0, -1], arrowright: [-1, 0] };
   let panLast = 0;
+  const panPace = () => 0.9 * (pjOn() ? Math.min(Math.max(PJ.sw, PJ.sh), PJ.mode === 0 ? 1.4 * PJ.S : Infinity) : Math.max(mapBW, mapBH));
+  if (BENCH) BENCH.panPace = () => panPace();
   function panLoop(t) {
     if (!held.size) { panLast = 0; return; }
     const dt = panLast ? Math.min(0.05, (t - panLast) / 1000) : 0.016; panLast = t;
     let dx = 0, dy = 0; held.forEach(k => { dx += PAN_KEYS[k][0]; dy += PAN_KEYS[k][1]; });
-    const v = 0.9 * (pjOn() ? Math.max(PJ.sw, PJ.sh) : Math.max(mapBW, mapBH)) * dt;
+    const v = panPace() * dt;
     if (dx || dy) panBy(dx * v, dy * v);
     requestAnimationFrame(panLoop);
   }

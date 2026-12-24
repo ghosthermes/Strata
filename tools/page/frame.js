@@ -27,16 +27,37 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     const cut = await p.$$eval('#ticker .res', (xs) => { const t = document.getElementById('ticker').getBoundingClientRect(); return xs.filter(x => x.getBoundingClientRect().right > t.right + 1).length; });
     check(w + ': every figure in the bar is in sight', cut === 0, cut);
     const rail = await p.$$eval('#rail [data-rail]', xs => xs.filter(x => x.offsetWidth).map(x => [x.dataset.rail, x.getAttribute('aria-label'), !!x.querySelector('svg.ic'), x.getBoundingClientRect().left]));
-    check(w + ': the rail holds a mark for each page, down the left edge (' + rail.length + ')', rail.length >= 10 && rail.every(r => r[1] && r[2] && r[3] < fr.x + fr.w * 0.04), rail);
+    check(w + ': the rail holds a mark for each page, down the left edge (' + rail.length + ')', rail.length >= 8 && rail.every(r => r[1] && r[2] && r[3] < fr.x + fr.w * 0.04), rail);
     check(w + ': the old tab strip and the realm\'s sub-tabs are gone', !(await p.isVisible('.tabs')) && !(await p.isVisible('#pane-realm nav.subtabs')), null);
     const open = await box('#map'), side = await box('#side');
     check(w + ': the page is docked beside the rail, left of the map', side.x < open.x && side.r <= open.x + 2 && side.w < fr.w * 0.42, [side, open]);
-    for (const [key, head] of [['realm:build', /construction/i], ['realm:war', /war and peace/i], ['realm:laws', /laws/i]]) {
+    for (const [key, head] of [['realm:build', /construction/i], ['realm:war', /war and peace/i]]) {
       await p.click(`#rail [data-rail="${key}"]`); await p.waitForTimeout(250);
       const got = await p.evaluate(() => ({ title: document.getElementById('paneltitle').textContent, h: [...document.querySelectorAll('#pane-realm > :not([hidden]) > h3')].map(x => x.textContent).join(' | '), at: strataPanel.at() }));
       check(w + ': the rail opens ' + key + ' (' + got.title + ')', got.at === key && head.test(got.h) && await p.$eval(`#rail [data-rail="${key}"]`, x => x.getAttribute('aria-pressed') === 'true'), got);
     }
-    await p.click('#rail [data-rail="realm:laws"]'); await p.waitForTimeout(350);
+    // item 881: one mark for the four pages of politics; it opens the one last read, and a press while open walks the four
+    const pol = async () => { await p.click('#rail [data-rail="politics"]'); await p.waitForTimeout(300); return p.evaluate(() => ({ at: strataPanel.at(), open: strataPanel.isOpen(), pressed: document.querySelector('#rail [data-rail="politics"]').getAttribute('aria-pressed'), tabs: [...document.querySelectorAll('#paneltabs button')].filter(b => b.offsetWidth > 0).map(b => b.dataset.rail + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')) })); };
+    check(w + ': the rail has no mark of its own for movements, classes, laws or hegemony', await p.evaluate(() => !document.querySelector('#rail [data-rail="realm:causes"], #rail [data-rail="realm:classes"], #rail [data-rail="realm:laws"], #rail [data-rail="realm:hegemony"]')), null);
+    const p1 = await pol();
+    check(w + ': the Politics mark opens the first of the four, with the four as tabs in its head', p1.open && p1.at === 'realm:causes' && p1.pressed === 'true' && p1.tabs.length >= 2 && p1.tabs[0] === 'realm:causes*', p1);
+    const walk = [p1.at]; for (let k = 0; k < p1.tabs.length; k++) walk.push((await pol()).at);
+    check(w + ': pressed while open it walks the four and comes round (' + walk.join(' > ') + ')', new Set(walk.slice(0, -1)).size === p1.tabs.length && walk[walk.length - 1] === walk[0] && walk.every(x => /^realm:(causes|classes|laws|hegemony)$/.test(x)), walk);
+    await p.evaluate(() => strataPanel.open('realm', 'laws')); await p.waitForTimeout(200);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(250); if (await p.evaluate(() => strataPanel.isOpen())) { await p.evaluate(() => strataPanel.close()); }
+    const p2 = await pol();
+    check(w + ': shut and pressed again, it opens the page last read (Laws)', p2.at === 'realm:laws' && p2.tabs.includes('realm:laws*'), p2);
+    await p.click('#panelwide'); await p.waitForTimeout(250);
+    const dock = await p.evaluate(() => ({ full: document.body.classList.contains('panelfull'), tabs: [...document.querySelectorAll('#paneltabs button')].filter(b => b.offsetWidth > 0).length, head: document.getElementById('paneltitle').textContent }));
+    check(w + ': beside the map the four are still tabs under the head', !dock.full && dock.tabs === p2.tabs.length && /Politics/.test(dock.head), dock);
+    await p.click('#paneltabs [data-rail="realm:classes"]'); await p.waitForTimeout(250);
+    check(w + ': and a tab there opens its page beside the map too', await p.evaluate(() => strataPanel.at() === 'realm:classes' && !document.body.classList.contains('panelfull')), null);
+    await p.click('#panelwide'); await p.waitForTimeout(200);
+    await p.keyboard.press('F6'); await p.waitForTimeout(250);
+    check(w + ': F6 presses the Politics mark, F7 the next (War)', /^realm:(causes|classes|laws|hegemony)$/.test(await p.evaluate(() => strataPanel.at())), await p.evaluate(() => strataPanel.at()));
+    await p.keyboard.press('F7'); await p.waitForTimeout(250);
+    check(w + ': F7 opens War', await p.evaluate(() => strataPanel.at()) === 'realm:war', null);
+    await p.click('#rail [data-rail="realm:war"]'); await p.waitForTimeout(350);
     const shut = await box('#map');
     check(w + ': its mark again shuts the page and the map takes the room (' + Math.round(open.w) + ' to ' + Math.round(shut.w) + ' px)', !(await p.isVisible('#side')) && shut.w > fr.w * 0.93 && shut.w > open.w * 1.4, [open.w, shut.w]);
     await p.click('#rail [data-rail="legends"]'); await p.waitForTimeout(250);

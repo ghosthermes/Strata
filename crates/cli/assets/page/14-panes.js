@@ -27,10 +27,10 @@
       if (m) sit.push(rich("Grain in store for " + m[6].toFixed(1) + " months." + (m[3] > 0.05 ? " " + pct(m[3]) + " of the grain wanted is not to be had." : "")) + ' <button class="linkish" data-sub-go="market">Market</button>');
     }
     const cs = (s.causes || []).filter(x => key === "unrest" || x[1] === 0).sort((a, b) => b[5] - a[5] || b[6] - a[6]);
-    for (const x of cs.slice(0, 4)) sit.push('<button class="linkish" data-ev="cause:' + x[1] + "/" + x[2] + '"><b>' + esc(x[3]) + '</b></button> <span class="chip" style="background:var(--' + RUNG_COL[x[5]] + ')">' + RUNGS[x[5]] + '</span> in <button class="linkish" data-goto="' + x[2] + '">' + esc(world.regions[x[2]].name) + "</button>");
+    for (const x of cs.slice(0, 4)) sit.push('<button class="linkish" data-ev="cause:' + x[1] + "/" + x[2] + '"><b>' + esc(x[3]) + '</b></button> <span class="chip" style="background:var(--' + RUNG_COL[x[5]] + '-t)">' + RUNGS[x[5]] + '</span> in <button class="linkish" data-goto="' + x[2] + '">' + esc(world.regions[x[2]].name) + "</button>");
     if (cs.length) sit.push((cs.length > 4 ? cs.length - 4 + " more. " : "") + '<button class="linkish" data-sub-go="causes">All causes</button>');
-    if (key === "unrest") for (const a of alertsNow().filter(a => /Crisis|rising/.test(a[1]))) sit.push('<b style="color:var(--' + a[0] + ')">' + esc(a[1]) + '.</b> <button class="linkish" data-sub-go="' + a[2] + '">See why</button>');
-    if (s.bill) { const l = s.laws.find(x => x[0] === s.bill.law); sit.push(rich("On the table: " + (s.bill.repeal ? "the repeal of the " : "the ") + (l ? l[1] : "bill") + ".") + ' <button class="linkish" data-sub-go="laws">Laws</button>'); }
+    if (key === "unrest") for (const a of alertsNow().filter(a => /Crisis|rising/.test(a[1]))) sit.push('<b style="color:var(--' + a[0] + '-t)">' + esc(a[1]) + '.</b> <button class="linkish" data-sub-go="' + a[2] + '">See why</button>');
+    if (s.bill) { const l = s.laws.find(x => x[0] === s.bill.law); sit.push(rich("On the table: " + (s.bill.repeal ? "repeal of " : "") + (l ? l[1] : "bill") + ".") + ' <button class="linkish" data-sub-go="laws">Laws</button>'); }
     const act = (n, label) => '<button data-figact="' + n + "," + w0 + '"' + (s.funds < world.acts[n][1] ? " disabled" : "") + ' title="' + esc(world.acts[n][3]) + '">' + label + " " + wn + " · " + world.acts[n][1] + "</button>";
     const can = key === "hunger"
       ? act(0, "Send grain to") + '<button data-goto="' + w0 + '" data-gosub="buildings">Build farms in ' + wn + "</button>" + leverLinks(s) + '<button data-sub-go="market">Market</button>'
@@ -90,7 +90,7 @@
       if (wsum > 0) {
         const wavg = f => cap.reduce((a, i) => a + f(F.r[i]) * (F.r[i][19] || 0), 0) / wsum, owed = wavg(r => r[20]), intr = wavg(r => r[20] * r[21] / 1000), prof = wavg(r => Math.max(0, r[22]));
         if (intr >= 0.001) {
-          sit.push(rich("The works owe the banks " + (owed * 100).toFixed(0) + " in 100 of a year's product. Of the surplus, " + pct(prof / (prof + intr)) + " is profit of enterprise and " + pct(intr / (prof + intr)) + " is interest."));
+          sit.push(rich("The works owe the banks " + (owed * 100).toFixed(0) + "% of a year's product. Of the surplus, " + pct(prof / (prof + intr)) + " is profit of enterprise and " + pct(intr / (prof + intr)) + " is interest."));
           const hot = cap.filter(i => F.r[i][23] >= 0.5).sort((a, b) => F.r[b][23] - F.r[a][23])[0];
           if (hot !== undefined) sit.push(go(hot) + ": " + rich("interest takes " + pct(Math.min(1, F.r[hot][23])) + " of what the works clear above the cost of replacing worn plant."));
         }
@@ -111,9 +111,9 @@
         const lines = BOOK.map((h, i) => [h, B[k][i] || 0]).filter(r => Math.abs(r[1]) >= 0.5).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 7);
         makes = rows(lines.map(([h, v]) => [esc(h), sg(v), v > 0 ? "good" : "bad"]).concat([["in all", sg(B[k].reduce((a, x) => a + x, 0)), B[k].reduce((a, x) => a + x, 0) >= 0 ? "good" : "bad"]]));
         const sitesB = (F.build && F.build.sites) || [], toBuild = sitesB.reduce((a, [, gg, done, months]) => a + world.buildings[gg][3] * Math.max(0, months - done), 0);
-        const hand = s.hand && world.handK ? s.hand.reduce((a, [l], gg) => a + handYear(gg, l, s), 0) : 0, next = s.treasury + (B[0][0] || 0) + hand - toBuild;
-        whereT = "What is promised"; where = rows([["the realm's take, if next year is like the last", sg(B[0][0] || 0), "good"]].concat(Math.abs(hand) > 0.5 ? [["levies and subsidies on goods, a year", sg(hand), hand > 0 ? "good" : "bad"]] : [], toBuild > 0.5 ? [[esc(sitesB.length + (sitesB.length === 1 ? " building" : " buildings") + " on order, to finish"), sg(-toBuild), "bad"]] : [], [["a year from now, about", n0(next), next < 0 ? "bad" : ""]]));
-        if (next < 0) sit.push('<b style="color:var(--red)">' + esc("At this pace the treasury runs dry within the year. Sites stand idle and subsidies stop when it does.") + "</b>");
+        const hand = s.hand && world.handK ? s.hand.reduce((a, [l], gg) => a + handYear(gg, l, s), 0) : 0, left = s.treasury + (B[0][0] || 0) + hand - toBuild, claim = hoardClaim(left, s), next = left - claim;
+        whereT = "What is promised"; where = rows([["the realm's take, if next year is like the last", sg(B[0][0] || 0), "good"]].concat(Math.abs(hand) > 0.5 ? [["levies and subsidies on goods, a year", sg(hand), hand > 0 ? "good" : "bad"]] : [], toBuild > 0.5 ? [[esc(sitesB.length + (sitesB.length === 1 ? " building" : " buildings") + " on order, to finish"), sg(-toBuild), "bad"]] : [], claim > 0.5 ? [["claimed from the hoard", sg(-claim), "bad"]] : [], [["a year from now, about", n0(next), next < 0 ? "bad" : ""]]));
+        if (next < 0) sit.push('<b style="color:var(--red-t)">' + esc("At this pace the treasury runs dry within the year. Sites stand idle and subsidies stop when it does.") + "</b>");
       }
       const cr = s.credit;
       // (item 495: who lends, and what a year of the debt costs, by the bank law in force)
@@ -136,14 +136,16 @@
   // and one row for each of Marx's six (Capital III ch. 14): the engine's figure this year,
   // which way that figure pushed the rate since last year, and a button to what moves it.
   const RATEWIN = "rate of profit";
-  // each: name, the figure in words, +1 where a rise in the figure lifts the rate, where to go
+  // each: name, [the figure, what it counts], +1 where a rise in the figure lifts the rate, where to go
+  // (Ghosthermes, 23 Dec: "not clear as to what descriptor applies to what number. add some ui
+  // badging to correlate": every figure stands in its own badge, with what it counts beside it)
   const RATE6 = [
-    ["Intensity of labour", v => (STEPS["Pace of work"] || [])[Math.max(0, Math.min(4, Math.round((v - 80) / 10)))] + ", " + v + " in 100 of the usual pace", 1, s => leverGo(s, "Pace of work")],
-    ["Wages under the value of labour power", v => "wages at " + v + " in 100 of what keeping a worker costs", -1, s => leverGo(s, "Wage pressure")],
-    ["Cheaper constant capital", v => "tools at " + v + " in 100 of their usual price", -1, () => '<button data-sub-go="market">Market</button>'],
-    ["Relative overpopulation", v => (v / 10).toFixed(1) + " in 100 of the wage workers without work", 1, () => '<button data-sub-go="laws">Laws</button>'],
-    ["Trade and capital abroad", v => Math.round(v) > 0 ? Math.round(v) + (Math.round(v) === 1 ? " level" : " levels") + " of plant held abroad" : "no plant held abroad", 1, () => '<button data-sub-go="laws">Laws</button>'],
-    ["Capital that settles for interest", v => (v / 10).toFixed(1) + " in 100 of the surplus is interest", 1, () => '<button data-sub-go="laws">Laws</button>'],
+    ["Intensity of labour", v => [v + "%", "of the usual pace (" + (STEPS["Pace of work"] || [])[Math.max(0, Math.min(4, Math.round((v - 80) / 10)))] + ")"], 1, s => leverGo(s, "Pace of work")],
+    ["Wages under the value of labour power", v => [v + "%", "of a worker's keep, paid as wages"], -1, s => leverGo(s, "Wage pressure")],
+    ["Cheaper constant capital", v => [v + "%", "of the usual price of tools"], -1, () => '<button data-sub-go="market">Market</button>'],
+    ["Relative overpopulation", v => [(v / 10).toFixed(1) + "%", "of wage workers without work"], 1, () => '<button data-sub-go="laws">Laws</button>'],
+    ["Trade and capital abroad", v => [Math.round(v) + (Math.round(v) === 1 ? " level" : " levels"), "of plant held abroad"], 1, () => '<button data-sub-go="laws">Laws</button>'],
+    ["Capital that settles for interest", v => [(v / 10).toFixed(1) + "%", "of the surplus paid as interest"], 1, () => '<button data-sub-go="laws">Laws</button>'],
   ];
   const leverGo = (s, name) => s.levers.some(l => l[0] === name) ? '<button data-sub-go="' + leverHome(name) + '" data-lever-go="' + esc(name) + '">' + esc(name) + "</button>" : "";
   // last year's figures, kept by the page while it is open (a loaded game shows no arrows its first year)
@@ -161,18 +163,26 @@
     if (!R) return;
     if (!up) { figRan = !!timer; pause(); }
     rateNote();
-    const per = x => (x / 10).toFixed(1) + " in 100 a year", prev = rateSeen && rateSeen.prev;
+    const num = x => (x / 10).toFixed(1), prev = rateSeen && rateSeen.prev;
     const tone = R[0] < R[1] ? "bad" : R[0] >= R[2] ? "good" : "";
     const six = RATE6.map(([name, word, sign, go], k) => {
-      const v = R[3 + k], d = prev ? (v - prev[3 + k]) * sign : 0;
-      const way = !prev || d === 0 ? '<i class="muted">–</i>' : d > 0 ? '<i class="good">▲ lifted it</i>' : '<i class="bad">▼ lowered it</i>';
-      return '<div data-rate6="' + k + '"><span>' + esc(name) + "</span><b>" + rich(word(v)) + "</b>" + way + '<span class="row">' + go(s) + "</span></div>";
+      const v = R[3 + k], d = prev ? (v - prev[3 + k]) * sign : 0, [fig, counts] = word(v);
+      const way = !prev || d === 0 ? '<i class="muted">' + (prev ? "held" : "–") + "</i>" : d > 0 ? '<i class="good">▲ lifted the rate</i>' : '<i class="bad">▼ lowered the rate</i>';
+      return '<div data-rate6="' + k + '"><b class="rbadge">' + esc(fig) + '</b><span class="r6n"><span>' + esc(name) + "</span><small>" + esc(counts) + "</small></span>" + way + '<span class="row">' + go(s) + "</span></div>";
     }).join("");
+    // one scale for the rate and the two rates it is read against: each has a pin on the scale
+    // and a tile under it in the pin's own colour, so a figure and its name are never apart
+    const top = Math.max(R[0], R[2], 1) * 1.25, at = x => Math.max(0, Math.min(100, x / top * 100)).toFixed(1);
+    const pin = (k, x) => '<i class="rk-' + k + '" style="left:' + at(x) + '%"></i>';
+    const tile = (k, x, what) => '<div class="rk-' + k + '"><b>' + num(x) + "</b><span>" + what + "</span></div>";
+    const stands = tone === "bad" ? "under the floor: worn plant is only partly replaced" : tone === "good" ? "at the pace or over: plant keeps up with hands and productivity" : "between floor and pace: worn plant is replaced, but growth falls behind hands and productivity";
     c.hidden = false; c.classList.remove("start");
-    c.innerHTML = '<div class="figwin ledgerwin ratewin" data-fig="' + RATEWIN + '"><h2>Rate of profit <b class="' + tone + '">' + per(R[0]) + "</b></h2>" +
-      '<div class="live"><div><span>worn plant is just replaced at</span><b>' + per(R[1]) + "</b></div><div><span>accumulation keeps pace with hands at</span><b>" + per(R[2]) + "</b></div>" +
-      (prev ? "<div><span>a year ago</span><b>" + per(prev[0]) + "</b></div>" : "") + "</div>" +
-      '<div><h3>The six countertendencies</h3><div class="rate6">' + six + "</div></div>" +
+    c.innerHTML = '<div class="figwin ledgerwin ratewin" data-fig="' + RATEWIN + '"><h2>' + tt("rate of profit", "Rate of profit") + ' <b class="' + tone + '">' + num(R[0]) + "% a year</b></h2>" +
+      '<div class="ratestand"><span class="rbadge rk-now ' + tone + '">' + stands + "</span></div>" +
+      '<div class="ratescale" aria-hidden="true">' + pin("floor", R[1]) + pin("pace", R[2]) + (prev ? pin("ago", prev[0]) : "") + pin("now", R[0]) + "</div>" +
+      '<div class="live">' + tile("floor", R[1], "<em>floor</em> just replaces worn plant") + tile("pace", R[2], "<em>pace</em> plant keeps up with hands and productivity") +
+      (prev ? tile("ago", prev[0], "<em>a year ago</em> the rate then") : "") + "</div>" +
+      '<div><h3>' + tt("countertendencies", "The six countertendencies") + '</h3><div class="rate6h"><span>this year</span><span>what it counts</span><span>since last year</span><span>change it at</span></div><div class="rate6">' + six + "</div></div>" +
       '<div class="row"><button data-figopen="total product">Product</button><button id="figclose" aria-pressed="true">Close</button></div></div>';
   }
   // ---------- event windows: a trouble that is brewing, opened up ----------
@@ -200,7 +210,7 @@
     const reg = t.reg, mine = reg >= 0 && !!(F.r[reg] && F.r[reg][14]), rn = reg >= 0 && world.regions[reg] ? world.regions[reg].name : "";
     // the place it is happening is the place selected, so the map shows it and its acts are known
     if (mine && kind !== "war" && sel !== reg) { sel = reg; X.frame_json(sel); F.sel = read().sel; drawMap(); }
-    const chip = (txt, col) => '<span class="chip" style="background:var(--' + col + ')">' + txt + "</span>";
+    const chip = (txt, col) => '<span class="chip" style="background:var(--' + col + '-t)">' + txt + "</span>";
     let clock = "", body = "", can = "", links = "", wmode = "", cut = "", wown = "";
     if (kind === "cause") {
       const [ck, cr] = id.split("/").map(Number), cs = (s.causes || []).filter(x => x[1] === ck && x[2] === cr).sort((a, b) => b[5] - a[5]);
@@ -223,7 +233,7 @@
       const q = +id; if (polMode(q) >= 0) wmode = polMode(q);   // the neighbour's own order (slice 5)
       const th = (F.threat || []).find(x => x[0] === q), at = (F.wars || []).find(w => w.mine && w.a.concat(w.b).includes(q)), nm = F.pn[q] || "neighbour";
       clock = at ? chip("At war", "red") + "<span>" + esc("Since year " + at.since + ": " + warAge(at.age) + ".") + "</span>"
-        : th && th[2] >= 0.85 ? chip(th[1] > 0 ? "Threat" : "Watchful", th[1] > 0 ? "red" : "orange") + "<span>" + esc(th[2].toFixed(1) + " times your strength in arms." + (th[1] > 0 ? " About " + Math.max(1, Math.round(th[1] * 100)) + " chances in 100 of a declaration in the next five years." : "")) + "</span>"
+        : th && th[2] >= 0.85 ? chip(th[1] > 0 ? "Threat" : "Watchful", th[1] > 0 ? "red" : "orange") + "<span>" + esc(th[2].toFixed(1) + " times your strength in arms." + (th[1] > 0 ? " About " + Math.max(1, Math.round(th[1] * 100)) + " in 100 for a declaration in the next five years." : "")) + "</span>"
         : chip("Quiet", "green") + "<span>" + esc("The " + nm + " does not outmatch you now.") + "</span>";
       const arm = s.levers.find(l => /Retainers|Security/.test(l[0]));
       const ag = (world.goods || []).indexOf("arms"), ab = ag >= 0 && world.buildings[ag] ? world.buildings[ag][0] : "";
@@ -326,7 +336,7 @@
     // (one line, always there: an alarm arriving or clearing never moves the tabs or the page,
     // item 388; an empty bar keeps its height with a blank stand-in)
     el.hidden = !started;
-    el.innerHTML = a.length ? a.map(([col, text, sub]) => '<button data-alert="' + sub + '" style="border-color:var(--' + col + ");color:var(--" + col + ')">' + esc(text) + "</button>").join("") : '<button aria-hidden="true" tabindex="-1" style="visibility:hidden">·</button>';
+    el.innerHTML = a.length ? a.map(([col, text, sub]) => '<button data-alert="' + sub + '" style="border-color:var(--' + col + ");color:var(--" + col + '-t)">' + esc(text) + "</button>").join("") : '<button aria-hidden="true" tabindex="-1" style="visibility:hidden">·</button>';
   }
   // ---------- the classes of the realm ----------
   const ROLE_OF = [0, 2, 1, 0, 1, 2, 3, 2, 0, 0], ROLE_NAME = ["rules", "middle", "works", "unwaged"], ROLE_COL = ["class-0", "class-1", "class-2", "class-3"];
@@ -338,7 +348,7 @@
   // parts of a class's consciousness are named by where the class stands: the ruled's clearest
   // and most organised are a vanguard, the rulers' are their hard core, and the middle's are
   // its radicals; the third part is whoever has gone over to the other side.
-  const LEAN_BY_ROLE = [["at their ease", "aware", "won over to reform", "a hard core"], ["atomised", "aware", "behind the rulers", "radicals"], ["atomised", "aware", "turned to reaction", "a vanguard"], ["atomised", "aware", "turned to reaction", "a vanguard"]];
+  const LEAN_BY_ROLE = [["at their ease", "aware", "won over to reform", "die-hard"], ["atomised", "aware", "behind the rulers", "radicals"], ["atomised", "aware", "turned to reaction", "a vanguard"], ["atomised", "aware", "turned to reaction", "a vanguard"]];
   const leanName = (k, q) => LEAN_BY_ROLE[ROLE_OF[k]][q];
   const classFace = k => '<img class="face big" alt="" src="' + faceURL(["The " + CLASSES[k], k, 0, 0, CLASSES[k], Math.floor(nowYear() / 5) * 5 - 36, -1, F.seat ? F.seat.region : -1], nowYear()) + '">';
   // What a head of the class goes short of (item 276): grain, fuel, cloth, after what its
@@ -346,7 +356,7 @@
   function shortRow(short) {
     if (!short) return "";
     const names = [0, 1, 3].map(g => world.goods[g]), bad = short.map((x, j) => [x, names[j]]).filter(([x]) => x >= 0.05);
-    return '<div class="strow"><span>goes short of</span><b style="color:var(--' + (bad.length ? (Math.max(...short) >= 0.3 ? "red" : "orange") : "green") + ')">' + (bad.length ? bad.map(([x, nm]) => esc(nm) + " " + pct(x)).join(", ") : "nothing") + '</b><span class="muted">' + esc("of its grain, fuel and cloth") + "</span></div>";
+    return '<div class="strow"><span>goes short of</span><b style="color:var(--' + (bad.length ? (Math.max(...short) >= 0.3 ? "red" : "orange") : "green") + '-t)">' + (bad.length ? bad.map(([x, nm]) => esc(nm) + " " + pct(x)).join(", ") : "nothing") + '</b><span class="muted">' + esc("of its grain, fuel and cloth") + "</span></div>";
   }
   // The gap inside a class (item 544): its richest tenth over its poorest, then the three figures
   // the gap is read from, in subsistence units like "lives on".
@@ -355,15 +365,17 @@
   function gapRow(t, by, split, up) {
     if (!t || !(t[0] > 0)) return "";
     const gap = t[2] / t[0], col = t[0] < 1 ? "red" : gap >= 6 ? "orange" : "fg";
-    return '<div class="strow gaprow" data-gap="' + gap.toFixed(1) + '"><span>' + tt("class gap", "gap") + '</span><b style="color:var(--' + col + ')">' + gap.toFixed(1) + "×</b><span>" +
-      [["poorest tenth", t[0]], ["middle", t[1]], ["richest tenth", t[2]]].map(([nm, x]) => '<span class="muted">' + nm + '</span> <b' + (x < 1 ? ' style="color:var(--red)"' : "") + ">" + x.toFixed(2) + "</b>").join(" · ") + "</span></div>" +
+    return '<div class="strow gaprow" data-gap="' + gap.toFixed(1) + '"><span>' + tt("class gap", "gap") + '</span><b style="color:var(--' + col + '-t)">' + gap.toFixed(1) + "×</b><span>" +
+      [["poorest tenth", t[0]], ["middle", t[1]], ["richest tenth", t[2]]].map(([nm, x]) => '<span class="muted">' + nm + '</span> <b' + (x < 1 ? ' style="color:var(--red-t)"' : "") + ">" + x.toFixed(2) + "</b>").join(" · ") + "</span></div>" +
       ((by || []).length ? '<div class="strow gapby"><span></span><span>' + by.slice().sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([k, x]) => '<span class="badge" data-gapby="' + k + '" style="border-color:var(--' + (x > 0 ? "orange" : "green") + ')" title="' + esc(x > 0 ? "pulls the class's incomes apart" : "draws the class's incomes together") + '">' + (x > 0 ? "▲ " : "▼ ") + esc(GAP_CAUSES[k] || "") + "</span>").join(" ") + "</span></div>" : "") +
       // (far enough apart, the class no longer acts as one: `gap::split` in the engine)
-      (split >= 0.02 && up >= 0 ? '<div class="strow gapsplit" data-split="' + split.toFixed(2) + '"><span>' + tt("class gap", "split") + '</span><b style="color:var(--orange)">' + pct(split / 0.5) + "</b><span>" + rich("its stance on a law leans toward that of the " + CLASSES[up] + ", and the class gathers " + pct(split) + " more slowly") + "</span></div>" : "");
+      (split >= 0.02 && up >= 0 ? '<div class="strow gapsplit" data-split="' + split.toFixed(2) + '"><span>' + tt("class gap", "split") + '</span><b style="color:var(--orange-t)">' + pct(split / 0.5) + "</b><span>" + rich("on laws it leans toward the " + CLASSES[up] + ", and it gains organisation " + pct(split) + " more slowly") + "</span></div>" : "");
   }
   function classesHTML(s) {
     const cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]); if (!cs.length) return "";
     const all = cs.reduce((a, c) => a + c[1], 0) || 1, mean = cs.reduce((a, c) => a + c[1] * c[2], 0) / all;
+    const own = F.r.filter(x => x[14]), want = own.reduce((t, x) => t + x[15] * x[2], 0) / Math.max(1, own.reduce((t, x) => t + x[2], 0));
+    const ruled = (cs.filter(c => ROLE_OF[c[0]] === 2).sort((a, b) => b[1] - a[1])[0] || [-1])[0];
     const wants = k => (world.works || []).filter(w => w[5] === CLASSES[k]).map(w => w[0].toLowerCase());
     return "<div><h3>Classes of your realm" + qm("Classes of your realm", "Who lives in your realm, uppermost first. Lives on: what a head of that class has to live on, where 1.00 is bare subsistence, set against the mean of your realm. Clarity is how far they see who rules them and organisation how far they can act together: the two together are what end reigns. The bar under them is how the class leans. A class is for a law that serves it and against one that does not, and its weight moves the bill.") + '</h3>' +
       // counted figures (item 459): how many each class is, before what each lives on
@@ -376,8 +388,11 @@
         const lawBtn = l => '<button class="linkish" data-lawopen="' + l[0] + '">' + (l[7] ? "● " : "") + esc(l[1]) + "</button>";
         const forL = side < 0 ? [] : (s.laws || []).filter(l => l[12] && l[12][side] > 0.25), agL = side < 0 ? [] : (s.laws || []).filter(l => l[12] && l[12][side] < -0.25);
         const mine = (s.causes || []).filter(x => x[12] === nm);
-        return '<div class="stratum" style="border-top-color:var(--' + ROLE_COL[r] + ')"><div class="sthead">' + classFace(k) + "<div><b>" + esc(cap1(nm)) + '</b><span><span class="chip" style="background:var(--' + ROLE_COL[r] + (r === 3 ? ");color:var(--fg)" : ")") + '">' + ROLE_NAME[r] + "</span></span><small>" + Math.round(n).toLocaleString() + " people · " + (n / all < 0.005 ? "under 1%" : pct(n / all)) + '</small><div class="gbar" style="width:100%"><i style="width:' + Math.round(n / all * 100) + "%;background:var(--" + ROLE_COL[r] + ')"></i></div></div></div>' +
-          '<div class="strow"><span>lives on</span><b style="color:var(--' + sol[1] + ')">' + inc.toFixed(2) + '</b><span style="color:var(--' + sol[1] + ')">' + sol[0] + "</span></div>" +
+        return '<div class="stratum" style="border-top-color:var(--' + ROLE_COL[r] + ')"><div class="sthead">' + classFace(k) + "<div><b>" + esc(cap1(nm)) + '</b><span><span class="chip" style="background:var(--' + ROLE_COL[r] + "-t)" + '">' + ROLE_NAME[r] + "</span></span><small>" + Math.round(n).toLocaleString() + " people · " + (n / all < 0.005 ? "under 1%" : pct(n / all)) + '</small><div class="gbar" style="width:100%"><i style="width:' + Math.round(n / all * 100) + "%;background:var(--" + ROLE_COL[r] + ')"></i></div></div></div>' +
+          '<div class="strow"><span>lives on</span><b style="color:var(--' + sol[1] + '-t)">' + inc.toFixed(2) + '</b><span style="color:var(--' + sol[1] + '-t)">' + sol[0] + "</span></div>" +
+          // (item 987: the class want is counted among says so. The page read "goes short of nothing" beside a
+          // top bar at 79% want: want is living below what the class has come to count on, not going without)
+          (r === 2 && k === ruled && want >= 0.005 ? '<div class="strow"><span>' + tt("hunger", "in want") + '</span><b style="color:var(--' + (want >= 0.5 ? "red" : want >= 0.2 ? "orange" : "fg") + '-t)">' + pct(want) + '</b><span class="muted">' + esc("live on less than counts as enough") + "</span></div>" : "") +
           gapRow(c[9], c[10], c[11], c[12]) +
           shortRow(short) +
           (pays > 0.005 ? '<div class="strow"><span>' + tt("take", "hands over") + "</span><b>" + pct(pays) + "</b><span>" + rich("of the realm's take") + "</span></div>" : "") +
@@ -389,7 +404,7 @@
           "<small>" + rich((ck ? "Reads laws through " + creedName(ck[4]) + (ck[5] >= 0 && ck[5] !== ck[4] ? ", and, as far as it does not see who rules it, " + creedName(ck[5]) : "") + "." : "")) + "</small>" +
           (forL.length ? '<small><span class="good">for</span> ' + forL.map(lawBtn).join(", ") + "</small>" : "") +
           (agL.length ? '<small><span class="bad">against</span> ' + agL.map(lawBtn).join(", ") + "</small>" : "") +
-          (mine.length ? "<small>" + (mine.length === 1 ? "A cause of theirs: " : "Causes of theirs: ") + mine.map(x => '<button class="linkish" data-ev="cause:' + x[1] + "/" + x[2] + '">' + esc(x[3]) + '</button> <span class="chip" style="background:var(--' + RUNG_COL[x[5]] + ')">' + RUNGS[x[5]] + "</span>").join(", ") + "</small>" : "") +
+          (mine.length ? "<small>" + (mine.length === 1 ? "A cause of theirs: " : "Causes of theirs: ") + mine.map(x => '<button class="linkish" data-ev="cause:' + x[1] + "/" + x[2] + '">' + esc(x[3]) + '</button> <span class="chip" style="background:var(--' + RUNG_COL[x[5]] + '-t)">' + RUNGS[x[5]] + "</span>").join(", ") + "</small>" : "") +
           (w.length ? "<small>" + rich("Wants built: " + w.join(", ") + ".") + "</small>" : "") + "</div>";
       }).join("") + "</div></div>";
   }
@@ -398,10 +413,16 @@
   // by the summary below and by the reign copied as text (item 223)
   function reignData(r) {
     const [mode, from, to, peak, a, b, built, laws, wars, spent, aims, account, toll, blows] = r; if (!a || !b) return null;
-    const who = ["The lords", "Capital", "The councils", "The Directorate", "No one"][mode];
+    const who = ["The lords", "Capital", "The councils", "The Directorate", "The warband"][mode];
     if (!(b[1] > 0)) return { head: who + ", from year " + from, name: "", rows: [], fresh: true };
     const years = (to < 0 ? F.y : to) - from, ch = (x, y, f) => f(x) + (f(x) === f(y) ? "" : " → " + f(y)), int = x => Math.round(x).toLocaleString();
-    const name = wars >= 2 && b[0] > a[0] ? "the Conqueror" : wars >= 2 ? "the Warlike" : built >= 5 ? "the Builder" : laws >= 3 ? "the Lawgiver" : b[3] >= 0.5 ? "the Hungry Years" : b[4] >= 0.5 ? "the Angry Years" : b[2] > a[2] * 1.5 && b[3] < 0.3 ? "the Years of Plenty" : years < 10 ? "the Brief" : b[0] < a[0] ? "the Shrinking" : years >= 40 ? "the Long Peace" : "the Quiet Years";
+    // (item 985: tools a head half as many again was enough to be called plenty, so lords who left a
+    // quarter of their people dead and two in five hungry were "remembered as the Years of Plenty")
+    const lean = b[3] >= 0.3 && b[3] > a[3] || b[1] < a[1] * 0.8 && b[0] >= a[0];
+    // (item 1031: a realm annexed after a lost war, and one overturned with unrest at 40%, were
+    // both "remembered as the Quiet Years")
+    const fallen = F.seat && F.seat.over && F.seat.reigns[F.seat.reigns.length - 1] === r;
+    const name = fallen ? "the Fallen" : wars >= 2 && b[0] > a[0] ? "the Conqueror" : wars >= 2 ? "the Warlike" : built >= 5 ? "the Builder" : laws >= 3 ? "the Lawgiver" : b[3] >= 0.5 ? "the Hungry Years" : lean ? "the Lean Years" : b[4] >= 0.5 ? "the Angry Years" : b[2] > a[2] * 1.5 && b[3] < 0.3 ? "the Years of Plenty" : years < 10 ? "the Brief" : b[0] < a[0] ? "the Shrinking" : b[4] >= 0.4 ? "the Restless Years" : years >= 40 ? "the Long Peace" : "the Quiet Years";
     const rows = [["Years", years], ["Regions", ch(a[0], b[0], int)], ["People", ch(a[1], b[1], int)], ["Tools a head", ch(a[2], b[2], x => x.toFixed(1))], ["Want", ch(a[3], b[3], pct)], ["Unrest", ch(a[4], b[4], pct)], ["Best line", int(peak)], ["Works finished", built], ["Laws enacted", laws], ["Wars declared", wars], ["Treasury paid out", int(spent)], ["Aims reached", aims + " of 3"], ["Blows taken", blows], ["The rulers' account", int(account)], ["The toll on the ruled", "−" + int(toll)], [tt("legacy", "Legacy") + " of this reign", "<b>" + signed(account - toll) + "</b>"]];
     return { head: who + ", year " + from + (to < 0 ? " to now" : " to " + to), name, rows, fresh: false };
   }
@@ -430,7 +451,7 @@
     const top = feeds.filter(f => f[1] >= 0.08).sort((a, b) => b[1] - a[1]).slice(0, 2);
     let t = grace > 0 ? (settling ? "A new order is still settling in at " + name + "." : "The last slump has only just cleared the books in " + name + ".") + (near >= 1 ? " Trouble is gathering behind it." : "")
       : chance >= 1 ? "A crisis is due in " + name + " when this year turns."
-      : chance > 0 ? "A crisis can break in " + name + " in any year now: about " + Math.round(chance * 100) + " chances in 100 each year."
+      : chance > 0 ? "A crisis can break in " + name + " in any year now: about " + Math.round(chance * 100) + " in 100 each year."
       : tri ? (near >= 1 ? "One of the contradictions of the order in " + name + " stands at its limit. If it is still there when this year turns, a crisis breaks." : "The sharpest contradiction of the order in " + name + " stands at " + pct(Math.min(1, near)) + " of its limit. A crisis breaks when one has stood at its limit two years running.")
       : name + " is " + pct(Math.min(1, near)) + " of the way to a crisis.";
     // (the one forecast the engine makes: capital's squeeze, read forward from hiring and wages)
@@ -464,19 +485,22 @@
     const good = lords ? lords[1] === 2 : councils ? councils[3] < 2 : cap && fall < 0.08;
     const grave = lords ? lords[1] >= 3 : councils ? councils[3] >= 2 : cap && fall >= 0.5;
     const feedRows = top.map(f => '<div class="rfeed"><span>' + rich(f[0]) + '</span><div class="bar"><i style="width:' + Math.min(100, f[1] * 100) + "%;background:" + (!tri ? col : f[1] >= 0.8 ? C("red") : f[1] >= 0.5 ? C("orange") : C("green")) + '"></i></div>' + fig(pct(Math.min(1, f[1]))) + "</div>").join("");
-    return "<div>" + (bare ? "" : "<h3>" + tt("rupture risk", "Rupture risk") + "</h3>") + '<div class="risk" style="border-color:' + col + '"><div class="riskhead"><b style="color:' + col + '">' + word + '</b><div class="meter" style="flex:1"><div class="bar"><i style="width:' + Math.min(100, near * 100) + "%;background:" + col + '"></i></div></div>' + fig(pct(Math.min(1, near))) + "</div>" +
+    return "<div>" + (bare ? "" : "<h3>" + tt("rupture risk", "Rupture risk") + "</h3>") + '<div class="risk" style="border-color:' + col + '"><div class="riskhead"><b style="color:' + wordInk(col) + '">' + word + '</b><div class="meter" style="flex:1"><div class="bar"><i style="width:' + Math.min(100, near * 100) + "%;background:" + col + '"></i></div></div><small class="muted">' + (tri ? "nearest limit" : "to a crisis") + "</small>" + fig(pct(Math.min(1, near))) + "</div>" +
       (feedRows ? '<div class="rfeeds"><small>' + (tri ? "nearest their limits" : "what feeds it most") + "</small>" + feedRows + "</div>" : "") +
       '<div class="rbadges">' + when + bd((!lords && !councils && !cap ? "if it breaks: " : "if it broke now: ") + ends, good ? C("green") : grave ? C("red") : C("orange")) + "</div>" +
       '<details class="rread" data-dk="risk:' + ri + '"><summary><span>The reading</span></summary><div>' + rich(t) + "</div></details>" +
       (bare ? "" : '<div class="row"><button data-ev="strain:' + ri + '">What can be done</button></div>') + "</div></div>";
   }
   // ---------- lever forecast: each setting tried on copies of the game ----------
-  // Worked out a setting at a time between frames, so the page never waits on it.
+  // Worked out a setting at a time, each roll in short turns between frames (item 862, `foreTurn`),
+  // so the page never waits on it.
   const FORE_YEARS = 5, FORE_ROLLS = 3; let fore = { key: "", data: null, y: 0 }, foreJob = null;
   function forecasts(s) {
     // asked again when the year turns or a lever moves; with the clock running, an answer is kept for three years
     const key = [seed, s.region, s.mode, s.levers.map(l => l[3]).join(",")].join("|");
-    if (fore.key === key && fore.data && (F.y === fore.y || (timer && F.y - fore.y < 3 && F.y >= fore.y))) return fore.data;
+    // (item 862: at speeds 4 and 5 a year passes in less time than its forecasts take, so the answer
+    // held stands until the clock slows or stops, and is then asked again)
+    if (fore.key === key && fore.data && (F.y === fore.y || (timer && F.y >= fore.y && (speed >= 4 || F.y - fore.y < 3)))) return fore.data;
     if (foreJob && foreJob.key === key && (foreJob.y === F.y || timer)) return foreJob.data;   // (a running clock does not restart a job in flight)
     // (playtest fault 676: with the clock running each lever's "as now" was rolled on a different day,
     // so two strips on one page read line 1807 and line 1748. Nothing is changed in that run, so it is
@@ -487,15 +511,23 @@
     const job = foreJob = { key, y: F.y, data: s.levers.map(() => [null, null, null, null, null]), todo, acc: {} };
     const work = () => {
       if (foreJob !== job) return;
-      const next = job.todo.shift();
+      // (a works forecast under the pointer goes first: one copy of the game runs at a time)
+      if (WF.job) { setTimeout(work, 60); return; }
+      const next = job.todo[0];
       if (!next) { fore = { key, data: job.data, y: job.y }; foreJob = null; if (tab === "realm" && LEVER_PAGES.has(subSel.realm)) renderRealm(); return; }
       try {
-        RAW.forecast(next[0], next[2], FORE_YEARS, 1, next[3]);
-        const one = read(), id = next[0] + ":" + next[1], a = job.acc[id] || (job.acc[id] = { line: 0, unrest: 0, fell: 0, held: 0 });
-        if (one.fell) a.fell++; else { a.line += one.line; a.unrest += one.unrest; a.held++; }
-        if (next[3] === FORE_ROLLS - 1) { const n = Math.max(1, a.held); job.data[next[0]][next[1]] = { line: a.line / n, unrest: a.unrest / n, fell: a.fell, rolls: FORE_ROLLS }; if (next[0] === 0 && next[1] === curs[0]) curs.forEach((c, k) => { if (k > 0) job.data[k][c] = job.data[0][curs[0]]; }); }
+        // (item 862) the roll is begun once, then run a few days a turn; a turn that finds its copy gone begins the roll again
+        if (job.at !== next) { RAW.fore_begin(next[0], next[2], FORE_YEARS, next[3]); job.at = next; }
+        const more = foreTurn(0);
+        if (more < 0) job.at = null;
+        if (more === 0) {
+          RAW.fore_end(0); job.todo.shift(); job.at = null;
+          const one = read(), id = next[0] + ":" + next[1], a = job.acc[id] || (job.acc[id] = { line: 0, unrest: 0, fell: 0, held: 0 });
+          if (one.fell) a.fell++; else { a.line += one.line; a.unrest += one.unrest; a.held++; }
+          if (next[3] === FORE_ROLLS - 1) { const n = Math.max(1, a.held); job.data[next[0]][next[1]] = { line: a.line / n, unrest: a.unrest / n, fell: a.fell, rolls: FORE_ROLLS }; if (next[0] === 0 && next[1] === curs[0]) curs.forEach((c, k) => { if (k > 0) job.data[k][c] = job.data[0][curs[0]]; }); }
+        }
       } catch (e) { foreJob = null; return; }
-      setTimeout(work, 8);
+      setTimeout(work, foreGap());
     };
     setTimeout(work, 0);
     return job.data;
@@ -514,6 +546,13 @@
   }
   // The books: what came in, what went out, and what is already promised.
   const BOOK_IN = [0, 10, 1, 2, 7], BOOK_OUT = [3, 4, 5, 6, 8, 9];
+  // (Item 1022: what those around the seat will claim of a hoard when the year closes, by the
+  // engine's own rule in seat_day. The forecast left it out, and promised a rich realm hundreds
+  // more than it could have.)
+  function hoardClaim(t, s) {
+    const over = t - (world.hoard || 300);
+    return s.mode === 0 || over <= 0 ? 0 : over * Math.min(0.5, (1 + over / (world.deep || 1200)) / 12);
+  }
   function budgetHTML(s) {
     const B = F.book; if (!B) return "";
     const f = x => Math.abs(x) < 0.5 ? '<td class="muted">·</td>' : '<td class="' + (x > 0 ? "good" : "bad") + '">' + (x > 0 ? "+" : "−") + Math.round(Math.abs(x)) + "</td>";
@@ -524,7 +563,10 @@
     const hand = s.hand ? s.hand.reduce((a, [l], g) => a + handYear(g, l, s), 0) : 0, lev = s.hand ? s.hand.reduce((a, [l], g) => a + Math.max(0, handYear(g, l, s)), 0) : 0;
     const take = B[0][0] || 0, year = take + hand, hoard = world.hoard || 300;
     const none = B[0].every(x => Math.abs(x) < 0.5);
-    let h = '<div class="book"><h3>' + tt("budget", "The books") + '</h3><div class="stats tiles four"><div><small>the treasury holds</small><b class="fig">' + Math.round(s.treasury).toLocaleString() + '</b></div><div><small>came in last year</small><b class="fig' + (none ? "" : " good") + '">' + (none ? "·" : Math.round(sum(0, BOOK_IN)).toLocaleString()) + '</b></div><div><small>went out last year</small><b class="fig' + (none || -sum(0, BOOK_OUT) < 0.5 ? "" : " bad") + '">' + (none ? "·" : Math.round(Math.abs(sum(0, BOOK_OUT))).toLocaleString()) + '</b></div><div><small>a year from now, about</small><b class="fig' + (s.treasury + year - toBuild < 0 ? " bad" : "") + '">' + Math.round(s.treasury + year - toBuild).toLocaleString() + "</b></div></div>" + (none ? '<small class="muted">' + esc("No full year is in the books yet: the realm's take is entered when the year turns.") + "</small>" : "");   // (item 554: the opening sentence as four tiles)
+    // (item 974: with no full year in the books there is no take to reckon by, and today's treasury
+    // stood here as if it were the forecast: no answer is given until there is one)
+    const left = s.treasury + year - toBuild, claim = hoardClaim(left, s), ahead = left - claim, dry = !none && ahead < 0;
+    let h = '<div class="book"><h3>' + tt("budget", "The books") + '</h3><div class="stats tiles four"><div><small>the treasury holds</small><b class="fig">' + Math.round(s.treasury).toLocaleString() + '</b></div><div><small>came in last year</small><b class="fig' + (none ? "" : " good") + '">' + (none ? "·" : Math.round(sum(0, BOOK_IN)).toLocaleString()) + '</b></div><div><small>went out last year</small><b class="fig' + (none || -sum(0, BOOK_OUT) < 0.5 ? "" : " bad") + '">' + (none ? "·" : Math.round(Math.abs(sum(0, BOOK_OUT))).toLocaleString()) + '</b></div><div><small>a year from now, about</small><b class="fig' + (dry ? " bad" : "") + '">' + (none ? "·" : Math.round(ahead).toLocaleString()) + "</b></div></div>" + (none ? '<small class="muted">' + esc("No full year is in the books yet: the realm's take is entered when the year turns.") + "</small>" : "");   // (item 554: the opening sentence as four tiles)
     // (a slot the juice thread fills with the treasury's glass when Effects is on; empty, it takes no room)
     h += '<div class="jglass" data-glass="treasury" data-v="' + Math.round(s.treasury) + '" data-cap="' + hoard + '"></div>';
     h += '<table class="goods"><tr><th></th><th>last year</th><th>this year so far</th></tr>' + part("Coming in", BOOK_IN) + part("Going out", BOOK_OUT) + '<tr class="tot"><td>in all</td>' + f(all(0)) + f(all(1)) + "</tr></table>";
@@ -533,8 +575,9 @@
       (lev > 0.5 ? "<tr><td>" + rich("levies on goods, over a year at today's prices") + "</td>" + f(lev) + "</tr>" : "") +
       (hand - lev < -0.5 ? "<tr><td>" + rich("subsidies, over a year at today's prices") + "</td>" + f(hand - lev) + "</tr>" : "") +
       (toBuild > 0.5 ? "<tr><td>" + esc(sites.length + (sites.length === 1 ? " building" : " buildings") + " on order, to finish") + "</td>" + f(-toBuild) + "</tr>" : "") +
-      '<tr class="tot"><td>a year from now, about</td><td>' + Math.round(s.treasury + year - toBuild) + "</td></tr></table>";
-    h += '<div class="muted" style="margin-top:0.4em">' + (s.treasury + year - toBuild < 0 ? '<b style="color:var(--red)">' + esc("At this pace the treasury runs dry within the year.") + "</b> " + esc("Sites stand idle and subsidies stop when it does.") + " " : "") + rich((s.mode !== 0 && s.treasury > hoard ? "You hold more than " + hoard + ": a share of the excess is claimed every year by those around the seat. " : "") + "Levies and subsidies are set good by good on the Market page; buildings are ordered from a region's Buildings page.") + "</div>";
+      (claim > 0.5 ? "<tr><td>" + rich("claimed from the hoard") + "</td>" + f(-claim) + "</tr>" : "") +
+      '<tr class="tot"><td>a year from now, about</td><td>' + (none ? "·" : Math.round(ahead)) + "</td></tr></table>";
+    h += '<div class="muted" style="margin-top:0.4em">' + (dry ? '<b style="color:var(--red-t)">' + esc("At this pace the treasury runs dry within the year.") + "</b> " + esc("Sites stand idle and subsidies stop when it does.") + " " : "") + rich((s.mode !== 0 && s.treasury > hoard ? "You hold more than " + hoard + ": a share of the excess is claimed every year by those around the seat. " : "") + "Levies and subsidies are set good by good on the Market page; buildings are ordered from a region's Buildings page.") + "</div>";
     return h + "</div>" + ownersDrewHTML(s);
   }
   // What the owners of the realm's buildings drew last year (under capital): profit that was
@@ -565,7 +608,7 @@
   function splot(col, v, calm) {
     const b = Math.max(0, Math.min(10, Math.round(v * 10))), key = theme + col + b + (calm ? "c" : "");
     if (splots.has(key)) return splots.get(key);
-    const Wd = 60, Hd = 18, c = document.createElement("canvas"); c.width = Wd; c.height = Hd; const g = c.getContext("2d");
+    const Wd = 60, Hd = 18, c = document.createElement("canvas"); c.width = Wd; c.height = Hd; const g = c.getContext("2d", READ);   // (item 864: read back below, so kept in memory)
     const R = 7 + b * 2.8, red = C("red");
     for (let y = 0; y < Hd; y++) for (let x = 0; x < Wd; x++) {
       // it spills from where the bar's fill ends, thinning upward so the words stay clear

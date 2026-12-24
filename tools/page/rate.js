@@ -26,7 +26,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   for (const era of eras.reverse()) {
     await p.goto('about:blank'); await p.goto(PAGE);
     await p.waitForSelector('#begin', { timeout: 60000 });
-    await p.click(`[data-era="${era}"]`); await p.waitForTimeout(1500);
+    await p.click(`[data-era="${era}"]`); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
     await p.click('#begin'); await p.waitForTimeout(800);
     rate = await p.evaluate(() => window.__strata.frame().rate || null);
     if (rate) break;
@@ -39,11 +39,17 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const win = p.locator('.figwin.ratewin');
   ok(await win.count() === 1, 'a tap on capital\'s line opens the window');
   const head = await win.locator('h2').innerText();
-  ok(/Rate of profit/.test(head) && /in 100 a year/.test(head), `it leads with the rate (${head.replace(/\s+/g, ' ')})`);
+  ok(/Rate of profit/.test(head) && /\d% a year/.test(head), `it leads with the rate (${head.replace(/\s+/g, ' ')})`);
   ok(await win.locator('.rate6 > div').count() === 6, 'six rows, one for each countertendency');
   const figs = await win.locator('.rate6 > div b').allInnerTexts();
   ok(figs.every(t => /\d|no plant/.test(t)), `each row carries its figure (${figs.join(' | ')})`);
   ok(await win.locator('.rate6 > div button').count() === 6, 'each row has a button to what moves it');
+  // (23 Dec: every figure stands in a badge beside what it counts, under column heads, and the
+  // two rates the rate is read against each have a pin on the scale and a tile of their own)
+  const tied = await win.evaluate(w => ({ rows: [...w.querySelectorAll('.rate6 > div')].every(r => { const g = r.querySelector('b.rbadge'), n = r.querySelector('.r6n small'); return !!g && !!n && n.textContent.length > 5 && g.getBoundingClientRect().right <= n.getBoundingClientRect().left + 1; }),
+    heads: [...w.querySelectorAll('.rate6h span')].map(x => x.textContent).join('|'), pins: w.querySelectorAll('.ratescale i').length, tiles: w.querySelectorAll('.live > div').length, stand: (w.querySelector('.ratestand .rbadge') || {}).textContent || '' }));
+  ok(tied.rows && tied.heads.split('|').length === 4, `each figure is a badge with what it counts beside it, under four column heads (${tied.heads})`);
+  ok(tied.pins === tied.tiles + 1 && tied.tiles >= 2 && tied.stand.length > 10, `the floor and the pace each have a pin and a tile, and a badge says where the rate stands (${tied.stand})`);
   await p.waitForTimeout(900);
   ok(await day() === d1, 'the clock holds still while it is open');
   if (shot) await p.screenshot({ path: shot + '-rate.png' });
