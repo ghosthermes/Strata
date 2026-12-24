@@ -23,6 +23,17 @@ for (const l of src.split('\n')) { const k = l.match(/^\[(.+)\]$/), t = l.match(
     if (process.argv[2] && k === 'bank law') { await p.waitForTimeout(1900); await p.click('.tip details.more summary'); await p.waitForTimeout(200); await p.screenshot({ path: process.argv[2] + '-more.png' }); }
   }
   ok(long.length > 10 && !short.length, `all ${long.length} entries of three paragraphs or more are told whole` + (short.length ? ', but not ' + short.join(', ') : ''));
+  // (item 954) a "?" note of several paragraphs folds the same way: the first stands, the rest is under "more"
+  const rail = await p.$$eval('#rail button, [data-tab]', x => x.filter(e => e.offsetParent).length);
+  let note = null;
+  for (let i = 0; i < rail && !note; i++) {
+    await p.evaluate(i => { const e = [...document.querySelectorAll('#rail button, [data-tab]')].filter(e => e.offsetParent)[i]; if (e) e.click(); }, i); await p.waitForTimeout(250);
+    note = await p.evaluate(() => { const e = [...document.querySelectorAll('.qm')].find(e => e.offsetParent && /who is for a law|governing bloc|owners' building|will to fight/.test(e.dataset.t)); if (!e) return null; e.scrollIntoView({ block: 'center' }); e.id = 'mt-note'; return e.dataset.t; });
+  }
+  if (note) { await p.waitForTimeout(200); await p.hover('#mt-note'); await p.waitForSelector('.tip details.more', { state: 'attached', timeout: 4000 }).catch(() => {}); }
+  const folded = await p.evaluate(() => { const t = [...document.querySelectorAll('.tip')].pop(); return t ? t.querySelectorAll('details.more p').length : 0; });
+  if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '-note.png' });
+  ok(folded > 0, `a long "?" note folds its later paragraphs under "more" (${note}, ${folded} folded)`);
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs[0] : ''));
   await b.close(); process.exit(failed ? 1 : 0);
 })();
