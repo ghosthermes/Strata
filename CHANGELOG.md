@@ -1542,6 +1542,8 @@ three places, and leaves out the surf's noise away from the shore.
   pinned figure moves. A game saved before this opens on the same world with the name mended everywhere at
   once, the story so far included, and the name does not change again after that.
 
+- The map's views are drawn in a fine pixel grain. The coloured squares, which grew as large as a town when you zoomed in, are gone; the grain is now as fine near as far, and thins toward each region's edge. The borders and their nodes are as they were. (1049)
+
 ### The globe
 
 **428: the globe and the other projections, where a player looks for them**
