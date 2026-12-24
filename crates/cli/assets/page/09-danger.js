@@ -44,10 +44,15 @@
     for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { for (const d of hit) alarm[d[0]].mute = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
   }
   if (BENCH) BENCH.dilHTML = (p, c) => dilHTML(p, c);
+  // (item 986: a question tells only its own trail. With none of its own it borrowed five lines of
+  // petitions sent and dropped in the same place, which had nothing to do with what was asked and
+  // pushed every answer below the window's foot on a 1280 by 720 screen)
+  // (item 952: the strip on a window's head already says whether it holds the clock and how
+  // long is left, so the line under the options says only what the strip does not.)
   function dilHTML(p, inCard) {
     const opts = p.options.map(([label, cost, fx, ok], k) =>
       '<button data-opt="' + k + '"' + (ok ? "" : " disabled") + (p.answer === k ? ' class="chosen"' : "") + "><span>" + rich(label) + "</span><small>" + (cost > 0 ? "costs " + cost : cost < 0 ? "pays " + (-cost) : "free") + (p.answer === k ? " · chosen, happens when the year turns" : "") + "</small>" + (fx.length ? fxHTML(fx) : "") + "</button>").join("");
-    return '<div class="dil"><h3>' + (p.rising ? tt("rising", "A rising") : tt("dilemma", "A dilemma")) + " in " + esc(world.regions[p.region].name) + (p.rising && F.r[p.region] && !F.r[p.region][14] ? ' <span class="rbadge" style="--c:var(--orange)">' + tt("province", "outside your laws") + "</span>" : "") + "</h3>" + (inCard && !p.rising ? wcAsk(p) : "") + "<h2>" + esc(p.title) + "</h2>" + (inCard ? whoHTML(p.face, p.rising ? "leads the rising." : "brings it to you.") + runupHTML(Object.keys(threads).filter(k => k.startsWith("dil:" + p.title + "/")), p.region) : "") + "<div>" + rich(p.text) + '</div><div class="opts">' + opts + '</div><div class="muted">' + rich(p.major && softDil !== F.y + p.title ? "Time will not move until you answer. You can close this and look around first." : "This can wait. Answer any month before the year closes, or let it pass and the last option happens.") + '</div><div class="remind"><span class="muted">' + rich("If this comes up again:") + '</span> ' + [[0, "ask me"], [10, "same answer for 10 years"], [20, "for 20"], [50, "for 50"]].map(([y, l]) => '<button data-stand="' + y + '" aria-pressed="' + (p.stand === y) + '">' + l + "</button>").join("") + "</div></div>";
+    return '<div class="dil"><h3>' + (p.rising ? tt("rising", "A rising") : tt("dilemma", "A dilemma")) + " in " + esc(world.regions[p.region].name) + (p.rising && F.r[p.region] && !F.r[p.region][14] ? ' <span class="rbadge" style="--c:var(--orange)">' + tt("province", "outside your laws") + "</span>" : "") + "</h3>" + (inCard && !p.rising ? wcAsk(p) : "") + "<h2>" + esc(p.title) + "</h2>" + (inCard ? whoHTML(p.face, p.rising ? "leads the rising." : "brings it to you.") + runupHTML(Object.keys(threads).filter(k => k.startsWith("dil:" + p.title + "/")), -1) : "") + "<div>" + rich(p.text) + '</div><div class="opts">' + opts + '</div><div class="muted">' + rich(p.answer >= 0 ? "" : p.major && softDil !== F.y + p.title ? (inCard ? "" : "Time will not move until you answer.") : inCard ? "Give no answer and the last option happens." : "Answer before the year closes, or the last option happens.") + '</div><div class="remind"><span class="muted">' + rich("If this comes up again:") + '</span> ' + [[0, "ask me"], [10, "same answer for 10 years"], [20, "for 20"], [50, "for 50"]].map(([y, l]) => '<button data-stand="' + y + '" aria-pressed="' + (p.stand === y) + '">' + l + "</button>").join("") + "</div></div>";
   }
   let shownDil = "";
   function unanswered(p, last) { beat("dil:" + p.title + "/" + p.region, p.title + ". You gave no answer, and it was settled without you: " + last + ".", { title: p.title, reg: p.region, face: p.face, close: true }); }
@@ -69,7 +74,7 @@
   function risingCard(c) {
     const [id, kind, reg, name, leader, rung, str, g, line, why, want, buy] = c;
     let h = '<div class="danger"><h3>Paused · year ' + (F.mo ? F.y + 1 : F.y) + " · " + esc(world.regions[reg].name) + "</h3>" + wcStrike(c, "cause:" + kind + "/" + reg + "|" + F.y) + "<h2>" + esc(name) + " has risen</h2>" + whoHTML(c[17], "leads it.") + runupHTML(["cause:" + kind + "/" + reg], reg) + "<div>" + rich("It grew out of " + why + ". It wants " + want + ". A rising drives unrest up every month and teaches people to organise; after about a year it burns out and starts again from a petition, angrier.") + "</div>";
-    h += '<div class="row"><button id="tocause" aria-pressed="true">Answer it</button><button id="goon2">Carry on</button></div>';
+    h += '<div class="row beginrow"><button id="tocause" aria-pressed="true">Answer it</button><button id="goon2">Carry on</button></div>';
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't pause for risings again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
     lookBack("cause:" + kind + "/" + reg, reg, name + " rose");
@@ -77,17 +82,18 @@
     $("goon2").onclick = () => { $("card").hidden = true; play(); };
     for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { newsMute.rising = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
   }
+  const ringed = e => e[2] === 20 && /Ringed by/.test(e[3]);
   function crisisCard(e) {
     const reg = e[1], g = world.regions[reg];
     sel = reg; X.frame_json(sel); const f = read(); events.push(...f.ev); figures.push(...f.figs); F = f;
     // a side that gave in is the end of a war, not the start of one, and the card says so
     const gave = e[2] === 20 && /gave in\.|Both armies went home\./.test(e[3]) ? (/Both armies/.test(e[3]) ? "Both armies go home" : strip(e[3]).replace(/^Year \d+: /, "").startsWith("The " + F.pn[F.seat.polity]) ? "Your realm gives in" : "The enemy gives in") : "";
-    const s = F.seat, title = gave || { 10: "Crisis", 11: "The order is overturned", 13: "A region is taken", 14: "A region breaks away", 20: "War" }[e[2]] || "Crisis";
+    const s = F.seat, title = gave || (ringed(e) ? "Ringed by owners" : "") || { 10: "Crisis", 11: "The order is overturned", 13: "A region is taken", 14: "A region breaks away", 20: "War" }[e[2]] || "Crisis";
     const decs = s.decisions;
     const wars = Object.keys(threads).filter(k => /^war:/.test(k) && threads[k].y === F.y);
     const who = e[4] && e[4].length ? figures[e[4][0]] : null, foe = e[2] === 20 ? wars.find(k => e[3].includes(F.pn[+k.slice(4)])) || wars[0] : null;
     let h = '<div><h3>Paused · year ' + e[0] + " · " + esc(g.name) + "</h3>" + (e[2] === 11 ? wcOverturn(reg, "overturn:" + reg + "|" + e[0]) : "") + "<h2>" + title + "</h2>" + whoHTML(who, e[2] === 20 ? "commands the war." : "is at the head of it.") + runupHTML(foe ? [foe] : ["strain:" + reg], foe ? -1 : reg) + "<div>" + rich(strip(e[3])) + "</div>";
-    lookBack(foe || "strain:" + reg, reg, gave ? "the war ended" : e[2] === 20 ? "the war began" : title.toLowerCase());
+    lookBack(foe || "strain:" + reg, reg, gave ? "the war ended" : ringed(e) ? "the ring closed" : e[2] === 20 ? "the war began" : title.toLowerCase());
     if (F.sel && !gave) h += '<div class="readout">' + rich("Why: " + F.sel.readout) + "</div>";
     if (gave) h += '<div class="muted">' + rich("The war is over and a truce of five years stands. A will to fight that reaches zero ends a war this way: the War page shows the figure and what wears it down.") + '</div><div class="row"><button id="tolev">Open the War page</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
     else {

@@ -210,13 +210,23 @@
   // each by hand to the glossary. Counter: fifty sites, and the next one written with a `title`
   // is wrong again. Synthesis: the page takes any `title` under the pointer into the tip window
   // as it is met, headed by the control's own words, so there is one window and one way to lock it.
+  // The words a control or a row shows, as its box's heading (item 985). A row of a name, its figure
+  // and its small buttons ran together: "Votes for property0.70-1-½+½+1". Such a row is headed by
+  // its name alone; anything else keeps a space between its parts.
+  function saidBy(el) {
+    const parts = [], tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (tw.nextNode()) { const t = tw.currentNode.data.replace(/\s+/g, " "); if (t.trim()) parts.push([t, tw.currentNode.parentNode]); }
+    if (!parts.length) return "";
+    if (el.matches(".strow, .cfline")) return parts[0][0].trim();
+    return parts.map(([t, by], i) => (i && by !== parts[i - 1][1] && !/^[\s%.,;:)]/.test(t) ? " " : "") + t).join("").replace(/\s+/g, " ").trim();
+  }
   function ownTip(el) {
     const text = el.getAttribute("title"); el.removeAttribute("title");
     if (!text || el.closest("svg")) return null;
     if (!el.getAttribute("aria-label") && !el.textContent.trim()) el.setAttribute("aria-label", text);
     if (el.classList.contains("tt") || el.classList.contains("tth")) return el;
     // (headed by what the control says of itself; a mark with no words takes the text's own first clause)
-    const said = (el.dataset.tiphead || (el.textContent || "").replace(/\s+/g, " ").trim()), cut = text.match(/^([^:.]{3,40}): (.+)$/s);
+    const said = (el.dataset.tiphead || saidBy(el)), cut = text.match(/^([^:.]{3,40}): (.+)$/s);
     const head = said && said.length <= 48 ? said : cut ? cut[1] : "", body = !said && cut ? cut[2] : text;
     const k = "own:" + head + "|" + body; G[k] = [head, body];
     el.dataset.t = k; el.classList.add("tth");

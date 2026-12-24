@@ -348,7 +348,7 @@
   // parts of a class's consciousness are named by where the class stands: the ruled's clearest
   // and most organised are a vanguard, the rulers' are their hard core, and the middle's are
   // its radicals; the third part is whoever has gone over to the other side.
-  const LEAN_BY_ROLE = [["at their ease", "aware", "won over to reform", "a hard core"], ["atomised", "aware", "behind the rulers", "radicals"], ["atomised", "aware", "turned to reaction", "a vanguard"], ["atomised", "aware", "turned to reaction", "a vanguard"]];
+  const LEAN_BY_ROLE = [["at their ease", "aware", "won over to reform", "die-hard"], ["atomised", "aware", "behind the rulers", "radicals"], ["atomised", "aware", "turned to reaction", "a vanguard"], ["atomised", "aware", "turned to reaction", "a vanguard"]];
   const leanName = (k, q) => LEAN_BY_ROLE[ROLE_OF[k]][q];
   const classFace = k => '<img class="face big" alt="" src="' + faceURL(["The " + CLASSES[k], k, 0, 0, CLASSES[k], Math.floor(nowYear() / 5) * 5 - 36, -1, F.seat ? F.seat.region : -1], nowYear()) + '">';
   // What a head of the class goes short of (item 276): grain, fuel, cloth, after what its
@@ -374,6 +374,8 @@
   function classesHTML(s) {
     const cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]); if (!cs.length) return "";
     const all = cs.reduce((a, c) => a + c[1], 0) || 1, mean = cs.reduce((a, c) => a + c[1] * c[2], 0) / all;
+    const own = F.r.filter(x => x[14]), want = own.reduce((t, x) => t + x[15] * x[2], 0) / Math.max(1, own.reduce((t, x) => t + x[2], 0));
+    const ruled = (cs.filter(c => ROLE_OF[c[0]] === 2).sort((a, b) => b[1] - a[1])[0] || [-1])[0];
     const wants = k => (world.works || []).filter(w => w[5] === CLASSES[k]).map(w => w[0].toLowerCase());
     return "<div><h3>Classes of your realm" + qm("Classes of your realm", "Who lives in your realm, uppermost first. Lives on: what a head of that class has to live on, where 1.00 is bare subsistence, set against the mean of your realm. Clarity is how far they see who rules them and organisation how far they can act together: the two together are what end reigns. The bar under them is how the class leans. A class is for a law that serves it and against one that does not, and its weight moves the bill.") + '</h3>' +
       // counted figures (item 459): how many each class is, before what each lives on
@@ -388,6 +390,9 @@
         const mine = (s.causes || []).filter(x => x[12] === nm);
         return '<div class="stratum" style="border-top-color:var(--' + ROLE_COL[r] + ')"><div class="sthead">' + classFace(k) + "<div><b>" + esc(cap1(nm)) + '</b><span><span class="chip" style="background:var(--' + ROLE_COL[r] + (r === 3 ? ");color:var(--fg)" : ")") + '">' + ROLE_NAME[r] + "</span></span><small>" + Math.round(n).toLocaleString() + " people · " + (n / all < 0.005 ? "under 1%" : pct(n / all)) + '</small><div class="gbar" style="width:100%"><i style="width:' + Math.round(n / all * 100) + "%;background:var(--" + ROLE_COL[r] + ')"></i></div></div></div>' +
           '<div class="strow"><span>lives on</span><b style="color:var(--' + sol[1] + ')">' + inc.toFixed(2) + '</b><span style="color:var(--' + sol[1] + ')">' + sol[0] + "</span></div>" +
+          // (item 987: the class want is counted among says so. The page read "goes short of nothing" beside a
+          // top bar at 79% want: want is living below what the class has come to count on, not going without)
+          (r === 2 && k === ruled && want >= 0.005 ? '<div class="strow"><span>' + tt("hunger", "in want") + '</span><b style="color:var(--' + (want >= 0.5 ? "red" : want >= 0.2 ? "orange" : "fg") + ')">' + pct(want) + '</b><span class="muted">' + esc("live on less than counts as enough") + "</span></div>" : "") +
           gapRow(c[9], c[10], c[11], c[12]) +
           shortRow(short) +
           (pays > 0.005 ? '<div class="strow"><span>' + tt("take", "hands over") + "</span><b>" + pct(pays) + "</b><span>" + rich("of the realm's take") + "</span></div>" : "") +
@@ -408,10 +413,13 @@
   // by the summary below and by the reign copied as text (item 223)
   function reignData(r) {
     const [mode, from, to, peak, a, b, built, laws, wars, spent, aims, account, toll, blows] = r; if (!a || !b) return null;
-    const who = ["The lords", "Capital", "The councils", "The Directorate", "No one"][mode];
+    const who = ["The lords", "Capital", "The councils", "The Directorate", "The warband"][mode];
     if (!(b[1] > 0)) return { head: who + ", from year " + from, name: "", rows: [], fresh: true };
     const years = (to < 0 ? F.y : to) - from, ch = (x, y, f) => f(x) + (f(x) === f(y) ? "" : " → " + f(y)), int = x => Math.round(x).toLocaleString();
-    const name = wars >= 2 && b[0] > a[0] ? "the Conqueror" : wars >= 2 ? "the Warlike" : built >= 5 ? "the Builder" : laws >= 3 ? "the Lawgiver" : b[3] >= 0.5 ? "the Hungry Years" : b[2] > a[2] * 1.5 ? "the Years of Plenty" : years < 10 ? "the Brief" : b[0] < a[0] ? "the Shrinking" : years >= 40 ? "the Long Peace" : "the Quiet Years";
+    // (item 985: tools a head half as many again was enough to be called plenty, so lords who left a
+    // quarter of their people dead and two in five hungry were "remembered as the Years of Plenty")
+    const lean = b[3] >= 0.3 && b[3] > a[3] || b[1] < a[1] * 0.8 && b[0] >= a[0];
+    const name = wars >= 2 && b[0] > a[0] ? "the Conqueror" : wars >= 2 ? "the Warlike" : built >= 5 ? "the Builder" : laws >= 3 ? "the Lawgiver" : b[3] >= 0.5 ? "the Hungry Years" : lean ? "the Lean Years" : b[2] > a[2] * 1.5 && b[3] < 0.3 ? "the Years of Plenty" : years < 10 ? "the Brief" : b[0] < a[0] ? "the Shrinking" : years >= 40 ? "the Long Peace" : "the Quiet Years";
     const rows = [["Years", years], ["Regions", ch(a[0], b[0], int)], ["People", ch(a[1], b[1], int)], ["Tools a head", ch(a[2], b[2], x => x.toFixed(1))], ["Want", ch(a[3], b[3], pct)], ["Unrest", ch(a[4], b[4], pct)], ["Best line", int(peak)], ["Works finished", built], ["Laws enacted", laws], ["Wars declared", wars], ["Treasury paid out", int(spent)], ["Aims reached", aims + " of 3"], ["Blows taken", blows], ["The rulers' account", int(account)], ["The toll on the ruled", "−" + int(toll)], [tt("legacy", "Legacy") + " of this reign", "<b>" + signed(account - toll) + "</b>"]];
     return { head: who + ", year " + from + (to < 0 ? " to now" : " to " + to), name, rows, fresh: false };
   }
