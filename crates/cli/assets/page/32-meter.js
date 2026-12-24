@@ -18,8 +18,46 @@
   const MT = { depth: 0, fr: [0, 0, 0, 0, 0, 0], top: 0, frSent: 0, frBox: 0, obs: null,
     on: false, el: null, raf: 0, last: 0, secAt: 0, frames: [], secs: [], cur: null, sent0: null, t0: 0 };
   const MT_KINDS = ["beat", "page", "map", "movers", "light", "globe"], MT_KEEP = 30;
-  const mtNew = () => ({ f: [], k: MT_KINDS.map(() => [0, 0, 0]), sent: [0, 0, 0, 0], slow: { n: 0, ms: 0, k: [0, 0, 0, 0, 0, 0], top: 0, sent: 0, box: 0 }, held: { n: 0, ms: 0, script: 0, lay: 0, by: {} } });   // per kind: calls, ms, the longest
+  const mtNew = () => ({ f: [], k: MT_KINDS.map(() => [0, 0, 0]), sent: [0, 0, 0, 0], card: [[0, 0, 0], [0, 0, 0]], slow: { n: 0, ms: 0, k: [0, 0, 0, 0, 0, 0], top: 0, sent: 0, box: 0 }, held: { n: 0, ms: 0, script: 0, lay: 0, by: {} } });   // per kind: calls, ms, the longest
   function mtTime(kind, f) { return function () { if (!MT.on) return f.apply(this, arguments); const t = performance.now(); MT.depth++; try { return f.apply(this, arguments); } finally { const d = performance.now() - t, k = MT.cur.k[kind]; MT.depth--; MT.fr[kind] += d; if (!MT.depth) MT.top += d; if (d > 0.05) { k[0]++; k[1] += d; if (d > k[2]) k[2] = d; } } }; }
+  // (item 858) Raven, 23 Dec, of a whole globe filling a 1920 by 1080 window: "performance is still
+  // pretty rough but it is better", while every timed kind of script was small. What the page asks
+  // of the card is not script: the calls return at once and the card does the work after. Where the
+  // browser lets a page ask (a timer query), the meter asks the card itself how long it spent on
+  // the projection (the layers taken in, their smaller copies, the pass) and on the light pass.
+  const MT_CARD = ["globe", "light"];
+  const mtCards = [null, null];
+  function mtCardOf(i) {
+    const gl = i ? SEA_GL.gl : PJ && PJ.gl && PJ.gl.gl; if (!gl) return null;
+    let c = mtCards[i]; if (c && c.gl === gl) return c;
+    c = mtCards[i] = { gl, two: typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext, ext: null, open: null, wait: [] };
+    try { c.ext = gl.getExtension(c.two ? "EXT_disjoint_timer_query_webgl2" : "EXT_disjoint_timer_query"); } catch (e) { c.ext = null; }
+    return c;
+  }
+  function mtCardBegin(i) {
+    const c = mtCardOf(i); if (!c || !c.ext || c.open || c.wait.length > 8 || c.gl.isContextLost()) return null;
+    const x = c.ext, q = c.two ? c.gl.createQuery() : x.createQueryEXT(); if (!q) return null;
+    if (c.two) c.gl.beginQuery(x.TIME_ELAPSED_EXT, q); else x.beginQueryEXT(x.TIME_ELAPSED_EXT, q);
+    c.open = q; return c;
+  }
+  function mtCardEnd(c) { const x = c.ext; if (c.two) c.gl.endQuery(x.TIME_ELAPSED_EXT); else x.endQueryEXT(x.TIME_ELAPSED_EXT); c.wait.push(c.open); c.open = null; }
+  // (asked once a frame: the answers the card has ready, into the second now open)
+  function mtCardRead() {
+    for (let i = 0; i < 2; i++) {
+      const c = mtCards[i]; if (!c || !c.ext || !c.wait.length || c.gl.isContextLost()) continue;
+      const x = c.ext, gl = c.gl, bad = gl.getParameter(x.GPU_DISJOINT_EXT);
+      while (c.wait.length) {
+        const q = c.wait[0], ready = c.two ? gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE) : x.getQueryObjectEXT(q, x.QUERY_RESULT_AVAILABLE_EXT); if (!ready) break;
+        const ns = c.two ? gl.getQueryParameter(q, gl.QUERY_RESULT) : x.getQueryObjectEXT(q, x.QUERY_RESULT_EXT);
+        if (c.two) gl.deleteQuery(q); else x.deleteQueryEXT(q); c.wait.shift();
+        if (!bad && MT.cur) { const k = MT.cur.card[i], ms = ns / 1e6; k[0]++; k[1] += ms; if (ms > k[2]) k[2] = ms; }
+      }
+    }
+  }
+  function mtCardTime(i, f) { return function () { if (!MT.on) return f.apply(this, arguments); let c = null; try { c = mtCardBegin(i); } catch (e) { c = null; } try { return f.apply(this, arguments); } finally { if (c) try { mtCardEnd(c); } catch (e) { c.open = null; } } }; }
+  const mtCardRows = S => { const told = [0, 1].map(i => mtCards[i] && mtCards[i].ext); if (!told[0] && !told[1]) return mtCards[0] || mtCards[1] ? "\n(this browser does not tell the card's own time)" : "";
+    return "\nthe card's own time: " + MT_CARD.map((name, i) => told[i] ? name + " " + S.card[i][1].toFixed(0) + " ms/s · " + S.card[i][0].toFixed(0) + "/s · each " + S.card[i][2].toFixed(1) + " · longest " + S.card[i][3].toFixed(0) : "").filter(Boolean).join("; "); };
+  seaPaint = mtCardTime(1, seaPaint); pjPaint = mtCardTime(0, pjPaint);
   stepYear = mtTime(0, stepYear); render = mtTime(1, render); drawMap = mtTime(2, drawMap); sparkFrame = mtTime(3, sparkFrame); seaPaint = mtTime(4, seaPaint); pjPaint = mtTime(5, pjPaint);
   const mtQ = (a, q) => a.length ? a[Math.min(a.length - 1, Math.floor(a.length * q))] : 0;
   function mtSum(secs) {
@@ -28,10 +66,11 @@
     const sent = [0, 1, 2, 3].map(i => secs.reduce((a, s) => a + s.sent[i], 0) / n);
     const slow = { n: 0, ms: 0, k: [0, 0, 0, 0, 0, 0], top: 0, sent: 0, box: 0 }, held = { n: 0, ms: 0, script: 0, lay: 0, by: {} };
     for (const s of secs) { for (const q of ["n", "ms", "top", "sent", "box"]) slow[q] += s.slow[q] / n; s.slow.k.forEach((v, i) => slow.k[i] += v / n); for (const q of ["n", "ms", "script", "lay"]) held[q] += s.held[q] / n; for (const q in s.held.by) held.by[q] = (held.by[q] || 0) + s.held.by[q] / n; }
-    return { slowIn: slow, held, fps: f.length / n, p50: mtQ(f, 0.5), p95: mtQ(f, 0.95), worst: f.length ? f[f.length - 1] : 0, slow: f.filter(x => x > 34).length / n, k, sent };
+    const card = [0, 1].map(i => { let c = 0, ms = 0, mx = 0; for (const s of secs) { c += s.card[i][0]; ms += s.card[i][1]; mx = Math.max(mx, s.card[i][2]); } return [c / n, ms / n, c ? ms / c : 0, mx]; });
+    return { card, slowIn: slow, held, fps: f.length / n, p50: mtQ(f, 0.5), p95: mtQ(f, 0.95), worst: f.length ? f[f.length - 1] : 0, slow: f.filter(x => x > 34).length / n, k, sent };
   }
   const mtLine = S => "frames " + S.fps.toFixed(0) + "/s · mid " + S.p50.toFixed(1) + " ms · 19 in 20 under " + S.p95.toFixed(1) + " · worst " + S.worst.toFixed(0) + " · over 34 ms: " + S.slow.toFixed(1) + "/s";
-  const mtRows = S => MT_KINDS.map((name, i) => S.k[i][0] ? name.padEnd(7) + S.k[i][1].toFixed(0).padStart(4) + " ms/s · " + S.k[i][0].toFixed(0).padStart(3) + "/s · each " + S.k[i][2].toFixed(1) + " · longest " + S.k[i][3].toFixed(0) : "").filter(Boolean).join("\n") + (S.sent.some(v => v > 0) ? "\nsent to the card /s: shade " + S.sent[0].toFixed(0) + ", light " + S.sent[1].toFixed(0) + ", map " + S.sent[2].toFixed(0) + ", movers " + S.sent[3].toFixed(0) : "") + mtSlow(S) + mtLight();
+  const mtRows = S => MT_KINDS.map((name, i) => S.k[i][0] ? name.padEnd(7) + S.k[i][1].toFixed(0).padStart(4) + " ms/s · " + S.k[i][0].toFixed(0).padStart(3) + "/s · each " + S.k[i][2].toFixed(1) + " · longest " + S.k[i][3].toFixed(0) : "").filter(Boolean).join("\n") + (S.sent.some(v => v > 0) ? "\nsent to the card /s: shade " + S.sent[0].toFixed(0) + ", light " + S.sent[1].toFixed(0) + ", map " + S.sent[2].toFixed(0) + ", movers " + S.sent[3].toFixed(0) : "") + mtCardRows(S) + mtSlow(S) + mtLight();
   // (item 857) the light pass in its three parts, over the whole time the meter has been on
   const mtLight = () => { const t = seaTm; if (!t || !t.n) return ""; const row = i => t.max[i].toFixed(0) + " (" + t.long[i] + " over 30 ms, " + (t.ms[i] / t.n).toFixed(1) + " each)";
     return "\nlight's parts in " + t.n + " passes, the longest: new size " + row(0) + " in " + t.sized + " new sizes · sheets sent " + row(1) + " · drawing " + row(2); };
@@ -68,6 +107,7 @@
     if (MT.last) MT.cur.f.push(gap); MT.last = now;
     // (the work timed since the last frame began fell in the frame that has just ended)
     if (gap > MT_SLOW) { const w = MT.cur.slow; w.n++; w.ms += gap; w.top += Math.min(gap, MT.top); MT.fr.forEach((v, i) => w.k[i] += v); if (sentN !== MT.frSent) w.sent++; if (boxN !== MT.frBox) w.box++; }
+    try { mtCardRead(); } catch (e) {}
     MT.fr.fill(0); MT.top = 0; MT.frSent = sentN; MT.frBox = boxN;
     if (now - MT.secAt < 1000) return;
     // a second is closed: what the projection sent in it, then the box reads it

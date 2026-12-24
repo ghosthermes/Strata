@@ -394,7 +394,8 @@ void main() {
   vec4 e = floor(texelFetch(tUV, ivec2(gl_FragCoord.xy), 0) * 255.0 + 0.5);
   float u = e.r * 256.0 + e.g, v = e.b * 256.0 + e.a;
   if (u > 65534.5) {
-    if (v > 65534.5 || uSky == 0) { o = vec4(v > 65534.5 ? uRim : uBg, 1.0); return; }
+    // (item 889: with a corona on, the rim's own line is left out, so the air's glow meets the sky's with no drawn edge)
+    if (uSky == 0 || (v > 65534.5 && uCor.y <= 0.0)) { o = vec4(v > 65534.5 ? uRim : uBg, 1.0); return; }
     // the sky: fat pixels, turning with the globe and meeting itself round its width
     // (item 748: "a simple pixel shader for atmospheric lensing ... a little corona of aether?
     // stylistic not realistic") close to the rim the sky is read from a little nearer the globe,
@@ -477,9 +478,13 @@ void main() {
     if (mod(hb.x - hb.y, 4.0) < 1.0 && (t - 0.4) * 4.0 > dd) k = 1.0;
     if (mod(hb.y, 3.0) < 1.0 && (t - 0.7) * 4.0 > dd) k = 1.0;
     g.rgb = mix(g.rgb, uBg, (0.22 * t + 0.34 * k) * uLs);
-    // (item 748) the air seen edge on: a thin lit line inside the rim, on the sun's side
+    // (item 748) the air seen edge on, inside the rim on the sun's side. (Item 889, Raven: the
+    // band was "so sharp it looks like a mistake".) It is a dither now: thickest at the very
+    // edge, thinning inward to scattered pixels, with no line where it ends.
     float lit = max(0.0, dot((fc - uGlobe.xy) / max(1.0, length(fc - uGlobe.xy)), uSun));
-    if (rr > 0.972 && lit * 1.3 > dd + 0.2) g.rgb = mix(g.rgb, uHalo, 0.34 * lit * min(1.0, uCor.y));
+    float ed = clamp((rr - 0.92) / 0.08, 0.0, 1.0); vec2 fb = floor(fc / (uLb * 0.5));
+    float d2 = (BAY[int(mod(fb.x, 4.0)) + 4 * int(mod(fb.y, 4.0))] + 0.5) / 16.0;
+    if (ed > 0.0 && lit * ed * ed * 0.6 > d2) g.rgb = mix(g.rgb, uHalo, (0.35 + 0.4 * ed) * min(1.0, uCor.y));
   }
   g = over(g, texture(tMap, uv)); g = over(g, texture(tSpark, uv));
   o = g;
