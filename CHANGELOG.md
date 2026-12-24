@@ -502,6 +502,56 @@ someday and some players already paid".
 
 Page only. Test: `node tools/page/continue.js` (three new checks).
 
+**868: the title menu stands on rock, one bed for each Update**
+
+Raven, 23 Dec, on a fossil for each named Update: "if all total updates could stack small in the
+corner of the main menu like badges, that also inform the player what version they're playing at a
+glance", then "Better idea", "Its the main menu background", "layers", "dark like the current
+background, hued to the ui theme selected too, but parallaxed lightly, with the mouse torch glow
+against it", "maybe a simple bump map or specularity to the fossils or sediment so the torch
+reacts to".
+
+- **The menu's ground is a cut through rock.** One bed for each Update that has shipped, the
+  newest on top, plain basement under them. Each bed holds the fossil whose first appearance
+  begins its stage: burrows of *Treptichnus pedum* in the Fortunian, the trilobite
+  *Oryctocephalus indicus* in the Wuliuan.
+- **The version at a glance.** The top bed's label reads the Update and the version played
+  (**Wuliuan 0.200.0**); a patch keeps its Update's bed and shows its own number. The older beds
+  carry their own name and first version, dimmer. A label's tip says what the fossil is.
+- **Dark until the torch finds it.** Raven on the first stills: "id just reauest that the total be
+  darker and subtler. there's a lot of mystique in the main menu just being the bass of the theme
+  song and the plain centered ui on a dark bg. we can keep both ideas". At rest the rock is a few
+  parts in a hundred off the old background and there is no torch until the pointer is on the
+  page; the torch itself is held back. Each bed is hatched its own way in pixel lines ("i love how pixel cross
+  hatching can look often times"), a fossil left bare of it, and the torch's light gives out in
+  hatching too. The pointer
+  carries a torch: every pixel has a height, so slopes that face the torch brighten in five
+  hatched steps, and fossils and flecks in the sediment glint.
+- **Light parallax.** Each bed slides sideways with the pointer, the top bed most (30 px at the
+  screen's edge at 1280 wide), the deepest least. Calm motion and the system's reduced-motion
+  setting hold the beds in place; with the map's lantern off there is no torch.
+- **The theme's inks.** Each bed takes one of the pack's inks mixed into its ground, so the cut
+  changes with the theme. It stays, dimmed, behind the cards the menu opens.
+- **Cost.** Painted on a 2D canvas at a third of the screen (a quarter at 1080p), only when the
+  pointer moves, the menu opens, the theme changes or the window is resized: about 3 ms a
+  painting here. Nothing runs while the page is still, and nothing once a world is made.
+- **Next Update:** one entry at the end of `UPDATES` in `page/33-rock.js` (name, first version,
+  fossil, what it is, drawing). The step is in the Update ship checklist in `docs/PROCESS.md`.
+- The fossils are drawn from written descriptions; no reference picture could be fetched.
+
+Page only. Test: `node tools/page/rock.js` (24 checks). Hook: `window.strataRock`
+(`updates`, `all`, `state`, `as(version)`).
+
+**One Politics mark on the left rail (item 881)**
+
+- Movements, Classes, Laws and Hegemony share one mark on the rail. The four are tabs in the page's head, over the map or beside it.
+- The mark opens the page last read. Pressed while the page is open, it steps to the next of the four.
+- An alarm or a count from any of the four shows on the one mark. F6 presses it; F7, F8 and F9 are War, Region and Legends.
+
+**884 Marks for the credit Update's names**
+
+- Four new marks in the set's one-ink style: the Discount rate lever, and the questions The banks, Company law and The trusts. Every lever and every law question has a mark again.
+
 ### Pacing and balance
 
 **A great question always stops the clock; a lesser one cannot lapse unseen (item 561; playtest faults 673, 674)**
@@ -1335,6 +1385,28 @@ Picture: `look/projections/sea-waves-follow-the-globe-before-after.png` in the p
 
 Test: `node tools/page/view.js` (the sea on a projected map is counted across the sphere).
 
+**880: marks and the lantern keep their shape where the globe's unfolding bends**
+
+Ghosthermes, 2026-12-23: "oh what a strange visual bug on the authagraph seam. distorting both the
+building isometric AND the torchlight AND terrain textures".
+
+The flat map lies on the sphere as four faces, and the laying bends sharply along straight lines:
+each face's edges and the lines from each corner through the face's middle (the plane turns by as much as a
+radian across one by a corner, and tiles are stretched up to 2.5 to 1 beside it). This is the
+unfolding itself and is as old as the globe view.
+
+- Buildings, works, flags and every other mark stood upright on a projected map were righted by
+  one inverse of the bend at their foot. A mark standing across a bend line had no single right
+  inverse, so it leaned or smeared. It is now drawn in two parts, each clipped to its side of the
+  line and righted by that side's bend (`pjStand`, `pjCrease` in `page/24-projection.js`).
+- The lantern under the pointer measured its reach on the flat map, so across a bend line its pool
+  was cut to a wedge. On a projected map it now measures over the sphere (`uPs` in `SEA_FS`,
+  `page/18-ground.js`, one more texture read only within reach of the pointer).
+- Not changed: the ground's own grain and the tile grid still turn at these lines, because the
+  tiles themselves do. Only a redrawn ground or a different unfolding (engine design) would cure it.
+
+Bench: `STRATA_BENCH.kink(x, y)`, `standSplit(v)`. Check in `tools/page/view.js`.
+
 ### Performance
 
 **850, 851, 852: the page keeps what did not change; the map is drawn once a beat**
@@ -1450,6 +1522,154 @@ history, about 37 ms a year, a quarter of that in `det::exp`. Link-time optimisa
 codegen unit gained 2 to 3%, and `wasm-opt -O3` nothing, so the build is left as it is. A
 faster start needs work inside the engine that keeps every result to the bit; that is a design
 to draft and have approved first.
+
+**854, 855: the ground's sheet is kept when nothing on it changed; the meter tells long frames apart**
+
+Ghosthermes, 23 Dec 2026, with the first frame meter report from a machine with a graphics card
+(globe, speed 5, a map box of 2862 by 3180): half the frames in 17 ms, one in twenty over 200.
+
+**854 The ground's sheet is kept**
+
+Every drawing of the map laid the whole ground sheet again, and on a projected map sent it to the
+card again with its smaller copies, whether or not one pixel of it had changed: on a beat, on a
+window opening, on a pointer's move over the land. Now the sheet is known by what it is made of
+(the view, the box, the theme, the layers on, the tints, the weather's ground by its picture, the
+fields and roads), and when all of it is as it was the sheet stands and nothing is sent.
+
+Measured here, honestly small while the clock runs at the top speed: the fields are reaped and a
+drought deepens week by week, so the sheet does change at most beats, and about one laying in ten
+is spared. Paused, or with a window opened, a click or a redraw asked for by something else, it is
+spared every time.
+
+- `sheetKey`, `GSAME`, `wxSame` in `page/18-ground.js`.
+- Test `tools/page/sameground.js`: flat and globe, far and close, each month the sheet kept is
+  the sheet laid afresh, pixel for pixel.
+
+**855 The frame meter tells the long frames apart**
+
+The first report could not say what the long frames were made of: all the timed work together was
+a quarter of each second. The report now has, for the frames over 50 ms: how many and how long,
+what timed work fell inside them, how many had layers sent or a new box cut, and the browser's own
+count of what held the page (scripts by name where it tells them, layout and painting). What is
+left is time spent waiting on the card.
+
+- `mtSlow`, `mtHeld`, `MT_SLOW` in `page/32-meter.js`. Off, nothing is watched.
+- Test `tools/page/meter.js`.
+
+**856: each tile's place on the sphere is worked out once**
+
+Found by the new-worlds thread's profile of the first screen (24 Dec 2026): a third of a second of
+script after every world was made went on working out where each tile stands on the sphere, for
+the start sheet's meridians, and the same table was worked out again for the sea's swell when the
+game began. It hangs on the sheet's width and height alone, never on the world.
+
+Now it is worked out once and kept by size (`tileSphere` in `page/18-ground.js`); the start sheet
+and the sea both read it. A second world, an era change or the game's start pay nothing. The
+numbers are the same ones, so nothing drawn changes.
+
+**857: the frame meter times the light pass in its parts**
+
+Ghosthermes' second report (23 Dec 2026, RTX 4060, globe, speed 5): 43 frames a second, and the
+light pass 6 ms each but now and then 60 to 175. Where there is no card at all its script is 9 ms
+at most, so the long ones are a wait on the card inside one of the pass's own calls.
+
+With the meter on, the pass is timed in three parts, and the report says the longest of each and
+how many ran over 30 ms: a new size for its canvas (and how many new sizes there were), the small
+sheets sent up from memory (season, sky, lamps), and the drawing. The next report says which part
+waits, and that part is what gets cut. Off, nothing is timed.
+
+- `seaTm` in `page/18-ground.js`, `mtLight` in `page/32-meter.js`; test `tools/page/meter.js`.
+
+**862: forecasts are worked out in short turns**
+
+Ghosthermes' frame meter, 23 Dec, at speed 5 on the globe: the middle frame took 16.8 ms and the
+game still drew 18 frames a second, with stalls to 350 ms that none of the timed parts owned.
+
+Profiled at speed 5 while opening pages, clicking and dragging the map: the longest holds were
+not the beat, the page's writing or the drawing. They were the levers' forecasts. Each roll of a
+forecast was one call into the engine, a copy of the game run five years on: 100 to 240 ms here.
+A page of levers asks for more than a hundred rolls, one after another with 8 ms between, and
+with the clock running the whole set was begun again every third year, which at speed 5 is
+every three seconds. With Budget, Build, Movements or Classes open, the page was held about a
+quarter of the time (9.5 s of a 40 s run, in 81 holds). A works forecast (hovering a build or
+method button) was worse per hold: ten years, twice over, in one call.
+
+- The engine's page side keeps the copy between calls: `fore_begin` and `fore_works_begin` take
+  the copy and set the lever or give the order, `fore_run(slot, days)` runs it a few days,
+  `fore_end(slot)` writes the answer. `forecast` and `forecast_works` are now those same steps
+  run without a rest, so there is one way a forecast is made. Same copy, same dice, same days:
+  the answer is the same to the last digit. `crates/web/src/lib.rs` only; `crates/sim` is
+  untouched, so games and saves play out exactly as before.
+- The page runs a forecast three days a call until its turn is up: 12 ms with the clock
+  stopped, 8 ms at speeds 1 to 3, 4 ms at speeds 4 and 5 (`foreTurn`, `FORE_TURN`,
+  `page/07-buildings.js`). The longest hold by a forecast fell from 242 ms to 22 ms here.
+- At speeds 4 and 5 the strips keep the answer they have until the clock slows or stops, then
+  ask again. A year there passes in less time than its forecasts take, so an answer begun again
+  every third year was never the present's anyway.
+- A works forecast under the pointer goes before the levers' own, one copy at a time.
+
+What the player sees is unchanged except that the page no longer catches. The strips fill a
+little more slowly while the clock runs fast, since the frame comes first.
+
+Test: `node tools/page/forecast.js` (42 forecasts, levers and works in two worlds, run whole and
+run in steps of several sizes, set side by side; no long turn at the top speed; every strip
+fills with the clock stopped). Hooks under `?bench`: `__strata.foreBoth`, `__strata.foreStat`.
+
+**863: the frame meter names its long holds**
+
+Ghosthermes' frame meter report, 23 Dec: "beat ... each 22.6 · longest 337" and "page ... each
+18.2 · longest 317".
+
+The meter said a beat once took 337 ms and the page's writing 317 ms. It could not say what was
+inside them. With the forecasts out of the way (862), busy play at speed 5 was profiled again
+here, zoomed in, from year 100 to year 170: no beat or page writing held the page over 80 ms
+except where it waited on the map's drawing, and saving the game takes 0.3 ms. This machine has
+no graphics card, so what took 317 ms on a desktop with one does not show here. The game has to
+name it where it is played.
+
+- With the meter on, the page's named pieces of work are timed where they stand inside one
+  another: the beat, the page, each inner page (budget, build, market, movements, classes, laws,
+  hegemony, war), the top bar, the alerts, the rail, the cards, reading the world, saving, and
+  the map's kinds. A piece that holds the page 50 ms or more is kept with what was inside it,
+  the three longest of each kind.
+- These lines are added to the report from **Copy the report**, for example:
+  `beat 77 (page 59 (map 29, realm page 17, top bar 10), read the world 4, question card 3) · year 166`
+- Off, each timed call costs one test and nothing is kept. Nothing is sent anywhere.
+
+`page/34-holds.js` (new; `32-meter.js` is not edited, its `mtSet` and `mtReport` are wrapped; the browser's own
+count of long frames is in the meter itself, item 855).
+Test: `node tools/page/holds.js`. Hook: `__strata.holds()`.
+
+**864: pictures the pages read back are kept in memory**
+
+Ghosthermes' frame meter reports, 23 Dec, on a GeForce RTX 4060, with the long holds named
+(863): "beat 225 (page 219 (region page 214))", "open a page 124 (page 124 (region page 97 ...",
+and from a new game "page 856 (realm page 478 (build 473), map 352 ...)".
+
+The same writings take 5 to 9 ms on the machine the page is built on, which has no graphics
+card. What differs is where a canvas lives. The pages draw their small pictures (the counted
+figures, the yard's works and buildings, the marks for goods, faces, the meters' splashes, the
+woodcuts) on a canvas and read each straight back as an image address. With a card the browser
+draws a canvas on the card, and reading it back stops the page until the card answers. A newly
+opened region asks for up to sixteen such pictures in one writing and a new game's first Build
+page for forty; the counted figures ask for a new one whenever a count changes.
+
+- Every canvas that is read back is now made to be read (`willReadFrequently`), so the browser
+  keeps it in memory: `figsImg`, `marksImg`, `risingImg` (`page/07-buildings.js`), faces
+  (`page/12-politics.js`), the meters' splashes (`page/14-panes.js`), woodcuts
+  (`page/23-woodcut.js`), the panel textures (`page/01-core.js`), and the sprites of `isoPic`
+  (`page/19-living.js`), which the Build page and the region page read back as pictures.
+- The pictures are whole pixels set one by one in opaque inks, so they are the same pictures.
+  The splashes are the one kind that blends; a tone there may round one step in 255 otherwise.
+- The pictures kept by address (`PIX`) are held to 2,000, the oldest let go: the counted figures
+  made a new one for every count and none was ever dropped.
+- The meter's long holds name more of these pages' parts: buildings, counted figures, figure
+  pictures, mark pictures, works pictures, building pictures, faces, class strips.
+
+A machine with no card cannot time the gain, so the test counts: `node tools/page/pictures.js`
+plays a new game's pages, six regions and two years, and fails if any canvas is read back that
+was not made to be read (100 read here, none from the card). The next meter report from a
+desktop with a card says what it gained.
 
 ### The soundtrack
 
