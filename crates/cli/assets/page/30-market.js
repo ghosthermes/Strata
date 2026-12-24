@@ -97,7 +97,7 @@
     return out.sort((a, b) => b.can - a.can || b.score - a.score);
   }
   // ----- openings acted on: kept by game on this device, answered a year later -----
-  // (item 994) The peace table's demands are buttons marked data-deal as well, and each one pressed was
+  // (item 994) The peace table's demands were buttons marked data-deal as well, and each one pressed was
   // written down here as a trade in a good that does not exist: the Market page then stopped with an
   // error, and a year on the clock with it. Only an opening is an opening, and what is on the device is read again so.
   const wmDealSound = d => !!d && ["buy", "sell", "make"].includes(d.kind) && d.g >= 0 && d.g < world.goods.length && Number.isFinite(d.p0) && (!d.done || Number.isFinite(d.p1));
