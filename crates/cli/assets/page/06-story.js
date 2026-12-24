@@ -179,15 +179,19 @@
     // a thin thread borrows from what else has been happening in the same place
     if (bs.length < 2 && reg >= 0) { for (const k of Object.keys(threads)) if (threads[k].reg === reg && /^(cause|strain):/.test(k)) ks.add(k); bs = gather(); }
     bs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const seen = new Set(); bs = bs.filter(b => !seen.has(b[2]) && seen.add(b[2])).slice(-5);
+    const seen = new Set(); bs = bs.filter(b => !seen.has(b[2]) && seen.add(b[2]));
+    // (a line that says the pressure eased, in the very year the order went, is taken back by the next)
+    bs = bs.filter((b, i) => !(/^The pressure in .* has eased/.test(b[2]) && bs[i + 1] && bs[i + 1][0] === b[0])).slice(-5);
     if (!bs.length) return "";
     return '<div class="runup"><h3>How it came to this</h3>' + bs.map(b => "<div><b>Y " + b[0] + "</b> " + rich(b[2]) + "</div>").join("") + "</div>";
   }
   // a face on a stop: the portrait, who they are, and what they are already known for
+  // (a deed is the first sentence of its line, set to follow a colon or a semicolon)
+  const deed = e => strip(e[3]).replace(/^Year (\d+): /, "year $1, ").replace(/([a-z)])\. .*$/s, "$1").replace(/\.$/, "").replace(/^(The|A|An|In) /, w => w.toLowerCase());
   function whoHTML(f, lead, brief) {
     if (!f) return "";
     const i = figIdx(f), deeds = i < 0 || brief ? [] : events.filter(e => e[4] && e[4].includes(i) && e[0] < F.y).slice(-2);
-    return '<div class="whoface">' + faceImg(f, true) + "<span><b>" + esc(f[0]) + "</b> " + esc(lead) + "<small>" + esc(cap1(f[4]) + ", aged " + Math.max(16, nowYear() - f[5]) + ".") + (deeds.length ? " Known for: " + deeds.map(e => esc(strip(e[3]).replace(/^Year (\d+): /, "year $1, ").replace(/\.$/, ""))).join("; ") + "." : "") + "</small></span></div>";
+    return '<div class="whoface">' + faceImg(f, true) + "<span><b>" + esc(f[0]) + "</b> " + esc(lead) + "<small>" + esc(cap1(f[4]) + ", aged " + Math.max(16, nowYear() - f[5]) + ".") + (deeds.length ? " Known for: " + esc([...new Set(deeds.map(deed))].join("; ")) + "." : "") + "</small></span></div>";
   }
   const cap1 = t => t ? t[0].toUpperCase() + t.slice(1) : "";
   // what is brewing: the open threads, most recent first, on the Realm overview
@@ -318,7 +322,10 @@
       // A crisis your order rode out is news, not a question: it comes as a letter. What stops the
       // clock is a province lost or overturned, or a war that now includes you, and then only
       // if the storyteller does not owe you quiet.
-      const crisis = fresh.find(e => F.y >= (newsMute[e[2]] || 0) && ((realmBefore.has(e[1]) && (e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity]))) && (e[2] === 20 ? warMay(warStop) : mayStop("news" + e[2], e[1])));
+      // (item 988: a commune next door voting an arms levy because your realm rings it is told as war
+      // news and names you, so it stopped the clock under the heading "War" with no war on. It is
+      // told in the news line; your own commune ringed still stops, under its own heading)
+      const crisis = fresh.find(e => !(ringed(e) && !realmBefore.has(e[1])) && F.y >= (newsMute[e[2]] || 0) && ((realmBefore.has(e[1]) && (e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity]))) && (e[2] === 20 ? warMay(warStop) : mayStop("news" + e[2], e[1])));
       if (crisis) { noteStop(); pause(); flash(crisis); render(); crisisCard(crisis); return; }
     }
     // A question left open when the year turned was settled without you, by its last answer.
