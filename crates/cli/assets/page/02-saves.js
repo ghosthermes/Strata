@@ -152,7 +152,18 @@
     if (typeof d === "string") { done(d); return; }   // (refused before any engine is started for it)
     slowlyOn(what, REPLAY_NOTE, sheetOf(d), () => done(loadCode(code, false, kept)));
   }
+  // (item 902) A load that throws partway must not end on a menu that says nothing: the plate
+  // would lift on the title menu as if Continue had never been pressed. The fault is named, no
+  // game is left half-opened to be autosaved, and the kept save is untouched.
   function loadCode(code, noBack, kept) {
+    try { return loadCode1(code, noBack, kept); }
+    catch (e) {
+      if (broken) throw e;   // the engine stopped: its own card says so
+      started = false; blank = true; sel = -1;
+      return "This save stopped while it was loading, so it was not opened. It is still kept. (" + String((e && e.message) || e).slice(0, 120) + ")";
+    }
+  }
+  function loadCode1(code, noBack, kept) {
     const d = openCode(code);
     if (typeof d === "string") return d;
     pause();   // (a card over the game stops its clock: item 516)
