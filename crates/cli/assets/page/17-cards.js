@@ -122,6 +122,10 @@
   // some players already paid".) One dim line at the foot of the title menu, outside the rows, so
   // Continue keeps its place. The words name no shop and no price; the address is this one
   // constant, to be changed when the game is sold somewhere else.
+  // (item 887, Raven 23 Dec: "i like that About says the version on its button, but do the other main
+  // menu buttons need subtitles?") The rows are plain names. Continue keeps its line, which game and
+  // when it was kept, and About its version; what the other lines said is each row's tip. Then: "and load showing total
+  // saves". Load game counts the games kept by name, the ones its window lists, and says nothing with none.
   const SUPPORT_URL = "https://blacklotusreforged.itch.io/strata/purchase";
   function titleCard() {
     const c = $("card"), last = lastSave(), slots = slotsRead().length, led = ledgerRead();
@@ -135,13 +139,13 @@
     c.innerHTML = '<div><h2>Strata</h2>' +
       '<div class="decs">' +
       (last ? '<button id="continue" aria-pressed="true"><span>Continue</span><span class="badges">' + (last.realm ? badge(last.realm, MODE_INK[last.mode] || "gray") : "") + badge(date) + (last.v && last.v !== VERSION ? badge("v" + last.v, "orange", "Made on an earlier build: it loads, and history is replayed under this one's rules") : "") + "</span><small>" + esc((last.auto ? "kept at the month's end" : "saved as " + last.name) + (stamp ? ", " + stamp : "")) + "</small></button>" : "") +
-      '<button id="newgame"><span>New game</span><small>a new world, its history run to the year you arrive</small></button>' +
-      '<button id="loadgame"><span>Load game</span><small>' + (slots ? slots + (slots === 1 ? " game" : " games") + " kept by name, or a save code" : "paste a save code") + "</small></button>" +
+      '<button id="newgame" title="A new world, its history run to the year you arrive."><span>New game</span></button>' +
+      '<button id="loadgame" title="' + (slots ? slots + (slots === 1 ? " game" : " games") + " kept by name, or paste a save code." : "Paste a save code.") + '"><span>Load game</span>' + (slots ? "<small>" + slots + (slots === 1 ? " save" : " saves") + "</small>" : "") + "</button>" +
       (older ? '<button id="oldgame"><span>An older game</span><span class="badges">' + (older.realm ? badge(older.realm, MODE_INK[older.mode] || "gray") : "") + (older.y ? badge("Y " + older.y) : "") + "</span><small>opens in version " + esc(OLDER.v) + ", under the rules it was played on</small></button>" : "") +
       (OLD ? '<button id="tonew"><span>Back to the current version</span><small>this is version ' + VERSION + ", kept for games begun under its rules</small></button>" : "") +
-      (led.length ? '<button id="reigns"><span>Your reigns</span><span class="badges">' + badge(led.length + (led.length === 1 ? " reign" : " reigns")) + badge("best legacy " + signed(Math.max(...led.map(x => x.legacy)))) + "</span><small>every reign played on this device, and the world each was in</small></button>" : "") +
-      '<button id="titleset"><span>Settings</span><small>theme, view, sound, tutorials</small></button>' +
-      '<button id="titleabout"><span>About</span><small>version ' + VERSION + ", what is in it, and how it was made</small></button></div>" +
+      (led.length ? '<button id="reigns" title="Every reign played on this device, and the world each was in."><span>Your reigns</span><span class="badges">' + badge(led.length + (led.length === 1 ? " reign" : " reigns")) + badge("best legacy " + signed(Math.max(...led.map(x => x.legacy)))) + "</span></button>" : "") +
+      '<button id="titleset" title="Theme, view, sound and tutorials."><span>Settings</span></button>' +
+      '<button id="titleabout" title="What is in this version, and how it was made."><span>About</span><small>version ' + VERSION + "</small></button></div>" +
       '<div class="muted" id="titlemsg"></div>' +
       '<a class="support" id="titlesupport" href="' + SUPPORT_URL + '" target="_blank" rel="noopener" title="Opens the game\'s own page in a new tab. Nothing is sent from here.">Support Strata</a></div>';
     if (last) $("continue").onclick = () => loadSlowly("Loading your game", last.code, last, m => {
@@ -379,7 +383,7 @@
       // (the shape of the map sits with the map's views too, not only in the View card: Raven,
       // 22 Dec, could not find it)
       (LOOP && W && !(PJ && PJ.fail) ? '<div class="shape"><h4>Projection</h4>' + PROJS.map(([k, t]) => '<button type="button" data-shape="' + k + '" aria-pressed="' + ((VIEW.proj || "") === k) + '">' + t + "</button>").join("") + "</div>" : "") +
-      [...$("overlay").querySelectorAll("optgroup")].map(g => '<div class="col"><h4>' + esc(g.label) + "</h4>" + [...g.children].filter(o => !o.disabled).map(o => '<button type="button" class="tth" data-t="' + viewKey(o.value) + '" data-mode="' + o.value + '" aria-pressed="' + (o.value === overlay) + '">' + modeRow(o) + "<small>" + esc(o.dataset.note || "") + "</small></button>").join("") + "</div>").join("");
+      [...$("overlay").querySelectorAll("optgroup")].map(g => '<div class="col"><h4>' + esc(g.label) + "</h4>" + [...g.children].filter(o => !o.disabled).map(o => '<button type="button" class="tth" data-t="' + viewKey(o.value) + '" data-mode="' + o.value + '" aria-pressed="' + (o.value === overlay) + '">' + modeRow(o) + (o.dataset.note ? "<small>" + esc(o.dataset.note) + "</small>" : "") + "</button>").join("") + "</div>").join("");
     const cur = m.querySelector('[data-mode][aria-pressed="true"]'); if (cur) cur.focus({ preventScroll: true });
   }
   $("modebtn").onclick = () => modeMenu($("modemenu").hidden);

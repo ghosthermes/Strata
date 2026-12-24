@@ -99,7 +99,7 @@
     const head = FACE.head[pick(4)], set = FACE.sets[fig[1]] || FACE.sets[7], wears = rnd() < 0.62;
     let style = FACE.styles[pick(7)]; const thins = rnd() < 0.35; if (thins && age >= 50 && style !== "long" && style !== "braid" && style !== "bun") style = "balding";
     const eyes = pick(4), beard = rnd() < 0.38 ? 1 + pick(3) : 0, mouth = fig[2] === 4 ? 2 : pick(2), noseLong = rnd() < 0.4, grey = Math.max(0, Math.min(1, (age - 38) / 30)), scar = rnd() < 0.12;
-    const Wd = 20, Hd = 24, c = document.createElement("canvas"); c.width = Wd; c.height = Hd; const g = c.getContext("2d");
+    const Wd = 20, Hd = 24, c = document.createElement("canvas"); c.width = Wd; c.height = Hd; const g = c.getContext("2d", READ)   // (item 864: read back below, so drawn in memory);
     const px = (x, y, col) => { if (x >= 0 && y >= 0 && x < Wd && y < Hd) { g.fillStyle = col; g.fillRect(x, y, 1, 1); } };
     const hpx = (x, y, col) => { const n = (Math.imul(x * 73 + y * 151 + 7, h | 1) >>> 8) % 100 / 100; px(x, y, n < grey ? (age > 64 ? "#d5c4a1" : "#a89984") : col || hair0); };
     // ground: a dithered panel in the class's cloth colour

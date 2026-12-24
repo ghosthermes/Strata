@@ -45,6 +45,7 @@ ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('strata-view')).proj==='
 // item 849 (Raven, 23 Dec, with a picture of leaning towers: "isometric graphics seem to be getting skewed instead of being signpost
 // 2ds in globe mode"): the ground was laid on the sphere in strips a little out of step, which sliced a building into a lean
 {const t=await p.evaluate(()=>STRATA_BENCH.tear());ok(t<0.05,'the plane lies on the sphere whole: two points a hundredth of a tile apart land no farther than '+t.toFixed(3)+' of a tile from one another')}
+{const [k,far]=await p.evaluate(()=>STRATA_BENCH.kink(165.3,200)),[k2]=await p.evaluate(()=>STRATA_BENCH.kink(247.5,143.2));ok(k>0.1&&far<0.31&&k2<k,'the lines where the unfolding bends are known to the page: by a corner the plane turns '+k.toFixed(2)+' rad across one, at an edge\'s middle '+k2.toFixed(2))}
 // item 766: on a projected map the names are flat signposts over it, none lettered on the bent plane
 for(const mode of ['globe','plain','mercator']){
   await p.evaluate(m=>STRATA_BENCH.projSet(m),mode);await p.waitForTimeout(1200);
@@ -137,6 +138,12 @@ await p.evaluate(()=>STRATA_BENCH.projSet(''));
  for(let i=0;i<8;i++){await p.keyboard.down('d');await p.mouse.wheel(0,i%2?300:-300);await p.waitForTimeout(500);await p.keyboard.up('d')}await p.waitForTimeout(2500);
  const g=await p.evaluate(()=>STRATA_BENCH.proj());
  ok(g.boxes-g0.boxes>=8&&g.off.every(n=>n===0),'globe in a running game: no frame is placed by one box while a layer holds another ('+(g.boxes-g0.boxes)+' boxes, off '+g.off.join(',')+')');
+ // item 885 (Raven, 23 Dec: "the wasd panning speed (at least for globe mode) is too fast at maximum zoom out, and appropriate
+ // and the more zoomed in levels"): far out the keys' pace follows the globe's size, close in it is the box's as before
+ {const far=await p.evaluate(()=>{document.querySelector('#mapzoom [data-z="0"]').click();return [STRATA_BENCH.panPace(),STRATA_BENCH.proj().S]});
+  for(let i=0;i<14;i++){await p.mouse.wheel(0,-300);await p.waitForTimeout(80)}await p.waitForTimeout(500);
+  const near=await p.evaluate(()=>[STRATA_BENCH.panPace(),STRATA_BENCH.proj().S]);
+  ok(far[0]/far[1]>1.2&&far[0]/far[1]<1.3&&near[0]>2*far[0]&&near[0]/near[1]<1,'held keys turn the globe calmly far out ('+(far[0]/far[1]*57.3).toFixed(0)+' degrees a second) and move it a box in about a second close in ('+near[0].toFixed(0)+' px a second)')}
  await p.close()}
 ok(!errs.length,'no page errors '+errs.join(';'));
 await b.close();process.exit(bad?1:0)})();

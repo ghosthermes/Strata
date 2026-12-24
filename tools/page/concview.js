@@ -28,7 +28,10 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const row = await p.$eval('#modemenu [data-mode="concentration"]', x => [x.dataset.t, getComputedStyle(x.querySelector('.sw')).backgroundColor]).catch(() => null);
   ok(row && row[0] === 'view-concentration' && row[1] !== 'rgba(0, 0, 0, 0)', `its row carries a swatch and its own explanation (${row})`);
   // (a tip opened by the keyboard's focus can lie over the lower rows, so the press is made on the row itself)
-  await p.evaluate(() => document.querySelector('#modemenu [data-mode="concentration"]').click()); await p.waitForTimeout(900);
+  await p.evaluate(() => document.querySelector('#modemenu [data-mode="concentration"]').click());
+  // (the lands are lettered a frame or two after the view changes, later on a loaded machine: wait for them, not for a fixed time)
+  await p.waitForFunction(() => { const l = window.__strata.lands() || []; return l.length > 0 && l.every(x => /houses|gathering|cartel/i.test(x.name)); }, null, { timeout: 15000 }).catch(() => {});
+  await p.waitForTimeout(300);
   const conc = await p.evaluate(() => window.__strata.frame().r.map(r => r[24]));
   const lands = await p.evaluate(() => (window.__strata.lands() || []).map(l => l.name.replace(/\s+\d+%.*$/, '').toLowerCase()));
   const BANDS = ['many houses', 'gathering', 'a few houses', 'cartel ground'];

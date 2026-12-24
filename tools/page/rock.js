@@ -37,7 +37,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const as = async v => { await p.evaluate(v => strataRock.as(v), v); return p.evaluate(() => ({ ups: strataRock.updates(), tags: [...document.querySelectorAll('#rocktags .bed')].map(x => x.textContent), tip: (q => q.getAttribute('title') || '')(document.querySelector('#rocktags .bed.cur')) })); };
   let a = await as('0.200.0');
   check('0.200.0 lays Wuliuan over Fortunian', a.ups.join() === 'Fortunian,Wuliuan' && a.tags.join('|') === 'Wuliuan 0.200.0|Fortunian 0.147.0', a);
-  check('a label\'s tip names the fossil and the version', /Oryctocephalus indicus, a trilobite\./.test(a.tip) && /Strata 0\.200\.0/.test(a.tip), a.tip);
+  check('a label\'s tip names the fossil and the version', /Oryctocephalus indicus, a trilobite\./.test(a.tip) && /from Strata 0\.200\.0, brought banks/.test(a.tip), a.tip);
   a = await as('0.200.7');
   check('a patch keeps its Update\'s bed and shows its own number', a.ups.length === 2 && a.tags[0] === 'Wuliuan 0.200.7', a);
   a = await as('0.199.9');
@@ -45,6 +45,13 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   a = await as('0.300.0');
   check('a version past the last entry keeps the last bed on top', a.tags[0] === 'Wuliuan 0.300.0', a);
   await as('0.200.0');
+  // (item 888) the label's tip opens in the game's own tip window, over the menu's ground, and a press locks it
+  await p.hover('#rocktags .bed.cur'); await p.waitForTimeout(900);
+  let tip = await p.evaluate(() => { const t = document.querySelector('.tip:not([hidden])'); if (!t) return null; const r = t.getBoundingClientRect(); return { text: t.textContent, z: +getComputedStyle(t).zIndex, over: +getComputedStyle(document.getElementById('card')).zIndex, w: r.width }; });
+  check('hovering an Update\'s label opens its tip, over the menu\'s ground', !!tip && tip.z > tip.over && tip.w > 100 && /Oryctocephalus indicus/.test(tip.text) && /brought banks/.test(tip.text), tip);
+  await p.waitForTimeout(2200);
+  check('held still, the tip locks', await p.evaluate(() => !!document.querySelector('.tip.locked:not([hidden])')), 0);
+  await p.keyboard.press('Escape'); await p.mouse.move(640, 700); await p.waitForTimeout(500); await p.mouse.click(640, 705); await p.waitForTimeout(300);
   // an open page holds still: nothing is painted until the pointer moves
   const n0 = (await p.evaluate(() => strataRock.state())).n; await p.waitForTimeout(700);
   const n1 = (await p.evaluate(() => strataRock.state())).n;
