@@ -9,7 +9,7 @@
 const fs = require("fs"), path = require("path");
 const dir = path.join(__dirname, "../../crates/cli/assets/page");
 const pinFile = path.join(__dirname, "boundary-budget.json");
-const FREE = new Set(["01-core.js", "04-data.js"]); // where the engine is made and where frames are read
+const FREE = new Set(["01-core.js", "04-data.js", "14-helpers.js"]); // where the engine is made, where frames are read, and the helper engines (869), which are not the live one
 const CALL = /\b(?:X|RAW)\.[a-z_][a-z0-9_]*\(/g;
 const now = {};
 for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".js")).sort()) {

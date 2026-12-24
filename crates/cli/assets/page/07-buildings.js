@@ -224,6 +224,10 @@
     return more;
   }
   function wforeKey(g, i, m) { return [seed, F.y, F.mo, g, i, m].join("|"); }
+  // (item 869) the throws may come back out of order from the helpers: each is kept in its own place,
+  // so the mean adds them in the same order however they came
+  const wforeGot = (c, r, d) => { if (!d || !d.with || !d.base) c.dead = true; else c.got[r] = d; c.rolls = c.got.filter(Boolean); };
+  const wforeNext = c => { for (let r = 0; ; r++) if (!c.got[r]) return r; };
   const wforeDone = k => { const c = WF.cache.get(k); return c && (c.dead || c.rolls.length >= WFORE_ROLLS); };
   // the mean of the copies, field by field (null where any copy has none)
   const meanOf = xs => xs.some(x => x == null) ? null : typeof xs[0] === "number" ? xs.reduce((a, x) => a + x, 0) / xs.length : Array.isArray(xs[0]) ? xs[0].map((_, k) => meanOf(xs.map(x => x[k]))) : typeof xs[0] === "object" ? Object.fromEntries(Object.keys(xs[0]).map(k => [k, meanOf(xs.map(x => x[k]))])) : xs[0];
@@ -233,18 +237,32 @@
     if (WF.job || wforeDone(WF.want.key)) return;
     WF.job = setTimeout(function work() {
       WF.job = null; const w = WF.want; if (!w || wforeDone(w.key)) { WF.run = null; wforeShow(); return; }
-      let c = WF.cache.get(w.key); if (!c) { c = { rolls: [], dead: false }; WF.cache.set(w.key, c); if (WF.cache.size > 64) WF.cache.delete(WF.cache.keys().next().value); }
+      let c = WF.cache.get(w.key); if (!c) { c = { rolls: [], got: [], dead: false }; WF.cache.set(w.key, c); if (WF.cache.size > 64) WF.cache.delete(WF.cache.keys().next().value); }
+      if (helps()) { wforeHelp(w, c); return; }
+      const roll = wforeNext(c);
       // (item 862) a pair of copies is begun once and run a few days a turn, so no turn holds the page
       let d = null;
       try {
-        if (!WF.run || WF.run.key !== w.key || WF.run.roll !== c.rolls.length) WF.run = RAW.fore_works_begin(w.g, w.i, w.m, WFORE_YEARS, c.rolls.length) < 0 ? null : { key: w.key, roll: c.rolls.length };
+        if (!WF.run || WF.run.key !== w.key || WF.run.roll !== roll) WF.run = RAW.fore_works_begin(w.g, w.i, w.m, WFORE_YEARS, roll) < 0 ? null : { key: w.key, roll };
         if (WF.run) { if (foreTurn(1) > 0) { WF.job = setTimeout(work, foreGap()); return; } RAW.fore_end(1); d = read(); }
       } catch (e) { d = null; }
       WF.run = null;
-      if (!d || !d.with || !d.base) c.dead = true; else c.rolls.push(d);
+      wforeGot(c, roll, d);
       wforeShow();
       if (!wforeDone(w.key)) WF.job = setTimeout(work, 30);
     }, 120);
+  }
+  // (item 869) the throws shared out among the helper engines, all on one copy of the world, before
+  // any lever's rolls. What was asked for another button and not begun is dropped.
+  function wforeHelp(w, c) {
+    helpDrop(WF); const world = helpWorld();
+    for (let r = 0; r < WFORE_ROLLS; r++) if (!c.got[r]) {
+      helpAsk({ world, owner: WF, name: "forecast_works", args: [w.g, w.i, w.m, WFORE_YEARS, r] }, true).then(t => { wforeGot(c, r, JSON.parse(t)); FORE_STAT.rolls++; }, e => {
+        if (!e.refused) { c.dead = true; return; }
+        // no helpers after all: the throws still missing are made on the page
+        if (WF.want === w && !WF.job) { WF.want = null; wforeAsk(w.g, w.i, w.m, w.label); }
+      }).then(wforeShow);
+    }
   }
   function wforeLines(d, g, m, i) {
     if (!d || !d.with) return [rich("Nothing to forecast: the order cannot be given.")];
