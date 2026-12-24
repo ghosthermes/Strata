@@ -23,7 +23,8 @@ reacts to".
   hatching too. The pointer
   carries a torch: every pixel has a height, so slopes that face the torch brighten in five
   hatched steps, and fossils and flecks in the sediment glint.
-- **Light parallax.** Each bed slides sideways with the pointer, the top bed most (30 px at the
+- **Light parallax.** Each bed slides sideways against the pointer (Raven, on the moving menu:
+  "could you invert the mouse parallax in the menu?"), the top bed most (30 px at the
   screen's edge at 1280 wide), the deepest least. Calm motion and the system's reduced-motion
   setting hold the beds in place; with the map's lantern off there is no torch.
 - **The theme's inks.** Each bed takes one of the pack's inks mixed into its ground, so the cut

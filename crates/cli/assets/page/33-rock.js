@@ -158,7 +158,8 @@
   const ROCK_HATCH = new Float32Array(64);
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) ROCK_HATCH[y * 8 + x] = (x + y) % 8 === 0 ? 0.08 : (x - y + 8) % 8 === 0 ? 0.26 : (x + y) % 8 === 4 ? 0.46 : (x - y + 8) % 8 === 4 ? 0.62 : 0.86;
   // Paint the cut: each bed slid sideways by its own share of the pointer's place (the top bed
-  // most), unlit rock in its dark paint and hatching, and inside the torch's reach every pixel lit by how its
+  // most; Raven, 23 Dec, on the moving menu: "could you invert the mouse parallax in the menu?", so
+  // the rock now goes against the pointer, the way a near thing does when the eye moves), unlit rock in its dark paint and hatching, and inside the torch's reach every pixel lit by how its
   // slope faces the torch, in five hatched steps, with a glint where relief or a fleck throws the
   // light back. Runs only when the pointer moves or the menu opens.
   function rockDraw() {
@@ -171,7 +172,7 @@
     // with no pointer on the page, or the lamp put out, there is no torch: the menu on its dark ground
     const tx = free ? ROCK.tx / ROCK.P : -1e5, ty = free ? ROCK.ty / ROCK.P : -1e5;
     const Rr = Math.max(50, Math.min(W, H) * 0.36), R2 = Rr * Rr, hz = Rr * 0.22, hz2 = hz * hz;
-    const off = beds.map(b => still || !free ? 0 : Math.round((0.5 - ROCK.px) * 2 * b.shift)), kcol = new Uint8Array(W);
+    const off = beds.map(b => still || !free ? 0 : Math.round((ROCK.px - 0.5) * 2 * b.shift)), kcol = new Uint8Array(W);
     for (let y = 0, o = 0; y < H; y++) {
       const dy = ty - y, row = (y & 7) * 8;
       for (let x = 0; x < W; x++, o += 4) {
