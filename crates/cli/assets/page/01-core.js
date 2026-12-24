@@ -304,10 +304,15 @@ const TEXT = /*TEXT*/null;
     on: typeof Worker === "function" && !/[?&]nomake\b/.test(location.search),
     lanes: /[?&]noahead\b/.test(location.search) || navigator.deviceMemory < 4 ? 0 : (navigator.hardwareConcurrency || 2) >= 8 ? 2 : (navigator.hardwareConcurrency || 2) >= 4 ? 1 : 0,
     max: 5, busy: 0, url: null, kept: new Map(), going: new Map(), queue: [], back: null,
-    next: 1 + Math.floor(Math.random() * 9999), count: { made: 0, ahead: 0, hit: 0, plain: 0 },
+    next: 1 + Math.floor(Math.random() * 9999), count: { made: 0, ahead: 0, hit: 0, plain: 0, on: 0 },
   };
-  const MAKER = 'onmessage = async e => { try { const d = e.data, X = (await WebAssembly.instantiate(d.mod, {})).exports; for (const [i, v] of d.tries) X.balance_try(i, v); X.new_game_gen(d.seed, -1, d.era, d.gen); const b = X.memory.buffer.slice(0); postMessage({ buf: b }, [b]); } catch (x) { postMessage({ err: String((x && x.message) || x) }); } };';
+  // (item 867) A later era is the same world run on, so where an earlier era of it is held the
+  // worker starts from that one's memory and runs only the years between; should the engine
+  // decline (it answers 0), the world is made whole.
+  const MAKER = 'onmessage = async e => { try { const d = e.data, X = (await WebAssembly.instantiate(d.mod, {})).exports; let on = 0; if (d.from) { const need = d.from.byteLength - X.memory.buffer.byteLength; if (need > 0) X.memory.grow(Math.ceil(need / 65536)); new Uint8Array(X.memory.buffer).set(new Uint8Array(d.from)); on = X.run_on(d.era); } else for (const [i, v] of d.tries) X.balance_try(i, v); if (!on) X.new_game_gen(d.seed, -1, d.era, d.gen); const b = X.memory.buffer.slice(0); postMessage({ buf: b, on }, [b]); } catch (x) { postMessage({ err: String((x && x.message) || x) }); } };';
   const madeKey = (sd, er, gen, t) => sd + "/" + er + "/" + gen + "/" + triesKey(t);
+  // the latest earlier era held of the world a job asks for, if any: its memory, to be run on from
+  const madeBefore = job => { let at = -1, buf = null; for (const e of ERAS_AHEAD) if (e < job.era && e > at) { const b = MADE.kept.get(madeKey(job.seed, e, job.gen, job.t)); if (b) { at = e; buf = b; } } return buf; };
   // the next new world's number, known ahead so that world can be made ahead
   const rollSeed = () => { const n = MADE.next; MADE.next = 1 + Math.floor(Math.random() * 9999); return n; };
   function madeStart(job) {
@@ -319,13 +324,13 @@ const TEXT = /*TEXT*/null;
       const end = () => { try { w.terminate(); } catch (_) {} if (MADE.going.get(job.key) === job) MADE.going.delete(job.key); };
       w.onmessage = e => {
         end();
-        if (e.data && e.data.buf) { MADE.kept.delete(job.key); MADE.kept.set(job.key, e.data.buf); while (MADE.kept.size > MADE.max) MADE.kept.delete(MADE.kept.keys().next().value); MADE.count.made++; job.yes(e.data.buf); }
+        if (e.data && e.data.buf) { MADE.kept.delete(job.key); MADE.kept.set(job.key, e.data.buf); while (MADE.kept.size > MADE.max) MADE.kept.delete(MADE.kept.keys().next().value); MADE.count.made++; if (e.data.on) MADE.count.on++; job.yes(e.data.buf); }
         else job.no(new Error((e.data && e.data.err) || "no world"));
         madePump();
       };
       // (a host that forbids workers says so here or in the catch below: no more are tried)
       w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); MADE.on = false; end(); job.no(new Error("worker refused")); madeRest(); };
-      w.postMessage({ mod: wasmModule, seed: job.seed, era: job.era, gen: job.gen, tries: Object.keys(job.t).map(k => [BAL_NAMES.indexOf(k), job.t[k]]) });
+      w.postMessage({ mod: wasmModule, seed: job.seed, era: job.era, gen: job.gen, from: madeBefore(job), tries: Object.keys(job.t).map(k => [BAL_NAMES.indexOf(k), job.t[k]]) });
     } catch (e) { MADE.on = false; if (w) { try { w.terminate(); } catch (_) {} } MADE.going.delete(job.key); job.no(e); }
   }
   const madePump = () => { while (MADE.on && MADE.queue.length && [...MADE.going.values()].filter(j => j.ahead).length < MADE.lanes) madeStart(MADE.queue.shift()); };
@@ -389,14 +394,15 @@ const TEXT = /*TEXT*/null;
   for (const k of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "keydown", "keyup", "wheel", "contextmenu", "touchstart", "touchend"]) window.addEventListener(k, holdInput, { capture: true, passive: false });
   const whileMade = async work => { MADE.busy++; try { return await work(); } finally { MADE.busy--; } };
   const worldOn = (sheet, spec) => whileMade(async () => { if (!(await worldMade(triesFor(sheet), spec))) await engineOn(sheet); else if (spec && spec.replay) await replayReady(spec.replay); });
-  // What each card makes ahead (item 866). The start card: the other eras of its world, nearest
-  // first, then the next new world at this era. The title menu: the game Continue would load,
+  // What each card makes ahead (item 866). The start card: the later eras of its world, then the
+  // earlier ones, each in order of time since each is run on from the one before (item 867), then
+  // the next new world at this era. The title menu: the game Continue would load,
   // then the world New game would make.
   const ERAS_AHEAD = [0, 80, 160, 240];
   function aheadStart() {
     if (!MADE.on || !MADE.lanes || started) return;
     try {
-      const t = triesFor(null), list = ERAS_AHEAD.filter(e => e !== era).sort((a, b) => Math.abs(a - era) - Math.abs(b - era)).map(e => [seed, e, bootGen, t]);
+      const t = triesFor(null), list = [...ERAS_AHEAD.filter(e => e > era), ...ERAS_AHEAD.filter(e => e < era)].map(e => [seed, e, bootGen, t]);
       list.push([MADE.next, era, RAW.gen(), t]);
       worldAhead(list);
     } catch (e) {}
