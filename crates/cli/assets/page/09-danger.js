@@ -39,7 +39,7 @@
     // (item 1045: a realm close to default was offered six things to buy, and told to ease its levers,
     // which lowers the very take the limit follows. It goes to the Books)
     const owing = hit.every(d => d[0] === "debt");
-    let h = '<div class="danger"><h3>Year ' + (F.mo || F.d ? F.y + 1 : F.y) + " · " + esc(F.pn[s.polity]) + "</h3>";
+    let h = '<div class="danger"><h3>Year ' + (F.y + 1) + " · " + esc(F.pn[s.polity]) + "</h3>";
     for (const d of hit) h += "<h2>" + esc(d[2]) + "</h2>" + (d[0] === "losing" || d[0] === "spent" ? runupHTML(Object.keys(threads).filter(k => /^war:/.test(k) && F.wars.some(w => w.mine && (w.a.concat(w.b)).includes(+k.slice(4)))), -1) : "") + "<div>" + rich(d[3](t)) + ' <span class="muted">' + rich(d[5]) + "</span></div>";
     // (item 1030: a war being lost was answered with newsfeeds to buy and virgin land to plough, and
     // the way to peace stood below them, out of sight. Only what helps the war is listed, and the
