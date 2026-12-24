@@ -6,6 +6,8 @@
 
   const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
   const MODE_COL = [C("yellow"), C("blue"), C("red"), C("purple"), C("gray")];
+  // (item 995: the same five as words wear them)
+  const MODE_WORD = ["yellow", "blue", "red", "purple", "gray"].map(k => "var(--" + k + "-t)");
   const ROT_COL = [C("orange"), C("purple"), C("aqua"), C("green")];
   const CLASSES = ["lords", "peasants", "traders", "capital", "petty owners", "proletariat", "unwaged", "commoners", "cadre", "landlords"];
   const SUBS = ["atomised", "aware", "reaction", "vanguard"];
