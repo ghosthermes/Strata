@@ -429,4 +429,12 @@
   window.__strata.gauges = () => ({ live: [...GA.st].map(([key, st]) => ({ key, id: st.id, w: st.cv.width, h: st.cv.height, on: !!st.cv.parentNode })), off: [...GA.off], running: !!GA.raf, charge: GA.st.get("tri") ? GA.st.get("tri").m.charge() : null, ...GA.n });
   window.__strata.gaugesSet = (id, on) => { if (on) GA.off.delete(id); else GA.off.add(id); gaRun(); };
   if (BENCH) window.__strata.gaugesForce = o => { GA.force = o || null; };
+  // (item 1090) for the page tests: the interface at a size, and a top bar as full as a reign can make it
+  if (BENCH) window.__strata.uiSize = u => { VIEW.uis = u; viewApply(); fit(); };
+  if (BENCH) window.__strata.topGreat = () => {
+    const own = realmTotals;
+    realmTotals = () => Object.assign(own(), { treasury: 1284300, line: 1482211, output: 12486627, pop: 11126359, hunger: 1, unrest: 0.98, tools: 1338.35, food: 118.4, regions: 38 });
+    F.wars = [{ mine: 1, a: [0], b: [1], score: 0, sup: [[50, []], [50, []]], dead: [0, 0], fronts: [], lines: [], allies: [], friends: [], age: 1, since: 81 }].concat(F.wars || []); F.upkeep = 1212;
+    renderTicker();
+  };
   if (BENCH) window.__strata.gaugeWipe = (sel, mag) => gaWipe(document.querySelector(sel), mag);
