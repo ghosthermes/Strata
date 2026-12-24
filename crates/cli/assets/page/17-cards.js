@@ -386,7 +386,7 @@
       // 22 Dec, could not find it)
       (LOOP && W && !(PJ && PJ.fail) ? '<div class="shape"><h4>Projection</h4>' + PROJS.map(([k, t]) => '<button type="button" data-shape="' + k + '" aria-pressed="' + ((VIEW.proj || "") === k) + '">' + t + "</button>").join("") + "</div>" : "") +
       [...$("overlay").querySelectorAll("optgroup")].map(g => '<div class="col"><h4>' + esc(g.label) + "</h4>" + [...g.children].filter(o => !o.disabled).map(o => '<button type="button" class="tth" data-t="' + viewKey(o.value) + '" data-mode="' + o.value + '" aria-pressed="' + (o.value === overlay) + '">' + modeRow(o) + (o.dataset.note ? "<small>" + esc(o.dataset.note) + "</small>" : "") + "</button>").join("") + "</div>").join("");
-    const cur = m.querySelector('[data-mode][aria-pressed="true"]'); if (cur) cur.focus({ preventScroll: true });
+    const cur = m.querySelector('[data-mode][aria-pressed="true"]'); closeFrom(0); lastDown = Date.now(); if (cur) cur.focus({ preventScroll: true });   // (the page's own focus opens no tip over the list)
   }
   $("modebtn").onclick = () => modeMenu($("modemenu").hidden);
   $("modemenu").onclick = e => { const sh = e.target.closest("[data-shape]"); if (sh) { projPick(sh.dataset.shape); modeMenu(true); return; } const b = e.target.closest("[data-mode]"); if (!b) return; $("overlay").value = b.dataset.mode; $("overlay").onchange(); modeMenu(false); $("modebtn").focus({ preventScroll: true }); };
