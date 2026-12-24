@@ -18,9 +18,11 @@ reacts to".
   darker and subtler. there's a lot of mystique in the main menu just being the bass of the theme
   song and the plain centered ui on a dark bg. we can keep both ideas". At rest the rock is a few
   parts in a hundred off the old background and there is no torch until the pointer is on the
-  page; the torch itself is held back. The pointer
+  page; the torch itself is held back. Each bed is hatched its own way in pixel lines ("i love how pixel cross
+  hatching can look often times"), a fossil left bare of it, and the torch's light gives out in
+  hatching too. The pointer
   carries a torch: every pixel has a height, so slopes that face the torch brighten in five
-  dithered steps, and fossils and flecks in the sediment glint.
+  hatched steps, and fossils and flecks in the sediment glint.
 - **Light parallax.** Each bed slides sideways with the pointer, the top bed most (30 px at the
   screen's edge at 1280 wide), the deepest least. Calm motion and the system's reduced-motion
   setting hold the beds in place; with the map's lantern off there is no torch.

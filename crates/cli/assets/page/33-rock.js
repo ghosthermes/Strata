@@ -121,7 +121,11 @@
     const tone = v[b.tone] || v.dim, bone = mixh(tone, v.fg, 0.55), cur = b.cur ? 1.25 : 1;
     const dark = [mixh(v.bg, tone, 0.03 * cur), mixh(v.bg, tone, (b.u ? 0.012 : 0.02) * cur), mixh(v.bg, bone, 0.028 * cur), mixh(v.bg, bone, 0.042 * cur), mixh(v.bg, bone, 0.056 * cur), mixh(v.bg, "#000000", 0.16)];
     const lit = [mixh(v.bg, tone, 0.25), mixh(v.bg, tone, 0.17), mixh(v.bg, bone, 0.34), mixh(v.bg, bone, 0.5), mixh(v.bg, bone, 0.66), mixh(v.bg, "#000000", 0.5)];
-    Object.assign(b, { bh, bot, alb, sp, nx, ny, nz, dark: dark.map(rockRGB).flat(), lit: lit.map(rockRGB).flat() });
+    // (Raven, 23 Dec: at rest "it's almost a solid or cross hatched shade", "i love how pixel cross
+    // hatching can look often times".) Each bed is hatched its own way, one set of lines or two
+    // crossing, in an ink a little off the ground; a fossil is left bare of it.
+    const hs = [[7, 0], [9, 9], [0, 6], [6, 12], [11, 5]][b.hk % 5];
+    Object.assign(b, { bh, bot, alb, sp, nx, ny, nz, h1: hs[0], h2: hs[1], hat: rockRGB(mixh(v.bg, mixh(tone, v.fg, 0.4), 0.085 * cur)), dark: dark.map(rockRGB).flat(), lit: lit.map(rockRGB).flat() });
   }
   // lay the beds for this screen: the Updates from the top down, basement under them
   function rockLay() {
@@ -132,7 +136,7 @@
     ups.forEach((u, i) => { if (y < H) beds.push({ name: u.name, u, sprite: u.sprite, tone: ROCK_TONES[(n - 1 - i) % ROCK_TONES.length], tex: (n - 1 - i) % 3, y0: y, y1: y + hU, cur: i === 0 }); y += hU; });
     if (H - y > 10) { const rest = H - y; [0.3, 0.42, 0.28].forEach((f, j) => { const h = j === 2 ? H - y : Math.round(rest * f); beds.push({ name: "basement " + j, tone: ROCK_BASE[j], tex: 3 + (j & 1), y0: y, y1: y + h }); y += h; }); }
     beds[beds.length - 1].last = true;
-    beds.forEach((b, i) => { b.shift = M * (1 - 0.7 * i / Math.max(1, beds.length - 1)); rockBed(b, W + 2 * M, amp, v); });
+    beds.forEach((b, i) => { b.hk = beds.length - 1 - i; b.shift = M * (1 - 0.7 * i / Math.max(1, beds.length - 1)); rockBed(b, W + 2 * M, amp, v); });
     Object.assign(ROCK, { P, W, H, beds, amp, spec: rockRGB(mixh(v.fg, "#ffffff", 0.45)) });
     ROCK.cv.width = W; ROCK.cv.height = H; ROCK.cv.style.width = W * P + "px"; ROCK.cv.style.height = H * P + "px";
     ROCK.img = ROCK.ctx.createImageData(W, H);
@@ -144,10 +148,13 @@
       esc(b.u.fossil + ", " + b.u.kind + ". The " + b.name + " stage of the rock record begins where it first appears. " + (b.cur ? "This is Strata " + now + ", of the " + b.name + " Update." : "The " + b.name + " Update began at Strata " + b.u.v + ".")) + '"><span class="ins">' + esc(b.name) + '</span> <span class="fig">' + esc(b.cur ? now : b.u.v) + "</span></span>").join("");
     return true;
   }
-  const ROCK_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(x => (x + 0.5) / 16);
+  // where the torch's light gives out it gives out in hatching: one set of lines goes dark first,
+  // then the set across it, then the lines between, then the ground
+  const ROCK_HATCH = new Float32Array(64);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) ROCK_HATCH[y * 8 + x] = (x + y) % 8 === 0 ? 0.08 : (x - y + 8) % 8 === 0 ? 0.26 : (x + y) % 8 === 4 ? 0.46 : (x - y + 8) % 8 === 4 ? 0.62 : 0.86;
   // Paint the cut: each bed slid sideways by its own share of the pointer's place (the top bed
-  // most), unlit rock in its dark paint, and inside the torch's reach every pixel lit by how its
-  // slope faces the torch, in five dithered steps, with a glint where relief or a fleck throws the
+  // most), unlit rock in its dark paint and hatching, and inside the torch's reach every pixel lit by how its
+  // slope faces the torch, in five hatched steps, with a glint where relief or a fleck throws the
   // light back. Runs only when the pointer moves or the menu opens.
   function rockDraw() {
     ROCK.raf = 0;
@@ -161,16 +168,17 @@
     const Rr = Math.max(50, Math.min(W, H) * 0.36), R2 = Rr * Rr, hz = Rr * 0.22, hz2 = hz * hz;
     const off = beds.map(b => still || !free ? 0 : Math.round((0.5 - ROCK.px) * 2 * b.shift)), kcol = new Uint8Array(W);
     for (let y = 0, o = 0; y < H; y++) {
-      const dy = ty - y, row = (y & 3) * 4;
+      const dy = ty - y, row = (y & 7) * 8;
       for (let x = 0; x < W; x++, o += 4) {
         let k = kcol[x]; while (k < nb - 1 && y >= beds[k].bot[x + M + off[k]]) k++; kcol[x] = k;
         const b = beds[k]; let sy = y - b.y0 + amp; if (sy < 0) sy = 0; else if (sy >= b.bh) sy = b.bh - 1;
         const i = sy * SW + x + M + off[k], a = b.alb[i] * 3, dk = b.dark, dx = tx - x, d2 = dx * dx + dy * dy;
         let r = dk[a], g = dk[a + 1], bl = dk[a + 2];
+        if (a < 6) { const sx = x + M + off[k]; if ((b.h1 && (sx + sy) % b.h1 === 0) || (b.h2 && (sx - sy + 4096) % b.h2 === 0)) { r = b.hat[0]; g = b.hat[1]; bl = b.hat[2]; } }
         if (d2 < R2) {
           let fall = 1 - d2 / R2; fall *= fall;
           const inv = 1 / Math.sqrt(d2 + hz2), nxx = b.nx[i] / 127, nyy = b.ny[i] / 127, nzz = b.nz[i] / 127, nl = (nxx * dx + nyy * dy + nzz * hz) * inv;
-          const L = fall * (0.18 + 1.05 * (nl > 0 ? nl : 0)), th = ROCK_BAYER[row + (x & 3)];
+          const L = fall * (0.18 + 1.05 * (nl > 0 ? nl : 0)), th = ROCK_HATCH[row + (x & 7)];
           let q = Math.floor(L * 5 + th) / 5; if (q > 1) q = 1;
           const lt = b.lit; r += (lt[a] - r) * q; g += (lt[a + 1] - g) * q; bl += (lt[a + 2] - bl) * q;
           const s = b.sp[i];
