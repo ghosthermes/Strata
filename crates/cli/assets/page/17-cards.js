@@ -172,7 +172,7 @@
     titleAt = settingsCard;
     c.innerHTML = '<div><h2>Settings</h2><div class="decs">' +
       '<button id="set-theme"><span>Theme</span><small>colours of the whole screen, the map included</small></button>' +
-      '<button id="set-view"><span>View</span><small>the world as a globe or a flat map, a softer night, text size, layout and motion</small></button>' +
+      '<button id="set-view"><span>View</span><small>the world as a globe or a flat map, a softer night, interface size, layout and motion</small></button>' +
       '<button id="set-sound"><span>Sound</span><small>volume, the bassline, and what is heard</small></button></div>' +
       '<div class="row">' + tutToggle() + '</div><div class="row"><button id="set-back" aria-pressed="true">Back</button></div></div>';
     $("set-theme").onclick = themeCard; $("set-view").onclick = viewCard; $("set-sound").onclick = soundCard;
@@ -270,7 +270,7 @@
       '<details class="setup band"' + (setupOpen ? " open" : "") + "><summary>Settings <small>this world, theme, view, sound" + (plogCan() ? ", play log" : "") + "</small></summary>" +
       '<div class="grp"><h4>This world</h4><div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><button data-copylink="1" title="A link that opens this world, in this era, with this realm picked">Copy link</button><span class="muted copymsg"></span><button id="loadbtn">Load a game</button></div><div class="muted small">' + esc("The number makes the map and its whole history: the same number is the same world. Change it, or press New world for one at random.") + "</div></div>" +
       '<div class="grp"><h4>Options</h4><div class="row"><button id="themebtn">Theme</button><button id="viewbtn">View</button><button id="soundbtn">Sound</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
-      '<div class="muted small">' + esc("Theme: " + Object.keys(PACKS).length + " colour packs for the screen and the map. View: globe or flat map, text size, a softer night, less motion. Sound: volume and what is heard.") + "</div>" +
+      '<div class="muted small">' + esc("Theme: " + Object.keys(PACKS).length + " colour packs for the screen and the map. View: globe or flat map, interface size, a softer night, less motion. Sound: volume and what is heard.") + "</div>" +
       '<div class="row"><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + tutToggle() + (plogCan() ? '<label class="muted"><input type="checkbox" id="plogon" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div>" +
       '<div class="muted small">' + esc(PL.net ? "Play logs go to the developer while this box is ticked: a line of figures for each year, your choices, the save code and how smoothly the game ran, with the name of your graphics card, a random number for this browser and no name. Untick it and nothing is sent." : PL.db ? "Play logs go to the developer only if this box is ticked: a line of figures for each year, your choices and the save code, with no name." : "This copy sends nothing to anyone: no play log, no tracking. Your games are kept on this device.") + "</div></div></details>" +
       '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div></div>";

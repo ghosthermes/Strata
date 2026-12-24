@@ -95,8 +95,12 @@
     // the limit
     const c = (F.risks || []).find(x => x[0] === s.region);
     if (c) {
-      const level = riskLevel(c), col = [C("green"), C("orange"), C("red")][level], top = c[6].slice().sort((a, b) => b[1] - a[1])[0];
-      if (top) rows.push(row('data-ev="strain:' + c[0] + '"', ["Calm", "Tense", "Breaking"][level] + " · " + top[0], pct(Math.min(1, top[1])), top[1], col, ["Calm", "Tense", "Breaking"][level] + ". Nearest its limit: " + top[0] + ", at " + pct(Math.min(1, top[1])) + ". Press for what can be done."));
+      // (the core strip's own pick when a layer is past its mark, so the strip and the agenda name
+      // one contradiction; under the mark, the limit the capital is nearest)
+      const pick = window.strataCore ? strataCore.pick() : null, top = c[6].slice().sort((a, b) => b[1] - a[1])[0];
+      const level = Math.max(riskLevel(c), pick ? (pick.tension >= 1 ? 2 : 1) : 0), col = [C("green"), C("orange"), C("red")][level], word = ["Calm", "Tense", "Breaking"][level];
+      const name = pick ? pick.name : top && top[0], at = Math.min(1, pick ? pick.tension : top ? top[1] : 0);
+      if (name) rows.push(row('data-ev="strain:' + c[0] + '"', word + " · " + name, pct(at), at, col, word + ". Nearest its limit" + (pick ? " in your realm" : "") + ": " + name + ", at " + pct(at) + "." + (pick && top ? " In the capital: " + top[0] + ", at " + pct(Math.min(1, top[1])) + "." : "") + " Press for what can be done."));
     }
     // what is gathering
     const open = Object.values(threads).filter(t => t.open && !/^strain:/.test(t.key) && F.y - t.y <= 12 && (t.reg < 0 || (F.r[t.reg] && F.r[t.reg][14]) || /^war:/.test(t.key))).sort((a, b) => b.y - a.y)[0];
@@ -269,8 +273,8 @@
   }
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-prog]"); if (!b || b.disabled) return;
-    if (X.programme(+b.dataset.prog)) { pull(); const box = b.closest(".progs"); if (box) box.outerHTML = reignProgHTML(F.seat); render(); }
+    if (programmeOrder(+b.dataset.prog)) { pull(); const box = b.closest(".progs"); if (box) box.outerHTML = reignProgHTML(F.seat); render(); }
   });
 
   // (for the page test: a letter offered, the year's line, a question as it would be asked, a beat written)
-  window.__strata.reignTest = { line: () => reignLineHTML(F.seat), prog: () => reignProgHTML(F.seat), progCard: () => reignProgCard(), quiet: (h, t) => reignQuiet(h, t), yearLine: () => reignYearLine(), asked: p => reignAskedHTML(p) + "|" + p.options.map((o, k) => reignAskedTag(p, k)).join("|"), beat: (k, t, o) => { beat(k, t, o); return threads[k].beats.length; }, deeds: k => reignDeeds(F.seat.reigns[k]), lastAct: () => { const k = RAW.test_last_act(); pull(); render(); return k; }, actWas: n => { if (REIGN.act) REIGN.act.name = n; }, sum: k => reignSum(F.seat.reigns[k]), accession: () => reignAccessionHTML(F.seat), toast: (h, t) => { const n = $("toasts").children.length; toast(h, t); return $("toasts").children.length - n; } };
+  window.__strata.reignTest = { line: () => reignLineHTML(F.seat), prog: () => reignProgHTML(F.seat), progCard: () => reignProgCard(), quiet: (h, t) => reignQuiet(h, t), yearLine: () => reignYearLine(), asked: p => reignAskedHTML(p) + "|" + p.options.map((o, k) => reignAskedTag(p, k)).join("|"), beat: (k, t, o) => { beat(k, t, o); return threads[k].beats.length; }, deeds: k => reignDeeds(F.seat.reigns[k]), lastAct: () => { const k = lastActStage(); pull(); render(); return k; }, actWas: n => { if (REIGN.act) REIGN.act.name = n; }, sum: k => reignSum(F.seat.reigns[k]), accession: () => reignAccessionHTML(F.seat), toast: (h, t) => { const n = $("toasts").children.length; toast(h, t); return $("toasts").children.length - n; } };

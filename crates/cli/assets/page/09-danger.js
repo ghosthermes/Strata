@@ -97,19 +97,18 @@
     $("goon2").onclick = () => { $("card").hidden = true; play(); };
     for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { newsMute.rising = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
   }
-  const ringed = e => e[2] === 20 && /Ringed by/.test(e[3]);
   function crisisCard(e) {
     const reg = e[1], g = world.regions[reg];
     sel = reg; X.frame_json(sel); const f = read(); events.push(...f.ev); figures.push(...f.figs); F = f;
     // a side that gave in is the end of a war, not the start of one, and the card says so
     const gave = e[2] === 20 && /gave in\.|Both armies went home\./.test(e[3]) ? (/Both armies/.test(e[3]) ? "Both armies go home" : strip(e[3]).replace(/^Year \d+: /, "").startsWith("The " + F.pn[F.seat.polity]) ? "Your realm gives in" : "The enemy gives in") : "";
-    const s = F.seat, title = gave || (ringed(e) ? "Ringed by owners" : "") || { 10: "Crisis", 11: "The order is overturned", 13: "A region is taken", 14: "A region breaks away", 20: "War" }[e[2]] || "Crisis";
+    const s = F.seat, title = gave || { 10: "Crisis", 11: "The order is overturned", 13: "A region is taken", 14: "A region breaks away", 20: "War" }[e[2]] || "Crisis";
     const decs = s.decisions;
     const wars = Object.keys(threads).filter(k => /^war:/.test(k) && threads[k].y === F.y);
     const who = e[4] && e[4].length ? figures[e[4][0]] : null, foe = e[2] === 20 ? wars.find(k => e[3].includes(F.pn[+k.slice(4)])) || wars[0] : null;
     let h = '<div><h3>Year ' + e[0] + " · " + esc(g.name) + "</h3>" + (e[2] === 11 ? wcOverturn(reg, "overturn:" + reg + "|" + e[0]) : "") + "<h2>" + title + "</h2>" + whoHTML(who, e[2] === 20 ? "commands the war." : "is at the head of it.") + runupHTML(foe ? [foe] : ["strain:" + reg], foe ? -1 : reg, strip(e[3])) + "<div>" + rich(strip(e[3])) + "</div>";
-    lookBack(foe || "strain:" + reg, reg, gave ? "the war ended" : ringed(e) ? "the ring closed" : e[2] === 20 ? "the war began" : title.toLowerCase());
-    const war = foe && !ringed(e) && !gave;   // (a war is answered on its own page: wages and enclosures do not send an army home)
+    lookBack(foe || "strain:" + reg, reg, gave ? "the war ended" : e[2] === 20 ? "the war began" : title.toLowerCase());
+    const war = foe && !gave;   // (a war is answered on its own page: wages and enclosures do not send an army home)
     if (F.sel && !gave && !war) h += '<div class="readout">' + rich("Why: " + F.sel.readout) + "</div>";
     if (gave) h += '<div class="muted">' + rich("The war is over. The truce lasts ten years where a side gave in, five where both armies went home. A will to fight that reaches zero ends a war this way: the War page shows the figure and what wears it down.") + '</div><div class="row"><button id="tolev">Open the War page</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
     else if (war) h += '<div class="row beginrow"><button id="tolev" aria-pressed="true">Open the War page</button><button id="goon2">Carry on</button></div>';

@@ -202,19 +202,47 @@ pub extern "C" fn new_game_gen(seed: u32, seat: i32, start: i32, gen: u32) {
     if start < PAST_YEARS as i32 {
         keep(&mut past, 0, &sim);
     }
-    for y in 1..=start {
-        sim.step(y);
-        note(&mut past, &sim);
-        past.last = sample9(&sim);
-        if y > start - PAST_YEARS as i32 {
-            keep(&mut past, y, &sim);
-        }
-    }
+    run_years(&mut sim, &mut past, 0, start);
     // History up to the start does not depend on who will sit where: keep it, so that choosing
     // another realm is a copy and a seat, not the whole history again (Raven's QA note of
     // 5 Dec 6:36 PM PT: picking a realm froze the page for about ten seconds).
     UNSEATED.with(|u| *u.borrow_mut() = Some((sim.clone(), start, map, past.clone())));
     seat_game(sim, seat, start, map, past);
+}
+
+/// The years after `from`, up to and including `to`, of a world nobody is seated in, with the
+/// page's record of them (`Past`) kept as they run.
+fn run_years(sim: &mut Sim, past: &mut Past, from: i32, to: i32) {
+    for y in from + 1..=to {
+        sim.step(y);
+        note(past, sim);
+        past.last = sample9(sim);
+        if y > to - PAST_YEARS as i32 {
+            keep(past, y, sim);
+        }
+    }
+}
+
+/// Run the unseated world just made on to year `start`, and offer it as a new game there: 1 if
+/// done, 0 if there is no unseated world or it already stands past that year, when the caller
+/// makes the world whole (item 867, approved by Ghosthermes 2026-12-23). Thesis: a later start
+/// is a new game, so it is made from the Severance. Counter: nothing before the seat depends on
+/// the year of arrival, so year 160 passes through year 80 exactly as it stood, and making it
+/// again pays for the ground and eighty years a second time. Synthesis: the same yearly step,
+/// on the same state, from where the world stands. The game that results is the one
+/// `new_game_gen` makes at that start, bit for bit (`run_on_is_the_same_world`).
+#[no_mangle]
+pub extern "C" fn run_on(start: i32) -> i32 {
+    if !UNSEATED.with(|u| u.borrow().as_ref().is_some_and(|w| w.1 <= start)) {
+        return 0;
+    }
+    // (as in `new_game_gen`, the old game goes first, so two worlds are held and never three)
+    GAME.with(|g| *g.borrow_mut() = None);
+    let Some((mut sim, from, map, mut past)) = UNSEATED.with(|u| u.borrow_mut().take()) else { return 0 };
+    run_years(&mut sim, &mut past, from, start);
+    UNSEATED.with(|u| *u.borrow_mut() = Some((sim.clone(), start, map, past.clone())));
+    seat_game(sim, -1, start, map, past);
+    1
 }
 
 /// Choose another seat in the world just made, without making it again: 1 if done, 0 if there
@@ -1378,6 +1406,110 @@ pub extern "C" fn trade_json() -> *const u8 {
     })
 }
 
+/// What a region's market drew of each good this week, by who drew it: the works' methods and
+/// the forges of each trade (`in[trade] = [tools, fuel, ore]`), and [homes, the state, the army,
+/// new plant, building sites]. The rules are `goods.rs`'s own (`Sim::market`), read here and moving
+/// nothing; prices have moved a week since, so these come out a little off the demand the market
+/// kept, and `flows_json` scales them to it.
+fn drawn(r: &strata_sim::history::Region) -> ([[f64; 3]; strata_sim::goods::N], [[f64; 5]; strata_sim::goods::N]) {
+    use strata_sim::goods::*;
+    use strata_sim::society::ClassKind;
+    let (m, dt) = (&r.market, 1.0 / CALLS as f64);
+    let (y, pop) = (r.output.max(1.0), r.pop.max(1.0));
+    let cost = |g: usize| m.price[g].max(0.05);
+    let parts = if r.counted { r.plant_yields().1 } else { [0.0; N] };
+    let mut into: [[f64; 3]; N] = std::array::from_fn(|g| {
+        let (t, f) = r.method_inputs(g);
+        [t * m.supply[g] * parts[g], f * m.supply[g] * parts[g], 0.0]
+    });
+    into[TOOLS][2] += 0.30 * m.supply[TOOLS];
+    into[TOOLS][1] += 0.20 * m.supply[TOOLS];
+    into[ARMS][2] += 0.25 * m.supply[ARMS];
+    into[ARMS][1] += 0.10 * m.supply[ARMS];
+    let mut to = [[0.0; 5]; N];
+    for c in r.classes.iter() {
+        let heads = c.share * pop * dt;
+        let budget = heads * c.income;
+        let mut spent = 0.0;
+        for (g, need) in needs(heat(r)) {
+            let want = heads * need;
+            to[g][0] += want;
+            spent += want.min((budget - spent).max(0.0) / cost(g)) * m.price[g];
+        }
+        let left = (budget - spent).max(0.0);
+        let rich = matches!(c.kind, ClassKind::Lords | ClassKind::Capital | ClassKind::Cadre | ClassKind::Traders | ClassKind::PettyOwners | ClassKind::Landlords);
+        let split = if rich { [(LUX, 0.55), (DATA, 0.20), (CLOTH, 0.15), (FUEL, 0.10)] } else { [(LUX, 0.35), (DATA, 0.15), (CLOTH, 0.25), (FUEL, 0.25)] };
+        for (g, f) in split {
+            to[g][0] += left * f / cost(g);
+        }
+    }
+    let state = r.state_share * y * dt;
+    for (g, f) in [(ARMS, 0.6), (FUEL, 0.2), (DATA, 0.2)] {
+        to[g][1] += state * f / cost(g);
+    }
+    let army = r.mobilised * y * dt;
+    to[ARMS][2] += strata_sim::war::MOBIL_ARMS * army / cost(ARMS);
+    if strata_sim::war::fronts_rule() {
+        to[FUEL][2] += strata_sim::war::munx(0) * army / cost(FUEL);
+        to[ORE][2] += strata_sim::war::munx(1) * army / cost(ORE);
+    }
+    to[TOOLS][3] += m.invest * dt * 0.7 / cost(TOOLS);
+    to[ORE][3] += m.invest * dt * 0.15 / cost(ORE);
+    for g in 0..N {
+        to[g][4] += m.build[g] / TICKS as f64;
+    }
+    (into, to)
+}
+
+/// Where each good of the player's realm came from and went at the last market, a month's worth
+/// (items 525 and 529). Thesis: Victoria 3 lists, for a good, every maker and every buyer.
+/// Counter: Strata's buyers are eight kinds, not hundreds, and a list a region long says less than
+/// one line. Synthesis: one row a good, and one table of what each trade took to work.
+/// {"g": [[made, from abroad, to abroad, works, homes, the state, the army, new plant, sites,
+/// not to be had, laid by (below zero: out of store)] a good], "in": [[tools, fuel, ore] a trade]}.
+/// What was drawn is what was got: the unmet part of every draw is in "not to be had" alone.
+/// "null" before a game.
+#[no_mangle]
+pub extern "C" fn flows_json() -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        let sim = &game.sim;
+        let Some(me) = sim.player_polity() else { return put("null".into()) };
+        use strata_sim::goods::{FUEL, N, ORE, TOOLS};
+        const IN: [usize; 3] = [TOOLS, FUEL, ORE];
+        let k = strata_sim::goods::TICKS as f64;
+        let mut rows = [[0.0f64; 11]; N];
+        let mut took = [[0.0f64; 3]; N];
+        for r in sim.regions.iter().filter(|r| r.polity == me) {
+            let m = &r.market;
+            let (mut into, to) = drawn(r);
+            let got: [f64; N] = std::array::from_fn(|g| {
+                let all: f64 = to[g].iter().sum::<f64>() + IN.iter().position(|x| *x == g).map_or(0.0, |j| into.iter().map(|t| t[j]).sum());
+                if all > 0.0 { m.demand[g] * (1.0 - m.shortage[g]) / all * k } else { 0.0 }
+            });
+            for t in 0..N {
+                for (j, g) in IN.iter().enumerate() {
+                    into[t][j] *= got[*g];
+                    took[t][j] += into[t][j];
+                    rows[*g][3] += into[t][j];
+                }
+            }
+            for g in 0..N {
+                let row = &mut rows[g];
+                row[0] += m.supply[g] * k;
+                row[if m.abroad[g] > 0.0 { 1 } else { 2 }] += m.abroad[g].abs() * k;
+                for j in 0..5 {
+                    row[4 + j] += to[g][j] * got[g];
+                }
+                row[9] += m.demand[g] * m.shortage[g] * k;
+                row[10] += (m.supply[g] + m.imports[g] - m.demand[g] * (1.0 - m.shortage[g])) * k;
+            }
+        }
+        put(format!("{{\"g\":{},\"in\":{}}}", list(rows.iter(), |r| list(r.iter(), |x| num(*x, 1))), list(took.iter(), |r| list(r.iter(), |x| num(*x, 1)))))
+    })
+}
+
 /// The world market as a board (items 710 to 714, Victoria 3's world market read over Strata's
 /// own). Thesis (Victoria 3 since 1.9): every good has one world price, a realm's own price is
 /// read against it, and who makes the most of a good is ranked. Counter: Strata has no world
@@ -1768,6 +1900,26 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     num(r.conc, 2)
                 )
             })
+        );
+        // (item 458, the core strip: each region's five triangles as the engine holds them, read only.
+        // [tension by layer, the principal layer, which side leads (1 = the ruled), the outlook by layer,
+        // the principal among the layers that can break an order: tension times determination, the
+        // engine's own weights]; the layers run metabolism, forces and relations, surplus, class power,
+        // consciousness)
+        let _ = write!(
+            o,
+            "\"tri\":{},",
+            list(sim.regions.iter(), |r| format!(
+                "[{},{},{},{},{}]",
+                list(r.tri.tension.iter(), |x| num(*x, 2)),
+                r.tri.principal,
+                list(r.tri.ruled_lead.iter(), |x| (if *x { "1" } else { "0" }).to_string()),
+                list(r.tri.outlook.iter(), |x| num(*x, 2)),
+                (0..5usize)
+                    .filter(|&k| strata_sim::triangles::ANTAGONISTIC[k])
+                    .max_by(|&a, &b| (r.tri.tension[a] * strata_sim::triangles::DETERMINATION[a]).partial_cmp(&(r.tri.tension[b] * strata_sim::triangles::DETERMINATION[b])).unwrap_or(std::cmp::Ordering::Equal))
+                    .unwrap_or(1)
+            ))
         );
         let me = sim.player_polity();
         // the bills on each realm's table, for the debates at its seat (item 63): [seat region,
@@ -2578,6 +2730,115 @@ mod tests {
         let s = OUT.with(|o| o.borrow().clone());
         assert!(s.contains("\"seat\"") && s.contains("\"sel\""));
         assert!(s.ends_with('}'));
+    }
+
+    /// Items 525 and 529: the split of a good's uses is `goods.rs`'s own rule read again, so before
+    /// it is scaled it must come near the demand the market kept, or the two have drifted apart.
+    #[test]
+    fn a_goods_uses_come_to_what_the_market_asked() {
+        use strata_sim::goods::{FUEL, N, ORE, TOOLS};
+        for (seed, from) in [(3, 80), (7, 160)] {
+            new_game_gen(seed, -1, from, 2);
+            for _ in 0..20 {
+                step();
+            }
+            GAME.with(|g| {
+                let g = g.borrow();
+                let sim = &g.as_ref().unwrap().sim;
+                let (mut said, mut kept) = ([0.0; N], [0.0; N]);
+                for r in sim.regions.iter().filter(|r| r.market.price[0] > 0.0) {
+                    let (into, to) = drawn(r);
+                    for g in 0..N {
+                        said[g] += to[g].iter().sum::<f64>();
+                        kept[g] += r.market.demand[g];
+                    }
+                    for t in into {
+                        said[TOOLS] += t[0];
+                        said[FUEL] += t[1];
+                        said[ORE] += t[2];
+                    }
+                }
+                for g in 0..N {
+                    let off = said[g] / kept[g] - 1.0;
+                    println!("seed {seed} good {g}: {:+.1}%", off * 100.0);
+                    assert!(off.abs() < 0.05, "good {g} in world {seed}: the uses come to {:+.1}% of what was asked", off * 100.0);
+                }
+            });
+        }
+    }
+
+    /// All the page can read of a game: the checksum, the map's print, and its world, frame,
+    /// trends and legends as sent.
+    fn told() -> Vec<String> {
+        let out = || OUT.with(|o| o.borrow().clone());
+        let mut v = vec![format!("{:08x} {:08x}", checksum(), map_print())];
+        world_json();
+        v.push(out());
+        frame_json(0);
+        v.push(out());
+        trend_json();
+        v.push(out());
+        for k in 0..40 {
+            legend_json(k);
+            v.push(out());
+        }
+        v
+    }
+
+    /// Item 867: a world run on from an earlier start is the world made at the later one, in
+    /// every word the page is sent, then after another seat is taken and a season played.
+    fn run_on_is_the_same_world(seed: u32, stops: [i32; 3]) {
+        let mut whole = Vec::new();
+        for at in &stops[1..] {
+            new_game_at(seed, -1, *at);
+            let first = told();
+            assert_eq!(reseat(9), 1);
+            (0..90).for_each(|_| {
+                step();
+            });
+            whole.push((first, told()));
+        }
+        new_game_at(seed, -1, stops[0]);
+        for (at, (first, later)) in stops[1..].iter().zip(&whole) {
+            assert_eq!(run_on(*at), 1, "world {seed} to {at}");
+            assert!(told() == *first, "world {seed} differs at year {at}");
+            // (played in a copy of the wait: the seat is taken for good at the first day, so
+            // the next hop starts from a world made again)
+            assert_eq!(reseat(9), 1);
+            (0..90).for_each(|_| {
+                step();
+            });
+            assert!(told() == *later, "world {seed} differs a season after year {at}");
+            assert_eq!(run_on(*at + 1), 0, "a world being played is not run on");
+            new_game_at(seed, -1, stops[0]);
+        }
+        // both hops in a row, as the start card makes its eras
+        for (at, (first, _)) in stops[1..].iter().zip(&whole) {
+            assert_eq!(run_on(*at), 1);
+            assert!(told() == *first, "world {seed} differs at year {at}, run on twice");
+        }
+        assert_eq!(run_on(stops[2] - 1), 0, "a world is not run back");
+    }
+
+    // (a world a test, so they run side by side: the game is kept per thread)
+    #[test]
+    fn run_on_through_the_start_cards_eras() {
+        run_on_is_the_same_world(1015, [0, 80, 160]);
+    }
+
+    #[test]
+    fn run_on_to_the_last_era() {
+        run_on_is_the_same_world(7, [80, 160, 240]);
+    }
+
+    #[test]
+    fn run_on_a_hop_shorter_than_the_trends() {
+        run_on_is_the_same_world(6963, [0, 5, 80]);
+    }
+
+    #[test]
+    fn run_on_no_years_at_all() {
+        run_on_is_the_same_world(42, [77, 80, 80]);
     }
 }
 
