@@ -1,4 +1,4 @@
-// Page test, item 896: the map's sharpness, full, half or by itself.
+// Page test, items 896 and 1092: the map's resolution, 100, 50, 33 or 25 percent, or by itself.
 // Run after `cargo run --release --bin strata -- game`:  node tools/page/sharp.js
 const path = require('path'); const { chromium } = require('playwright');
 const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
@@ -28,10 +28,14 @@ const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
     check(Math.abs(hw - fw / 2) <= 1 && Math.abs(hh - fh / 2) <= 1, `${name}: at half its shaders paint a quarter of the dots (${fw}x${fh}, then ${hw}x${hh})`);
     check(again.join() === full.join(), name + ': back at full it is the same picture to the bit');
     if (!proj) {
-      check(half[0] === full[0] && half[2] === full[2], 'flat map: the ground, borders, towns and names are not touched by half');
-      await B(() => window.STRATA_BENCH.sharp(2)); await still();
-      const d = await B(() => { const g = document.getElementById('glground'), r = g.getBoundingClientRect(); return [r.width / g.width, r.height / g.height, r.width - document.getElementById('shade').getBoundingClientRect().width, devicePixelRatio, getComputedStyle(g.parentElement).overflow]; });
-      check(Math.abs(d[0] - 4) < 0.01 && Math.abs(d[1] - 4) < 0.01 && d[2] >= -0.01 && d[2] < 4, `flat map: at half a dot is four pixels square and the light lies on its land (${d[0].toFixed(3)} by ${d[1].toFixed(3)}, ${d[2].toFixed(1)} over, ${d[4]})`);
+      for (const k of [2, 3, 4]) {
+        await B(k => window.STRATA_BENCH.sharp(k), k); await still();
+        const d = await B(() => { const m = document.querySelector('.mapbox'), o = {}; for (const id of ['shade', 'glground', 'map', 'sparks', 'mapnames']) { const c = document.getElementById(id), r = c.getBoundingClientRect(); o[id] = [r.width / c.width, r.height / c.height, r.width - m.clientWidth, r.height - m.clientHeight, getComputedStyle(c).imageRendering]; } return o; });
+        const sq = (id, n) => Math.abs(d[id][0] - n) < 0.001 && Math.abs(d[id][1] - n) < 0.001 && d[id][2] > -1 && d[id][2] < n && d[id][3] > -1 && d[id][3] < n && d[id][4] === 'pixelated';
+        check(['shade', 'map', 'sparks'].every(id => sq(id, k)) && sq('glground', 2 * k), `flat map: at ${Math.round(100 / k)}% a dot is ${k} pixels square, hard-edged, and the sheets lie on one another ` + JSON.stringify(d));
+        check(Math.abs(d.mapnames[0] - 1) < 0.01, 'flat map: the names keep the screen\'s own dots');
+        check(await B(() => { const S = window.STRATA_BENCH, c = document.getElementById('mapnames'), a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < a.length; i += 4) if (a[i]) n++; return n > 100; }), 'flat map: and they are there');
+      }
       await B(() => window.STRATA_BENCH.sharp(1));
     }
   }
@@ -43,8 +47,11 @@ const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
   check(told.join() === '1,1,1,1,2,2,1,2', 'by itself: eight slow seconds in a row lower it, a good span starts the count again, it does not flicker back, and a choice outranks it (' + told.join(' ') + ')');
   // the choice is on the View card and is kept
   await B(() => { document.getElementById('card').hidden = true; }); await p.click('#brand'); await p.waitForTimeout(300); await p.click('#m-view'); await p.waitForTimeout(300);
-  await p.click('[data-vw=sharp][data-v="2"]'); await p.waitForTimeout(300);
-  check(await p.$eval('[data-vw=sharp][data-v="2"]', e => e.getAttribute('aria-pressed') === 'true') && (await B(() => window.STRATA_BENCH.sharp())).k === 2, 'the View card sets it');
+  const slide = async v => { await p.$eval('#vw-res', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, v); await p.waitForTimeout(300); };
+  await slide(2);
+  check(await p.$eval('#vw-res + output', e => e.textContent) === '50%' && (await B(() => window.STRATA_BENCH.sharp())).k === 2, 'the slider sets it and says 50%');
+  await slide(0); check((await B(() => window.STRATA_BENCH.sharp())).k === 4 && await p.$eval('#vw-res + output', e => e.textContent) === '25%', 'its lowest place is 25%');
+  await p.click('#vw-res0'); check((await B(() => window.STRATA_BENCH.sharp())).k === 2 && /By itself, 50%/.test(await p.$eval('#vw-res + output', e => e.textContent)) && !await p.isVisible('#vw-res0'), 'Reset gives it back to the game, which is at 50% after the slow seconds above'); await slide(2);
   // the globe's old drawing, on the same card
   await p.click('[data-vw=old][data-v="1"]'); await p.waitForTimeout(1500);
   check(!(await B(() => window.STRATA_BENCH.squares())).on && !(await B(() => window.STRATA_BENCH.stamps())).on, 'the View card turns the old drawing on');
