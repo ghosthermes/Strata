@@ -44,6 +44,10 @@ if [ -n "$older" ]; then
   sed -i "s#/\*OLDER\*/null#{at:\"legacy/$ov.html\",v:\"$ov\"}#" "$out/web/index.html"
   grep -qF "{at:\"legacy/$ov.html\",v:\"$ov\"}" "$out/web/index.html" || { echo "stamp failed"; exit 1; }
   echo "zip carries legacy/$ov.html"
+else
+  # Wuliuan changed the rules: a save from before it opens only in the older build, so the
+  # itch zip is not made without one (saves thread, 24 Dec).
+  echo "no release/itch/legacy/*.html: a game begun under older rules would have no way back"; exit 1
 fi
 (cd "$out/web" && zip -q -9 -r "../strata-web-$ver.zip" .)
 rm -rf "$out/web"
