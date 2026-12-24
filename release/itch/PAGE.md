@@ -81,13 +81,16 @@ says so before your first game and holds the switch, and the same switch is in t
 sent until you answer the card.
 
 A log holds one line of figures for each year you play, the choices you made, the save code of the
-game, how long each set of instruments played, and any error the page raised. It holds no name, no email and no account. It carries one
+game, how long each set of instruments played, and any error the page raised. It also holds how
+smoothly the game ran: frames a second and how long frames took, with the speed, the view, the size
+of the window and the map, your screen's pixel ratio, and the name of your graphics card as your
+browser reports it. It holds no name, no email and no account. It carries one
 random number, made in your browser and sent with each log, so the developer can see that two games
 came from the same browser and count who comes back. The number says nothing else about you. Turning
 logs off deletes it from your browser. Logs already sent keep it until you ask for them to be
 removed: rest the mouse on "send play logs" in the menu to see the number, and quote it in a comment
-below. If you agreed to logs before the number was added, the card asks you once more
-first. The log goes to a receiver the developer runs at Cloudflare.
+below. If you agreed to logs before the number or the timings were added, the card asks
+again on each visit until you answer, and the new part is not sent before then. The log goes to a receiver the developer runs at Cloudflare.
 Once a day, while logs are on, the game also reads back from the receiver how long each set of
 instruments has been heard over every player's games, to order the sets on the Sound card. That read
 sends nothing about you. The receiver sees your network address, as any website does, and does not store it. The game sets no
