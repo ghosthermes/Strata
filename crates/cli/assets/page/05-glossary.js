@@ -68,7 +68,8 @@
   // A standing paragraph of explanation becomes a "?" beside its heading: hover or tap for it.
   // Thesis: the page should explain itself. Counter-case: a paragraph on every block is read once
   // and then only takes room. So the words stay, one hover away, as in Victoria 3.
-  const qm = (title, text) => { const k = "why:" + String(title).toLowerCase(); G[k] = [title, text]; return '<span class="tt qm" data-t="' + esc(k) + '" tabindex="0" role="button" aria-label="' + esc("About: " + title) + '">?</span>'; };
+  // (item 954: a list of paragraphs shows its first and folds the rest under "more", as an entry does)
+  const qm = (title, text) => { const k = "why:" + String(title).toLowerCase(); G[k] = [title].concat(text); return '<span class="tt qm" data-t="' + esc(k) + '" tabindex="0" role="button" aria-label="' + esc("About: " + title) + '">?</span>'; };
 
   // ---------- live figures: what feeds a number, right now ----------
   // A term's tooltip explains the idea. Where the term is also a number on the screen, the

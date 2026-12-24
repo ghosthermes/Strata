@@ -56,7 +56,7 @@ stance = -0.3 0.1 1.0
 creeds = levellers 0.1, ledger 1.0, covenant -0.3, order 0.0
 effects = tools +0.24, ruling.org -0.06, info +0.03
 bind = Tribute max 0.245
-text = Frees the traders and workshop masters from the lords' tolls. The towns grow, and so does a class that does not need lords.
+text = Frees the traders and workshop masters from the lords' tolls. The towns grow and their workshops build faster. The lords' hold weakens a little.
 done = The market towns of {region} were chartered free of the lords' tolls.
 
 [ten_hours]
@@ -71,7 +71,7 @@ creeds = levellers 1.0, ledger -0.8, covenant 0.3, order 0.2
 effects = w +0.08, ex.org +0.1, info -0.06, hunger -0.1, tools +0.2
 bind = Wage pressure max 0.5
 bind = Pace of work max 1.1
-text = Caps the working day by law. Profits fall and the works calm down. The workers gain strength, and a reason to trust the law over the street.
+text = Caps the working day by law. The day's wage buys fewer hours, so profits fall and the owners turn to machines. The workers organise, and trust the law more than the street.
 done = The Ten-hour day became law at {region}.
 
 [combination_act]
@@ -84,7 +84,7 @@ stance = 0.9 -1.0 0.1
 creeds = levellers -1.0, ledger 0.9, covenant 0.4, order 0.3
 effects = ex.org @combination_org, union -0.4, info +0.1, w -0.035
 bind = Security min 0.08
-text = Outlaws unions and strikes. Organisation is driven underground, where it learns.
+text = Outlaws unions and strikes. Wages sag. The organisers who are left meet in secret.
 done = The Combination act outlawed the unions of {region}.
 
 [franchise]
@@ -96,7 +96,7 @@ stance = -0.5 0.8 0.6
 creeds = levellers 0.8, ledger -0.2, covenant -0.7, order -0.3
 effects = ex.org +0.34, ruling.org -0.1, w +0.075, info -0.08, hunger -0.12, union +0.3
 bind = Security max 0.14
-text = Gives every adult a vote. Anger gets a channel; capital has to share the state.
+text = Gives every adult a vote. Wages rise and the unions grow. Capital has to share the state, and its rule is harder to see.
 done = Every adult in {region} won the vote.
 
 [free_trade]
@@ -108,7 +108,7 @@ stance = 0.8 -0.6 -0.4
 creeds = levellers -0.6, ledger 0.9, covenant -0.4, order -0.2
 effects = w -0.22, tools +0.16, union -0.25, info +0.1
 bind = Wage pressure min 0.25
-text = Strikes down the old protections and wage boards. Accumulation speeds up, and so does everything that follows from it.
+text = Strikes down the old protections and wage boards. Wages fall, the unions shrink, and the owners build faster.
 done = The wage boards of {region} were abolished.
 
 [emergency]
@@ -146,7 +146,7 @@ creeds = levellers 1.0, ledger -0.4, covenant -0.5, order -1.0
 effects = ex.org +0.2, ruling.org -0.25, tools +0.06, hunger -0.05
 bind = Quotas max 1.0
 bind = Investment min 1.0
-text = Hands the running of each plant to its elected workers' council. The Directorate would be signing away its reason to exist.
+text = Hands the running of each plant to its elected workers' council. The workers organise, and the bureaus lose their grip on the plants.
 done = The plants of {region} passed to their workers' councils.
 
 [rotation]
@@ -185,7 +185,7 @@ stance = 0.0 1.0 0.0
 creeds = levellers 1.0, ledger -0.5, covenant 0.0, order -0.3
 effects = tools @short_week_tools, hunger -0.2, info +0.04
 bind = Working hours max 0.825
-text = Cuts the working week by a day for everyone. Free time is the point of the whole thing.
+text = Cuts the working week by a day for everyone. Less is made, and the day is their own.
 done = The four-day week began at {region}.
 
 [camp_law]
@@ -225,7 +225,7 @@ stance = -0.6 0.6 0.5
 creeds = levellers 0.6, ledger 0.5, covenant -0.6, order 0.6
 effects = ruling.org @kings_peace_unity, ex.org +0.03, tribute -0.07
 bind = Retainers max 0.3
-text = Bans the lords' private wars and sends their quarrels to a court. The roads are safe, and a lord's armed men are fewer than he would like.
+text = Bans the lords' private wars and sends their quarrels to a court. The roads are safe and the tribute falls. Each lord's armed men are capped, and the lords hold together less.
 done = The Peace of the realm was sworn at {region}. The lords' quarrels go to a court.
 
 [sword_right]
@@ -237,7 +237,7 @@ stance = 0.9 -0.8 -0.3
 creeds = levellers -0.8, ledger -0.3, covenant 0.9, order -0.4
 effects = militia +0.3, ex.org -0.12, tribute +0.025, info +0.05
 bind = Retainers min 0.6
-text = Every lord keeps his own armed men and judges his own villages. Nothing moves without leave, and everyone knows whose sword it is.
+text = Every lord keeps his own armed men and judges his own villages. The villages pay a little more, and find it harder to organise.
 done = The Right of the sword was confirmed at {region}. Each lord judges his own.
 
 [union_rights]
@@ -265,7 +265,7 @@ creeds = levellers -0.8, ledger 0.7, covenant 0.6, order -0.2
 effects = ruling.org +0.15, info +0.08, w -0.05, militia +0.3, unrest +0.1
 bind = Security min 0.04
 bind = Reinvestment max 0.7
-text = Only those who own may vote or sit. The state is the owners' own committee, and says so.
+text = Only those who own may vote or sit. The owners close ranks, wages slip, and more men are armed.
 done = The vote in {region} was fixed to property.
 
 [one_man]
@@ -313,7 +313,7 @@ stance = 0.6 -0.6 0.2
 creeds = levellers -0.35, ledger 0.2, covenant 0.0, order 0.7
 effects = tools +0.25, cadre.org +0.08
 bind = Working hours min 1.025
-text = Extra shifts for the plan, voluntary in name. Output rises, and so do those who count it.
+text = Extra shifts for the plan, voluntary in name. Output rises, and the cadre that counts it grows stronger.
 done = Shock brigades were raised in {region} to fulfil the plan.
 
 [open_books]
@@ -325,7 +325,7 @@ stance = -0.6 0.9 0.2
 creeds = levellers 0.9, ledger 0.2, covenant -0.2, order -0.7
 effects = cadre.org -0.15, tools -0.03, info +0.05, hunger -0.04
 bind = Plan investment max 0.14
-text = Every council sees the plan's figures and can amend them. The planners lose their mystery, and the future is voted against the present each year.
+text = Every council sees the plan's figures and can amend them. The cadre's hold weakens, and each year the assemblies set new plant against bread.
 done = The books of the plan were opened to every council in {region}.
 
 [plan_first]
@@ -337,7 +337,7 @@ stance = 0.8 -0.5 0.1
 creeds = levellers -0.4, ledger -0.6, covenant 0.0, order 0.9
 effects = tools +0.14, cadre.org +0.12
 bind = Plan investment min 0.245
-text = The plan's targets bind every council. More is set aside for tomorrow than the assemblies would vote, and someone has to see that it is.
+text = The plan's targets bind every council. More is set aside for tomorrow than the assemblies would vote, and the cadre that sees to it grows stronger.
 done = The plan was given the force of law in {region}.
 
 [common_schools]
@@ -348,7 +348,7 @@ group = Schooling
 stance = -0.5 0.8 0.6
 creeds = levellers 0.8, ledger -0.3, covenant -0.5, order 0.5
 effects = school +1
-text = A school in every district, built and kept out of the take. Hands that can read are worth more to an owner, and they read more than the owner would like.
+text = A school in every district, built and kept out of the take. Hands that can read are worth more to an owner, and see more clearly who employs them.
 done = The Common schools act was passed at {region}. A school is to stand in every district.
 
 [cadre_schools]
@@ -359,7 +359,7 @@ group = Schooling
 stance = 0.2 0.7 0.5
 creeds = levellers 0.7, ledger 0.3, covenant -0.2, order 0.2
 effects = school +1
-text = A school in every district, built and kept by the state. The plan needs people who can read a drawing, and people who can read a drawing can read the plan.
+text = A school in every district, built and kept by the state. The plan gets skilled hands, and those who can read see more clearly who runs it.
 done = The Schools decree was issued at {region}. A school is to stand in every district.
 
 [open_schools]
@@ -405,7 +405,7 @@ group = Schooling
 stance = 0.5 -0.2 0.3
 creeds = levellers -0.2, ledger 0.4, covenant 0.3, order 0.4
 effects = tools +0.32, bench +0.012, cadre.org +0.08
-text = Each works teaches its own trade after the shift, and the delegates of the trade decide who is taken on. Nothing is built; skill stays inside the works that has it, and so do the people who hand it out.
+text = Each works teaches its own trade after the shift, and the delegates of the trade decide who is taken on. No school is built. Skill stays inside each works, and the delegates who hand it out grow stronger.
 done = The councils of {region} voted for learning at the bench. Each works teaches its own.
 
 [laissez_faire]
@@ -429,7 +429,7 @@ stance = -0.6 0.5 0.1
 creeds = levellers 0.6, ledger -0.7, covenant 0.0, order 0.7
 effects = tools +0.2, w +0.09
 owns = realm cheap
-text = The realm may buy out any works at half what the owners' books say they are worth. The owners are paid, and they do not forgive it.
+text = The realm may buy out any works at half what the owners' books say they are worth. Wages rise, and the works are better equipped.
 done = The Public enterprise act was passed at {region}. The realm may buy out the works at half their worth.
 
 [cooperatives]
@@ -442,7 +442,7 @@ creeds = levellers 0.8, ledger -0.5, covenant -0.2, order 0.1
 # (tools +0.15 until 0.92, 12% on the bite check; +0.2 read 13-16%: item 295)
 effects = w +0.12, tools +0.25
 owns = workers builds
-text = Those who work a building may own it together. What the realm builds is handed to those who work it: their share of the profit is theirs, not capital's, and capital has that much less to plough back and to weigh with.
+text = Those who work a building may own it together. What the realm builds is handed to those who work it, and so is its profit. Capital has that much less to plough back, and less weight.
 done = The Co-operative act was passed at {region}. What the realm builds is handed to those who work it.
 
 # Trade policy (item 253, Victoria 3's trade laws; Raven chose laws over duties on single goods,
@@ -496,7 +496,7 @@ group = Trade policy
 stance = 0.3 -0.4 -0.6
 creeds = levellers -0.4, ledger -1.0, covenant 0.2, order 0.3
 trade = closed
-text = Nothing crosses the borders. The realm lives on what it makes, and so does anyone who relied on it. The works at home are sheltered; the merchants are ruined.
+text = Nothing crosses the borders. The realm lives on what it makes, and those who traded with it go without its goods. The works at home are sheltered; the merchants are ruined.
 done = The borders of {region}'s realm were shut.
 
 # The crafts (item 275, Victoria 3's laws that open what may be built and worked): under the
@@ -529,7 +529,7 @@ creeds = levellers -0.3, ledger -0.8, covenant 0.5, order 0.8
 crafts = bound
 bars = Weaving mill
 effects = ruling.org +0.06, tools -0.06, tribute +0.1
-text = The lords seal the guilds' charters. Every trade is a closed body with its masters fixed in number, and no hand leaves the craft it was born to for work that pays better. No clothier may set looms under one roof outside the guild: no weaving mill is raised while the charter stands. The masters pay the lords for their charters, and the villages pay the masters. Prices hold, and so does the order.
+text = The lords seal the guilds' charters. Every trade is a closed body with its masters fixed in number, and no hand leaves the craft it was born to for work that pays better. No clothier may set looms under one roof outside the guild: no weaving mill is raised while the charter stands. The masters pay the lords for their charters, and the villages pay the masters.
 done = The guilds' charters were sealed at {region}. Every craft is a closed body under the lords, and no new weaving mill may be raised.
 
 # The crown's ground (item 275, slice 3, 0.78): under the lords the ore below ground is the
@@ -577,7 +577,7 @@ creeds = levellers 0.2, ledger 0.9, covenant -0.6, order -0.6
 border = free
 # (a village that can leave cannot be squeezed so hard; capital gets its cheap hands; hands bring their trades)
 effects = tribute -0.08, w -0.06, tools +0.2
-text = Anyone may leave and anyone may come. Hands follow the work across the border both ways, and the reserve army is as wide as the roads.
+text = Anyone may leave and anyone may come. Hands follow the work across the border both ways, and those who hire have a wider reserve of labour to draw on. Under capital, wages slip.
 done = Free movement was proclaimed at {region}. The border posts stand open.
 
 [border_papers]
@@ -720,7 +720,7 @@ stance = 0.1 0.3 0.6
 creeds = levellers 0.4, ledger 0.6, covenant -0.8, order 0.3
 land = tax
 text = Half of every rent is owed to the treasury. Capital pays what it paid; the landlords keep half, and their class shrinks with its take.
-done = A tax on the value of land was laid at {region}. The estates' surveyors are surveyed.
+done = A tax on the value of land was laid at {region}. Half of every rent goes to the treasury.
 
 [land_nation]
 mode = capitalist
@@ -737,7 +737,7 @@ owns = estates -
 # surplus once the margins close, so without these the law moved its realms 3% to 8%; tools
 # +0.15 read 11%)
 effects = ruling.org -0.08, tools +0.2
-text = The ground is the nation's. Every farm, pit and mine pays rent to the treasury, capital's own as well as the estates', and the estates' works pass to the realm, a tenth of them a year. The landlords fade to a name; capital still rules, and still takes its profit.
+text = The ground is the nation's. Every farm, pit and mine pays rent to the treasury, capital's own as well as the estates', and the estates' works pass to the realm, a tenth of them a year. The landlords fade as a class. Capital still rules, and still takes its profit.
 done = The land of {region}'s realm was declared the nation's. The estates' deeds go to the treasury.
 
 # The banks (item 495, the Capital expansion's first law group, after Victoria 3's banking
@@ -803,7 +803,7 @@ creeds = levellers -0.4, ledger 0.9, covenant -0.5, order 0.2
 company = limited
 # (shares let small savings be gathered into one works: plant that no partnership could raise)
 effects = tools +0.16
-text = A works may be owned by shares, and a shareholder can lose his stake and no more. The works borrow half as much again as under partnership. In a bank run three quarters of the debt fails, not half, all at the lenders' loss, and a quarter fewer hands and tools go with it.
+text = A works may be owned by shares, and a shareholder can lose his stake and no more. The works borrow half as much again as under partnership. In a bank run three quarters of the debt fails, not half, all at the lenders' loss, and a quarter fewer hands and tools are lost with the houses.
 done = Limited liability was made law at {region}. A shareholder answers for his stake and no more.
 
 [company_chartered]

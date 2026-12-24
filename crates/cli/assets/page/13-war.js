@@ -38,8 +38,8 @@
   // ---------- war and peace: you decide the politics, the economy does the fighting ----------
   // One war, laid out after Victoria 3's peace screen: the front, each side's will to go on
   // and what moves it, the terms with the provinces they name, and any letter from the other camp.
-  const WILL_HELP = TEXT.help.will.text.join(" ");
-  const COST_HELP = TEXT.help.cost.text.join(" ");
+  const WILL_HELP = TEXT.help.will.text;
+  const COST_HELP = TEXT.help.cost.text;
   // Will to fight by class (W3, item 470): each class's own will, its weight in the side's (its
   // people, organisation, and twice over if it rules), and its dead. Heaviest first.
   function classWills(cl) {

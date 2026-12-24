@@ -68,8 +68,8 @@
     const nm = i => { const x = (s.laws || []).find(y => y[0] === i); return x ? x[1] : "law"; };
     return '<div class="lvnote">Movements' + qm("Movements over a law", LEAGUE_HELP) + '</div><div class="sides">' + bl.map(g => '<span><b style="color:var(--' + (g[1] ? "red" : "green") + ')">' + esc(cap1(CLASSES[g[2]])) + "</b> " + (g[1] ? "closing ranks to keep the " + esc(nm(g[0])) : "pressing for it") + ' <i class="muted">strength ' + pct(g[3]) + "</i></span>").join("") + "</div>";
   }
-  const LEAGUE_HELP = TEXT.help.league.text.join(" ");
-  const CLOUT_HELP = TEXT.help.clout.text.join(" ");
+  const LEAGUE_HELP = TEXT.help.league.text;
+  const CLOUT_HELP = TEXT.help.clout.text;
   const RUNGS = ["Petition", "Strike", "Rising"], RUNG_COL = ["yellow", "orange", "red"];
   // ---------- faces: every named person gets one, drawn from code ----------
   // A face is built from part sets (head, skin, hair, eyes, mouth, beard, and the gear of a
@@ -262,8 +262,8 @@
     return btn(["Promise it for later", "free", [["every chapter waits, as if the bill were on the table, for five years", 1], ["if it is not on the table by then: each chapter gains 15 strength, its class 3 organisation, and its class's approval falls for five years", 0]].concat(sour ? [["a class that holds a broken promise against you will not take another", 0]] : []), true], 'data-promise="' + law + '"');
   }
   // Item 305 slice 3, after Victoria 3's government: the classes that govern, and how each stands toward the realm.
-  const APPROVAL_HELP = TEXT.help.approval.text.join(" ");
-  const BLOC_HELP = TEXT.help.bloc.text.join(" ");
+  const APPROVAL_HELP = TEXT.help.approval.text;
+  const BLOC_HELP = TEXT.help.bloc.text;
   function blocHTML(s) {
     const b = s.bloc, cl = s.clout || []; if (!b || !cl.length) return "";
     const [legit, reach, gov, since] = b, fixed = b[6] || 1, now = F.mo ? F.y + 1 : F.y, wait = since + 2 > now + 1, full = gov.length - fixed >= 2;
@@ -276,7 +276,7 @@
         const can = ruling ? false : inb ? !wait : !wait && !full;
         const why = ruling ? "" : wait ? "the bloc changed lately" : !inb && full ? "the bloc is full" : "";
         return '<span><b>' + esc(cap1(CLASSES[k])) + "</b> " + (ruling ? '<span class="chip" style="background:var(--orange)">' + (gov[0] === k ? "rules" : "governs") + "</span> " : inb ? '<span class="chip" style="background:var(--aqua)">in the bloc</span> ' : "") +
-          '<span style="color:var(--' + col + ')" title="' + esc(parts) + '">' + w + " " + (c[6] >= 0 ? "+" : "") + Math.round(c[6] * 100) + "</span>" + qm("Approval of the " + CLASSES[k], (parts ? cap1(parts) + ". " : "") + APPROVAL_HELP) +
+          '<span style="color:var(--' + col + ')" title="' + esc(parts) + '">' + w + " " + (c[6] >= 0 ? "+" : "") + Math.round(c[6] * 100) + "</span>" + qm("Approval of the " + CLASSES[k], (parts ? [cap1(parts) + "."] : []).concat(APPROVAL_HELP)) +
           ' <i class="muted">clout ' + pct(c[1]) + "</i>" + (ruling ? "" : ' <button class="linkish" data-bloc="' + k + "," + (inb ? 0 : 1) + '"' + (can ? "" : " disabled") + ">" + (inb ? "Let them go" : "Take them in") + "</button>" + (why ? ' <i class="muted">' + why + "</i>" : "")) + "</span>";
       }).join("") + "</div></div>";
   }

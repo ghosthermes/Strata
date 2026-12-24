@@ -111,7 +111,7 @@
   // The owners' own building (item 302, Victoria 3's investment pool): what they put by and
   // what they have on order with it. Not the treasury's, and not hers to order or strike.
   const OWNER_NAMES = ["the realm", "capital", "the estates", "those who work it"];
-  const POOLS_HELP = TEXT.help.pools.text.join(" ");
+  const POOLS_HELP = TEXT.help.pools.text;
   function poolsHTML(b) {
     const P = b.pools; if (!P) return "";
     const [pools, put, raised, sites] = P, has = pools.some((v, k) => k > 0 && v >= 0.5) || sites.length || raised;
@@ -453,7 +453,7 @@
   }
   // Capital abroad (item 40, Victoria 3's foreign investment): where your capital may build
   // abroad, where theirs may build in your land, and what each holds.
-  const ABROAD_HELP = TEXT.help.abroad.text.join(" ");
+  const ABROAD_HELP = TEXT.help.abroad.text;
   function capitalAbroad(s) {
     const C = s.capital; if (!C) return "";
     const [fund, mean, raised, sites, exports, most, rows] = C;
