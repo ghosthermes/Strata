@@ -136,10 +136,16 @@
     if (!started || broken || MADE.busy || ENG.fresh || !keptCode || opsNow() === keptOps) return;
     try { if (localStorage.getItem(SAVE_KEY) === keptCode) autosave(); } catch (e) {}
   });
+  // (item 990: at a month's end the game is kept before the page has read the new month's figures, so
+  // Continue named the month before the one it opened. The days in the log are the game's own count.)
+  function datedByLog(m) {
+    const n = LOG.reduce((a, op) => a + (typeof op === "number" ? op : 0), 0), mo = Math.floor(n / DAYS);
+    return Object.assign(m, { name: m.name.replace(/\d+$/, String(era + Math.floor(mo / 12) + 1)), y: era + Math.floor(mo / 12) + 1, mo: mo % 12, d: n % DAYS + 1 });
+  }
   function autosave() {
     if (!started || driftUp()) return;
     if (!keepsHere()) { tabLook(); return; }
-    try { const code = saveCode(); localStorage.setItem(SAVE_KEY, code); keptCode = code; keptOps = opsNow(); if (saveNote) { saveNote.remove(); saveNote = null; } autosaveWarned = false; try { const m = slotNow(""); delete m.code; localStorage.setItem(SAVE_META, JSON.stringify(m)); } catch (e) {} try { ledgerKeep(); } catch (e) {} }
+    try { const code = saveCode(); localStorage.setItem(SAVE_KEY, code); keptCode = code; keptOps = opsNow(); if (saveNote) { saveNote.remove(); saveNote = null; } autosaveWarned = false; try { const m = datedByLog(slotNow("")); delete m.code; localStorage.setItem(SAVE_META, JSON.stringify(m)); } catch (e) {} try { ledgerKeep(); } catch (e) {} }
     catch (e) { if (!autosaveWarned && !broken) { autosaveWarned = true; try { saveNote = pinned("<b>This game is not being kept.</b> " + (storeOpen() ? "This browser has no room left for it." : "This browser does not let the game store anything here.") + " Press here to copy its save code, which brings it back.", saveCard); } catch (_) {} } }
   }
   // ---------- the ledger of reigns (item 268) ----------

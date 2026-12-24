@@ -37,6 +37,8 @@ const PARTS = {
   async order(ctx) {
     const p = await page(ctx); await begin(p); await months(p, 2);
     const n = dec(await store(p, 'strata-save')).log.length;
+    const label = await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('strata-save-meta')), f = __strata.frame(); return [[m.y, m.mo, m.d, m.name.replace(/.* /, '')].join(), [f.y + 1, f.mo, (f.d || 0) + 1, f.y + 1].join()]; });
+    check('the date Continue will name is the kept game\'s own, not the month before', label[0] === label[1], label);
     await p.evaluate(() => { document.getElementById('card').hidden = true; });
     check('an order can be given', await lever(p), 0);
     const was = await state(p); await open(p);
