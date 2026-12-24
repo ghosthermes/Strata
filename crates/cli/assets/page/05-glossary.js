@@ -141,6 +141,7 @@
   // of three paragraphs or more, war goals and the peace table among them, had words nobody could read)
   function openTip(el, lockNow, anchor) {
     const key = el.dataset.t, g = G[key]; if (!g) return;
+    if (el.id === "modebtn" && !$("modemenu").hidden) return;   // (item 973: the button's own tip opened upward over the menu it had just opened)
     if (!(anchor || el).getClientRects().length) return;   // (item 971: its card shut while the tip was waiting to open; it came up at the screen's corner)
     const parent = el.closest(".tip"), deep = parent ? +parent.dataset.level + 1 : 0;
     if (tips[deep] && tips[deep].dataset.key === key) return;

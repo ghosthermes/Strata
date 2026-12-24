@@ -3,7 +3,13 @@
     const fr = $("frame"), w = fr.clientWidth, portrait = fr.clientHeight > w;
     fr.style.setProperty("--fs", Math.max(11, Math.min(17, portrait ? w / 27 : w / 78)) + "px");
     fr.style.setProperty("--fw", w + "px");   // (item 550) the docked page takes its width from the frame's
-    sizeMap(); drawMap(); shDirty = true;
+    snug(); sizeMap(); drawMap(); shDirty = true;
+  }
+  // (item 969) how many letters the frame is across, by its width and by the text size picked on the
+  // View card: under 85 the page beside the map is laid out for a narrow screen, under 74 closer still
+  function snug() {
+    const fr = $("frame"), u = parseFloat(fr.style.getPropertyValue("--fs")) * (parseFloat(fr.style.getPropertyValue("--uis")) || 1), n = fr.clientWidth / u;
+    document.body.classList.toggle("snug", n < 85); document.body.classList.toggle("snugger", n < 74);
   }
   // The map box changes size whenever the bars around it do (a new ticker cell, a wrapped
   // top bar). Re-measure then, or the borders drift off the land they belong to.
@@ -118,7 +124,7 @@
       const top = (feeds || []).slice().sort((a, b) => b[1] - a[1])[0];
       const lvl = near >= 1 && chance > 0 && !(grace > 0) ? 2 : near >= 0.75 ? Math.max(1, Math.min(was, 1)) : near < 0.6 ? 0 : Math.min(was, 1);
       const o = { title: cap ? "Strain in the capital" : "Strain in " + nm, reg, go: "overview" };
-      if (lvl > was) beat(key, lvl === 1 ? "Strain is gathering in " + nm + (top ? ", fed most by " + top[0] : "") + ". Left alone it becomes a crisis." : (cap ? "A crisis can now break in " + nm + ", your capital, in any year" : nm + " can now break in any year, and may rise against you") + (chance >= 1 ? ": it is due when this year turns." : ": about " + Math.max(1, Math.round(chance * 100)) + " chances in 100 each year."), Object.assign({ omen: true }, o));
+      if (lvl > was) beat(key, lvl === 1 ? "Strain is gathering in " + nm + (top ? ", fed most by " + top[0] : "") + ". Left alone it becomes a crisis." : (cap ? "A crisis can now break in " + nm + ", your capital, in any year" : nm + " can now break in any year, and may rise against you") + (chance >= 1 ? ": it is due when this year turns." : ": about " + Math.max(1, Math.round(chance * 100)) + " in 100 each year."), Object.assign({ omen: true }, o));
       if (lvl === 0 && was > 0) beat(key, "The pressure in " + nm + " has eased.", Object.assign({ close: true }, o));
       seenRisk[reg] = lvl;
     }
@@ -128,7 +134,7 @@
       const key = "war:" + q, was = seenThreat[q] || 0, nm = F.pn[q]; near.add(q);
       const lvl = ch > 0 ? 2 : ratio >= 1 ? Math.max(1, Math.min(was, 1)) : ratio < 0.85 ? 0 : Math.min(was, 1);
       const o = { title: "The " + nm, reg: s.region, go: "war" };
-      if (lvl > was) beat(key, lvl === 2 ? "The " + nm + " has " + ratio.toFixed(1) + " times your strength in arms, and its rulers make war on weaker neighbours. Expect a declaration: about " + Math.max(1, Math.round(ch * 100)) + " chances in 100 over the next five years, and again after that until you are stronger." : "The " + nm + " has grown as strong in arms as you. Its rulers make war on neighbours they outmatch.", Object.assign({ omen: true }, o));
+      if (lvl > was) beat(key, lvl === 2 ? "The " + nm + " has " + ratio.toFixed(1) + " times your strength in arms, and its rulers make war on weaker neighbours. The chance that it declares war on you within five years is about " + Math.max(1, Math.round(ch * 100)) + " in 100. The danger lasts until you are as strong." : "The " + nm + " has grown as strong in arms as you. Its rulers make war on neighbours they outmatch.", Object.assign({ omen: true }, o));
       if (lvl === 0 && was > 0) beat(key, "The " + nm + " no longer outmatches you.", Object.assign({ close: true }, o));
       seenThreat[q] = lvl;
     }

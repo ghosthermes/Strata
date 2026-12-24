@@ -159,8 +159,19 @@
   }
   $("events").addEventListener("click", e => toggleLeg(e, renderLegends));
   $("events").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, renderLegends)) e.preventDefault(); });
+  const TICKED = { world: null, n: 0, day: 0 };
   function renderTick() {
-    const e = F.ev.filter(mineLine()).pop() || F.ev[F.ev.length - 1];
+    // (item 973: at the fourth speed a drought across the sea took the line from your own strike
+    // within days. A line of yours stands a season before the world's news may follow it, and the
+    // weather over other realms' fields is left to the legends.)
+    // (read from the list of all that has come, for at the fast speeds several days' news arrive
+    // between two drawings and the newest day alone would miss your own)
+    const day = F.y * 360 + F.mo * 30 + (F.d || 0), later = TICKED.world === world && TICKED.n <= events.length && !!$("tick").querySelector(".y");
+    const news = later ? events.slice(TICKED.n) : events, own = news.filter(mineLine()).pop();
+    if (!later) TICKED.day = -90; else if (own) TICKED.day = day;
+    TICKED.world = world; TICKED.n = events.length;
+    const held = day >= TICKED.day && day - TICKED.day < 90;
+    const e = own || (held ? null : news.filter(x => x[2] !== 22).pop());
     if (e) $("tick").innerHTML = '<span class="y">Y ' + e[0] + "</span>" + rich(strip(e[3]));
   }
   // ---------- an open page holds still (item 388) ----------
@@ -501,8 +512,8 @@
       cell("realm", "Regions", now.regions, p ? now.regions - p.regions : null, true, n0) +
       (F.wars.some(w => w.mine) ? '<div class="res ico"><span class="k ik" style="color:var(--conflict)">' + iconTT("war", "At war") + '</span><span class="v" style="color:var(--perf-down)">−' + F.upkeep + "</span>" + '<span class="d bad">a year</span></div>' : "")));
     // a realm with long figures can outgrow the one-row bar on a narrow frame: the cells then sit
-    // closer, so no figure is cut off at the bar's end
-    { const tk = $("ticker"); tk.classList.remove("tight"); if (tk.scrollWidth > tk.clientWidth + 1) tk.classList.add("tight"); }
+    // closer, and if that is not enough their lines are cut short and then go (item 960), so no figure is cut off at the bar's end
+    { const tk = $("ticker"); tk.classList.remove("tight", "tighter", "tightest"); for (const c of ["tight", "tighter", "tightest"]) if (tk.scrollWidth > tk.clientWidth + 1) tk.classList.add(c); }
   }
   // ---------- inner tabs: each panel is a few short pages, not one long scroll ----------
   const SUBS_DEF = {
