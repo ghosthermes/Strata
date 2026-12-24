@@ -170,6 +170,27 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     if (!over) await q.waitForTimeout(700);
   }
   check('the box on what needs you covers no trouble and no list under the clock', !!al && !!over && over.length === 0, [al, over]);
+  // (item 1093) laws, the Market, classes and war each have a box, once, while their page is up
+  const w = await b.newPage({ viewport: { width: 1280, height: 720 } }); w.on('pageerror', e => errs.push(e.message));
+  await w.goto(PAGE); await w.waitForSelector('#begin'); await w.waitForTimeout(300); await w.click('#begin');
+  await w.evaluate(() => { localStorage.setItem('strata-tutor', '{}'); window.__strata.tutor.on(); });
+  const onPage = async (want, open) => {
+    await open(); let r = null;
+    for (let k = 0; k < 14; k++) {
+      r = await w.evaluate(() => { const t = document.querySelector('#tutor'); if (t.hidden) return null; const a = t.getBoundingClientRect(), hits = s => [...document.querySelectorAll(s)].some(x => { const z = x.getBoundingClientRect(); return z.width && a.left < z.right && a.right > z.left && a.top < z.bottom && a.bottom > z.top; }); return { step: t.dataset.step, words: t.innerText.length, over: ['#timebox', '#rail', '.core', '#panelhead', '#paneltabs', '#pins > section'].filter(hits) }; });
+      if (r && r.step === want) break;
+      if (r) await w.click('#tut-ok');
+      await w.waitForTimeout(400);
+    }
+    check('the first look at ' + want + ' brings its box, short and clear of the clock and the page\'s head', r && r.step === want && r.words < 340 && r.over.length === 0, r);
+    await w.click('#tut-ok').catch(() => {}); await w.waitForTimeout(1400);
+  };
+  const tab = s => async () => { if (!(await w.$('#paneltabs [data-rail="realm:' + s + '"]'))) { await w.click('#rail [data-rail="politics"]'); await w.waitForTimeout(300); } await w.click('#paneltabs [data-rail="realm:' + s + '"]'); };
+  await onPage('market', () => w.click('#rail [data-rail="realm:market"]'));
+  await onPage('war', () => w.keyboard.press('F7'));
+  await onPage('laws', tab('laws')); await onPage('classes', tab('classes'));
+  await w.click('#paneltabs [data-rail="realm:laws"]'); await w.waitForTimeout(600);
+  check('and not a second time', await w.evaluate(() => document.querySelector('#tutor').hidden || document.querySelector('#tutor').dataset.step !== 'laws'));
   // (item 1022) the Books' forecast takes off what a hoard loses when the year closes, by the engine's own rule
   const bk = await q.evaluate(() => { const F = window.__strata.frame(); window.strataPanel.open('realm', 'budget'); const d = document.querySelector('#pane-realm .book').innerText; return { t: F.seat.treasury, lost: -F.book[0][9], text: d }; });
   const n = (bk.text.match(/a year from now, about\s+([\d,]+)/i) || [])[1], take = (bk.text.match(/if next year is like the last\s+\+?([\d,]+)/i) || [])[1];
