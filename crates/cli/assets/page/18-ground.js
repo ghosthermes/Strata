@@ -803,13 +803,21 @@ void main(){
   const seaP = () => Math.max(2, Math.round(2 * (window.devicePixelRatio || 1)));
   // draw the lit ground: the world's material is sent once a world, the lamps and the dark when
   // the night is built again
+  // (item 857) Raven's second report: the light pass takes 6 ms, and now and then 60 to 175, on a
+  // machine whose card should never notice it. None of that is script (9 ms at most where there
+  // is no card at all), so it is a wait on the card inside one of the pass's own calls. With the
+  // frame meter on, the pass is timed in its three parts: a new size for its canvas, the small
+  // sheets sent up from memory, and the drawing itself.
+  let seaTm = null;
   function seaPaint() {
+    const tm = seaTm, t0 = tm ? performance.now() : 0;
     const S = SEA_GL; if (!S.ok || !S.gl || !GR) return;
     if (pjOn()) { PJ.dirty |= 2; pjStamp(1); }
     PLATE.was = null;
     const gl = S.gl, cv = S.cv, dpr = window.devicePixelRatio || 1;
-    const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P); if (cv.width !== mw || cv.height !== mh) { cv.width = mw; cv.height = mh; }
+    const P = seaP(), mw = Math.ceil(shc.width / P), mh = Math.ceil(shc.height / P); if (cv.width !== mw || cv.height !== mh) { cv.width = mw; cv.height = mh; if (tm) tm.sized++; }
     gl.viewport(0, 0, cv.width, cv.height);
+    const t1 = tm ? performance.now() : 0;
     if (S.sentMat !== GR) { S.sentMat = GR; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tx[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, seaMat()); }
     if (S.sentSlope !== GR) { S.sentSlope = GR; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, S.tx[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, seaSlope()); }
     const ys = seasonLayer();
@@ -834,6 +842,7 @@ void main(){
       gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, S.tx[5]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W + 2, H + 2, 0, gl.RGBA, gl.FLOAT, D);
       S.sphMs = performance.now() - ts;
     }
+    const t2 = tm ? performance.now() : 0;
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const u = n => gl.getUniformLocation(S.prog, n), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
     gl.uniform2f(u("uRes"), cv.width, cv.height); gl.uniform2f(u("uWH"), W, H); gl.uniform1f(u("uT"), S.t); gl.uniform1f(u("uSph"), sph ? 1 / Math.sqrt(W * H / (4 * Math.PI)) : 0);   // (0 on the flat map; on a projected one, one over the sphere's radius in tiles)
@@ -866,6 +875,7 @@ void main(){
     if (pjOn() && PJ.keep && PJ.keep.roomy && !timer && S.heldL) L = S.heldL; else S.heldL = L;
     const ll = Math.hypot(...L); gl.uniform3f(u("uL"), L[0] / ll, L[1] / ll, L[2] / ll);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (tm) { const t3 = performance.now(), d = [t1 - t0, t2 - t1, t3 - t2]; tm.n++; d.forEach((v, i) => { tm.ms[i] += v; if (v > tm.max[i]) tm.max[i] = v; if (v > 30) tm.long[i]++; }); }
   }
   // ---- The plate (item 686; Raven, 22 Dec: "the pick a country map is mostly surface level,
   // maybe we can optimize it on the one hand; and on the other hand, we can deeply beautify it
