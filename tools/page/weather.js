@@ -32,6 +32,11 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.click('#play'); await p.waitForTimeout(4500); await p.click('#play'); await p.waitForTimeout(200);
   const w1 = await wx();
   ok(w1.built > w0.built + 8 && w1.at > w0.at, `played, the weather is drawn again as it moves (${w1.built - w0.built} times over ${w1.at - w0.at} weeks)`);
+  // (item 903) at this speed the storms move on their own slower clock, not the engine's five days a second
+  ok(w1.slow && w1.td - w0.td > -40 && w1.eps >= 1, `at the third speed the storms are played slowed (the map's storm clock stands at day ${w1.td.toFixed(1)}, the engine's at ${w1.day.toFixed(1)})`);
+  await p.click('#play'); const s0 = await wx(); await p.waitForTimeout(2000); const s1 = await wx(); await p.click('#play'); await p.waitForTimeout(200);
+  const moved = s1.eps === s0.eps ? s1.td - s0.td : null;
+  ok(moved === null || (moved > 0.6 && moved < 2.6), `the storm clock runs at most about 0.9 days a second (${moved === null ? 'a new week began' : moved.toFixed(2) + ' days in 2 s'}; the engine ran ${(s1.day - s0.day).toFixed(1)})`);
   // paused, it holds (rule 388)
   const a = await wx(); await p.waitForTimeout(1200); const c = await wx();
   ok(a.built === c.built && a.day === c.day, 'paused, the weather holds still and is not drawn again');

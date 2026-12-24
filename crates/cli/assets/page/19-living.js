@@ -212,9 +212,17 @@
   // the sphere's radius in km, as the engine sends it (generator 4's world is larger)
   let R_KM = 6371;
   const WX_FAST = 4;   // the speed from which moving systems are not drawn
+  // (item 903, Raven: "weather could move a bit slower and smoother i'd say; at least
+  // cosmetically") The systems are shown on a clock of their own, WX.td, that never runs faster
+  // than WX_PACE days a second. At the first speed that is the engine's own pace, and the map
+  // shows each system where it is. Faster than that the map cannot keep up, so it shows the
+  // engine's weather a week at a time, slowed: it plays the week it has (WX.ej) through at that
+  // pace, then takes up the week the engine has reached, each fading in and out. What the weather
+  // does to harvests, roads and quays is the engine's and is not touched.
+  const WX_PACE = 0.9, WX_FADE = 0.7;
   const WXG = 24;      // cells a side of the grid the sphere's tiles are sorted into
   const wxOnNow = () => LOOP && wxOn && !!GR;
-  function wxReset() { WX.sky = null; WX.skyOn = false; WX.nsky = 0; Object.assign(WX, { at: -2, j: null, cv: null, img: null, cells: null, cellAt: null, painted: null, np: 0, built: 0, key: "" }); }
+  function wxReset() { WX.ej = null; WX.sky = null; WX.skyOn = false; WX.nsky = 0; Object.assign(WX, { at: -2, j: null, cv: null, img: null, cells: null, cellAt: null, painted: null, np: 0, built: 0, key: "" }); }
   // the engine's week, read again only when it has moved on
   function wxPull() {
     const at = X.weather_at();
@@ -258,7 +266,9 @@
   function wxBuild() {
     const j = WX.j; wxCells();
     if (!WX.cv) { WX.cv = document.createElement("canvas"); WX.cv.width = W; WX.cv.height = H; WX.img = WX.cv.getContext("2d").createImageData(W, H); WX.painted = new Int32Array(W * H); }
-    const D = WX.img.data, dith = cw < NIGHT_DITHER, T = wxDay();
+    const D = WX.img.data, dith = cw < NIGHT_DITHER;
+    if (!WX.ej || Math.abs(wxDay() - WX.td) > 60) wxEpisode();
+    const T = WX.td, ej = WX.ej, fadeEp = WX.slow ? Math.max(0, Math.min(1, (T - WX.td0) / WX_FADE, (ej.first + ej.days - T) / WX_FADE)) : 1;
     for (let k = 0; k < WX.np; k++) D[4 * WX.painted[k] + 3] = 0;
     WX.np = 0;
     // (item 685) where the ground is lit on the graphics card the moving systems are not painted
@@ -287,14 +297,14 @@
     }
     // the systems, where the engine has them today and tomorrow, as far between as the day has run
     const before = WX.np;
-    if (speed < WX_FAST) for (const [kind, born, life, sev, spin, seed, tr] of j.s) {
+    if (speed < WX_FAST) for (const [kind, born, life, sev, spin, seed, tr] of ej.s) {
       if (T < born || T >= born + life) continue;
-      const t = Math.max(0, Math.min(j.days, T - j.first)), k = Math.min(j.days - 1, Math.floor(t)), f = t - k;
+      const t = Math.max(0, Math.min(ej.days, T - ej.first)), k = Math.min(ej.days - 1, Math.floor(t)), f = t - k;
       let p = [0, 1, 2].map(c => tr[3 * k + c] + (tr[3 * k + 3 + c] - tr[3 * k + c]) * f);
       const l = Math.hypot(...p); p = p.map(c => c / l);
-      const R = j.reach[kind], chord = 2 * Math.sin(R / R_KM / 2), cl = Math.hypot(p[1], p[2]) || 1e-6;
+      const R = ej.reach[kind], chord = 2 * Math.sin(R / R_KM / 2), cl = Math.hypot(p[1], p[2]) || 1e-6;
       const e = [0, -p[2] / cl, p[1] / cl], n = [p[1] * e[2] - p[2] * e[1], p[2] * e[0] - p[0] * e[2], p[0] * e[1] - p[1] * e[0]];
-      const age = T - born, col = WX_COL[kind], str = (0.55 + 0.45 * sev) * Math.min(1, age / 0.8, (born + life - T) / 0.8);
+      const age = T - born, col = WX_COL[kind], str = (0.55 + 0.45 * sev) * Math.min(1, age / 0.8, (born + life - T) / 0.8) * fadeEp;
       wxNear(p, chord, (i, qx, qy, qz) => {
         const ex = (qx * e[0] + qy * e[1] + qz * e[2]) * R_KM, ny = (qx * n[0] + qy * n[1] + qz * n[2]) * R_KM, d = Math.hypot(ex, ny) / R;
         if (d >= 1) return;
@@ -312,6 +322,17 @@
     WX.cv.getContext("2d").putImageData(WX.img, 0, 0);
     WX.built++; WX.key = WX.at + "|" + dith + "|" + (speed < WX_FAST) + "|" + sky;
   }
+  // take up the week the engine has reached: from its first day when it is to be played slowed, from today otherwise
+  function wxEpisode() { WX.ej = WX.j; WX.td = WX.td0 = WX.slow ? WX.j.first : Math.max(WX.j.first, Math.min(WX.j.first + WX.j.days, wxDay())); WX.tl = 0; WX.eps = (WX.eps || 0) + 1; }
+  // move the systems' own clock on by the time that has passed, never faster than WX_PACE
+  function wxClock(now) {
+    const real = DAYS * 1000 / SPEEDS[speed - 1], dt = WX.tl ? Math.min(0.5, (now - WX.tl) / 1000) : 0; WX.tl = now;
+    WX.slow = real > WX_PACE * 1.05;
+    if (!WX.ej) { wxEpisode(); return; }
+    if (!WX.slow) { const T = wxDay(); if (T >= WX.ej.first + WX.ej.days || T < WX.ej.first) wxEpisode(); else WX.td = T; return; }
+    WX.td += WX_PACE * dt;
+    if (WX.td >= WX.ej.first + WX.ej.days) wxEpisode();
+  }
   // laid over the ground in each copy (groundDraw), one pixel a tile, under the night
   function weatherLayer() {
     if (!wxOnNow() || !F) return null;
@@ -327,7 +348,7 @@
     if (!timer || !wxOnNow() || !F || document.hidden) return;
     wxPull(); if (!WX.j) return;
     if (speed >= WX_FAST && WX.key.startsWith(WX.at + "|" + (cw < NIGHT_DITHER) + "|false")) return;
-    wxBuild(); mapWithBeat();
+    wxClock(performance.now()); wxBuild(); mapWithBeat();
   }, 150);
   // what the weather has cost a region's harvest in its year, and what it does to its roads and
   // its quays this week, for the ground box of the region's page; nothing when it has cost little
@@ -357,7 +378,7 @@
     return out;
   };
   // ?bench: what the weather holds and has drawn, for tools/page/weather.js
-  if (BENCH) BENCH.weather = () => { if (wxOnNow() && F) wxPull(); const j = WX.j; return { on: wxOnNow(), at: WX.at, systems: j ? j.s.length : 0, kinds: j ? j.s.map(s => s[0]) : [], spells: j ? j.sp.map(s => [s[0], s[6]]) : [], built: WX.built, painted: WX.np, moving: WX.moving || 0, lost: j ? j.lost : null, grain: j ? j.gr : null, day: F ? wxDay() : 0, first: j ? j.first : 0 }; };
+  if (BENCH) BENCH.weather = () => { if (wxOnNow() && F) wxPull(); const j = WX.j; return { td: WX.td, day: F ? wxDay() : 0, slow: !!WX.slow, eps: WX.eps || 0, on: wxOnNow(), at: WX.at, systems: j ? j.s.length : 0, kinds: j ? j.s.map(s => s[0]) : [], spells: j ? j.sp.map(s => [s[0], s[6]]) : [], built: WX.built, painted: WX.np, moving: WX.moving || 0, lost: j ? j.lost : null, grain: j ? j.gr : null, day: F ? wxDay() : 0, first: j ? j.first : 0 }; };
 
   // ---------- the living map (M8 slice 4): towns and armies (items 398, 399) ----------
   // Raven, 4 Dec: "more visual detail on zoom, visual representations of standing armies".
