@@ -92,7 +92,7 @@
     // thread sends one in six; the rest are only written down, to be read in the run-up.
     if (o.omen && started && F.y - omenYear >= 2 && F.y - (t.omen === undefined ? -99 : t.omen) >= 6) {
       omenYear = t.omen = F.y;
-      toast('<span class="bh" style="color:var(--yellow)">Coming · ' + esc(t.reg >= 0 ? world.regions[t.reg].name : "") + "</span>" + (t.face ? faceImg(t.face) : "") + esc(text), "legend omen", "yellow", () => eventCard(key));
+      toast('<span class="bh" style="color:var(--yellow-t)">Coming · ' + esc(t.reg >= 0 ? world.regions[t.reg].name : "") + "</span>" + (t.face ? faceImg(t.face) : "") + esc(text), "legend omen", "yellow", () => eventCard(key));
     }
     return t;
   }
@@ -168,7 +168,7 @@
           : r && r[1] === s.polity ? nm + " is still in your realm, under another order. Your laws do not run there."
           : nm + " is no longer yours.");
         beat(a.key, txt, {});
-        toast('<span class="bh" style="color:var(--aqua)">Looking back · ' + esc(nm) + "</span>" + esc(txt), "legend", "aqua");
+        toast('<span class="bh" style="color:var(--aqua-t)">Looking back · ' + esc(nm) + "</span>" + esc(txt), "legend", "aqua");
       }
       afterDue = afterDue.filter(a => F.y < a.y);
     }
@@ -297,13 +297,13 @@
     const warEnd = warEnds(warsWas, landBefore);
     if (F.seat && F.seat.over && !fallen) { fallen = true; pause(); render(); plogNote("FELL"); fallCard(); return; }
     // (a reign's end has its own card; the wars it ended wait at the edge as a letter)
-    const warLetter = end => toast('<span class="bh" style="color:var(--yellow)">Peace with the ' + esc(end.w.name) + "</span>" + esc("The war is over. Open this for how it ended."), "legend", "yellow", () => { pause(); warEndCard(end); });
+    const warLetter = end => toast('<span class="bh" style="color:var(--yellow-t)">Peace with the ' + esc(end.w.name) + "</span>" + esc("The war is over. Open this for how it ended."), "legend", "yellow", () => { pause(); warEndCard(end); });
     if (F.seat && F.seat.reigns.length > before) { story.quiet = F.y + REST_AFTER_END; noteStop(); pause(); render(); plogNote("REIGN ENDED"); reignCard(); if (warEnd) { warEnd.by = "reign"; warLetter(warEnd); } return; }
     // a war that ends breaks a rest, but is never the third stop of one year: then it comes as a letter that opens the card
     if (warEnd && pauseOn && !(story.sy === F.y && story.sn >= 2) && mayStop("warend", warEnd.w.name, true)) { pause(); render(); warEndCard(warEnd); return; }
     if (warEnd) warLetter(warEnd);
     if (F.build && raisedWas >= 0 && F.build.raised[0] > raisedWas && F.build.raised[1] >= 0) toast("<b>" + esc(world.buildings[F.build.raised[2]][0]) + "</b> finished in " + esc(world.regions[F.build.raised[1]].name) + ": room for " + world.plantK[0] + " more hands.", "ok");
-    if (F.seat && F.seat.aims && aimsWas >= 0) { const A = F.seat.aims, n = A.got.filter(g => g >= 0).length; if (n > aimsWas) toast('<span class="bh" style="color:var(--yellow)">An aim reached</span>' + esc(F.seat.line + " at " + Math.round(A.at[n - 1]).toLocaleString() + ". History will call this " + A.names[n - 1] + ". +" + A.worth.slice(aimsWas, n).reduce((a, b) => a + b, 0) + " to your legacy."), "legend", "yellow"); }
+    if (F.seat && F.seat.aims && aimsWas >= 0) { const A = F.seat.aims, n = A.got.filter(g => g >= 0).length; if (n > aimsWas) toast('<span class="bh" style="color:var(--yellow-t)">An aim reached</span>' + esc(F.seat.line + " at " + Math.round(A.at[n - 1]).toLocaleString() + ". History will call this " + A.names[n - 1] + ". +" + A.worth.slice(aimsWas, n).reduce((a, b) => a + b, 0) + " to your legacy."), "legend", "yellow"); }
     // A letter from the other camp is a question with a day on it: it is written into the war's
     // thread, and the clock stops for it unless the player has turned stops off.
     if (F.seat && !F.seat.over) {
@@ -313,7 +313,7 @@
         const txt = "The " + F.pn[q] + [" offers a peace with nothing changing hands.", " offers to give up " + rn(w.take) + " for peace.", " names its price for peace: " + rn(w.give) + "."][t];
         writeBeat(key, txt, { title: "The " + F.pn[q], reg: F.seat.region, go: "war" });
         if (pauseOn && timer && warMay(() => mayStop("offer", q, true))) { pause(); subSel.realm = "war"; showTab("realm"); render(); eventCard(key); return; }
-        toast('<span class="bh" style="color:var(--yellow)">A letter from the other camp</span>' + esc(txt), "legend", "yellow", () => eventCard(key));
+        toast('<span class="bh" style="color:var(--yellow-t)">A letter from the other camp</span>' + esc(txt), "legend", "yellow", () => eventCard(key));
       }
     }
     // a rising in your own realm is an emergency: stop the clock and show it

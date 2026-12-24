@@ -27,9 +27,9 @@
       if (m) sit.push(rich("Grain in store for " + m[6].toFixed(1) + " months." + (m[3] > 0.05 ? " " + pct(m[3]) + " of the grain wanted is not to be had." : "")) + ' <button class="linkish" data-sub-go="market">Market</button>');
     }
     const cs = (s.causes || []).filter(x => key === "unrest" || x[1] === 0).sort((a, b) => b[5] - a[5] || b[6] - a[6]);
-    for (const x of cs.slice(0, 4)) sit.push('<button class="linkish" data-ev="cause:' + x[1] + "/" + x[2] + '"><b>' + esc(x[3]) + '</b></button> <span class="chip" style="background:var(--' + RUNG_COL[x[5]] + ')">' + RUNGS[x[5]] + '</span> in <button class="linkish" data-goto="' + x[2] + '">' + esc(world.regions[x[2]].name) + "</button>");
+    for (const x of cs.slice(0, 4)) sit.push('<button class="linkish" data-ev="cause:' + x[1] + "/" + x[2] + '"><b>' + esc(x[3]) + '</b></button> <span class="chip" style="background:var(--' + RUNG_COL[x[5]] + '-t)">' + RUNGS[x[5]] + '</span> in <button class="linkish" data-goto="' + x[2] + '">' + esc(world.regions[x[2]].name) + "</button>");
     if (cs.length) sit.push((cs.length > 4 ? cs.length - 4 + " more. " : "") + '<button class="linkish" data-sub-go="causes">All causes</button>');
-    if (key === "unrest") for (const a of alertsNow().filter(a => /Crisis|rising/.test(a[1]))) sit.push('<b style="color:var(--' + a[0] + ')">' + esc(a[1]) + '.</b> <button class="linkish" data-sub-go="' + a[2] + '">See why</button>');
+    if (key === "unrest") for (const a of alertsNow().filter(a => /Crisis|rising/.test(a[1]))) sit.push('<b style="color:var(--' + a[0] + '-t)">' + esc(a[1]) + '.</b> <button class="linkish" data-sub-go="' + a[2] + '">See why</button>');
     if (s.bill) { const l = s.laws.find(x => x[0] === s.bill.law); sit.push(rich("On the table: " + (s.bill.repeal ? "the repeal of the " : "the ") + (l ? l[1] : "bill") + ".") + ' <button class="linkish" data-sub-go="laws">Laws</button>'); }
     const act = (n, label) => '<button data-figact="' + n + "," + w0 + '"' + (s.funds < world.acts[n][1] ? " disabled" : "") + ' title="' + esc(world.acts[n][3]) + '">' + label + " " + wn + " · " + world.acts[n][1] + "</button>";
     const can = key === "hunger"
@@ -113,7 +113,7 @@
         const sitesB = (F.build && F.build.sites) || [], toBuild = sitesB.reduce((a, [, gg, done, months]) => a + world.buildings[gg][3] * Math.max(0, months - done), 0);
         const hand = s.hand && world.handK ? s.hand.reduce((a, [l], gg) => a + handYear(gg, l, s), 0) : 0, next = s.treasury + (B[0][0] || 0) + hand - toBuild;
         whereT = "What is promised"; where = rows([["the realm's take, if next year is like the last", sg(B[0][0] || 0), "good"]].concat(Math.abs(hand) > 0.5 ? [["levies and subsidies on goods, a year", sg(hand), hand > 0 ? "good" : "bad"]] : [], toBuild > 0.5 ? [[esc(sitesB.length + (sitesB.length === 1 ? " building" : " buildings") + " on order, to finish"), sg(-toBuild), "bad"]] : [], [["a year from now, about", n0(next), next < 0 ? "bad" : ""]]));
-        if (next < 0) sit.push('<b style="color:var(--red)">' + esc("At this pace the treasury runs dry within the year. Sites stand idle and subsidies stop when it does.") + "</b>");
+        if (next < 0) sit.push('<b style="color:var(--red-t)">' + esc("At this pace the treasury runs dry within the year. Sites stand idle and subsidies stop when it does.") + "</b>");
       }
       const cr = s.credit;
       // (item 495: who lends, and what a year of the debt costs, by the bank law in force)
@@ -210,7 +210,7 @@
     const reg = t.reg, mine = reg >= 0 && !!(F.r[reg] && F.r[reg][14]), rn = reg >= 0 && world.regions[reg] ? world.regions[reg].name : "";
     // the place it is happening is the place selected, so the map shows it and its acts are known
     if (mine && kind !== "war" && sel !== reg) { sel = reg; X.frame_json(sel); F.sel = read().sel; drawMap(); }
-    const chip = (txt, col) => '<span class="chip" style="background:var(--' + col + ')">' + txt + "</span>";
+    const chip = (txt, col) => '<span class="chip" style="background:var(--' + col + '-t)">' + txt + "</span>";
     let clock = "", body = "", can = "", links = "", wmode = "", cut = "", wown = "";
     if (kind === "cause") {
       const [ck, cr] = id.split("/").map(Number), cs = (s.causes || []).filter(x => x[1] === ck && x[2] === cr).sort((a, b) => b[5] - a[5]);
@@ -336,7 +336,7 @@
     // (one line, always there: an alarm arriving or clearing never moves the tabs or the page,
     // item 388; an empty bar keeps its height with a blank stand-in)
     el.hidden = !started;
-    el.innerHTML = a.length ? a.map(([col, text, sub]) => '<button data-alert="' + sub + '" style="border-color:var(--' + col + ");color:var(--" + col + ')">' + esc(text) + "</button>").join("") : '<button aria-hidden="true" tabindex="-1" style="visibility:hidden">·</button>';
+    el.innerHTML = a.length ? a.map(([col, text, sub]) => '<button data-alert="' + sub + '" style="border-color:var(--' + col + ");color:var(--" + col + '-t)">' + esc(text) + "</button>").join("") : '<button aria-hidden="true" tabindex="-1" style="visibility:hidden">·</button>';
   }
   // ---------- the classes of the realm ----------
   const ROLE_OF = [0, 2, 1, 0, 1, 2, 3, 2, 0, 0], ROLE_NAME = ["rules", "middle", "works", "unwaged"], ROLE_COL = ["class-0", "class-1", "class-2", "class-3"];
@@ -356,7 +356,7 @@
   function shortRow(short) {
     if (!short) return "";
     const names = [0, 1, 3].map(g => world.goods[g]), bad = short.map((x, j) => [x, names[j]]).filter(([x]) => x >= 0.05);
-    return '<div class="strow"><span>goes short of</span><b style="color:var(--' + (bad.length ? (Math.max(...short) >= 0.3 ? "red" : "orange") : "green") + ')">' + (bad.length ? bad.map(([x, nm]) => esc(nm) + " " + pct(x)).join(", ") : "nothing") + '</b><span class="muted">' + esc("of its grain, fuel and cloth") + "</span></div>";
+    return '<div class="strow"><span>goes short of</span><b style="color:var(--' + (bad.length ? (Math.max(...short) >= 0.3 ? "red" : "orange") : "green") + '-t)">' + (bad.length ? bad.map(([x, nm]) => esc(nm) + " " + pct(x)).join(", ") : "nothing") + '</b><span class="muted">' + esc("of its grain, fuel and cloth") + "</span></div>";
   }
   // The gap inside a class (item 544): its richest tenth over its poorest, then the three figures
   // the gap is read from, in subsistence units like "lives on".
@@ -365,11 +365,11 @@
   function gapRow(t, by, split, up) {
     if (!t || !(t[0] > 0)) return "";
     const gap = t[2] / t[0], col = t[0] < 1 ? "red" : gap >= 6 ? "orange" : "fg";
-    return '<div class="strow gaprow" data-gap="' + gap.toFixed(1) + '"><span>' + tt("class gap", "gap") + '</span><b style="color:var(--' + col + ')">' + gap.toFixed(1) + "×</b><span>" +
-      [["poorest tenth", t[0]], ["middle", t[1]], ["richest tenth", t[2]]].map(([nm, x]) => '<span class="muted">' + nm + '</span> <b' + (x < 1 ? ' style="color:var(--red)"' : "") + ">" + x.toFixed(2) + "</b>").join(" · ") + "</span></div>" +
+    return '<div class="strow gaprow" data-gap="' + gap.toFixed(1) + '"><span>' + tt("class gap", "gap") + '</span><b style="color:var(--' + col + '-t)">' + gap.toFixed(1) + "×</b><span>" +
+      [["poorest tenth", t[0]], ["middle", t[1]], ["richest tenth", t[2]]].map(([nm, x]) => '<span class="muted">' + nm + '</span> <b' + (x < 1 ? ' style="color:var(--red-t)"' : "") + ">" + x.toFixed(2) + "</b>").join(" · ") + "</span></div>" +
       ((by || []).length ? '<div class="strow gapby"><span></span><span>' + by.slice().sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).map(([k, x]) => '<span class="badge" data-gapby="' + k + '" style="border-color:var(--' + (x > 0 ? "orange" : "green") + ')" title="' + esc(x > 0 ? "pulls the class's incomes apart" : "draws the class's incomes together") + '">' + (x > 0 ? "▲ " : "▼ ") + esc(GAP_CAUSES[k] || "") + "</span>").join(" ") + "</span></div>" : "") +
       // (far enough apart, the class no longer acts as one: `gap::split` in the engine)
-      (split >= 0.02 && up >= 0 ? '<div class="strow gapsplit" data-split="' + split.toFixed(2) + '"><span>' + tt("class gap", "split") + '</span><b style="color:var(--orange)">' + pct(split / 0.5) + "</b><span>" + rich("on laws it leans toward the " + CLASSES[up] + ", and it gains organisation " + pct(split) + " more slowly") + "</span></div>" : "");
+      (split >= 0.02 && up >= 0 ? '<div class="strow gapsplit" data-split="' + split.toFixed(2) + '"><span>' + tt("class gap", "split") + '</span><b style="color:var(--orange-t)">' + pct(split / 0.5) + "</b><span>" + rich("on laws it leans toward the " + CLASSES[up] + ", and it gains organisation " + pct(split) + " more slowly") + "</span></div>" : "");
   }
   function classesHTML(s) {
     const cs = (F.cls || []).slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]); if (!cs.length) return "";
@@ -388,11 +388,11 @@
         const lawBtn = l => '<button class="linkish" data-lawopen="' + l[0] + '">' + (l[7] ? "● " : "") + esc(l[1]) + "</button>";
         const forL = side < 0 ? [] : (s.laws || []).filter(l => l[12] && l[12][side] > 0.25), agL = side < 0 ? [] : (s.laws || []).filter(l => l[12] && l[12][side] < -0.25);
         const mine = (s.causes || []).filter(x => x[12] === nm);
-        return '<div class="stratum" style="border-top-color:var(--' + ROLE_COL[r] + ')"><div class="sthead">' + classFace(k) + "<div><b>" + esc(cap1(nm)) + '</b><span><span class="chip" style="background:var(--' + ROLE_COL[r] + (r === 3 ? ");color:var(--fg)" : ")") + '">' + ROLE_NAME[r] + "</span></span><small>" + Math.round(n).toLocaleString() + " people · " + (n / all < 0.005 ? "under 1%" : pct(n / all)) + '</small><div class="gbar" style="width:100%"><i style="width:' + Math.round(n / all * 100) + "%;background:var(--" + ROLE_COL[r] + ')"></i></div></div></div>' +
-          '<div class="strow"><span>lives on</span><b style="color:var(--' + sol[1] + ')">' + inc.toFixed(2) + '</b><span style="color:var(--' + sol[1] + ')">' + sol[0] + "</span></div>" +
+        return '<div class="stratum" style="border-top-color:var(--' + ROLE_COL[r] + ')"><div class="sthead">' + classFace(k) + "<div><b>" + esc(cap1(nm)) + '</b><span><span class="chip" style="background:var(--' + ROLE_COL[r] + "-t)" + '">' + ROLE_NAME[r] + "</span></span><small>" + Math.round(n).toLocaleString() + " people · " + (n / all < 0.005 ? "under 1%" : pct(n / all)) + '</small><div class="gbar" style="width:100%"><i style="width:' + Math.round(n / all * 100) + "%;background:var(--" + ROLE_COL[r] + ')"></i></div></div></div>' +
+          '<div class="strow"><span>lives on</span><b style="color:var(--' + sol[1] + '-t)">' + inc.toFixed(2) + '</b><span style="color:var(--' + sol[1] + '-t)">' + sol[0] + "</span></div>" +
           // (item 987: the class want is counted among says so. The page read "goes short of nothing" beside a
           // top bar at 79% want: want is living below what the class has come to count on, not going without)
-          (r === 2 && k === ruled && want >= 0.005 ? '<div class="strow"><span>' + tt("hunger", "in want") + '</span><b style="color:var(--' + (want >= 0.5 ? "red" : want >= 0.2 ? "orange" : "fg") + ')">' + pct(want) + '</b><span class="muted">' + esc("live on less than counts as enough") + "</span></div>" : "") +
+          (r === 2 && k === ruled && want >= 0.005 ? '<div class="strow"><span>' + tt("hunger", "in want") + '</span><b style="color:var(--' + (want >= 0.5 ? "red" : want >= 0.2 ? "orange" : "fg") + '-t)">' + pct(want) + '</b><span class="muted">' + esc("live on less than counts as enough") + "</span></div>" : "") +
           gapRow(c[9], c[10], c[11], c[12]) +
           shortRow(short) +
           (pays > 0.005 ? '<div class="strow"><span>' + tt("take", "hands over") + "</span><b>" + pct(pays) + "</b><span>" + rich("of the realm's take") + "</span></div>" : "") +
@@ -404,7 +404,7 @@
           "<small>" + rich((ck ? "Reads laws through " + creedName(ck[4]) + (ck[5] >= 0 && ck[5] !== ck[4] ? ", and, as far as it does not see who rules it, " + creedName(ck[5]) : "") + "." : "")) + "</small>" +
           (forL.length ? '<small><span class="good">for</span> ' + forL.map(lawBtn).join(", ") + "</small>" : "") +
           (agL.length ? '<small><span class="bad">against</span> ' + agL.map(lawBtn).join(", ") + "</small>" : "") +
-          (mine.length ? "<small>" + (mine.length === 1 ? "A cause of theirs: " : "Causes of theirs: ") + mine.map(x => '<button class="linkish" data-ev="cause:' + x[1] + "/" + x[2] + '">' + esc(x[3]) + '</button> <span class="chip" style="background:var(--' + RUNG_COL[x[5]] + ')">' + RUNGS[x[5]] + "</span>").join(", ") + "</small>" : "") +
+          (mine.length ? "<small>" + (mine.length === 1 ? "A cause of theirs: " : "Causes of theirs: ") + mine.map(x => '<button class="linkish" data-ev="cause:' + x[1] + "/" + x[2] + '">' + esc(x[3]) + '</button> <span class="chip" style="background:var(--' + RUNG_COL[x[5]] + '-t)">' + RUNGS[x[5]] + "</span>").join(", ") + "</small>" : "") +
           (w.length ? "<small>" + rich("Wants built: " + w.join(", ") + ".") + "</small>" : "") + "</div>";
       }).join("") + "</div></div>";
   }
@@ -482,7 +482,7 @@
     const good = lords ? lords[1] === 2 : councils ? councils[3] < 2 : cap && fall < 0.08;
     const grave = lords ? lords[1] >= 3 : councils ? councils[3] >= 2 : cap && fall >= 0.5;
     const feedRows = top.map(f => '<div class="rfeed"><span>' + rich(f[0]) + '</span><div class="bar"><i style="width:' + Math.min(100, f[1] * 100) + "%;background:" + (!tri ? col : f[1] >= 0.8 ? C("red") : f[1] >= 0.5 ? C("orange") : C("green")) + '"></i></div>' + fig(pct(Math.min(1, f[1]))) + "</div>").join("");
-    return "<div>" + (bare ? "" : "<h3>" + tt("rupture risk", "Rupture risk") + "</h3>") + '<div class="risk" style="border-color:' + col + '"><div class="riskhead"><b style="color:' + col + '">' + word + '</b><div class="meter" style="flex:1"><div class="bar"><i style="width:' + Math.min(100, near * 100) + "%;background:" + col + '"></i></div></div><small class="muted">' + (tri ? "nearest limit" : "to a crisis") + "</small>" + fig(pct(Math.min(1, near))) + "</div>" +
+    return "<div>" + (bare ? "" : "<h3>" + tt("rupture risk", "Rupture risk") + "</h3>") + '<div class="risk" style="border-color:' + col + '"><div class="riskhead"><b style="color:' + wordInk(col) + '">' + word + '</b><div class="meter" style="flex:1"><div class="bar"><i style="width:' + Math.min(100, near * 100) + "%;background:" + col + '"></i></div></div><small class="muted">' + (tri ? "nearest limit" : "to a crisis") + "</small>" + fig(pct(Math.min(1, near))) + "</div>" +
       (feedRows ? '<div class="rfeeds"><small>' + (tri ? "nearest their limits" : "what feeds it most") + "</small>" + feedRows + "</div>" : "") +
       '<div class="rbadges">' + when + bd((!lords && !councils && !cap ? "if it breaks: " : "if it broke now: ") + ends, good ? C("green") : grave ? C("red") : C("orange")) + "</div>" +
       '<details class="rread" data-dk="risk:' + ri + '"><summary><span>The reading</span></summary><div>' + rich(t) + "</div></details>" +
@@ -566,7 +566,7 @@
       (hand - lev < -0.5 ? "<tr><td>" + rich("subsidies, over a year at today's prices") + "</td>" + f(hand - lev) + "</tr>" : "") +
       (toBuild > 0.5 ? "<tr><td>" + esc(sites.length + (sites.length === 1 ? " building" : " buildings") + " on order, to finish") + "</td>" + f(-toBuild) + "</tr>" : "") +
       '<tr class="tot"><td>a year from now, about</td><td>' + (none ? "·" : Math.round(ahead)) + "</td></tr></table>";
-    h += '<div class="muted" style="margin-top:0.4em">' + (dry ? '<b style="color:var(--red)">' + esc("At this pace the treasury runs dry within the year.") + "</b> " + esc("Sites stand idle and subsidies stop when it does.") + " " : "") + rich((s.mode !== 0 && s.treasury > hoard ? "You hold more than " + hoard + ": a share of the excess is claimed every year by those around the seat. " : "") + "Levies and subsidies are set good by good on the Market page; buildings are ordered from a region's Buildings page.") + "</div>";
+    h += '<div class="muted" style="margin-top:0.4em">' + (dry ? '<b style="color:var(--red-t)">' + esc("At this pace the treasury runs dry within the year.") + "</b> " + esc("Sites stand idle and subsidies stop when it does.") + " " : "") + rich((s.mode !== 0 && s.treasury > hoard ? "You hold more than " + hoard + ": a share of the excess is claimed every year by those around the seat. " : "") + "Levies and subsidies are set good by good on the Market page; buildings are ordered from a region's Buildings page.") + "</div>";
     return h + "</div>" + ownersDrewHTML(s);
   }
   // What the owners of the realm's buildings drew last year (under capital): profit that was
