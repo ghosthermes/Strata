@@ -127,6 +127,7 @@
     const c = $("card"), last = lastSave(), slots = slotsRead().length, led = ledgerRead();
     titleAt = null;
     c.hidden = false; c.classList.add("start", "title");
+    titleRock();
     // (item 723) a game this build set aside because it could not replay it, where the build that can rides beside this one
     const older = OLDER && !OLD ? keptAt(OLD_KEY) : null;
     const when = last && last.at ? new Date(last.at) : null, stamp = when && !isNaN(when) ? when.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
