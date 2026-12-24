@@ -1,3 +1,0 @@
-- An answer's cost is red where it hurts: dearer bread, fewer hands at work, a weaker militia and a split among the rulers were green. (1032)
-- When an ally annexes the realm you were both fighting, the peace card says who took it. It had said "No land changed hands". (1033)
-- The lord's mill says "about 1 sack in sixteen" beside the lords' 5%. (1034)

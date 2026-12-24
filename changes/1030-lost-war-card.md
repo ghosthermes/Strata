@@ -1,2 +1,0 @@
-- When a war is being lost, the warning lists only what helps in it, and its first button opens the War page. It had offered newsfeeds to buy and virgin land to plough, with the way to peace below them. (1030)
-- A realm annexed at a war's end is remembered as the Fallen. A reign of ten years or more that ends with unrest at 40% or higher can be remembered as the Restless Years. Both could be called the Quiet Years. (1031)
