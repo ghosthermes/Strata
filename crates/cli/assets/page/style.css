@@ -1432,3 +1432,28 @@ svg.ic { filter: var(--mark-drop); }
   body.polpage:not(.panelfull):not(.choosing) .paneltabs { display: flex; order: 9; flex: 1 1 100%; gap: 0.2em; margin: 0 0.3em 0 -0.4em; }
   body.polpage:not(.panelfull):not(.choosing) .paneltabs button { height: auto; min-height: 1.9em; max-width: none; padding: 0 0.2em; }
 }
+
+/* The rate of profit window: each figure in a badge beside what it counts (Ghosthermes, 23 Dec:
+   "add some ui badging to correlate"). One scale carries the rate, its floor and its pace; a pin
+   and its tile share a colour. */
+.ratewin { --rk-now: var(--yellow); --rk-floor: var(--red); --rk-pace: var(--green); --rk-ago: var(--dim); }
+.ratewin .ratestand .rbadge { --c: var(--rk-now); white-space: normal; display: inline-block; } .ratewin .ratestand .rbadge.bad { --c: var(--red); } .ratewin .ratestand .rbadge.good { --c: var(--green); }
+.ratewin .ratescale { position: relative; height: 1.1em; margin: 0.7em 0.4em 0.2em; border-bottom: 2px solid var(--line2); }
+.ratewin .ratescale i { position: absolute; bottom: -2px; width: 3px; height: 0.8em; margin-left: -1px; background: var(--k); }
+.ratewin .ratescale i.rk-now { height: 1.1em; width: 5px; margin-left: -2px; } .ratewin .ratescale i.rk-ago { height: 0.5em; }
+.ratewin :is(.rk-now) { --k: var(--rk-now); } .ratewin .rk-floor { --k: var(--rk-floor); } .ratewin .rk-pace { --k: var(--rk-pace); } .ratewin .rk-ago { --k: var(--rk-ago); }
+.figwin.ratewin .live { grid-template-columns: repeat(auto-fit, minmax(8em, 1fr)); gap: 0.5em; }
+.figwin.ratewin .live > div { flex-direction: column; justify-content: flex-start; gap: 0.1em; padding: 0.3em 0.6em; border: 1px solid color-mix(in srgb, var(--k) 70%, var(--ink, #000)); border-top: 3px solid var(--k); background: color-mix(in srgb, var(--k) 10%, var(--well, var(--deep))); }
+.figwin.ratewin .live > div b { color: var(--yellow); font-size: 1.5em; line-height: 1.1; } .figwin.ratewin .live > div span { color: var(--fg); }
+.figwin .rate6h, .figwin.ratewin .rate6 > div { display: grid; grid-template-columns: 6.2em minmax(11em, 1fr) 7em 7.5em; gap: 0.8em; align-items: center; padding-left: 0.6em; }
+.figwin .rate6h { font-family: var(--font-data); font-size: 0.75em; color: var(--dim); border-left: 3px solid transparent; margin-bottom: 0.2em; } .figwin .rate6h span:last-child { text-align: right; }
+.figwin.ratewin .rate6 > div > .rbadge { --c: var(--yellow); color: var(--yellow); text-align: center; white-space: nowrap; padding: 0.15em 0.3em; }
+.figwin.ratewin .rate6 .r6n { display: grid; } .figwin.ratewin .rate6 .r6n small { color: var(--dim); font-family: var(--font-data); font-size: 0.85em; }
+.figwin.ratewin .rate6 i { font-family: var(--font-data); font-size: 0.9em; }
+#card > .figwin.ratewin { width: min(46em, 94vw); max-width: none; }
+.figwin.ratewin .live > div { flex-direction: row; align-items: baseline; gap: 0.6em; } .figwin.ratewin .live > div b { font-size: 1.3em; flex: none; }
+.figwin.ratewin .live em { font-style: normal; color: var(--k); margin-right: 0.3em; text-transform: uppercase; font-size: 0.85em; letter-spacing: 0.06em; }
+.figwin .rate6h span { white-space: nowrap; } .figwin.ratewin .rate6 { gap: 0.15em; } .figwin.ratewin .ratescale { margin-top: 0.4em; }
+.figwin .rate6h, .figwin.ratewin .rate6 > div { grid-template-columns: 6.2em minmax(11em, 1fr) 8.5em 8em; } .figwin.ratewin .rate6 .row button { white-space: nowrap; }
+.figwin .rate6h, .figwin.ratewin .rate6 > div { grid-template-columns: 6.2em minmax(11em, 1fr) 10em 8em; } .figwin.ratewin .rate6 i { white-space: nowrap; }
+.figwin.ratewin .live > div { flex-wrap: wrap; gap: 0 0.6em; } .figwin.ratewin .live > div span { flex: 1 1 9em; }
