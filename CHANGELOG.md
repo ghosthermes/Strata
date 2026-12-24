@@ -553,6 +553,28 @@ Page only. Test: `node tools/page/rock.js` (24 checks). Hook: `window.strataRock
 
 - Four new marks in the set's one-ink style: the Discount rate lever, and the questions The banks, Company law and The trusts. Every lever and every law question has a mark again.
 
+**886: the map modes' text, trimmed**
+
+Raven: "some of the map modes have explainer text that might be superfluous claudeslop". The key
+under the map is now swatches with a word or two, and what a view means stays in its tooltip.
+
+- A figure's chart shows the two ends of its scale, faint and full: Unrest quiet to near rising,
+  Want provided for to destitute, Strain slack to near breaking, Strength in arms weak to strong,
+  Concentration of capital many houses to cartel ground, Hegemony consent to withheld (and red,
+  organic crisis). The sentences they replace ("brighter is angrier", "stained in the colour of
+  the order the ruled read toward, stronger as they withhold consent") are gone.
+- "borders in each order's colour" left the seven keys it stood in; the views' tooltips say it.
+- "◆ a region's seat ♛ your seat" stood in every view. It is "◆ seat ♛ your seat", in Your realm
+  only, with "works" beside it ("stand where built" is in the tooltip).
+- Causes lost "lines show whose example a cause followed", Polities lost "bright borders are
+  polity borders", Trade lost "rays: wider is more, dashed by sea, marks run to the buyer". Each
+  is in that view's tooltip.
+- In the menu of views, the line under a name is kept only where the name does not explain
+  itself: Mode of production, Want, Causes, Principal contradiction, Hegemony, Concentration of
+  capital. The sixteen others are the swatch and the name.
+
+The new wording was read a second time by a fresh reader, whose notes changed four of the words.
+
 ### Pacing and balance
 
 **A great question always stops the clock; a lesser one cannot lapse unseen (item 561; playtest faults 673, 674)**
@@ -1407,6 +1429,20 @@ unfolding itself and is as old as the globe view.
   tiles themselves do. Only a redrawn ground or a different unfolding (engine design) would cure it.
 
 Bench: `STRATA_BENCH.kink(x, y)`, `standSplit(v)`. Check in `tools/page/view.js`.
+
+**885: held keys turn the globe calmly at full zoom-out**
+
+Ghosthermes, 2026-12-23: "the wasd panning speed (at least for globe mode) is too fast at maximum
+zoom out, and appropriate and the more zoomed in levels".
+
+WASD and the arrows moved the view nine tenths of the box's longer side a second at every zoom. Far
+out the globe is much smaller than the box, so that pace spun it about 240 degrees a second. On the
+globe the pace is now the lesser of that and 1.26 of the globe's radius a second: 72 degrees a
+second at full zoom-out, rising smoothly with the zoom until it meets the old pace (at about three
+times full zoom-out on a 1600 px box). Closer in nothing changes. The flat views are unchanged:
+there the map fills the box at every zoom, so the old pace is already the calm one.
+
+`panPace` in `page/11-shader.js`; bench `STRATA_BENCH.panPace()`; check in `tools/page/view.js`.
 
 ### Performance
 
