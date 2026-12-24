@@ -361,7 +361,7 @@
     // chimneys), d.lit the share of hands still at work (lit windows, smoking chimneys). d.risen
     // when it has become a rising: night, the works on fire, the banner raised high.
     strike(B, d, rnd) {
-      const heads = Math.max(2, Math.min(30, Math.round(d.out / d.head))), n = Math.max(1, Math.min(6, d.level)), up = d.risen, lx = up ? 1 : -1;
+      const heads = Math.max(1, Math.min(30, Math.round(d.out / d.head))), n = Math.max(1, Math.min(6, d.level)), up = d.risen, lx = up ? 1 : -1;
       const wl = 408 - Math.max(150, 96 + n * 27), wr = 408, top = 66, gy = 116, cx = Array.from({ length: n }, (_, k) => wl + 24 + k * ((wr - wl - 44) / Math.max(1, n - 1 || 1))), ct = cx.map(() => 18 + Math.round(rnd() * 14));
       if (up) {
         const fx = (wl + wr) / 2;                                                                 // the glow the fire throws on a black sky
