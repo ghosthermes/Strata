@@ -25,7 +25,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   // what the box covers of the parts a player reads beside it, and where its part lies
   const covers = () => p.evaluate(() => {
     const q = document.querySelector('#tutor').getBoundingClientRect(), r = document.querySelector('#tutring').getBoundingClientRect(), pins = document.querySelector('#pins').getBoundingClientRect();
-    const over = ['#timebox', '#panelhead', '#rail', '#strata', ...[...document.querySelectorAll('#pins > section')].map((x, k) => '#pins > section:nth-child(' + (k + 1) + ')')].filter(s => { const x = document.querySelector(s); if (!x || !x.getClientRects().length) return false; const z = x.getBoundingClientRect(); return q.left < z.right && q.right > z.left && q.top < z.bottom && q.bottom > z.top; });
+    const over = ['#timebox', '#panelhead', '#rail', '#strata', '.core', ...[...document.querySelectorAll('#pins > section')].map((x, k) => '#pins > section:nth-child(' + (k + 1) + ')')].filter(s => { const x = document.querySelector(s); if (!x || !x.getClientRects().length) return false; const z = x.getBoundingClientRect(); return q.left < z.right && q.right > z.left && q.top < z.bottom && q.bottom > z.top; });
     return { over, at: r.top >= pins.top - 6 && r.bottom <= pins.bottom + 6 && r.left >= pins.left - 6 ? 'pins' : '' };
   });
   const state = () => p.evaluate(() => window.__strata.tutor.state());

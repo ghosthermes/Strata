@@ -171,7 +171,7 @@
   function mtWhere() {
     const ua = navigator.userAgent || "", app = /Electron\/[\d.]+/.exec(ua), names = ["Claude", "Edg", "OPR", "Firefox", "Chrome", "Safari"].map(n => new RegExp(n + "\\/[\\d.]+").exec(ua)).filter(Boolean).map(m => m[0]);
     let framed = false; try { framed = window.top !== window; } catch (e) { framed = true; }
-    return "runs in: " + ((app ? [app[0]] : []).concat(names).slice(0, 3).join(" ") || "unknown") + (framed ? " · inside a frame" : " · its own page") + " · " + (navigator.hardwareConcurrency || "?") + " threads";
+    return "runs in: " + ((app ? [app[0]] : []).concat(names).slice(0, 3).join(" ") || "unknown") + (framed ? " · inside a frame" : " · its own page") + " · " + (navigator.hardwareConcurrency || "?") + " threads\n" + helpTell();
   }
   function mtCard() {
     let card = "unknown"; try { const c = document.createElement("canvas").getContext("webgl"), x = c && c.getExtension("WEBGL_debug_renderer_info"); if (x) card = c.getParameter(x.UNMASKED_RENDERER_WEBGL); } catch (e) {}
