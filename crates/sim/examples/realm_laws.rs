@@ -27,7 +27,7 @@ fn main() {
                 }
             }
         }
-        carried += sim.events.iter().filter(|e| e.text.contains(" carried the ")).count();
+        carried += sim.events.iter().filter(|e| e.text.contains(" carried ")).count();
     }
     println!("laws carried by realms nobody plays, 16 worlds x 300 years: {carried}");
     for ((y, m), (n, k)) in &realms {
