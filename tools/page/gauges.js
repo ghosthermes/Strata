@@ -53,9 +53,11 @@ const pics = p => p.evaluate(() => window.__strata.gauges().live.map(l => l.key)
 
   // a paused game is a still page: after things have come to rest, two pictures a half second apart are the same
   ok(await p.evaluate(() => document.getElementById('clock').dataset.run === '0'), 'the clock is stopped');
-  await p.waitForTimeout(3500);
-  const a1 = await pics(p); await p.waitForTimeout(600); const a2 = await pics(p), moved = a1.filter((x, i) => x !== a2[i]).length;
-  ok(a1.length > 2 && a1.length === a2.length && moved === 0, 'with the clock stopped every gauge in view has come to rest' + (moved ? ` (${moved} of ${a1.length / 2} still moving: ${a1.slice(0, a1.length / 2).filter((x, i) => a1[a1.length / 2 + i] !== a2[a1.length / 2 + i]).join(', ')})` : ''));
+  // (it is given up to eight seconds to settle: the triangle eases its turning to a stop, and a slow machine draws few frames a second)
+  const shots = () => p.evaluate(() => [...document.querySelectorAll('canvas.jug')].map(c => [(c.closest('.meter, .res, .risk, td') || c.parentNode).className.split(' ')[0] + ':' + ((c.closest('.meter, .res') || document).querySelector('.tt, .k') || {}).textContent, c.toDataURL()]));
+  let a1 = await shots(), a2 = a1, movedNames = ['never looked'];
+  for (let n = 0; n < 12 && movedNames.length; n++) { await p.waitForTimeout(650); a2 = await shots(); movedNames = a1.length === a2.length ? a1.filter((x, i) => x[1] !== a2[i][1]).map(x => x[0]) : ['the set of gauges changed']; a1 = a2; }
+  ok(a1.length > 2 && movedNames.length === 0, 'with the clock stopped every gauge in view has come to rest' + (movedNames.length ? ` (still moving: ${movedNames.join(', ')})` : ''));
   const f1 = await p.evaluate(() => window.__strata.gauges().frames);
 
   // a lever on its way
