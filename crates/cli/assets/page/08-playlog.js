@@ -251,11 +251,11 @@
     });
     el.onclick = () => { clearTimeout(el._t1); clearTimeout(el._t2); el._held = null; el._next = null; el.hidden = true; };
   }
-  const KIND_TITLE = { 17: ["A cause", "orange"], 10: ["Crisis", "red"], 11: ["The order changes", "orange"], 13: ["Conquest", "red"], 14: ["Secession", "orange"], 15: ["The decade", "yellow"], 19: ["Your rule", "green"], 20: ["War", "red"], 21: ["Peace", "aqua"], 23: ["People on the road", "aqua"] };
+  const KIND_TITLE = { 17: ["A cause", "orange"], 10: ["Crisis", "red"], 11: ["The order changes", "orange"], 13: ["Conquest", "red"], 14: ["Secession", "orange"], 15: ["The decade", "yellow"], 19: ["Your rule", "green"], 20: ["War", "red"], 21: ["Peace", "aqua"], 23: ["People on the road", "aqua"], 24: ["Arms levy", "orange"] };
   function legendBanners(evs) {
     if (!F.seat) return;
     const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0)), me = F.pn[F.seat.polity];
-    const mine = evs.filter(e => realm.has(e[1]) || ((e[2] === 20 || e[2] === 21 || e[2] === 13) && e[3].includes(me))).filter(e => e[2] !== 19 && e[2] !== 15).slice(-2);
+    const mine = evs.filter(e => realm.has(e[1]) || ((e[2] === 20 || e[2] === 21 || e[2] === 13 || e[2] === 24) && e[3].includes(me))).filter(e => e[2] !== 19 && e[2] !== 15).slice(-2);
     for (const e of mine) {
       const [title, col] = KIND_TITLE[e[2]] || ["Legend", "yellow"], txt = strip(e[3]).replace(/^Year \d+: /, ""), first = txt.split(/(?<=\.)\s/)[0];
       if (!yearRecord || (KIND_RANK[e[2]] || 0) >= yearRecord[0]) yearRecord = [KIND_RANK[e[2]] || 0, first];

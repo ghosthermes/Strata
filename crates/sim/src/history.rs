@@ -652,7 +652,15 @@ fn ordinal(n: usize) -> String {
 }
 
 impl Sim {
-    pub fn new(world: World, seed: u64) -> Self {
+    pub fn new(mut world: World, seed: u64) -> Self {
+        // (item 1000: the map's names as they are read. The generator's own spelling is what the
+        // map's fingerprint is taken over, so it is eased here, after the map is made.)
+        for g in world.regions.iter_mut() {
+            g.name = names::ease(&g.name);
+        }
+        for c in world.cultures.iter_mut() {
+            c.name = names::ease(&c.name);
+        }
         let mut rng = Rng::new(seed ^ 0x5EED_1A55);
         let mut regions = Vec::new();
         let mut polities = Vec::new();
@@ -3292,7 +3300,8 @@ impl Sim {
                         "Year {}: Ringed by the {}, the assemblies of {} voted an arms levy on everything made, and the border was shut against them.",
                         year, self.polities[q].name, self.regions[i].name
                     );
-                    self.event(year, Some(i), EventKind::War, text, vec![]);
+                    // (item 1002: not a war, and it was told and stopped the clock as one)
+                    self.event(year, Some(i), EventKind::Ringed, text, vec![]);
                 }
             }
         }

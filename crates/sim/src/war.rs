@@ -1703,6 +1703,9 @@ impl Sim {
                 }
             }
         }
+        // (item 1003: a crisis settled before the shooting is told as what it was. It was told twice,
+        // as a side backing down "without a shot fired" and as a peace "after some weeks of war")
+        let bloodless = w.crisis > 0.0 || w.age <= 0.0;
         let mut tail = String::new();
         let mut truce = TRUCE;
         if let Some(a_wins) = winner_is_a {
@@ -1800,7 +1803,7 @@ impl Sim {
                         r.classes[k].org = (r.classes[k].org - HUMBLED_ORG).max(0.02);
                     }
                 }
-                let how = if self.polity_mode(loser) == Mode::Communal { "its assemblies stand weaker, the organised having gone to the front" } else { "its rulers stand weaker at home" };
+                let how = if self.polity_mode(loser) == Mode::Communal { if bloodless { "its assemblies stand weaker, the organised having been called up" } else { "its assemblies stand weaker, the organised having gone to the front" } } else { "its rulers stand weaker at home" };
                 tail.push_str(&format!(" The {} was humbled before the {}: {}, and the truce holds {} years.", self.polities[loser].name, self.polities[winner].name, how, HUMBLED_TRUCE));
             }
             if deal.subject && !deal.annex && self.polities[loser].alive && self.polities[winner].alive {
@@ -1832,7 +1835,14 @@ impl Sim {
             Some(m) => (m, if w.a.contains(&m) { w.b[0] } else { w.a[0] }, self.seat.as_ref().unwrap().region),
             None => (w.a[0], w.b[0], self.polities[w.a[0]].capital_region),
         };
-        let text = format!("Year {}: The {} and the {} made peace after {} of war.{}", year, self.polities[first].name, self.polities[second].name, lasted(w.age), tail);
+        let text = match winner_is_a {
+            Some(a_wins) if bloodless => {
+                let (to, who) = if a_wins { (w.a[0], w.b[0]) } else { (w.b[0], w.a[0]) };
+                format!("Year {}: The {} backed down before the {} without a shot fired.{}", year, self.polities[who].name, self.polities[to].name, tail)
+            }
+            None if bloodless => format!("Year {}: The {} and the {} stood their soldiers down without a shot fired.{}", year, self.polities[first].name, self.polities[second].name, tail),
+            _ => format!("Year {}: The {} and the {} made peace after {} of war.{}", year, self.polities[first].name, self.polities[second].name, lasted(w.age), tail),
+        };
         self.event(year, Some(cap), EventKind::Peace, text, vec![]);
         self.wars_on.remove(wi);
         for &p in &w.a {
@@ -2591,14 +2601,10 @@ impl Sim {
     }
 
     /// A side backs down in a crisis (W5): the side declared on gives what was named and is
-    /// humbled; the declarer is humbled, keeps the infamy it paid and takes nothing.
+    /// humbled; the declarer is humbled, keeps the infamy it paid and takes nothing. `settle`
+    /// writes the one line the chronicle keeps of it.
     pub(crate) fn back_down(&mut self, k: usize, a_backs: bool, year: i32) {
         let Some(w) = self.wars_on.get(k).cloned() else { return };
-        let (who, to) = if a_backs { (w.a[0], w.b[0]) } else { (w.b[0], w.a[0]) };
-        let text = format!("Year {}: The {} backed down before the {} without a shot fired.", year, self.polities[who].name, self.polities[to].name);
-        let mine = self.player_polity().filter(|m| w.a.contains(m) || w.b.contains(m)).is_some();
-        let cap = if mine { self.seat.as_ref().map(|s| s.region).unwrap_or(0) } else { self.polities[who].capital_region };
-        self.event(year, Some(cap), EventKind::War, text, vec![]);
         if a_backs {
             self.settle(k, Some(false), Deal { humble: true, ..Deal::default() }, year);
         } else {

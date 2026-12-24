@@ -322,10 +322,10 @@
       // A crisis your order rode out is news, not a question: it comes as a letter. What stops the
       // clock is a province lost or overturned, or a war that now includes you, and then only
       // if the storyteller does not owe you quiet.
-      // (item 988: a commune next door voting an arms levy because your realm rings it is told as war
-      // news and names you, so it stopped the clock under the heading "War" with no war on. It is
-      // told in the news line; your own commune ringed still stops, under its own heading)
-      const crisis = fresh.find(e => !(ringed(e) && !realmBefore.has(e[1])) && F.y >= (newsMute[e[2]] || 0) && ((realmBefore.has(e[1]) && (e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity]))) && (e[2] === 20 ? warMay(warStop) : mayStop("news" + e[2], e[1])));
+      // (items 988 and 1002: a commune voting an arms levy because owners' realms ring it was told
+      // as war news, and stopped the clock under the heading "War" with no war on. The engine now
+      // gives it a kind of its own, 24, which is told in the news line and never stops the clock)
+      const crisis = fresh.find(e => F.y >= (newsMute[e[2]] || 0) && ((realmBefore.has(e[1]) && (e[2] === 11 || e[2] === 13 || e[2] === 14)) || (e[2] === 20 && F.seat && e[3].includes(F.pn[F.seat.polity]))) && (e[2] === 20 ? warMay(warStop) : mayStop("news" + e[2], e[1])));
       if (crisis) { noteStop(); pause(); flash(crisis); render(); crisisCard(crisis); return; }
     }
     // A question left open when the year turned was settled without you, by its last answer.
