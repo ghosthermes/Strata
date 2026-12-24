@@ -14,7 +14,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(PAGE); await p.waitForTimeout(600);
+  await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 }); await p.waitForTimeout(600);
   await p.click('#begin'); await p.waitForTimeout(300);
   await p.click('#play'); await p.waitForTimeout(2500); await p.click('#play'); await p.waitForTimeout(300);
   await p.click('#savebtn'); await p.waitForTimeout(200);

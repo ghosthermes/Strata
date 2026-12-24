@@ -154,6 +154,7 @@
     if (OLD) $("tonew").onclick = () => { location.href = "../index.html"; };
     $("titleset").onclick = settingsCard;
     if (led.length) $("reigns").onclick = reignsCard;
+    aheadTitle();   // (item 866) the worlds this menu can ask for are made while it is read
   }
   // ---------- settings, from the title menu (item 700) ----------
   // Thesis: the title menu is where a player sets the game up before any world is made, as on
@@ -273,8 +274,8 @@
     if (tl) { tl.onclick = e => toggleLeg(e, again); tl.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, again)) e.preventDefault(); }; }
     // (item 266: what is already brewing at the start is read before the first frame, so the
     // Overview opens whole instead of growing a block on the first day)
-    $("begin").onclick = () => { feedThreads([]); started = true; $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); eraKept = era; save(); plogStart("new"); };
-    $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : 1 + Math.floor(Math.random() * 9999); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
+    $("begin").onclick = () => { feedThreads([]); started = true; madeRest(); $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); eraKept = era; save(); plogStart("new"); };
+    $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
     $("loadbtn").onclick = saveCard;
     $("aboutbtn").onclick = aboutCard;
@@ -284,6 +285,7 @@
     if ($("plogon")) $("plogon").onchange = e => { if (PL.net) plogSet(e.target.checked); else { plogOn = e.target.checked; plogPick = true; save(); } };
     if ($("resume")) $("resume").onclick = () => { const last = lastSave(); if (last) loadSlowly("Loading your game", last.code, last, m => { if (m) toast(rich(m), "warn"); }); };
     $("eras").onclick = e => { const b = e.target.closest("[data-era]"); if (!b) return; const keep = $("card").firstElementChild.scrollTop; era = +b.dataset.era; sel = -1; making("Arriving in year " + era, () => { boot(-1); startCard(); render(); $("card").firstElementChild.scrollTop = keep; }); };
+    aheadStart();   // (item 866) the other eras of this world and the next new world are made while this card is read
   }
   // Conquered to the last region: there is no realm left to be. The world goes on, and can be watched.
   function fallCard() {
@@ -291,14 +293,14 @@
     $("card").hidden = false;
     $("card").innerHTML = '<div><h2>Your realm is gone</h2><div>' + rich(last ? strip(last[3]).replace(/^Your realm is gone\.\s*/, "") : "") + '</div>' + (F.seat && F.seat.reigns.length ? reignSum(F.seat.reigns[F.seat.reigns.length - 1]) + '<div class="ledger"><span>' + tt("legacy", "Legacy") + " of " + F.seat.reigns.length + " reign" + (F.seat.reigns.length === 1 ? "" : "s") + " <b>" + signed(F.seat.legacy[2]) + '</b></span><span class="muted">' + rich("the rulers' account " + Math.round(F.seat.legacy[0]).toLocaleString() + " · the toll on the ruled " + Math.round(F.seat.legacy[1]).toLocaleString()) + "</span></div>" : "") + '<div>' + rich("The world goes on without you. You can watch what becomes of it, or begin again in a new one.") + '</div><div class="row"><button id="goon" aria-pressed="true">Watch on</button><button id="restart">New world</button></div></div>';
     $("goon").onclick = () => { $("card").hidden = true; showTab("legends"); };
-    $("restart").onclick = () => { started = false; seed = 1 + Math.floor(Math.random() * 9999); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
+    $("restart").onclick = () => { started = false; seed = rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
   }
   function reignCard() {
     const s = F.seat, last = events.filter(e => e[2] === 19 && /Your reign/.test(e[3])).pop();
     $("card").hidden = false;
     $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + rich(last ? strip(last[3]) : "") + "</div>" + runupHTML(["strain:" + s.region], -1) + (s.reigns.length > 1 ? reignSum(s.reigns[s.reigns.length - 2]) : "") + "<div>" + rich("A fall ends a reign, not the game. You go on as " + s.ruler + ", with a new line: " + s.line.toLowerCase() + ". Your legacy so far, over " + (s.reigns.length - 1) + " reign" + (s.reigns.length === 2 ? "" : "s") + ": " + signed(s.legacy[2]) + ".") + '</div><div class="row"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
     $("goon").onclick = () => { $("card").hidden = true; showTab("realm"); };
-    $("restart").onclick = () => { started = false; seed = 1 + Math.floor(Math.random() * 9999); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
+    $("restart").onclick = () => { started = false; seed = rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
   }
 
   // ---------- controls ----------
@@ -454,6 +456,7 @@
     else {
       loading("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.");
       await painted();
+      await whileMade(() => worldMade(ENG.tries, { seed, era, gen: lw && lw.gen >= 1 && lw.gen <= RAW.gen() ? lw.gen : RAW.gen() }));   // (item 865)
       boot(-1, lw && lw.gen >= 1 && lw.gen <= RAW.gen() ? lw.gen : undefined);
       if (lw && lw.seat >= 0 && F.r[lw.seat] && F.r[lw.seat][1] >= 0) { sel = lw.seat; reseat(sel); }
       fit();

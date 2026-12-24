@@ -109,7 +109,7 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
   await s.ctx.close();
   // ---- the downloaded file
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }), out = [];
-  const f = await ctx.newPage(); f.on('request', q => { if (!q.url().startsWith('file:')) out.push(q.url()); });
+  const f = await ctx.newPage(); f.on('request', q => { if (!/^(file|blob):/.test(q.url())) out.push(q.url()); });   // (blob: the page's own worker, item 865; nothing leaves the device)
   await f.goto('file://' + FILE + '?turbo#world=6963&era=160'); await f.waitForSelector('#begin', { timeout: 60000 });
   const none = await f.$eval('#card details.setup', x => x.textContent);
   check('the downloaded file says it sends nothing and has no switch', /sends nothing/.test(none) && !(await f.$('#plogon')), none.slice(-160));

@@ -26,7 +26,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   for (const era of eras.reverse()) {
     await p.goto('about:blank'); await p.goto(PAGE);
     await p.waitForSelector('#begin', { timeout: 60000 });
-    await p.click(`[data-era="${era}"]`); await p.waitForTimeout(1500);
+    await p.click(`[data-era="${era}"]`); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
     await p.click('#begin'); await p.waitForTimeout(800);
     rate = await p.evaluate(() => window.__strata.frame().rate || null);
     if (rate) break;

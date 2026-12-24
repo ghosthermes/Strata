@@ -18,7 +18,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 60000 });
-  await p.click('[data-era="160"]'); await p.waitForTimeout(1500);
+  await p.click('[data-era="160"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.click('#begin'); await p.waitForTimeout(400);
   await p.click('#play'); await p.waitForTimeout(4000); await p.click('#play'); await p.waitForTimeout(300);
   for (let i = 0; i < 4 && !(await p.$eval('#card', c => c.hidden)); i++) { const go = await p.$('#card #goon'); if (go) await go.click().catch(() => {}); else await p.keyboard.press('Escape'); await p.waitForTimeout(200); }

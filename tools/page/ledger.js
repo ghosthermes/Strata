@@ -20,7 +20,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 60000 });
-  await p.click('[data-era="80"]'); await p.waitForTimeout(1500);
+  await p.click('[data-era="80"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.click('#begin'); await p.waitForTimeout(800);
   await p.evaluate(() => { const S = window.__strata; for (let m = 0; m < 14; m++) S.month(); });
   await p.waitForTimeout(400);

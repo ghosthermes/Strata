@@ -19,7 +19,7 @@ async function open(b, hash, opts) {
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE + (hash || ''));
   await p.waitForSelector('#begin', { timeout: 60000 });
-  if (!hash) { await p.click('[data-era="160"]'); await p.waitForTimeout(1500); }
+  if (!hash) { await p.click('[data-era="160"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500); }
   await p.click('#begin'); await p.waitForTimeout(800);
   return { p, errs };
 }

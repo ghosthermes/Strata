@@ -19,7 +19,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 60000 });
-  await p.click('[data-era="160"]'); await p.waitForTimeout(1500);
+  await p.click('[data-era="160"]'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(1500);
   await p.click('#begin'); await p.waitForTimeout(800);
   const R = await p.evaluate(() => STRATA_BENCH.living().per.length);
   let H = await p.evaluate(() => STRATA_BENCH.hegemony());
