@@ -7,7 +7,7 @@
     "Reinvestment": ["Payout", "Low", "Even", "High", "All in"],
     "Security": ["None", "Light", "Usual", "Heavy", "Siege"],
     "Pace of work": ["Slack", "Eased", "Usual", "Driven", "Speed-up"],
-    "Discount rate": ["1 in 100", "2 in 100", "3 in 100", "5 in 100", "7 in 100"],
+    "Discount rate": ["0.5%", "1.75%", "3%", "5%", "7%"],
     "Quotas": ["Slack", "Eased", "Norm", "Storm", "Shock"],
     "Investment": ["Cadre", "Lean", "Even", "Heavy", "Plant"],
     "Plan investment": ["Now", "Low", "Even", "High", "Future"],

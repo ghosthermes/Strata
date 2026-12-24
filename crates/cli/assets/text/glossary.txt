@@ -63,7 +63,7 @@ text = It can sit quiet for years and then go all at once. See what feeds strain
 [what feeds strain]
 voice = Engine
 title = What feeds strain
-text = It depends on who rules. Under lords, since 0.36, crises come from the order's three contradictions, shown under Rupture risk: tools the tribute leaves idle; villages in want; the organised villages against the lords and their men. When one has stood at its limit two years running, it breaks, and the balance of class power decides how it ends. Under capital, since 0.27, crises come the same way from its own three: goods unsold and hands the plant will not hire; profit too thin to renew the plant, or wages under the bread line; the organised and clear-sighted against the owners and the state. When one has stood at its limit two years running, it breaks. Under a Directorate: unrest it cannot hold down, thin security, bureaus that no longer pull together, and plant that has stopped growing while people are in want. Under councils: unmet needs with nothing being built to meet them, people who want the market back, anger in the assemblies, and a cadre grown into a caste.
+text = It depends on who rules. Under lords, crises come from the order's three contradictions, shown under Rupture risk: tools the tribute leaves idle; villages in want; the organised villages against the lords and their men. When one has stood at its limit two years running, it breaks, and the balance of class power decides how it ends. Under capital, crises come the same way from its own three: goods unsold and hands the plant will not hire; profit too thin to renew the plant, or wages under the bread line; the organised and clear-sighted against the owners and the state. When one has stood at its limit two years running, it breaks. Under a Directorate: unrest it cannot hold down, thin security, bureaus that no longer pull together, and plant that has stopped growing while people are in want. Under councils: unmet needs with nothing being built to meet them, people who want the market back, anger in the assemblies, and a cadre grown into a caste.
 
 [resonance]
 voice = Engine
@@ -73,8 +73,10 @@ text = Motion: how hard the rotors are turning together this year. It usually fo
 [hunger]
 voice = Engine
 title = Want
-text = The share of the exploited class living on less than counts as enough here. Bread is the floor, but enough is a social measure. Under capital it is what working people have been used to living on over a generation, at today's prices: below 85 parts in 100 of that a household is in want. Under the other orders it is about seven tenths of what the realm turns out for each head. So want comes from how the product is divided, and under capital from wages falling behind what people had come to count on.
-text = What rulers take comes off the table, and so does what is set aside for new plant, which is why a commune that builds too fast goes short while it builds. Numbers of people level off as tools grow, so more mouths are not what keeps a rich realm in want. What the stalls lack and what bread costs feed it too. Want is the main source of unrest. It is not a count of the starving: a famine is its own event, and comes when the grain itself runs out.
+text = The share of the exploited class living on less than counts as enough here. Bread is the floor, but enough is a social measure.
+text = Under capital, enough is 85% of what working people have grown used to living on, at today's prices. Under the other orders it is about seven tenths of what the realm turns out a head.
+text = Want comes from how the product is divided. What rulers take comes off the table, and so does what is set aside for new plant: a commune that builds too fast goes short. Bare stalls and dear bread add to it. More mouths are not the cause in a rich realm, because numbers level off as tools grow.
+text = Want is the main source of unrest. It does not count the starving: a famine is its own event, and comes when the grain itself runs out.
 
 [unrest]
 voice = Engine
@@ -95,10 +97,10 @@ text = It grows where people go short, and faster where they are gathered. With 
 [class gap]
 voice = Engine
 title = The gap inside a class
-text = What the richest tenth of a class has to live on, over what its poorest tenth has. A gap of 4 means the top tenth lives on four times the bottom tenth's income.
-text = The class's mean hides it. At the same mean, a wider gap leaves more of the class under what is enough, and those are the ones who go hungry, riot or leave.
-text = The economy moves it. Concentration parts big capital from small. Schooling parts the skilled trades from the rest. Debt, a cartel's prices and enclosure part the strong farm from the ruined one. Laws that level draw it together: the Anti-trust act, union rights, cooperatives, a charter of commons, the land tax, land to the nation, rotation of office, levelled pay. The badges under the gap name what is at work this year.
-text = A class far enough apart is split. Past one and a quarter times its usual gap, it loses part of each year's gain in organisation, up to half, and its stance on a law is pulled toward the class its rich end resembles: skilled workers toward the petty owners, petty owners toward capital, strong peasants toward the traders.
+text = What the richest tenth of a class lives on, over what its poorest tenth lives on. At a gap of 4 the top tenth has four times as much.
+text = The class's average hides it. At the same average, a wider gap leaves more of the class in want.
+text = Concentration of capital widens it, and so do schooling, debt, cartel prices and enclosure. Levelling laws narrow it: the Anti-trust act, union rights, the land tax, rotation of office. The badges under the gap name what is at work this year.
+text = Past 1.25 times its usual gap a class is split. It gains organisation more slowly, by up to half, and on laws it leans toward the class its rich end resembles: skilled workers toward the petty owners, petty owners toward capital, strong peasants toward the traders.
 
 [line]
 voice = Engine
@@ -137,14 +139,15 @@ text = What the realm's own buildings draw is nobody's, so the shares can add up
 [treasury]
 voice = Engine
 title = Treasury
-text = Your ruling class's coffers. Dilemmas, decisions and wars are paid from it. Idle money does not keep: each year a share of whatever you hold above 300 is claimed by those around the seat, a twelfth at first and more the deeper the hoard, so a hoard is worth less than what it could have bought. Under the lords the treasury is the granary, and it rots a little every year instead.
-text = It can run into debt, as far as a year of its income: see debt.
+text = Your ruling class's coffers. Dilemmas, decisions and wars are paid from it. Idle money does not keep: each year a share of whatever you hold above 300 is claimed by those around the seat, a twelfth at first and more the deeper the hoard. Under the lords the treasury is the granary, and it rots a little every year instead.
+text = It can run into debt, as far as its bank law allows: see debt.
 
 [debt]
 voice = Engine
 title = Debt
-text = Since 0.56 a treasury that runs dry borrows, as far as a year of its income, and pays six in a hundred a year on what it owes. The lenders are a class: where capital may own, the interest goes into capital's pool and builds for capital; elsewhere the lenders are abroad and the interest leaves the realm.
-text = A realm that owes more than its bank law allows, a year of its income by custom, defaults. Its creditors take their due in kind: the realm's own buildings, at what the last crash wrote them down to, pass to capital, or to the estates where lords rule or the works stand on the land, until the debt is met, and what nobody at home may take is repudiated. Then its credit is shut for ten years, five under Free banking: it spends only what it has. What falls due unpaid in those years is owed at interest like any debt, and is a second default only past the same limit. Other realms borrow and default by the same rules.
+text = A treasury that runs dry borrows. By custom it may owe a year of its income, at 6% a year; a bank law changes both. The lenders are a class: where capital may own, the interest goes into capital's pool and builds for capital. Elsewhere the lenders are abroad and the interest leaves the realm.
+text = Past the limit the realm defaults. Its creditors take its own buildings, at what the last crash wrote them down to, until the debt is met. They pass to capital where it may own. Under the lords the estates take the farms, fuel works and mines. What nobody at home may take is repudiated.
+text = Credit is then shut for 10 years, 5 under Free banking, and the realm spends only what it has. What falls due unpaid in those years is still owed, at interest, and brings a second default only past the same limit. Other realms borrow and default by the same rules.
 
 [surplus]
 voice = Engine
@@ -181,8 +184,8 @@ text = When a good runs short its price climbs and labour drifts toward it. Neig
 [world market]
 voice = Engine
 title = The world market
-text = Goods cross one border at a time, and a price is a region's. The world's price of a good is every realm's price, weighed by what each asks for. Where yours stands 15 in 100 over it the good is dear here; 15 under, cheap.
-text = A gap across a border that is not open is an opening. Standing is your share of all the world makes of a good, and the first three realms in each are named.
+text = Goods cross one border at a time, and every region has its own prices. The world's price of a good is the average of every realm's, weighed by what each asks for. At 15% over it a good is dear here, at 15% under, cheap.
+text = An opening is a price gap of 15% or more across a border that is not open. Standing is your share of all the world makes of a good. It has three rungs: first among your neighbours, in the world's first ten, in its first three.
 
 [zealot]
 voice = Engine
@@ -235,7 +238,7 @@ text = What they raise is theirs: it shows on the region's ownership line and dr
 [construction]
 voice = Engine
 title = Construction
-text = Your realm's queue of buildings on order. Builders work two sites at a time, first come first built. A site costs treasury month by month and draws tools, ore and fuel from the region's market; short of tools or ore it stands half idle.
+text = Your realm's queue of buildings on order. Builders work two sites at a time and one more for about every three regions you hold, first come first built. A site costs treasury month by month and draws tools, ore and fuel from the region's market; short of tools or ore it stands half idle.
 text = Order from the Build page: open a building's row and press + beside a region, or − to strike the newest order there. Nothing is paid for an order until builders reach it. Strike an order and what was laid is lost.
 
 [works]
@@ -278,7 +281,7 @@ text = What is promised is what you have already committed to: the building site
 [decision]
 voice = Engine
 title = Decisions
-text = One-off acts of rule, paid from the treasury. You order one, it is carried out across your whole realm the next day, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one. You find them in the window of the trouble they bear on: press a box under What is brewing, or hunger or unrest in the top bar. Works that add land or tools are under Build, as Projects.
+text = One-off acts of rule, paid from the treasury. You order one, it is carried out across your whole realm the next day, and then it rests for some years. The coloured words on each show what it changes: aqua eases a pressure, red feeds one. You find them in the window of the trouble they bear on: press a box under What is brewing, or want or unrest in the top bar. Works that add land or tools are under Build, as Projects.
 
 [war]
 voice = Engine
@@ -785,7 +788,7 @@ text = The laws decide who may own. Press licensing lets capital keep one press 
 voice = Engine
 title = Hegemony
 text = Rule is consent armoured by coercion. Hegemony is the consent of everyone outside the ruling class, counted by people: how far the ruled read their world through the ruling creed, and how far their own creed agrees with it on the laws in force. Consent is cheap rule: the more of it, the more of the take is collected and the further the pay of soldiers and police goes.
-text = Under thirty-five in a hundred, with no rival creed holding the reading of half the ruled, a region is in an organic crisis: the old cannot rule and the new cannot be born. For now it is only shown; it will come to set how much is collected without a soldier at the door, what force costs, and how far laws are obeyed.
+text = Under thirty-five in a hundred, with no rival creed holding the reading of half the ruled, a region is in an organic crisis: the old cannot rule and the new cannot be born. Less of the take is collected there, force costs more, and laws are partly evaded.
 
 [consent]
 voice = Engine
@@ -875,7 +878,7 @@ text = Each region stained in the colour of the order its ruled read the world t
 [view-concentration]
 voice = Engine
 title = Concentration of capital
-text = Each region brighter as fewer houses hold more of its plant. At a half the houses act as one, a cartel; under three tenths a cartel breaks up. An Anti-trust act holds the figure down; Compulsory cartels push it up. Borders keep each order's colour.
+text = Each region brighter as fewer houses hold more of its plant. At 50% the houses act as one, a cartel. Under 30% a cartel breaks up. An Anti-trust act holds the figure down; Compulsory cartels push it up. Borders keep each order's colour.
 
 [view-culture]
 voice = Engine
@@ -885,33 +888,70 @@ text = The peoples and their speech, each in a colour of its own. A culture cros
 [a few houses]
 voice = Engine
 title = Concentration of capital
-text = How much of a region's plant a few houses hold. Crises and bank runs raise it, because failed works are bought up cheap by those left standing. Debt and shares raise it too. New works, Free banking and trades worked on own account lower it. At half the plant the houses form a cartel: bread is dearer, less is built at home and petty owners are driven out. Under three tenths the cartel ends.
+text = How much of a region's plant a few houses hold. At 50% they form a cartel. Under 30% the cartel ends.
+text = Crises raise it, and so do bank runs where the houses are left to fail: those still standing buy the failed works cheap. Debt and shares raise it too. New works, Free banking and trades worked on own account lower it.
+text = Strictly this is centralisation: capitals already formed, drawn into fewer hands. Concentration proper is each capital growing on its own accumulated surplus.
 
 [cartel]
 voice = Engine
 title = Cartel
-text = The great houses of a region acting as one. It forms where a few houses hold half the plant and its strength follows the concentration there. While it stands the cost of living is up to 15% dearer, owners plough back up to a fifth less at home, and its rulers are the kind that start wars. An Anti-trust act ends it; Compulsory cartels make it the law.
+text = The great houses of a region acting as one. A cartel forms where a few houses hold 50% of the plant, and its strength follows their share.
+text = While it stands, living costs up to 15% more, owners plough back up to a fifth less at home, petty owners are driven out, and its rulers are readier to start wars. An Anti-trust act ends it; Compulsory cartels make it the law.
 
 [discount rate]
 voice = Engine
 title = Discount rate
-text = What the Central bank charges for money, from 1 to 7 in a hundred a year, 3 at rest. The lever exists only under a Central bank. The works borrow at it and so does the treasury.
-text = Cheap money is lent further: more plant and more debt. Dear money is lent less far, and the works must clear the rate's rise over 3 in 100 before owners plough back.
+text = What the Central bank charges for money: 0.5% to 7% a year, 3% at rest. Only a Central bank gives you the lever. The works and the treasury both borrow at it.
+text = Cheap money is lent further: more plant and more debt. Dear money is lent less far, and owners take the rise over 3% off the rate of profit before they decide how much to plough back.
 
 [pace of work]
 voice = Engine
 title = Pace of work
-text = How hard the day is driven, from Slack to Speed-up. A harder pace gets more from each hand, and half the gain is taken by shedding hands.
-text = It wears people. Keeping a worker costs more, more die at the work, and hands driven together organise faster. The Ten-hour day forbids the Speed-up.
+text = How hard the working day is driven, from Slack to Speed-up. A harder pace gets more from each hand for the same wage. Half the gain is taken by shedding hands.
+text = It wears people out. A worker costs more to keep, more die at the work, and hands driven together organise faster. The Ten-hour day forbids the Speed-up.
 
 [bank law]
 voice = Engine
 title = The banks
-text = Who lends, and on what terms. By custom the realm may owe a year of its income at 6% and the works borrow little. Free banking: 18 months at 8%, a default shuts credit for 5 years, and the banks lend the works furthest.
-text = A Chartered bank: 18 months at 4%. A Central bank: 24 months at 3%, half the interest comes back to the treasury, and the realm sets the Discount rate.
+text = Who lends, and on what terms. By custom the realm may owe 12 months of its income at 6%, and the works can borrow little.
+text = Free banking: 18 months at 8%. A default shuts credit for 5 years, not 10. The banks lend far more to the works.
+text = Chartered bank: 18 months at 4%.
+text = Central bank: 24 months at 3%, half the interest comes back to the treasury, and the realm sets the Discount rate.
 
 [bank run]
 voice = Engine
 title = Bank run
-text = A slump calls the loans in where the works owe a tenth of a year's output or more. The realm answers.
-text = Let the houses fail: half the debt fails, and hands and tools go with the houses that held it. Carry the bank: the treasury pays that half. Suspend payment: the debt stands and no bank lends there for 3 years. Under a Central bank the treasury carries it without asking. Under Limited liability three quarters of the debt fails, all at the lenders' loss, and a quarter fewer hands and tools are lost.
+text = In a slump the banks call their loans in, wherever the works owe 10% of a year's output or more. They also call them in where interest has left the works too little to renew their plant for two years. The realm has three answers.
+text = Let the houses fail: half the debt is written off at the lenders' loss, hands and tools go with it, and no bank lends there for 10 years, 5 under Free banking.
+text = Carry the bank: the treasury pays that half, and lending goes on. Under a Central bank this is done without asking.
+text = Suspend payment: the works still owe all of it, and for 3 years no bank lends there or to the realm.
+text = Under Limited liability three quarters of the debt fails, not half, so carrying the bank costs more. Up to a quarter fewer hands are lost.
+
+[company law]
+voice = Engine
+title = Company law
+text = Who answers for what a works owes. By custom every partner does, with all they have.
+text = Limited liability: a shareholder risks a stake and no more. The works borrow half as much again, and more of what they owe fails in a bank run, at the lenders' loss.
+text = Chartered companies: shares only by the state's charter. Four works in ten hold one, and borrow and fail as under Limited liability. The rest stay partnerships.
+
+[rate of profit]
+voice = Engine
+title = Rate of profit
+text = A year's profit over the capital tied up in making it. Here it is counted after interest and ground rent are paid. Accumulation runs on it.
+text = It tends to fall as plant grows faster than the living labour that works it, because only living labour adds new value. The countertendencies slow the fall.
+
+[countertendencies]
+voice = Engine
+title = Countertendencies
+text = Six things that work against the fall in the rate of profit.
+text = Intensity of labour: a harder pace draws more surplus from the same plant.
+text = Wages under the value of labour power: pay falls short of a worker's keep, and the shortfall goes to profit.
+text = Cheaper constant capital: better methods make plant itself cheaper, so the same profit is counted against less capital.
+text = Relative overpopulation: hands thrown out of work hold wages down.
+text = Trade and capital abroad: imports cheapen plant and the worker's keep, and plant built abroad can earn a higher rate.
+text = Capital that settles for interest: it takes less than the average rate and stays out of the levelling of profits, so the general rate stands higher.
+
+[profit of enterprise]
+voice = Engine
+title = Profit of enterprise
+text = What is left of the profit once the interest is paid. It goes to the owners who run the works; the interest goes to those who lent the money.

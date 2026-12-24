@@ -165,7 +165,7 @@
     if (cl - og > 0.2) c.push([cl - og, "The exploited see what is done to them, clarity " + cl.toFixed(2) + ", but are not yet bound together, organisation " + og.toFixed(2) + ": anger without a body."]);
     else if (og - cl > 0.2) c.push([og - cl, "The exploited are organised, " + og.toFixed(2) + ", beyond what they yet see, " + cl.toFixed(2) + ": a body that whoever names its enemy can lead."]);
     else if (cl > 0.5 && og > 0.5) c.push([Math.min(cl, og), "The exploited see clearly and are organised: the order now stands only as long as strain stays low."]);
-    if (hu > 0.3 && un < hu / 3) c.push([hu - un, "Want reaches " + pct(hu) + " but unrest only " + pct(un) + ": it has not yet found its words."]);
+    if (hu > 0.3 && un < hu / 3) c.push([hu - un, "Want reaches " + pct(hu) + " but unrest only " + pct(un) + ": it has not turned to anger yet."]);
     else if (un > 0.2 && hu < un / 3) c.push([un - hu, "Unrest stands at " + pct(un) + " with want at " + pct(hu) + ": this anger is about who rules, not about bread."]);
     const R = strainAt();
     // a strain reading weighs less than a relation between two figures: the meter already shows it
@@ -273,7 +273,7 @@
     const withLevers = (html, home) => { const l = lv(home); return l && html ? html.replace("</h3>", () => "</h3>" + l) : html; };
     parts.push(() => withLevers(budgetHTML(s), "budget"));
     parts.push(() => withLevers(queueHTML(), "build"));
-    parts.push(() => marketHTML(s.market, "Market of your realm", null, s, "Prices are against the average good at 1.00. Labour moves toward what is short. Stock is how many months of demand is in store. The last column is the state's hand on that good: press it for five settings, from a hard levy to a heavy subsidy. A subsidy pays for more hands than demand asks, so the realm has plenty of the good and gets what it is for. A levy takes a share of what is made and sells it for the treasury, so the realm goes short and gets the opposite."));
+    parts.push(() => marketHTML(s.market, "Market of your realm", null, s, "Prices are against the average good at 1.00. Stock is how many months of demand is in store. The last column is the state's hand on that good: press it for five settings, from a hard levy to a heavy subsidy. A subsidy pays more hands than demand asks for, so the good is plentiful. A levy takes a share of what is made and sells it for the treasury, so the realm goes short. Some goods do more: cloth calms the ruled, arms and luxuries draw the rulers together, and data keeps the exploited from seeing clearly. A levy does the reverse."));
     parts.push(() => withLevers(causesHTML(s), "causes"));
     parts.push(() => withLevers(classesHTML(s), "classes"));
     parts.push(() => lawsHTML(s));

@@ -313,6 +313,7 @@ table.goods tr.handrow td { padding: 0.3em 0 0.6em; white-space: normal; } tr.ha
 .tip .hint { font-size: 0.75em; color: var(--faint-text); }
 ul.plain { margin: 0.2em 0 0; padding-left: 1.1em; } ul.plain li { margin: 0.25em 0; }
 .tip details.more summary { cursor: pointer; font-size: 0.8em; color: var(--yellow); list-style: none; } .tip details.more summary::before { content: "▸ "; } .tip details.more[open] summary::before { content: "▾ "; } .tip details.more > div { margin-top: 0.3em; color: var(--dim); }
+.tip details.more p { margin: 0 0 0.5em; } .tip details.more p:last-child { margin-bottom: 0; }
 .dil { border: 1px solid var(--orange); background: var(--panel); padding: 0.6em 0.7em; display: grid; gap: 0.4em; }
 .dil h3 { color: var(--orange); }
 .chapters { display: grid; gap: 0.2em; } .chapter { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 0.5em; align-items: center; text-align: left; padding: 0.25em 0.5em; font-size: 0.85em; }
