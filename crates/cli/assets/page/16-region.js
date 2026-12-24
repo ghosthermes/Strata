@@ -145,7 +145,7 @@
     const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0)); for (const i of realm) HELD.set.add(i);
     // (a realm's name changes its first word with its order: "Fiefs Ouva", then "Combine Ouva")
     const me = F.seat && !F.seat.over && F.pn[F.seat.polity] ? F.pn[F.seat.polity].replace(/^\S+ (?=\S)/, "") : "";
-    return e => realm.has(e[1]) || (e[2] === 19 && (e[1] < 0 || HELD.set.has(e[1]))) || ((e[2] === 20 || e[2] === 21) && !!me && e[3].includes(me));
+    return e => realm.has(e[1]) || (e[2] === 19 && (e[1] < 0 || HELD.set.has(e[1]))) || ((e[2] === 20 || e[2] === 21 || e[2] === 24) && !!me && e[3].includes(me));
   }
   function renderLegends() {
     const mine = mineLine(), keep = e => lfilter === "all" || (lfilter === "sel" ? e[1] === sel : mine(e) || e[2] === 15);

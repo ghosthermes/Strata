@@ -390,7 +390,7 @@
     const r = s.reigns[k === undefined ? s.reigns.length - 1 : k], d = reignData(r); if (!d) return "";
     const realm = F.pn[s.polity] || "", seat = world.regions[s.region] ? world.regions[s.region].name : "";
     const [, from, to] = r, until = to < 0 ? F.y : to, mine = new Set(F.r.map((x, i) => x[14] ? i : -1).filter(i => i >= 0));
-    const lines = events.filter(e => e[0] >= from && e[0] <= until && (mine.has(e[1]) || e[2] === 19 || e[2] === 20 || e[2] === 21)).map(e => "Y " + e[0] + "  " + strip(e[3]).replace(/^Years? [\d–-]+:\s*/, ""));
+    const lines = events.filter(e => e[0] >= from && e[0] <= until && (mine.has(e[1]) || e[2] === 19 || e[2] === 20 || e[2] === 21 || e[2] === 24)).map(e => "Y " + e[0] + "  " + strip(e[3]).replace(/^Years? [\d–-]+:\s*/, ""));
     const keep = lines.length > 40 ? lines.slice(0, 15).concat(["… " + (lines.length - 35) + " more lines …"], lines.slice(-20)) : lines;
     return ["STRATA " + VERSION + ": " + realm + ", seat " + seat + " (world " + seed + ", arrived year " + era + ")",
       d.head + (d.name ? ", remembered as " + d.name : d.fresh ? ". This reign has only just begun." : ""), "",
