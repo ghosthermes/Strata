@@ -4,7 +4,8 @@
 // seven of ten worlds: the card measured hunger, unrest and strain, the meter how near the
 // order's sharpest contradiction stands to its limit. Checks, over a few worlds: the seat
 // offered first is calm on the card and Calm on the meter; and for other seats of the same
-// world the card is never calmer than the meter.
+// world the card's word is the meter's word (item 1095: until then the card could be the more
+// alarmed of the two). A calm seat with high want is not called a good place to learn.
 //   node tools/page/calmseat.js
 const path = require('path');
 const { chromium } = require('playwright');
@@ -33,7 +34,16 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     await p.goto(FILE + '#world=' + w + '&era=80'); await p.waitForSelector('#begin', { timeout: 120000 });
     for (let k = 0; k < 3; k++) { await p.click('#card button:has-text("▶")'); await p.waitForTimeout(700); }
     r = await read(p);
-    check('world ' + w + ': another seat is never calmer on the card than on the meter', r[0] >= 0 && r[1] >= 0 && r[0] >= r[1], r);
+    check('world ' + w + ': another seat has the same word on the card and on the meter', r[0] >= 0 && r[0] === r[1], r);
+    await p.close();
+  }
+  // ---- seats in want whose order is far from its limits: calm on both, and the want is named
+  for (const [w, k] of [[4469, 1], [6963, 3]]) {
+    const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); p.on('pageerror', e => errs.push(e.message));
+    await p.goto(FILE + '#world=' + w + '&era=80'); await p.waitForSelector('#begin', { timeout: 120000 });
+    for (let i = 0; i < k; i++) { await p.click('#card button:has-text("▶")'); await p.waitForTimeout(700); }
+    const tag = await p.$eval('#card .hard .muted', x => x.textContent), r = await read(p);
+    check('world ' + w + ': a calm seat in want says so', r[0] === 0 && r[1] === 0 && tag === 'but want is high', [tag, ...r]);
     await p.close();
   }
   // ---- the top bar while a seat is chosen, and the world's line of counts
