@@ -1,16 +1,29 @@
   // ---------- frame sizing ----------
+  // the letter everything is measured in, in pixels. It grows with the frame up to about 1330 wide
+  // and then holds; past 2210 wide it grows again, so a screen of 2560 or 3840 dots across is not
+  // left with letters made for 1920 (item 1091)
+  function uiLetter(w, portrait) { return Math.max(11, Math.min(Math.max(17, w / 130), portrait ? w / 27 : w / 78)); }
+  // (item 1091, Ghosthermes: "provide a ui scale slider in settings") the size picked, and the most
+  // this window can take: the frame stays 60 letters across, so Settings can always be reached and
+  // the size put back. The pick itself is kept, and comes back with a wider window.
+  function uiMost() {
+    const fr = $("frame"), w = fr.clientWidth, tall = fr.clientHeight > w;
+    return tall || !w ? 1.3 : Math.max(1, Math.min(2, Math.floor(w / uiLetter(w, tall) / 60 * 20 + 1e-6) / 20));
+  }
+  function uiSize() { const v = +VIEW.uis; return Math.max(0.8, Math.min(uiMost(), v > 0 ? v : 1)); }
   function fit() {
     const fr = $("frame"), w = fr.clientWidth, portrait = fr.clientHeight > w;
-    fr.style.setProperty("--fs", Math.max(11, Math.min(17, portrait ? w / 27 : w / 78)) + "px");
+    fr.style.setProperty("--fs", uiLetter(w, portrait) + "px");
     fr.style.setProperty("--fw", w + "px");   // (item 550) the docked page takes its width from the frame's
     snug(); sizeMap(); drawMap(); shDirty = true;
   }
   // (item 969) how many letters the frame is across, by its width and by the text size picked on the
   // View card: under 85 the page beside the map is laid out for a narrow screen, under 74 closer still
   function snug() {
-    const fr = $("frame"), u = parseFloat(fr.style.getPropertyValue("--fs")) * (parseFloat(fr.style.getPropertyValue("--uis")) || 1), n = fr.clientWidth / u;
+    const fr = $("frame"); fr.style.setProperty("--uis", uiSize());
+    const u = parseFloat(fr.style.getPropertyValue("--fs")) * (parseFloat(fr.style.getPropertyValue("--uis")) || 1), n = fr.clientWidth / u;
     document.body.classList.toggle("snug", n < 85); document.body.classList.toggle("snugger", n < 74);
-    if (started && F && F.seat) renderTicker();
+    if (started && F && F.seat) { drawLogo(); renderTicker(); }   // (the word first: the bar's figures have what it leaves)
   }
   // The map box changes size whenever the bars around it do (a new ticker cell, a wrapped
   // top bar). Re-measure then, or the borders drift off the land they belong to.

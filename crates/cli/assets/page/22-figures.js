@@ -4,7 +4,7 @@
   // "pixels showing statistical change" (her words from the first day). Counter: rows of figures
   // lose the exact number, and a big figure for a big class lies about size. Synthesis (Otto
   // Neurath's rule): one figure always stands for the same number of people on a page, more
-  // people means more figures and never a bigger one, the last figure is cut to its fraction,
+  // people means more figures and never a bigger one, the last figure is lit to its fraction,
   // and every row ends with the exact number in the ledger face. Figures are for people only,
   // never for money or goods. Tone is the class ramp (lightest rules, darkest unwaged), never a
   // hue; people below subsistence take hunger's colour.
@@ -47,9 +47,10 @@
   const cfUnitWords = u => "One figure is " + cfNum(u) + (u === 1 ? " person." : " people.");
   // One row of figures for `n` people at `unit` a figure, as an inline SVG. o.head: hat, cap or
   // bare; o.tone: a colour (a CSS value); o.hungry: how many of the n are below subsistence,
-  // drawn last in hunger's colour (or o.tail of them, in o.tailTone or faded). A part figure is cut
-  // to its fraction of the five columns from the head's edge on (the arm and leg before it always
-  // shown), so a few people are never drawn as none and a cut figure still reads as one.
+  // drawn last in hunger's colour (or o.tail of them, in o.tailTone or faded). A part figure is
+  // drawn whole and dim, and lit to its fraction of the five columns from the head's edge on (the
+  // arm and leg before it always lit), so a few people are never drawn as none. (Item 1094: it was
+  // cut off there, and Raven asked why some are "cut in half".)
   function cfRow(n, unit, o = {}) {
     cfDefs();
     const head = CF_HEAD[o.head] ? o.head : "bare", tone = o.tone || "var(--class-1)", hunger = o.hungerTone || "var(--madder, var(--instab-hunger))";
@@ -65,7 +66,9 @@
       // a figure is hungry when its middle stands past the fed share of the row
       const inTail = hungryFigs > 0 && k + Math.min(1, per - k) / 2 > fedUpTo, col = inTail ? tailTone : tone;
       const fig = '<use href="#cf-' + head + '" style="fill:' + col + (inTail && fade ? ";opacity:0.38" : "") + '"/>';
-      g += w < CF_W ? '<svg x="' + x + '" y="0" width="' + w + '" height="' + CF_H + '" overflow="hidden">' + fig + "</svg>" : '<g transform="translate(' + x + ' 0)">' + fig + "</g>";
+      // (the two parts lie side by side, never one over the other, or a faded figure would read brighter where they met)
+      const rest = '<use class="cfdim" href="#cf-' + head + '" style="fill:' + col + (inTail && fade ? ";opacity:0.16" : "") + '"/>';
+      g += '<g transform="translate(' + x + ' 0)">' + (w < CF_W ? '<svg x="' + w + '" width="' + (CF_W - w) + '" height="' + CF_H + '" viewBox="' + w + " 0 " + (CF_W - w) + " " + CF_H + '" overflow="hidden">' + rest + '</svg><svg width="' + w + '" height="' + CF_H + '" overflow="hidden">' + fig + "</svg>" : fig) + "</g>";
     }
     const scale = o.scale || 2, label = cfNum(n) + (o.what ? " " + o.what : "") + (o.hungry >= 0.5 ? ", " + cfNum(o.hungry) + " below subsistence" : "");
     return '<svg class="cf" viewBox="0 0 ' + W + " " + CF_H + '" width="' + W * scale + '" height="' + CF_H * scale + '" shape-rendering="crispEdges" role="img" aria-label="' + esc(label) + '">' + g + "</svg>";
@@ -81,6 +84,15 @@
     return '<div class="cfrows' + (o.cls ? " " + o.cls : "") + '">' + rows.map(r =>
       '<div class="cfrow"' + (r.title ? ' title="' + esc(r.title) + '"' : "") + '><span class="cfw">' + (r.html || rich(r.name)) + "</span>" + cfRow(r.n, unit, r) + '<b class="cfn">' + cfNum(r.n) + "</b>" + (r.note ? '<small class="cfnote">' + r.note + "</small>" : "") + "</div>").join("") +
       '<p class="cfunit">' + esc(o.unitWords || cfUnitWords(unit)) + (o.note ? " " + esc(o.note) : "") + "</p></div>";
+  }
+  // What the marks mean, each beside a figure that wears it (item 1094). A unit of 1 has no part figures.
+  function cfKey(unit) {
+    const line = (n, o, words) => "<span>" + cfRow(n, 1, o) + "</span><span>" + words + "</span>";
+    return '<div class="cfkey">' + line(1, { head: "hat", tone: "var(--class-0)" }, "Tall hat: rulers, landlords and capitalists.") +
+      line(1, { head: "cap", tone: "var(--class-2)" }, "Cap: the working classes.") +
+      line(1, { head: "bare", tone: "var(--class-1)" }, "Bare head: small owners, traders, the unwaged.") +
+      line(1, { head: "cap", hungry: 1 }, "This colour: hungry, below subsistence.") +
+      (unit > 1 ? line(0.5, { head: "cap", tone: "var(--class-2)" }, "Partly dim: fewer than " + cfNum(unit) + " people.") : "") + "</div>";
   }
   // a class's row: its head mark and tone by where it stands in the order
   function cfClass(k, n, o = {}) {
