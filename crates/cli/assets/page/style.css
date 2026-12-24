@@ -1470,3 +1470,7 @@ svg.ic { filter: var(--mark-drop); }
 .figwin .rate6h, .figwin.ratewin .rate6 > div { grid-template-columns: 6.2em minmax(11em, 1fr) 8.5em 8em; } .figwin.ratewin .rate6 .row button { white-space: nowrap; }
 .figwin .rate6h, .figwin.ratewin .rate6 > div { grid-template-columns: 6.2em minmax(11em, 1fr) 10em 8em; } .figwin.ratewin .rate6 i { white-space: nowrap; }
 .figwin.ratewin .live > div { flex-wrap: wrap; gap: 0 0.6em; } .figwin.ratewin .live > div span { flex: 1 1 9em; }
+
+/* ==== Readability (items 995 to 999) ==== */
+/* (item 996) a card takes the focus itself so the first Tab lands inside it; it is not a control, so no ring */
+#card:focus, #side:focus { outline: none; }
