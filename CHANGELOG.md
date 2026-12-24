@@ -260,6 +260,17 @@ Tests: `tools/page/flows.js`, `a_goods_uses_come_to_what_the_market_asked`.
 - The bars under Want and Unrest stay inside the top bar at every window width and text size, and the lines beside the figures no longer slip out of place or run over them.
 - A great empire's figures no longer run off the end of the bar. When the row is full they are written short, 12.49M in place of 12,486,627, and on a small screen the whole row is set a little smaller.
 
+**Interface size (item 1091)**
+
+- Settings has an Interface size slider, under View. It sets text, buttons and windows from 80% up to twice their size, as far as the window has room, and leaves the map alone. It takes the place of the four text sizes, and a size you had picked is kept.
+- Reset stands beside the slider at any size but 100%.
+- On a screen wider than about 2200 dots, a 4K screen among them, the interface starts out larger, where it had stayed the size made for a smaller one.
+
+**The little people, whole (item 1094)**
+
+- A figure that stands for part of its number is drawn whole, with the missing part dim. It was cut off down the middle, which looked like a fault. This holds wherever people are counted: the top bar, the Classes page, Hegemony, movements and the dead of a war.
+- The People tooltip says how many people one figure stands for, and what the tall hat, the cap, the bare head, the colour of hunger and the dim part mean. It counts on the same scale as the top bar.
+
 ### Events
 
 **1001 to 1006: engine faults from the playtest of 24 December**
