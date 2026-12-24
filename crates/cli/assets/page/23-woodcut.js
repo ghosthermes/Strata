@@ -168,7 +168,7 @@
   function wcMill(reg, key) {
     const r = F.r[reg]; if (!r || r[0] !== 0 || !(r[8] > 0)) return "";
     const lord = Math.max(0, Math.min(16, Math.round(r[8] * 16)));
-    return woodcut("mill", { lord, pigment: wcInk("blue", "red", "orange"), say: "The lords already take " + pct(r[8]) + " of what is earned here: " + (lord === 0 ? "less than one sack in sixteen" : lord + (lord === 1 ? " sack" : " sacks") + " in sixteen") + ". The mill would keep one sack in sixteen of what the villages grind." },
+    return woodcut("mill", { lord, pigment: wcInk("blue", "red", "orange"), say: "The lords already take " + pct(r[8]) + " of what is earned here: " + (lord === 0 ? "less than one sack in sixteen" : "about " + lord + (lord === 1 ? " sack" : " sacks") + " in sixteen") + ". The mill would keep one sack in sixteen of what the villages grind." },
       key, "The lord's mill on the stream near " + world.regions[reg].name + ": of sixteen sacks at its door, " + (lord === 0 ? "none is" : lord === 1 ? "one is" : lord + " are") + " the lords'");
   }
   // the plan on its hoarding: the realm's line over its last years
@@ -221,6 +221,77 @@
     return woodcut("scales", { sacks, pigment: wcInk("red", "orange", "yellow"), say: "In your realm tools stand at " + t[2].toFixed(2) + " and grain at " + g[2].toFixed(2) + ", against the average good at 1.00. At equal prices the plough costs ten sacks of grain; at these it costs " + (n > 24.5 ? Math.round(n) + ", and twenty-four are drawn." : sacks + ".") },
       key, "The village scale: a plough in one pan and " + sacks + " sacks of grain in the other");
   }
+  // the preacher under the oak: how clearly the villages see their own case
+  function wcPreacher(reg, key) {
+    const r = F.r[reg]; if (!r || !(r[6] > 0)) return "";
+    const up = wcOf20(r[6]);
+    return woodcut("preacher", { up, pigment: wcInk("red", "orange", "yellow"), say: "Clarity among the villagers here stands at " + pct(r[6]) + ": of twenty listening, " + wcAre(up) + " on their feet." },
+      key, "A preacher under an oak near " + world.regions[reg].name + ", one arm out: of twenty listening on the slope, " + wcAre(up) + " standing");
+  }
+  // the strongroom: the share of all that is made in the region that is left as profit
+  function wcVault(reg, key) {
+    const r = F.r[reg]; if (!r || r[0] !== 1 || r[22] == null) return "";
+    const full = wcOf20(Math.max(0, r[22]));
+    return woodcut("vault", { full, pigment: wcInk("yellow", "orange", "green"), say: r[22] >= 0.005 ? "Of all that is made here, " + pct(r[22]) + " is left as profit after wages, interest and rent: of the twenty shelves, " + wcAre(full) + " stacked." : "After wages, interest and rent nothing is left here as profit, and the twenty shelves are bare." },
+      key, "The strongroom at " + world.regions[reg].name + ", its round door open: of twenty shelves " + wcAre(full) + " stacked with coin");
+  }
+  // the war chest: a coin for each in the realm's treasury
+  function wcChest(reg, key) {
+    const t = (F.seat || {}).treasury; if (!(typeof t === "number")) return "";
+    const n = Math.floor(t), coins = Math.max(0, Math.min(40, n));
+    return woodcut("chest", { coins, pigment: wcInk("yellow", "orange", "green"), say: n < 0 ? "Your treasury is " + (-n).toLocaleString() + " in debt. The chest is bare." : n === 0 ? "Your treasury is empty, and so is the chest." : "Your treasury holds " + n.toLocaleString() + ": " + (n > 40 ? "forty coins are drawn." : "a coin in the chest for each.") },
+      key, "The paymaster's table at " + world.regions[reg].name + ", " + (coins ? coins + (coins === 1 ? " coin" : " coins") + " in the chest" : "the chest empty") + " and the company drawn up to be paid");
+  }
+  // the commons shut: the lord's fence whole, and outside it those of the region who go short
+  function wcFenced(reg, key) {
+    const r = F.r[reg], short = r ? r[15] * r[2] : 0; if (!(short >= 1)) return "";
+    const head = cfUnit(short, 14);
+    return woodcut("commons", { fence: 1, down: 0, heads: Math.max(1, Math.round(short / head)), pigment: wcInk("red", "orange", "yellow"), say: "Hunger among the villagers here stands at " + pct(r[15]) + ". The crowd outside the fence is that share of the region's people, " + cfNum(head) + " to a head." },
+      key, "A new fence across the commons of " + world.regions[reg].name + ", the lord's rider and his sheep inside it, the hungry outside");
+  }
+  // the hedges coming down: how far the villages are organised
+  function wcHedges(reg, key) {
+    const r = F.r[reg]; if (!r || !(r[7] > 0)) return "";
+    const down = wcOf20(r[7]);
+    return woodcut("commons", { down, heads: 12, pigment: wcInk("red", "orange", "yellow"), say: "Organisation among the villagers here stands at " + pct(r[7]) + ": of twenty lengths of hedge, " + wcAre(down) + " down." },
+      key, "The hedge across the commons of " + world.regions[reg].name + ", " + down + " of its twenty lengths down, the villagers before it with spades and hooks");
+  }
+  // the machine shop: under capital, those who have work; under councils, those who have enough
+  function wcShop(reg, key) {
+    const r = F.r[reg]; if (!r) return "";
+    const clock = r[0] === 1, manned = wcOf20(clock ? r[10] : 1 - r[15]), bare = 20 - manned;
+    return woodcut("shop", { manned, clock: clock ? 1 : 0, pigment: wcInk("red", "orange", "yellow"), say: clock ? "Of every twenty wage workers here, " + (manned === 20 ? "all" : manned) + (manned === 1 ? " has" : " have") + " work, each at a lathe." : "Of every twenty commoners here, " + (bare === 0 ? "none lives" : bare === 1 ? "one lives" : bare === 20 ? "all live" : bare + " live") + " below enough. " + (bare ? "An empty lathe is drawn for " + (bare === 1 ? "that one." : "each of them.") : "Every lathe is drawn manned.") },
+      key, "The machine shop at " + world.regions[reg].name + (clock ? ", its clock at ten" : ", the banner over it") + ": " + manned + " of twenty lathes manned");
+  }
+  // the decree on the council house doors, and before the cordon the region's people by its unrest
+  function wcDecree(reg, key) {
+    const r = F.r[reg], up = r ? r[2] * r[4] : 0; if (!(up >= 1)) return "";
+    const head = cfUnit(up, 34);
+    return woodcut("decree", { heads: Math.max(1, Math.round(up / head)), pigment: wcInk("red", "orange", "yellow"), say: "Unrest here stands at " + pct(r[4]) + ". The crowd is that share of its people, " + cfNum(head) + " to a head." },
+      key, "The courthouse at " + world.regions[reg].name + " barred, a sealed decree on its doors, rifles across the steps and a crowd before them");
+  }
+  // the quay: the realm's tools a head, against those of the realms under capital
+  function wcQuay(reg, key) {
+    const mean = f => { let n = 0, t = 0; for (const r of F.r) if (f(r)) { n += r[2]; t += r[2] * r[3]; } return n > 0 ? t / n : 0; }, mine = mean(r => r[14]), theirs = mean(r => r[0] === 1 && !r[14]);
+    if (!(mine > 0) || !(theirs > 0)) return "";
+    const v = mine / theirs, own = wcOf20(v), f = x => x.toFixed(1);
+    return woodcut("quay", { own, pigment: wcInk("orange", "yellow", "green"), say: "Your realm has " + f(mine) + " tools a head, and the realms under capital " + f(theirs) + " on average. " + (v > 1.025 ? "You have the more, and all twenty crates are marked in colour." : "If theirs are twenty crates, " + (own === 0 ? "yours are less than one, and none is marked." : own === 20 ? "yours are twenty too, all marked in colour." : own === 1 ? "yours is the one marked in colour." : "yours are the " + own + " marked in colour.")) },
+      key, "A trading house's steamer at the quay of " + world.regions[reg].name + ", its agent with papers, and twenty crates of tools, " + own + " of them marked as the realm's own");
+  }
+  // the border by night: what the commune's working people live on, against your own
+  function wcBorder(reg, key) {
+    const n = (F.near || []).filter(n => n[1] === 2 && n[6] > 0).sort((a, b) => b[6] - a[6])[0]; if (!n || !(F.living > 0)) return "";
+    const w = Math.round(10 * n[6] / F.living), lit = Math.max(1, Math.min(20, w));
+    return woodcut("border", { lit, pigment: wcInk("yellow", "orange", "green"), say: "The working people of the " + F.pn[n[0]] + " live on " + n[6].toFixed(2) + " times what a person needs, and yours on " + F.living.toFixed(2) + ". If yours are ten lit windows, theirs are " + w + (w > 20 ? ", and twenty are drawn." : ".") },
+      key, "Your watchtower and wire by night, and over the river the " + F.pn[n[0]] + " with " + lit + " of twenty windows lit");
+  }
+  // the village street: how far the villages are organised, as doors shut to the riders
+  function wcDoors(reg, key) {
+    const r = F.r[reg]; if (!r || !(r[7] > 0)) return "";
+    const shut = wcOf20(r[7]);
+    return woodcut("doors", { shut, pigment: wcInk("red", "orange", "yellow"), say: "Organisation among the villagers here stands at " + pct(r[7]) + ": of twenty doors, " + wcAre(shut) + " barred." },
+      key, "Three riders in a village street near " + world.regions[reg].name + ", " + shut + " of its twenty doors barred to them");
+  }
   const WC_ASK = { "The assembly against the cadre": wcHall, "The assemblies want the plan": wcHall, "The congress asks you to the floor": wcHall, "The assemblies have rewritten the plan": wcHall, "Ringed by enemies": wcRing,
     "The banks call in their loans": wcRun, "A trust corners the market": wcTrust, "The skilled trades want a union of their own": wcApart, "The strong farms buy out the ruined": wcSold,
     "The villages march on the granary": wcGranary, "The march has reached the granary": wcGranary, "A lean year in the villages": wcFields, "A fat year": wcFields, "Shortages at the commons": wcFields,
@@ -229,7 +300,11 @@
     "A union drive at the works": wcGate, "The union wants a seat on the board": wcGate, "The blacklisted men are back": wcGate,
     "Pamphlets in the hostels": (reg, key) => wcPress(reg, key, true), "The thaw is running ahead of you": wcPress, "A sheet from over the border": wcPress,
     "The lord's mill": wcMill, "The plan was missed": wcBoard, "The false report has been found out": wcBoard, "A province rises against you": wcBarricade, "The lists have reached your desk": wcDesk,
-    "The townsmen ask for a market": wcMarket, "The bill has split the capital": wcClubs, "The delegates want better flats": wcFlats, "The scissors open": wcScales };
+    "The townsmen ask for a market": wcMarket, "The bill has split the capital": wcClubs, "The delegates want better flats": wcFlats, "The scissors open": wcScales,
+    "A preacher says the land was stolen": wcPreacher, "Investors want more": wcVault, "The war chest is empty": wcChest, "A lord has fenced the commons": wcFenced, "The hedges come down": wcHedges,
+    "A brigade asks for the banner": wcShop, "The owners work round the Ten-hour day": wcShop, "Rule by decree for the duration": wcDecree, "The decree outlasts the war.": wcDecree,
+    "A trading house asks for a quay": wcQuay, "The rulers ask for arms against the example": wcBorder, "They remember the names": wcDoors,
+    "The new delegates do not know the plan": wcHall, "They call the remission a custom": wcFields, "No strikes while the war lasts": wcOut, "The ban outlasts the war.": wcOut };
   // the cut at the head of a question card (09-danger.js dilHTML): none where no scene is drawn for it
   function wcAsk(p) { const f = WC_ASK[p.title]; try { return f ? f(p.region, "ask:" + p.title + "/" + p.region + "|" + F.y) : ""; } catch (e) { return ""; } }
   // for the page tests (tools/page/counted.js, share.js): cut a scene, draw a row, read the link

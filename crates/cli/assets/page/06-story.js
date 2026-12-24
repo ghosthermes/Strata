@@ -178,7 +178,7 @@
     afterDue.push({ key, reg, what, y: F.y + AFTER, unrest: r[4], hunger: r[15] });
   }
   // the run-up shown on a stop: the dated beats of the threads behind it, oldest first
-  function runupHTML(keys, reg) {
+  function runupHTML(keys, reg, told) {
     const ks = new Set(keys.filter(k => threads[k]));
     const gather = () => { const out = []; for (const k of ks) for (const b of threads[k].beats) if (F.y - b[0] <= RUNUP_YEARS) out.push(b); return out; };
     let bs = gather();
@@ -188,6 +188,8 @@
     const seen = new Set(); bs = bs.filter(b => !seen.has(b[2]) && seen.add(b[2]));
     // (a line that says the pressure eased, in the very year the order went, is taken back by the next)
     bs = bs.filter((b, i) => !(/^The pressure in .* has eased/.test(b[2]) && bs[i + 1] && bs[i + 1][0] === b[0])).slice(-5);
+    // (nor does the run-up open with the very news the card is about to tell)
+    if (told) bs = bs.filter(b => strip(b[2]) !== told);
     if (!bs.length) return "";
     return '<div class="runup"><h3>How it came to this</h3>' + bs.map(b => "<div><b>Y " + b[0] + "</b> " + rich(b[2]) + "</div>").join("") + "</div>";
   }
@@ -197,7 +199,9 @@
   function whoHTML(f, lead, brief) {
     if (!f) return "";
     const i = figIdx(f), deeds = i < 0 || brief ? [] : events.filter(e => e[4] && e[4].includes(i) && e[0] < F.y).slice(-2);
-    return '<div class="whoface">' + faceImg(f, true) + "<span><b>" + esc(f[0]) + "</b> " + esc(lead) + "<small>" + esc(cap1(f[4]) + ", aged " + Math.max(16, nowYear() - f[5]) + ".") + (deeds.length ? " Known for: " + esc([...new Set(deeds.map(deed))].join("; ")) + "." : "") + "</small></span></div>";
+    // (known for what names them; what you decided while they stood by was not their doing)
+    const by = (is, lead) => { const d = [...new Set(deeds.filter(is).map(deed))]; return d.length ? esc(lead + d.join("; ") + ".") : ""; };
+    return '<div class="whoface">' + faceImg(f, true) + "<span><b>" + esc(f[0]) + "</b> " + esc(lead) + "<small>" + esc(cap1(f[4]) + ", aged " + Math.max(16, nowYear() - f[5]) + ".") + by(e => e[3].includes(f[0]), " Known for: ") + by(e => !e[3].includes(f[0]), " Was present: ") + "</small></span></div>";
   }
   const cap1 = t => t ? t[0].toUpperCase() + t.slice(1) : "";
   // what is brewing: the open threads, most recent first, on the Realm overview
@@ -375,10 +379,10 @@
         const grave = dg[0].filter(d => {
           // (a debt near its limit stops the clock too: a default takes the realm's works, and orders can still be struck. Playtest 668)
           if (d[0] === "debt") return mayStop("debt", 0, true);
-          if (d[0] === "losing") return warRoom && mayStop("losing", 0);
-          if (d[0] !== "spent" || !dg[1].spentLast) return false;
-          if (warRoom) return mayStop("spent", 0, true);
-          alarm.spent = { on: false, y: -99 }; held.push(d); return false;
+          if (d[0] === "losing" && !dg[1].alone) return warRoom && mayStop("losing", 0);
+          if (!(d[0] === "losing" || d[0] === "spent" && dg[1].spentLast)) return false;
+          if (warRoom) return mayStop(d[0], 0, true);
+          alarm[d[0]] = { on: false, y: -99 }; held.push(d); return false;
         });
         if (grave.length) story.wy = F.y;
         for (const d of dg[0]) if (!grave.includes(d) && !held.includes(d)) toast("<b>" + esc(d[2]) + ".</b> " + rich(d[3](dg[1])), "warn");
@@ -387,11 +391,13 @@
     }
   }
   // ---------- dilemmas and crises: a pause always comes with something to do ----------
-  const BAD_UP = new Set(["unrest", "clarity", "organisation", "cadre privilege", "war weariness"]);
+  const BAD_UP = new Set(["unrest", "clarity", "organisation", "cadre privilege", "war weariness", "bread prices"]);
+  // (item 1032: dearer bread, idle hands and a split among the rulers were painted as gains)
+  const BAD_DOWN = new Set(["wages", "land", "people", "tools", "the front", "the bill", "rulers' unity", "hands at work", "militia"]);
   function fxHTML(list) {
     return '<span class="fx">' + list.map(f => {
       const m = f.match(/^(.*) ([+−])(.*)$/); if (!m) return '<span class="decree">' + esc(f) + "</span>";
-      const k = keyOf(m[1]), up = m[2] === "+", bad = BAD_UP.has(m[1]) ? up : !up && ["wages", "land", "people", "tools", "the front", "the bill"].includes(m[1]) ? true : false;
+      const k = keyOf(m[1]), up = m[2] === "+", bad = BAD_UP.has(m[1]) ? up : !up && BAD_DOWN.has(m[1]);
       return '<span class="' + (bad ? "up" : "down") + '">' + (k ? tt(k, m[1]) : esc(m[1])) + " " + m[2] + m[3] + "</span>";
     }).join("") + "</span>";
   }

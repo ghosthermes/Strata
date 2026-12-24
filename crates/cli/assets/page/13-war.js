@@ -226,7 +226,9 @@
     const key = w.since + ":" + w.a[0] + ":" + w.b[0], now = [w.sup[0][0], w.sup[1][0]], tr = willTrend(key, now), f = Math.round(sc * 100);
     const col = v => v <= 25 ? "red" : v <= 50 ? "orange" : "green";
     const arrow = (d, mine) => !d ? "" : ' <small class="' + ((d > 0) === mine ? "good" : "bad") + '" title="' + esc("since the year before") + '">' + (d > 0 ? "▲" : "▼") + Math.abs(d) + "</small>";
-    const side = (cls, label, names, i, extra) => '<div class="vside ' + cls + '"><small>' + label + '</small><b class="nm">' + names.map(p => esc(F.pn[p])).join(", ") + "</b>" +
+    // (one name fits the box: yours on your side, whoever leads on theirs, and how many stand beside)
+    const side1 = ns => { const at = ns.indexOf(s.polity), all = at > 0 ? [ns[at]].concat(ns.filter(p => p !== s.polity)) : ns; return '<span title="' + esc(all.map(p => F.pn[p]).join(", ")) + '"><span>' + esc(F.pn[all[0]]) + "</span>" + (all.length > 1 ? ' <small class="muted">+' + (all.length - 1) + "</small>" : "") + "</span>"; };
+    const side = (cls, label, names, i, extra) => '<div class="vside ' + cls + '"><small>' + label + '</small><b class="nm">' + side1(names) + "</b>" +
       '<div class="vwill"><span>' + tt("will to fight", "will") + '</span><div class="billbar"><b style="width:' + now[i] + "%;background:var(--" + col(now[i]) + ')"></b></div><b class="fig" style="color:var(--' + col(now[i]) + '-t)">' + now[i] + "</b>" + arrow(tr[i], i === 0) + "</div>" +
       '<div class="vrow"><span>dead</span><b class="fig">' + Math.round(w.dead[i]).toLocaleString() + "</b></div>" + extra + "</div>";
     const mob = F.mobil && F.mobil[6] ? F.mobil : null;
@@ -251,7 +253,11 @@
     // what a side gives if its will to fight runs out: the side declared on gives what was named
     const fold = who => {
       const f = w.fold[who], you = who === 0, declarer = you === iDeclared, flag = you ? 1 : 0;
-      const none = [you ? "nothing is forced: they hold no province of yours on the front to take" : "nothing is forced: you hold no province of theirs on the front to take", 0];
+      // (playtest, 24 Dec: this said only "nothing is forced", and a realm of one region that read it was
+      // annexed two years on. The engine waits for the front, `pick_prize`: say what it waits for, and what then)
+      const last = F.r.filter(r => r[1] === (you ? s.polity : them[0])).length <= 1;
+      const none = [you ? "the war goes on until their army holds land of yours or the war score is at −50. Then " + (last ? "your realm is annexed whole, and ends" : "a province of yours passes to them")
+        : "the war goes on until your army holds land of theirs or the war score is at +50. Then " + (last ? "their realm passes to you whole" : "a province of theirs passes to you"), flag];
       if (declarer) return f[0] < 0 ? none : f[1] ? [you ? "you give in. " + rn(f[0]) + " is all you hold, and your realm ends with it" : "they give in. " + rn(f[0]) + " is all they hold: it passes to you and their realm is gone", flag] : [(you ? "you give in: you are humbled, and " + rn(f[0]) + " passes to them" : "they give in: they are humbled, and " + rn(f[0]) + " passes to you") + (you ? ". You declared this war: losing it costs a province" : ". They declared this war: losing it costs them a province"), flag];
       if (goal & 32) return [you ? "you give in: your realm is annexed whole, and ends" : "they give in: their realm is annexed whole and passes to you", flag];
       if (goal & 1 && f[0] < 0) return none;
@@ -259,15 +265,16 @@
       return [(you ? "you give in: " : "they give in: ") + andList(parts) + (you ? ". It is what they declared for" : ". It is what you declared for"), flag];
     };
     const gives = w.give >= 0 ? [[rn(w.give) + " and its " + ppl(w.give) + " pass to them", 0]] : [];
-    let h = '<div class="war"><h3>' + (w.crisis > 0 ? "In crisis since year " + w.since : "At war since year " + w.since + " · " + warAge(w.age)) + '</h3><h2>' + them.map(p => esc(F.pn[p])).join(", ") + "</h2>" +
+    let h = '<div class="war"><h3>' + (w.crisis > 0 ? "In crisis since year " + w.since : "At war since year " + w.since + " · " + warAge(w.age)) + '</h3><h2>' + esc(F.pn[them[0]]) + "</h2>" +
       versusHTML(w, s, us, them, sc) +
       (us.length > 1 ? '<div class="muted">Beside you: ' + us.filter(p => p !== s.polity).map(p => esc(F.pn[p])).join(", ") + "</div>" : "") +
+      (them.length > 1 ? '<div class="muted">Beside them: ' + them.slice(1).map(p => esc(F.pn[p])).join(", ") + "</div>" : "") +
       '<div class="muted">' + (iDeclared ? "You declared this war " : "They declared this war ") + tt("war goal", goalWords(goal, iDeclared)) + ". " + rich(iDeclared ? "At the peace you can ask for that or anything lighter: up to " + goalWeight(goal) + "." : "While they have the front and the will, nothing lighter sends them home: " + goalWeight(goal) + ".") + "</div>";
     // (W5) the crisis before the shooting: both sides called up and paying, nobody fighting yet
     if (w.crisis > 0) {
       const months = Math.max(1, Math.ceil(w.crisis));
       h += '<div class="offer"><h3>' + tt("crisis", "The crisis") + " · " + months + " month" + (months === 1 ? "" : "s") + " to the shooting</h3><div>" + rich("Both armies are called up and paid, and nobody has fired. Allies may still be called. When the crisis runs out, a side far the weaker may back down; if neither does, the war begins.") + '</div><div class="decs answers">' +
-        warBtn('data-back="' + wi + '"', true, "Back down", "no shot fired", iDeclared ? [["you are humbled: your rulers' unity falls in every region", 0], ["the infamy you paid for your goal stays", 0], ["a truce", 1]] : [["you give what they came for: " + goalWords(goal, false).replace(/^to /, ""), 0], ["you are humbled", 0], ["no one dies", 1]]) +
+        warBtn('data-back="' + wi + '"', true, "Back down", "no shot fired", iDeclared ? [["you are humbled: your rulers' unity falls in every region", 0], ["the infamy you paid for your goal stays", 0], ["a truce", 1]] : [["they get their war goal: " + goalWords(goal, false), 0], ["you are humbled", 0], ["no one dies", 1]]) +
         "</div></div>";
     }
     if (w.offer) {
@@ -520,13 +527,16 @@
     const laid = who => text.split(/(?<=\.) /).slice(1).some(t => t.startsWith("The " + who + " ") && /^The .*? (must live under|was humbled before|became a subject of|must open its land|pays the) /.test(t));
     const theirs = laid(w.name), mine = laid(me);
     const names = ix => ix.map(i => world.regions[i].name).join(", ");
-    const out = won.length && !lost.length ? ["Won", "good"] : lost.length && !won.length ? ["Lost", "bad"] : gave > 0 ? ["Won", "good"] : gave < 0 ? ["Lost", "bad"] : theirs && !mine ? ["Won", "good"] : mine && !theirs ? ["Lost", "bad"] : ["No land changed hands", ""];
+    const taker = text.includes("The " + w.name + " was annexed whole by the ") ? text.split("The " + w.name + " was annexed whole by the ")[1].split(".")[0] : "";
+    const out = won.length && !lost.length ? ["Won", "good"] : lost.length && !won.length ? ["Lost", "bad"] : gave > 0 ? ["Won", "good"] : gave < 0 ? ["Lost", "bad"] : theirs && !mine ? ["Won", "good"] : mine && !theirs ? ["Lost", "bad"]
+      // (item 1033: beside an overlord who annexed them whole, the card said no land had changed hands)
+      : taker ? ["Annexed by the " + taker, ""] : ["No land changed hands", ""];
     const how = both ? "Neither side could carry it further" : gave > 0 ? "Their will to fight gave out" : gave < 0 ? "Your will to fight gave out" : end.by === "took" ? "You took their offer" : end.by === "put" ? "They signed your terms" : end.by === "gone" ? "Their realm is no more" : end.by === "turned" ? "Your front turned on its officers" : end.by === "theirs turned" ? "Their front turned on its officers" : end.by === "reign" ? "A new hand on your seat ends its wars" : w.led ? "Signed by the " + w.led + ", who led your side" : "Signed at the table";
     const months = Math.max(1, Math.round(w.age * 12)), n0 = x => Math.round(x).toLocaleString();
     const row = (k, v, tone) => "<div><span>" + k + '</span><b class="' + (tone || "") + '">' + v + "</b></div>";
     // what the peace carries beyond the fighting: the chronicle's sentences after its first
     const terms = text.split(/(?<=\.) /).slice(1);
-    const h = '<div class="warend"><h3>Paused · year ' + (F.y + 1) + "</h3><h2>" + esc("Peace with the " + w.name) + "</h2>" +
+    const h = '<div class="warend"><h3>Year ' + (F.y + 1) + "</h3><h2>" + esc("Peace with the " + w.name) + "</h2>" +
       '<div class="stats"><span class="badge ' + out[1] + '">' + esc(out[0]) + '</span><span class="badge">' + esc(how) + "</span></div>" +
       '<div class="live">' +
       (won.length ? row("Taken", '<span class="ins">' + esc(names(won)) + "</span>", "good") : "") + (lost.length ? row("Given up", '<span class="ins">' + esc(names(lost)) + "</span>", "bad") : "") +

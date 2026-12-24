@@ -26,7 +26,7 @@ text = A class with clout and organisation presses for the one law its creed wan
 
 [clout]
 voice = Engine
-text = A bill moves each year by the clout of every class for it, less the clout of those against, plus what you push. Clout comes from what a class holds (its share of the realm's buildings and land; what the realm itself holds is commanded by the ruling class), from what it has above bread, and from its numbers, as far as they are organised and see who rules them. A class reads a law through its own creed, and, as far as it does not yet see who rules it, through the creed of the order it lives under. A class with under a twentieth of the clout is marginal: its view is not counted. A cause that wants the law adds its weight.
+text = A bill moves each year by the pull of every class for it, less the pull of those against, plus what you push. A class pulls by its clout and by how strongly it leans, and an ally in your bloc by half as much again. Clout comes from what a class holds (its share of the realm's buildings and land; what the realm itself holds is commanded by the ruling class), from what it has above bread, and from its numbers, as far as they are organised and see who rules them. A class reads a law through its own creed, and, as far as it does not yet see who rules it, through the creed of the order it lives under. A class with under a twentieth of the clout is marginal: its view is not counted. A cause that wants the law adds its weight.
 
 [approval]
 voice = Engine
