@@ -194,7 +194,7 @@
   // the plane there, so on screen it stands upright and at its own size: item 428)
   function upright(ctx, x, y, draw, pad = 160) {
     if (!seen(x, y, pad)) return; ctx.save(); ctx.translate(x, y);
-    if (pjOn()) { if (!pjUpright(ctx, x, y)) { ctx.restore(); return; } } else if (FLIP) ctx.rotate(Math.PI);
+    if (pjOn()) { ctx.restore(); pjStand(ctx, x, y, draw); return; } else if (FLIP) ctx.rotate(Math.PI);
     draw(); ctx.restore();
   }
   // the plane point under a spot in the box, as a tile (or -1)
@@ -584,7 +584,7 @@
   // crosses, and steps every light through a few levels; the lantern moves only when the pointer
   // does, the sun only while the clock runs.
   const SEA_FS = `precision mediump float;
-uniform sampler2D uM, uN, uS, uY, uW, uG; uniform vec2 uRes, uOff, uP, uWH; uniform float uT, uCell, uDay, uSoft, uPR, uHa, uHd, uSph; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
+uniform sampler2D uM, uN, uS, uY, uW, uG; uniform vec2 uRes, uOff, uP, uWH; uniform vec3 uPs; uniform float uT, uCell, uDay, uSoft, uPR, uHa, uHd, uSph; uniform vec3 uSwell, uGlint, uShade, uL, uLamp, uDusk;
 varying vec2 v;
 float b2(vec2 a){ return fract(a.x * 0.5 + a.y * a.y * 0.75); }
 float bay(vec2 q){ q = mod(floor(q), 4.0); return b2(mod(q, 2.0)) + b2(floor(q / 2.0)) * 0.25 + 0.03; }
@@ -610,7 +610,12 @@ void main(){
   // (the dither and the hatching are counted from the land, not the screen, so they ride with the map when the view moves and do not crawl over it)
   vec2 ba = bp - floor(uOff); float d = bay(ba), dark = nt.g, day = uDay * (1.0 - dark); vec4 o = vec4(0.0);
   // the lantern under the pointer: how near, in four steps, and the way to it
-  vec2 pv = uP - c; float pn = clamp(1.0 - length(pv) / uPR, 0.0, 1.0), pl = floor(pn * pn * (3.0 - 2.0 * pn) * 4.0 + d * 0.8) / 4.0;
+  vec2 pv = uP - c;
+#ifdef SPH
+  // (on a projected map the way to the lantern is measured over the sphere, so its pool stays round where the unfolding bends: item 880)
+  if (uSph > 0.0 && dot(pv, pv) < 16.0 * uPR * uPR) pv *= length(uPs - texture2D(uG, (uv * uWH + 1.0) / (uWH + 2.0)).xyz) * uCell / (length(pv) + 0.001);
+#endif
+  float pn = clamp(1.0 - length(pv) / uPR, 0.0, 1.0), pl = floor(pn * pn * (3.0 - 2.0 * pn) * 4.0 + d * 0.8) / 4.0;
   float glow = floor(clamp(nt.r * 1.25, 0.0, 1.0) * 5.0 + d * 0.7) / 5.0, lift = 0.0, warm = 0.0;
   bool water = m.r > 0.03;
   // the season (seasonBuild): snow and sea ice in red, how far the leaves have turned or the grass dried in green, which of the two in blue, spring's green in alpha
@@ -857,7 +862,7 @@ void main(){
     gl.uniform1f(u("uCell"), cw * dpr / P); gl.uniform1f(u("uDay"), sun ? 0.5 : 1); gl.uniform1f(u("uSoft"), VIEW.soft ? 0.5 : 1); gl.uniform1f(u("uHa"), HATCH.a); gl.uniform1f(u("uHd"), HATCH.d);
     gl.uniform3fv(u("uLamp"), mx(c3("yellow"), c3("orange"), 0.4)); gl.uniform3fv(u("uDusk"), mx(c3("orange"), c3("red"), 0.25));
     // the lantern: where the pointer stands over the map, in the pass's blocks (far off when it is not over it)
-    const lp = lanternAt(); gl.uniform2f(u("uP"), lp ? lp[0] * dpr / P : -1e5, lp ? lp[1] * dpr / P : -1e5); gl.uniform1f(u("uPR"), LANTERN.r * dpr / P);
+    const lp = lanternAt(); gl.uniform3fv(u("uPs"), lp && lp[2] || [0, 0, 0]); gl.uniform2f(u("uP"), lp ? lp[0] * dpr / P : -1e5, lp ? lp[1] * dpr / P : -1e5); gl.uniform1f(u("uPR"), LANTERN.r * dpr / P);
     // the light comes from where the sun stands over the middle of the view: from the east in the
     // morning, high at noon, low from the west at evening, lower in the winter months; with day and
     // night off it leans a few degrees back and forth as the clock runs (Raven: "dynamic lighting
@@ -1150,7 +1155,8 @@ void main(){
     if (!pjOn()) return LANTERN.xy;
     const ll = pjScreenLL(LANTERN.xy[0], LANTERN.xy[1]); if (!ll || !PJ.ref) return null;
     const t = pjTile(pjLL(ll[0], ll[1])), q = pjNear(t[0], t[1], PJ.ref[0], PJ.ref[1]);
-    return [ox + q[0] * cw, oy + q[1] * chh];
+    const R = Math.sqrt(W * H / (4 * Math.PI)), P = pjLL(ll[0], ll[1]);
+    return [ox + q[0] * cw, oy + q[1] * chh, [P[0] * R, P[1] * R, P[2] * R]];
   }
   function lanternMove(xy) {
     LANTERN.xy = xy;
