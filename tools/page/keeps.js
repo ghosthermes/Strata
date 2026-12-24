@@ -6,6 +6,7 @@
 //   room     storage full or blocked: a notice that stays, and words that are true of each
 //   damaged  a save that cannot be read is passed over, said so, and never shown as "Y undefined"
 //   odd      a typed world number its own link can open, and a link cut short
+//   stranger a code from someone else cannot run a script of its own, and an honest one keeps its story whole
 //   drift    the card for a save that came back changed is left by its own buttons only
 const path = require('path');
 const { chromium } = require('playwright');
@@ -109,6 +110,21 @@ const PARTS = {
       await p.evaluate(v => { document.getElementById('seed').value = v; document.getElementById('reseed').click(); }, v); await p.waitForTimeout(200); await p.waitForSelector('#begin', { timeout: 120000, state: 'attached' });
       const got = await p.evaluate(() => [document.getElementById('seed').value, /world=(\d+)&/.exec(location.hash)]); check('world ' + v + ' becomes ' + want + ', in the box and in the link', got[0] === want && got[1] && got[1][1] === want, got);
     }
+    return [p];
+  },
+  async stranger(ctx) {
+    const p = await page(ctx); await begin(p); await months(p, 40); const d = dec(await p.evaluate(() => __strata.save()));
+    await open(p); await p.evaluate(c => __strata.load(c), enc(d)); const again = dec(await p.evaluate(() => __strata.save()));
+    check('an honest code keeps its open stories, its mood and its log', Object.keys(d.st.th).length > 0 && JSON.stringify([d.st, d.log]) === JSON.stringify([again.st, again.log]), [d.st, again.st]);
+    const bad = '<img src=x class=pwn onerror="window.PWN=1">';
+    for (const t of Object.values(d.st.th)) { t.title = bad; t.open = true; t.y = d.era + 4; t.beats = [[d.era + 3, 1, bad, 1], [bad, bad, bad, 1]]; if (t.face) t.face = t.face.map(x => typeof x === 'string' ? bad : x); }
+    d.st.ml = [[bad, bad, bad, bad], [d.era + 3, 1, bad, 1]];
+    await open(p); await p.evaluate(c => __strata.load(c), enc(d)); await p.evaluate(() => { document.getElementById('card').hidden = true; });
+    let words = 0, ran = 0; const look = async () => { const [w, r] = await p.evaluate(() => [(document.body.textContent.match(/<img src=x/g) || []).length, document.querySelectorAll('img.pwn').length + (window.PWN || 0)]); words += w; ran += r; };
+    for (const r of await p.$$eval('#rail [data-rail]', x => x.map(b => b.dataset.rail))) { await p.evaluate(r => strataPanel.open(...r.split(':')), r); await p.waitForTimeout(60); await look(); }
+    await p.evaluate(() => strataPanel.open('realm', 'overview')); const n = await p.$$eval('[data-ev]', x => x.length);
+    for (let i = 0; i < Math.min(n, 12); i++) { await p.evaluate(i => { const x = document.querySelectorAll('[data-ev]')[i]; if (x) x.click(); }, i); await p.waitForTimeout(60); await look(); await p.evaluate(() => { document.getElementById('card').hidden = true; }); }
+    check('a script hidden in a code is shown as words and never run', words > 0 && ran === 0, { words, ran });
     return [p];
   },
   async drift(ctx) {
