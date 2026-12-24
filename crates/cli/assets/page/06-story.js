@@ -10,6 +10,7 @@
   function snug() {
     const fr = $("frame"), u = parseFloat(fr.style.getPropertyValue("--fs")) * (parseFloat(fr.style.getPropertyValue("--uis")) || 1), n = fr.clientWidth / u;
     document.body.classList.toggle("snug", n < 85); document.body.classList.toggle("snugger", n < 74);
+    if (started && F && F.seat) renderTicker();
   }
   // The map box changes size whenever the bars around it do (a new ticker cell, a wrapped
   // top bar). Re-measure then, or the borders drift off the land they belong to.
