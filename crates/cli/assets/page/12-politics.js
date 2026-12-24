@@ -174,7 +174,7 @@
     if (fig[6] >= 0 && fig[6] <= year) { const im = g.getImageData(0, 0, Wd, Hd), d = im.data; for (let i = 0; i < d.length; i += 4) { const v = d[i] * 0.3 + d[i + 1] * 0.5 + d[i + 2] * 0.2; d[i] = v * 0.9 + 14; d[i + 1] = v * 0.85 + 12; d[i + 2] = v * 0.75 + 10; } g.putImageData(im, 0, 0); }
     const url = c.toDataURL(); faceCache.set(key, url); return url;
   }
-  const nowYear = () => F.mo ? F.y + 1 : F.y;
+  const nowYear = () => F.mo || F.d ? F.y + 1 : F.y;
   // `f` is a named person as the engine sends them
   function faceImg(f, big) { return f ? '<img class="face' + (big ? " big" : "") + '" alt="" src="' + faceURL(f, nowYear()) + '" title="' + esc(f[0] + ", " + f[4] + ", aged " + Math.max(16, nowYear() - f[5])) + '">' : ""; }
   // The three answers to a cause, each with its price and what follows. Nothing here is a roll:
@@ -284,7 +284,7 @@
   const BLOC_HELP = TEXT.help.bloc.text;
   function blocHTML(s) {
     const b = s.bloc, cl = s.clout || []; if (!b || !cl.length) return "";
-    const [legit, reach, gov, since] = b, fixed = b[6] || 1, now = F.mo ? F.y + 1 : F.y, wait = since + 2 > now + 1, full = gov.length - fixed >= 2;
+    const [legit, reach, gov, since] = b, fixed = b[6] || 1, now = F.mo || F.d ? F.y + 1 : F.y, wait = since + 2 > now + 1, full = gov.length - fixed >= 2;
     const word = a => a >= 0.2 ? ["content", "green"] : a >= -0.2 ? ["uneasy", "yellow"] : ["angry", "red"];
     return "<div><h3>" + tt("bloc", "The governing bloc") + qm("The governing bloc", BLOC_HELP) + "</h3>" +
       '<div class="meters">' + meter(tt("legitimacy", "legitimacy"), legit, C(legit >= 0.5 ? "green" : "orange"), pct(legit)) + "</div>" +
