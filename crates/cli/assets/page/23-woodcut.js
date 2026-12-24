@@ -154,28 +154,29 @@
   function wcGate(reg, key) {
     const r = F.r[reg]; if (!r || !(r[7] > 0)) return "";
     const worn = wcOf20(r[7]);
-    return woodcut("gate", { worn, pigment: wcInk("red", "orange", "yellow"), say: "Organisation here stands at " + pct(r[7]) + ": of twenty coming off the shift, " + wcAre(worn) + " wearing the union's colours." },
-      key, "The works' gate in " + world.regions[reg].name + " at the end of a shift: " + worn + " of twenty wear the union's colours");
+    return woodcut("gate", { worn, pigment: wcInk("red", "orange", "yellow"), say: "Organisation among the workers here stands at " + pct(r[7]) + ": of twenty coming off the shift, " + wcAre(worn) + " wearing the union's colours." },
+      key, "The works' gate in " + world.regions[reg].name + " at the end of a shift: " + worn + " of twenty " + (worn === 1 ? "wears" : "wear") + " the union's colours");
   }
   // the cellar press: how clearly they see their own case
-  function wcPress(reg, key) {
+  function wcPress(reg, key, hand) {
     const r = F.r[reg]; if (!r || !(r[6] > 0)) return "";
     const done = wcOf20(r[6]);
-    return woodcut("press", { done, pigment: wcInk("red", "orange", "yellow"), say: "Clarity here stands at " + pct(r[6]) + ": of twenty sheets on the line, " + wcAre(done) + " printed." },
-      key, "A cellar press in " + world.regions[reg].name + " by night: " + done + " of twenty sheets on the line are printed");
+    return woodcut(hand ? "copy" : "press", { done, pigment: wcInk("red", "orange", "yellow"), say: "Clarity among the working people here stands at " + pct(r[6]) + ": of twenty sheets on the line, " + wcAre(done) + (hand ? " copied out." : " printed.") },
+      key, (hand ? "A cellar in " + world.regions[reg].name + " by night, three copying by hand: " : "A press in " + world.regions[reg].name + ": ") + done + " of twenty sheets on the line are done");
   }
   // the lord's mill: the rulers' share of all that is earned in the region
   function wcMill(reg, key) {
-    const r = F.r[reg]; if (!r || !(r[8] > 0)) return "";
+    const r = F.r[reg]; if (!r || r[0] !== 0 || !(r[8] > 0)) return "";
     const lord = Math.max(0, Math.min(16, Math.round(r[8] * 16)));
-    return woodcut("mill", { lord, pigment: wcInk("blue", "red", "orange"), say: "The lords already take " + pct(r[8]) + " of what is earned here: " + (lord === 0 ? "less than one sack in sixteen" : lord + (lord === 1 ? " sack" : " sacks") + " in sixteen") + ". The mill's toll would be one more." },
-      key, "The lord's mill on the stream near " + world.regions[reg].name + ": of sixteen sacks at its door, " + lord + " are the lords'");
+    return woodcut("mill", { lord, pigment: wcInk("blue", "red", "orange"), say: "The lords already take " + pct(r[8]) + " of what is earned here: " + (lord === 0 ? "less than one sack in sixteen" : lord + (lord === 1 ? " sack" : " sacks") + " in sixteen") + ". The mill would keep one sack in sixteen of what the villages grind." },
+      key, "The lord's mill on the stream near " + world.regions[reg].name + ": of sixteen sacks at its door, " + (lord === 0 ? "none is" : lord === 1 ? "one is" : lord + " are") + " the lords'");
   }
   // the plan on its hoarding: the realm's line over its last years
   function wcBoard(reg, key) {
     const s = F.seat || {}, last = (s.series || []).slice(-12).map(x => Math.max(0, x[1])), top = Math.max(0, ...last); if (last.length < 3 || !(top > 0)) return "";
-    return woodcut("board", { bars: last.map(v => +(v / top).toFixed(2)), pigment: wcInk("red", "orange", "yellow"), say: "A column for each of the last " + last.length + " years of your realm's " + String(s.line).toLowerCase() + ". The coloured one is last year's: " + Math.round(last[last.length - 1]).toLocaleString() + (last[last.length - 1] >= top ? ", the highest of them." : ". The highest is " + Math.round(top).toLocaleString() + ".") },
-      key, "The plan on a hoarding by the works' road: " + last.length + " years of " + String(s.line).toLowerCase() + ", the last being drawn");
+    const line = String(s.line).toLowerCase() + (s.mode === 1 || s.mode === 3 ? " a head" : ""), now = Math.round(last[last.length - 1]), most = Math.round(top);
+    return woodcut("board", { bars: last.map(v => +(v / top).toFixed(2)), pigment: wcInk("red", "orange", "yellow"), say: "A column for each of the last " + last.length + " years of your realm's " + line + ". The coloured one is last year's: " + now.toLocaleString() + (now >= most ? ", the highest of them." : ". The highest is " + most.toLocaleString() + ".") },
+      key, "The plan on a hoarding by the works' road: " + last.length + " years of " + line + ", the last being drawn");
   }
   // a province risen: its people by its unrest, as an overturning counts them
   function wcBarricade(reg, key) {
@@ -189,7 +190,7 @@
     const r = F.r[reg]; if (!r || !(r[7] > 0)) return "";
     const open = wcOf20(r[7]);
     return woodcut("desk", { open, pigment: wcInk("red", "orange", "yellow"), say: "Organisation among the working people here stands at " + pct(r[7]) + ": of the bureau's twenty drawers, " + wcAre(open) + " open." },
-      key, "The lists on your desk by lamplight, and the bureau's cabinet behind: " + open + " of its twenty drawers stand open");
+      key, "The lists on your desk by lamplight, and the bureau's cabinet behind: " + open + " of its twenty drawers " + (open === 1 ? "stands" : "stand") + " open");
   }
   // the market: what the realm makes of each good against what it wants of it
   function wcMarket(reg, key) {
@@ -198,25 +199,26 @@
     return woodcut("market", { fill, pigment: wcInk("red", "orange", "yellow"), say: "A stall for each of the eight goods, stocked by the share your realm makes of what it wants. " + (under.length ? "It falls short on " + under.length + ", furthest on " + world.goods[under[0][1]].toLowerCase() + " (" + pct(under[0][0]) + " of what is wanted)." : "It makes enough of all eight.") },
       key, "The market square: eight stalls, one for each good, " + under.length + " of them short");
   }
-  // the bill: how far it has come from thrown out to law, as its own bar in Laws reads it
+  // the bill: where it stands between thrown out and passed, as its own bar in Laws reads it
   function wcClubs(reg, key) {
     const b = (F.seat || {}).bill; if (!b) return "";
-    const at = Math.max(0, Math.min(1, (b.progress + 0.5) / 1.5)), lit = wcOf20(at);
-    return woodcut("clubs", { lit, pigment: wcInk("yellow", "orange", "red"), say: "The bill has come " + pct(at) + " of the way from defeat to law: of twenty windows, " + wcAre(lit) + " lit." },
+    const lit = Math.max(1, Math.min(19, wcOf20((b.progress + 0.5) / 1.5)));
+    return woodcut("clubs", { lit, pigment: wcInk("yellow", "orange", "red"), say: "With no window lit the bill is defeated; with all twenty it passes. Now " + wcAre(lit) + " lit." },
       key, "Two clubs across a street in " + world.regions[reg].name + " past midnight, " + lit + " of their twenty windows lit, the street arguing below");
   }
   // the flats: how the cadre's middle lives against the commoners'
   function wcFlats(reg, key) {
     const mid = k => { const c = (F.cls || []).find(c => c[0] === k && c[9] && c[9][1] > 0); return c ? c[9][1] : 0; }, hi = mid(8), lo = mid(7) || mid(5); if (!(hi > 0) || !(lo > 0)) return "";
     const step = [0.25, 0.5, 1, 2, 5, 10, 20, 50].find(q => Math.max(hi, lo) / q <= 9) || 100, f = v => Math.max(1, Math.round(v / step));
-    return woodcut("flats", { high: f(hi), low: f(lo), pigment: wcInk("yellow", "orange", "blue"), say: "One storey is " + (step === 1 ? "" : step + " times ") + "what a person needs. The cadre live at " + hi.toFixed(2) + " times it in the new flats, the " + (mid(7) ? "commoners" : "workers") + " at " + lo.toFixed(2) + " in the old rows." },
+    return woodcut("flats", { high: f(hi), low: f(lo), pigment: wcInk("yellow", "orange", "blue"), say: "One storey is " + (step === 1 ? "" : step + " times ") + "what a person needs. Across your realm the middle of the cadre live at " + hi.toFixed(2) + " times the need, drawn as the new flats, and the middle of the " + (mid(7) ? "commoners" : "workers") + " at " + lo.toFixed(2) + ", drawn as the old rows." },
       key, "The new flats by the river, " + f(hi) + " storeys, seen from the old rows, " + f(lo));
   }
-  // the scissors: the price of tools against the price of grain, each against its usual price
+  // the scissors: the price of tools against the price of grain, each against the average good, as the market reckons it
   function wcScales(reg, key) {
     const m = (F.seat || {}).market || [], T = (world.goods || []).findIndex(g => /tool/i.test(g)), g = m[GRAIN()], t = m[T]; if (!g || !t || !(g[2] > 0) || !(t[2] > 0)) return "";
-    const n = 10 * t[2] / g[2], sacks = Math.max(1, Math.min(24, Math.round(n)));
-    return woodcut("scales", { sacks, pigment: wcInk("red", "orange", "yellow"), say: "Tools stand at " + t[2].toFixed(2) + " times their usual price and grain at " + g[2].toFixed(2) + ". What ten sacks of grain once bought now costs " + (n > 24.5 ? Math.round(n) + "; twenty-four are drawn." : sacks + ".") },
+    const n = 10 * t[2] / g[2]; if (n < 10.5) return "";   // (the blades are not open against the villages: no picture)
+    const sacks = Math.max(1, Math.min(24, Math.round(n)));
+    return woodcut("scales", { sacks, pigment: wcInk("red", "orange", "yellow"), say: "In your realm tools stand at " + t[2].toFixed(2) + " and grain at " + g[2].toFixed(2) + ", against the average good at 1.00. At equal prices the plough costs ten sacks of grain; at these it costs " + (n > 24.5 ? Math.round(n) + ", and twenty-four are drawn." : sacks + ".") },
       key, "The village scale: a plough in one pan and " + sacks + " sacks of grain in the other");
   }
   const WC_ASK = { "The assembly against the cadre": wcHall, "The assemblies want the plan": wcHall, "The congress asks you to the floor": wcHall, "The assemblies have rewritten the plan": wcHall, "Ringed by enemies": wcRing,
@@ -225,7 +227,7 @@
     "The works are out": wcOut, "Strikes the ban cannot reach": wcOut, "Arrivals at the gates": wcArrivals, "Warehouses full, buyers gone": wcGlut,
     "The war has gone on too long": wcFront, "A peace party meets in the open": wcFront, "The front is giving way": (reg, key) => wcFront(reg, key, true), "The front has turned": wcFront, "The assemblies want a say in the war": wcFront,
     "A union drive at the works": wcGate, "The union wants a seat on the board": wcGate, "The blacklisted men are back": wcGate,
-    "Pamphlets in the hostels": wcPress, "The thaw is running ahead of you": wcPress, "A sheet from over the border": wcPress,
+    "Pamphlets in the hostels": (reg, key) => wcPress(reg, key, true), "The thaw is running ahead of you": wcPress, "A sheet from over the border": wcPress,
     "The lord's mill": wcMill, "The plan was missed": wcBoard, "The false report has been found out": wcBoard, "A province rises against you": wcBarricade, "The lists have reached your desk": wcDesk,
     "The townsmen ask for a market": wcMarket, "The bill has split the capital": wcClubs, "The delegates want better flats": wcFlats, "The scissors open": wcScales };
   // the cut at the head of a question card (09-danger.js dilHTML): none where no scene is drawn for it

@@ -827,7 +827,8 @@
     },
     // A cellar press at night: twenty sheets hung to dry, d.done of them printed (how clearly the
     // people here see their own case, in twentieths). One pulls the bar, one folds.
-    press(B, d, rnd) {
+    copy(B, d, rnd) { WC_CUTS.press(B, d, rnd, true); },   // the same cellar before there is a press: three at a table, copying by hand
+    press(B, d, rnd, hand) {
       const lamp = [196, 34];
       const lit = (x, y, k = 1) => Math.exp(-(((x - lamp[0]) / 150) ** 2 + ((y - lamp[1] - 20) / 92) ** 2)) * k;
       B.begin().rect(0, 0, WB_W, 142, (x, y) => wcClamp(lit(x, y, 0.72) - 0.04, 0, 1), "hh");
@@ -848,6 +849,7 @@
       };
       const at = (r, k) => 222 + k * 19.6 - (r ? 0 : 0);
       for (const r of [0, 1]) { const y = 20 + r * 38; for (let x = 206; x < WB_W; x++) B.dot(x, Math.round(y + 3 * Math.sin((x - 206) / 214 * 3.14)) - 1, 0.95, 1, 0); for (let k = 0; k < 10; k++) sheet(at(r, k), Math.round(y + 3 * Math.sin((k + 0.5) / 10 * 3.14)), r * 10 + k); }
+      if (!hand) {
       // the hand press: feet, two cheeks, the crown, the screw and bar, the bed on its rails
       const px = 84;
       B.wash(20, 138, 210, 160, (t, x, y) => ((x - 100) / 80) ** 2 + ((y - 151) / 7) ** 2 < 1 ? 0 : t);
@@ -862,6 +864,17 @@
       // the one at the bar, and the one folding at the table
       wcStand(B, px + 104, 82, 8.2, Object.assign(wcLook(rnd), { hat: "cap", coat: 0.05 }), 1, -1, {});
       B.begin().line(px + 4, 78, px + 86, 88, 2.4, 1).halo(0).ell(px + 87, 88, 3, 3, 1).edge(0, 0, 0, 0); B.begin().line(px + 100, 98, px + 89, 89, 5, 0.1, "s").edge(1, -1, 0.95, 0);
+      } else {
+        // a long table under the lamp, three at it with pens
+        B.wash(14, 150, 214, 172, (t, x, y) => ((x - 114) / 100) ** 2 + ((y - 161) / 9) ** 2 < 1 ? t * 0.25 : t);
+        [[52, 88, "cap", 0.04], [112, 85, "bun", 0.5], [170, 89, "bare", 0.06]].forEach(([x, y, hat, coat]) => {
+          const k = Object.assign(wcLook(rnd), { hat, coat, lean: 0.25 }), s = 8.6; wcFacing(B, x, y, s, k, 1, 5);
+          B.begin().line(x + 1.6 * s, y + 2.6 * s, x + 2 * s, y + 4.4 * s, 1.1 * s, coat, k.rule).line(x + 2 * s, y + 4.3 * s, x + 0.9 * s, y + 4.7 * s, s, coat, k.rule).edge(1, -1, 1, 0).halo(0);
+        });
+        B.begin().poly([[24, 124], [198, 124], [210, 138], [10, 138]], (x) => wcClamp(1.05 - Math.abs(x - 170) / 260, 0, 1), "h").rect(10, 138, 210, 143, 0.1).edge(1, -1, 1, 0).halo(0); for (const x of [18, 196]) B.begin().rect(x, 143, x + 6, 168, 0.35, "v").edge(1, 0, 1, 0);
+        for (const x of [50, 110, 168]) { B.begin().poly([[x - 9, 126], [x + 9, 126], [x + 11, 135], [x - 9, 135]], 1).edge(0, 0, 0, 0); for (const q of [128, 130, 132]) B.line(x - 6, q, x + (q === 132 ? 0 : 6), q, 1, 0); B.line(x + 4, 132, x + 11, 121, 1.6, 0); B.begin().ell(x + 9, 126, 3, 2.4, 1).edge(0, 0, 0, 0); }
+        for (const x of [80, 140]) B.begin().rect(x - 3, 126, x + 3, 132, 0.1).rect(x - 2, 124, x + 2, 126, 1).edge(1, -1, 1, 0).halo(0);   // ink
+      }
       wcStand(B, 385, 86, 7.8, Object.assign(wcLook(rnd), { hat: "scarf", coat: 0.06 }), -1, -1, {});
       B.begin().rect(262, 128, 384, 132, 1).rect(262, 132, 384, 136, 0.1).edge(-1, -1, 1, 0).halo(0); for (const x of [268, 374]) B.begin().rect(x, 136, x + 5, 170, 0.35, "v").edge(-1, 0, 1, 0);
       for (const [x, h] of [[272, 15], [298, 9], [324, 19]]) { B.begin().rect(x, 128 - h, x + 21, 128, (a, y) => y % 2 ? 1 : 0.25).edge(0, 0, 0, 0).halo(0); B.rect(x + 1, 128 - h, x + 20, 130 - h, 1); }
