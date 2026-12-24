@@ -38,6 +38,17 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
       front: diff('front', { dead: 900, head: 100 }, { dead: 1900, head: 100 }),
       arrivals: diff('arrivals', { came: 900, head: 100 }, { came: 1900, head: 100 }),
       glut: diff('glut', { full: 6 }, { full: 15 }),
+      gate: diff('gate', { worn: 6 }, { worn: 14 }),
+      press: diff('press', { done: 6 }, { done: 14 }),
+      copy: diff('copy', { done: 6 }, { done: 14 }),
+      mill: diff('mill', { lord: 3 }, { lord: 7 }),
+      board: diff('board', { bars: [0.5, 0.7, 1] }, { bars: [0.5, 1, 0.7] }),
+      barricade: diff('barricade', { risen: 900, head: 100 }, { risen: 2200, head: 100 }),
+      desk: diff('desk', { open: 6 }, { open: 14 }),
+      market: diff('market', { fill: [1, 1, 1, 1, 1, 1, 1, 1] }, { fill: [1, 0.4, 1, 1, 1, 1, 1, 1] }),
+      clubs: diff('clubs', { lit: 6 }, { lit: 14 }),
+      flats: diff('flats', { high: 8, low: 3 }, { high: 5, low: 4 }),
+      scales: diff('scales', { sacks: 8 }, { sacks: 15 }),
       sold: diff('sold', { t: [0.8, 1.3, 2.0] }, { t: [0.4, 1.3, 2.0] }),
     };
   });
@@ -57,9 +68,16 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   if (A.reg >= 0) ok(/class="woodcut"/.test(A.run) && /in 100 of a year/.test(A.run) && /class="woodcut"/.test(A.trust) && /Of ten works/.test(A.trust), 'a bank run and a trust open on their cuts, captioned with the region\'s figures');
   else console.log('skip the frame has no credit figures on this build: the question cuts are not drawn');
   // (item 949) and every other question that has a scene: cut where its figure stands, silent where it does not
-  const M = await p.evaluate(() => { const F = window.__strata.frame(), out = {}; for (const t of ['The villages march on the granary', 'A lean year in the villages', 'The works are out', 'Arrivals at the gates', 'Warehouses full, buyers gone', 'The front is giving way']) { const got = F.r.map((r, i) => STRATA_BENCH.wcAsk(t, i).replace(/src="[^"]*"/, '')); out[t] = [got.filter(h => /class="woodcut"/.test(h) && /<figcaption>[^<]+\.<\/figcaption>/.test(h) && !/NaN|undefined/.test(h)).length, got.filter(h => h === '').length, got.length]; } return out; });
+  const M = await p.evaluate(() => { const F = window.__strata.frame(), out = {}; for (const t of ['The villages march on the granary', 'A lean year in the villages', 'The works are out', 'Arrivals at the gates', 'Warehouses full, buyers gone', 'The front is giving way', 'A union drive at the works', 'Pamphlets in the hostels', 'The lord\'s mill', 'The plan was missed', 'A province rises against you', 'The lists have reached your desk', 'The townsmen ask for a market', 'The bill has split the capital', 'The delegates want better flats', 'The scissors open']) { const got = F.r.map((r, i) => STRATA_BENCH.wcAsk(t, i).replace(/src="[^"]*"/, '')); out[t] = [got.filter(h => /class="woodcut"/.test(h) && /<figcaption>[^<]+\.<\/figcaption>/.test(h) && !/NaN|undefined/.test(h)).length, got.filter(h => h === '').length, got.length]; } return out; });
   for (const t in M) ok(M[t][0] + M[t][1] === M[t][2], `"${t}": ${M[t][0]} regions of ${M[t][2]} have the figure and open on a cut, the rest on none`);
   ok(M['A lean year in the villages'][0] > 0 && M['The villages march on the granary'][0] > 0, 'the harvest and the granary are cut from the start');
+  for (const t of ['The lord\'s mill', 'The townsmen ask for a market', 'Pamphlets in the hostels']) ok(M[t][0] > 0, `"${t}" has its figures from the start`);
+  // (items 1013, 1017, 1018) three that wait on a state of the realm: put it in the frame and read the caption
+  const Z = await p.evaluate(() => { const F = window.__strata.frame(), s = F.seat, reg = s.region, say = t => (STRATA_BENCH.wcAsk(t, reg).match(/<figcaption>(.*)<\/figcaption>/) || [])[1] || ''; const was = [s.series, s.bill, F.cls]; s.series = [[1, 100], [2, 200], [3, 150]]; s.bill = { progress: 0.25 }; F.cls = [[8, 1, 1, 1, 1, 0, [], [], 0, [5, 8, 20]], [7, 1, 1, 1, 1, 0, [], [], 0, [1, 2, 4]]]; const out = [say('The plan was missed'), say('The bill has split the capital'), say('The delegates want better flats')]; [s.series, s.bill, F.cls] = was; const T = 4, G = 0, pr = [s.market[T][2], s.market[G][2]]; s.market[T][2] = 1.2; s.market[G][2] = 0.8; out.push(say('The scissors open')); s.market[T][2] = 0.8; out.push(say('The scissors open')); [s.market[T][2], s.market[G][2]] = pr; return out; });
+  ok(/last 3 years/.test(Z[0]) && /last year's: 150\. The highest is 200\./.test(Z[0]), 'the plan on its hoarding reads the realm\'s last years: ' + Z[0]);
+  ok(/Now 10 are lit/.test(Z[1]), 'the clubs are lit as far as the bill has come: ' + Z[1]);
+  ok(/it costs 15\./.test(Z[3]) && Z[4] === '', 'the scissors are drawn where they stand open, and not where they do not: ' + Z[3]);
+  ok(/8\.00/.test(Z[2]) && /2\.00/.test(Z[2]), 'the flats stand as high as each lives: ' + Z[2]);
   ok(A.none === '', 'a question with no scene, or a region with no figures, is not cut');
   ok(/^#|^rgb/.test(A.ink), 'the pigment is one of the pack\'s inks');
   ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
