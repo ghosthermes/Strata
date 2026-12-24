@@ -282,7 +282,8 @@
     // (item 266: what is already brewing at the start is read before the first frame, so the
     // Overview opens whole instead of growing a block on the first day)
     $("begin").onclick = () => { feedThreads([]); started = true; madeRest(); $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); claimSave(); eraKept = era; save(); plogStart("new"); };
-    $("reseed").onclick = () => { const typed = Math.max(1, +$("seed").value || 1); seed = typed !== seed ? typed : rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
+    $("reseed").onclick = () => { const typed = Math.min(1e9, Math.max(1, Math.floor(+$("seed").value) || 1));   // (a whole number up to a thousand million: what a world's link can carry)
+      seed = typed !== seed ? typed : rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
     $("loadbtn").onclick = saveCard;
     $("aboutbtn").onclick = aboutCard;
