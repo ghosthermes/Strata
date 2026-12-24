@@ -886,6 +886,78 @@ The same mix-up ran the other way. Every button on an opening ("Aid it", "Lift e
 - One animation no longer raises a script error when a realm falls in the moment before its treasury figure rolls.
 - Page only. Test `tools/page/dealbutton.js`.
 
+**Items 1010 to 1019: ten more pictures, for the questions met most**
+
+Which questions come up was counted over 96 simulated reigns (`cargo run --release --example questions`), and the most frequent ones that had no picture now open on one. Each scene has its own subject and is drawn from figures the page already has.
+
+- **1010 The works' gate**: a union drive, a seat on the board, the blacklisted men back. Of twenty coming off the shift, how many wear the union's colours.
+- **1011 The cellar press**: the thaw, a sheet from over the border. Sheets printed by how clearly people see their own case. Pamphlets in the hostels shows the same cellar with three copying by hand.
+- **1012 The lord's mill**: the lords' share of what is earned there, in sixteen sacks.
+- **1013 The plan on its hoarding**: the plan missed, the false report found out. A column for each of the last years.
+- **1014 The barricade**: a province rises. A head for each share of those in the streets.
+- **1015 The lists on the desk**: a bureau's twenty drawers, open by how far the working people are organised.
+- **1016 The market**: a stall for each of the eight goods, stocked by the share the realm makes of what it wants.
+- **1017 The two clubs**: a bill splitting the capital. Twenty windows, lit by where the bill stands between defeat and passing.
+- **1018 The flats by the river**: the cadre's living against the commoners', in storeys.
+- **1019 The scissors**: a plough against the sacks of grain it costs at today's prices, drawn where tools are the dearer.
+
+Three older scenes were worked over after a look at all of them side by side: the strike's works have brick, pilasters and window frames; the trust's yard is paved and shaded; the farms for sale have people and sheaves in them.
+
+On a short window (item 986) the picture was squeezed to 240 pixels without smoothing, which broke its lines. It is now 280 wide and smoothed.
+
+Page only: no engine change, no titles changed, each picture cut once and kept. The captions had a second review; six were corrected. Checks: tools/page/counted.js.
+
+**The tutorial's boxes find room (items 1020, 1021)**
+
+- A box with no clear place beside its part goes to the nearest clear place on the screen. "What needs you" had covered the Movements list when troubles stood under the clock.
+- The Pages box keeps off the year's closing card.
+- When a card opens over the part a box speaks of, the box goes at once. It had hung over an event's first lines for half a second. A box shut that way before it could be read comes back later.
+
+**The Books' forecast counts the claim on a hoard (item 1022)**
+
+- "A year from now" takes off what those around the seat will claim when the year closes, and the claim has its own row. A Directorate with 2,204 in hand had been promised 2,686, though 573 had been claimed the year before.
+- A single level reads "1 level raised".
+
+**Owners under the councils**
+- Under the councils and a Directorate the Build page heads the owners' last works "Left by former owners", where it said "The owners' building". (1025)
+- The War page names who leads the other side in its heading, with their allies on a line of their own. Eight names had filled it. (1026)
+- A realm of one region is warned, with the clock stopped, when a front of its own is half lost. The warning had waited on the war score, which stays too low until land is taken, and such a realm has only the land it stands on. In four test wars, the two that ended a realm came without warning. They are now told 9 and 21 months ahead. (1027)
+
+- The pacing test puts a stop down to the year the clock stands in. A stop at the turn of the year could be counted to the year before, which failed a pull request by timing alone. A crowded year now names its stops. (1028)
+
+- The Home Goods movement no longer asks for Protectionism under the words "Every gate open and every thing for sale". (1029)
+
+- When a war is being lost, the warning lists only what helps in it, and its first button opens the War page. It had offered newsfeeds to buy and virgin land to plough, with the way to peace below them. (1030)
+- A realm annexed at a war's end is remembered as the Fallen. A reign of ten years or more that ends with unrest at 40% or higher can be remembered as the Restless Years. Both could be called the Quiet Years. (1031)
+
+- An answer's cost is red where it hurts: dearer bread, fewer hands at work, a weaker militia and a split among the rulers were green. (1032)
+- When an ally annexes the realm you were both fighting, the peace card says who took it. It had said "No land changed hands". (1033)
+- The lord's mill says "about 1 sack in sixteen" beside the lords' 5%. (1034)
+
+**Items 1035 to 1044: nine more pictures, and three recut**
+
+54 of the 56 questions now open on a picture. The two left out are the general strike, whose figure never shows every hand out, and the raiders of a collapsed realm.
+
+- **1035 The preacher under the oak**: of twenty listening, those on their feet, by how clearly the villages see their own case.
+- **1036 The strongroom**: investors want more. Twenty shelves, stacked by the share of all that is made there that is left as profit.
+- **1037 The war chest**: a coin in it for each in the treasury, up to forty.
+- **1038 The commons**: the lord's new fence, with the hungry outside it; or his hedge, down by how far the villages are organised.
+- **1039 The machine shop**: twenty lathes, under the clock (the Ten-hour day) manned by those who have work, or under the banner (the brigade) by those who have enough to live on.
+- **1040 The decree**: the courthouse shut behind a cordon, and before it the share of the people that unrest counts.
+- **1041 The quay**: twenty crates of tools, coloured by the realm's tools a head against those of the realms under capital.
+- **1042 The border by night**: the commune over the river, its windows lit by what its working people live on against yours.
+- **1043 The village street**: twenty doors, barred by how far the villages are organised.
+- **1044 Recut**: the harvest's hungry stand clear on pale ground, the front has searchlights and smoke over it, and the barricade's street has a dark side and a lit one.
+
+The rotated delegates, the lean-year remission and the two questions about the wartime ban on strikes open on scenes already drawn (the strikers' only while hands are out).
+
+Page only: no engine change, no titles changed, each picture cut once and kept. The captions had a second review. Checks: tools/page/counted.js.
+
+- The warning that a realm is close to default goes to the Books. It had offered six things to buy, and told you to ease your levers, which lowers the take the limit follows. (1045)
+- At the Largest text size the year's closing card no longer covers the first letters of the news. On a small screen with a page open there is no room for both, so the card goes first and the news is kept on the Legends page. (1046)
+- A province's name is written whole on the Realm page; the seat's badge goes under it when both do not fit. (1047)
+- A warning card gives the year on the clock, and so does a rising's card after 1 January. In January they had given the year before. (1048)
+
 ### Pacing and balance
 
 **A great question always stops the clock; a lesser one cannot lapse unseen (item 561; playtest faults 673, 674)**
