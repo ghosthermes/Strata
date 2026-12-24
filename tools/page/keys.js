@@ -29,7 +29,9 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     await p.keyboard.press('Escape'); await p.waitForTimeout(150);
     check('shut, the menu gives the focus back to its button', (await at()).id === 'menubtn', await at());
     await p.keyboard.press('Enter'); await p.focus('#m-view'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
-    for (const [k, v] of [['uis', '1.15'], ['calm', '1']]) {
+    await p.focus('#vw-uis'); for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight'); await p.waitForTimeout(250);
+    check('the arrow keys move the interface size, and keep the focus', await p.evaluate(() => document.activeElement.id === 'vw-uis' && JSON.parse(localStorage.getItem('strata-view')).uis === 1.15), await at());
+    for (const [k, v] of [['calm', '1']]) {
       await p.focus('[data-vw="' + k + '"][data-v="' + v + '"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(250);
       const f = await at(); check('choosing ' + k + ' by key takes, and keeps the focus', f.v === k + v && await p.evaluate(([k, v]) => String(JSON.parse(localStorage.getItem('strata-view'))[k]) === v, [k, v]), f);
     }

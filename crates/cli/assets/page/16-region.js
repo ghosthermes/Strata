@@ -523,7 +523,7 @@
   // a whole figure as the bar writes it now; a figure that rolls (28-juice.js) is written the same way
   const tickFig = x => tickShort !== tickRoom() || Math.abs(x) < 10000 ? Math.round(x).toLocaleString() : Math.abs(x) >= 1e6 ? (x / 1e6).toFixed(2) + "M" : (x / 1000).toFixed(1) + "k";
   function fitTicker() {
-    const tk = $("ticker"), over = () => tk.scrollWidth > tk.clientWidth + 1;
+    const tk = $("ticker"), over = () => tk.scrollWidth > tk.clientWidth + 1 || (tk.lastElementChild && tk.lastElementChild.getBoundingClientRect().right > tk.getBoundingClientRect().right + 0.5);
     tk.classList.remove("tight", "tighter", "tightest"); tk.style.removeProperty("--tkz");
     for (const c of ["tight", "tighter", "tightest"]) if (over()) tk.classList.add(c);
     if (started && over() && tickShort !== tickRoom()) { tickShort = tickRoom(); return true; }

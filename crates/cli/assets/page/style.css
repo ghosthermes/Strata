@@ -1657,8 +1657,8 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
 .figwin.ratewin .live { grid-template-columns: repeat(3, minmax(0, 1fr)); } .figwin.ratewin .rate6 > div > .rbadge { letter-spacing: -0.02em; padding: 0.15em 0.2em; }
 .figwin .rate6h, .figwin.ratewin .rate6 > div { grid-template-columns: 6.8em minmax(11em, 1fr) 10em 8em; }
 
-/* a setting on a slider: its name, the slider, what it stands at, and the way back (item 1092) */
-.row.vslide { align-items: center; flex-wrap: nowrap; } .row.vslide input[type=range] { flex: 1 1 auto; min-width: 8em; } .row.vslide output { min-width: 9em; } .row.vslide [hidden] { display: none; }
+/* a setting on a slider: its name, the slider, what it stands at, and the way back (items 1091 and 1092) */
+.row.vslide { align-items: center; flex-wrap: nowrap; } .row.vslide input[type=range] { flex: 1 1 0; width: 0; min-width: 5em; } .row.vslide > .muted { flex: none; width: 9em; } .row.vslide output { flex: none; width: 8em; } .row.vslide [hidden] { display: none; }
 /* what comes in and what goes out, good by good (items 525 and 529) */
 #card > .figwin.flowwin { width: min(52em, 94vw); max-width: none; }
 .flowwin .flscroll { overflow-x: auto; } .flowwin table.goods.flows { font-size: 0.85em; } .flowwin table.goods .fig { color: var(--yellow-t); }
