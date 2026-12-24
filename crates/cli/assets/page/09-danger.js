@@ -28,7 +28,7 @@
   }
   function dangerCard(hit, t) {
     const s = F.seat, re = new RegExp(hit.map(d => d[4].source).join("|"), "i");
-    let h = '<div class="danger"><h3>Paused · year ' + F.y + " · " + esc(F.pn[s.polity]) + "</h3>";
+    let h = '<div class="danger"><h3>Year ' + F.y + " · " + esc(F.pn[s.polity]) + "</h3>";
     for (const d of hit) h += "<h2>" + esc(d[2]) + "</h2>" + (d[0] === "losing" || d[0] === "spent" ? runupHTML(Object.keys(threads).filter(k => /^war:/.test(k) && F.wars.some(w => w.mine && (w.a.concat(w.b)).includes(+k.slice(4)))), -1) : "") + "<div>" + rich(d[3](t)) + ' <span class="muted">' + rich(d[5]) + "</span></div>";
     h += "<h3>What you can do</h3>";
     if (s.pending && s.pending.answer < 0) h += dilHTML(s.pending, true);
@@ -71,7 +71,7 @@
   }
   function risingCard(c) {
     const [id, kind, reg, name, leader, rung, str, g, line, why, want, buy] = c;
-    let h = '<div class="danger"><h3>Paused · year ' + (F.mo ? F.y + 1 : F.y) + " · " + esc(world.regions[reg].name) + "</h3>" + wcStrike(c, "cause:" + kind + "/" + reg + "|" + F.y) + "<h2>" + esc(name) + " has risen</h2>" + whoHTML(c[17], "leads it.") + runupHTML(["cause:" + kind + "/" + reg], reg) + "<div>" + rich("It grew out of " + why + ". It wants " + want + ". A rising drives unrest up every month and teaches people to organise; after about a year it burns out and starts again from a petition, angrier.") + "</div>";
+    let h = '<div class="danger"><h3>Year ' + (F.mo ? F.y + 1 : F.y) + " · " + esc(world.regions[reg].name) + "</h3>" + wcStrike(c, "cause:" + kind + "/" + reg + "|" + F.y) + "<h2>" + esc(name) + " has risen</h2>" + whoHTML(c[17], "leads it.") + runupHTML(["cause:" + kind + "/" + reg], reg) + "<div>" + rich("It grew out of " + why + ". It wants " + want + ". A rising drives unrest up every month and teaches people to organise; after about a year it burns out and starts again from a petition, angrier.") + "</div>";
     h += '<div class="row beginrow"><button id="tocause" aria-pressed="true">Answer it</button><button id="goon2">Carry on</button></div>';
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't pause for risings again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
@@ -90,10 +90,12 @@
     const decs = s.decisions;
     const wars = Object.keys(threads).filter(k => /^war:/.test(k) && threads[k].y === F.y);
     const who = e[4] && e[4].length ? figures[e[4][0]] : null, foe = e[2] === 20 ? wars.find(k => e[3].includes(F.pn[+k.slice(4)])) || wars[0] : null;
-    let h = '<div><h3>Paused · year ' + e[0] + " · " + esc(g.name) + "</h3>" + (e[2] === 11 ? wcOverturn(reg, "overturn:" + reg + "|" + e[0]) : "") + "<h2>" + title + "</h2>" + whoHTML(who, e[2] === 20 ? "commands the war." : "is at the head of it.") + runupHTML(foe ? [foe] : ["strain:" + reg], foe ? -1 : reg) + "<div>" + rich(strip(e[3])) + "</div>";
+    let h = '<div><h3>Year ' + e[0] + " · " + esc(g.name) + "</h3>" + (e[2] === 11 ? wcOverturn(reg, "overturn:" + reg + "|" + e[0]) : "") + "<h2>" + title + "</h2>" + whoHTML(who, e[2] === 20 ? "commands the war." : "is at the head of it.") + runupHTML(foe ? [foe] : ["strain:" + reg], foe ? -1 : reg, strip(e[3])) + "<div>" + rich(strip(e[3])) + "</div>";
     lookBack(foe || "strain:" + reg, reg, gave ? "the war ended" : ringed(e) ? "the ring closed" : e[2] === 20 ? "the war began" : title.toLowerCase());
-    if (F.sel && !gave) h += '<div class="readout">' + rich("Why: " + F.sel.readout) + "</div>";
+    const war = foe && !ringed(e) && !gave;   // (a war is answered on its own page: wages and enclosures do not send an army home)
+    if (F.sel && !gave && !war) h += '<div class="readout">' + rich("Why: " + F.sel.readout) + "</div>";
     if (gave) h += '<div class="muted">' + rich("The war is over and a truce of five years stands. A will to fight that reaches zero ends a war this way: the War page shows the figure and what wears it down.") + '</div><div class="row"><button id="tolev">Open the War page</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
+    else if (war) h += '<div class="row beginrow"><button id="tolev" aria-pressed="true">Open the War page</button><button id="goon2">Carry on</button></div>';
     else {
     h += "<h3>What you can do</h3>";
     if (s.pending) h += dilHTML(s.pending, true);
@@ -104,7 +106,7 @@
     }
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't pause for this kind of news again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
     $("card").hidden = false; $("card").innerHTML = h;
-    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = gave ? "war" : leverHome(F.seat.levers[0][0]); showTab("realm"); };
+    $("tolev").onclick = () => { $("card").hidden = true; subSel.realm = gave || war ? "war" : leverHome(F.seat.levers[0][0]); showTab("realm"); };
     $("goon2").onclick = () => { $("card").hidden = true; play(); };
     for (const b of $("card").querySelectorAll("[data-mute]")) b.onclick = () => { newsMute[e[2]] = F.y + +b.dataset.mute; $("card").hidden = true; play(); };
   }

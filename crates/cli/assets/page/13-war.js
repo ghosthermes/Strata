@@ -226,7 +226,9 @@
     const key = w.since + ":" + w.a[0] + ":" + w.b[0], now = [w.sup[0][0], w.sup[1][0]], tr = willTrend(key, now), f = Math.round(sc * 100);
     const col = v => v <= 25 ? "red" : v <= 50 ? "orange" : "green";
     const arrow = (d, mine) => !d ? "" : ' <small class="' + ((d > 0) === mine ? "good" : "bad") + '" title="' + esc("since the year before") + '">' + (d > 0 ? "▲" : "▼") + Math.abs(d) + "</small>";
-    const side = (cls, label, names, i, extra) => '<div class="vside ' + cls + '"><small>' + label + '</small><b class="nm">' + names.map(p => esc(F.pn[p])).join(", ") + "</b>" +
+    // (one name fits the box: yours on your side, whoever leads on theirs, and how many stand beside)
+    const side1 = ns => { const at = ns.indexOf(s.polity), all = at > 0 ? [ns[at]].concat(ns.filter(p => p !== s.polity)) : ns; return '<span title="' + esc(all.map(p => F.pn[p]).join(", ")) + '">' + esc(F.pn[all[0]]) + (all.length > 1 ? ' <small class="muted">+' + (all.length - 1) + "</small>" : "") + "</span>"; };
+    const side = (cls, label, names, i, extra) => '<div class="vside ' + cls + '"><small>' + label + '</small><b class="nm">' + side1(names) + "</b>" +
       '<div class="vwill"><span>' + tt("will to fight", "will") + '</span><div class="billbar"><b style="width:' + now[i] + "%;background:var(--" + col(now[i]) + ')"></b></div><b class="fig" style="color:var(--' + col(now[i]) + ')">' + now[i] + "</b>" + arrow(tr[i], i === 0) + "</div>" +
       '<div class="vrow"><span>dead</span><b class="fig">' + Math.round(w.dead[i]).toLocaleString() + "</b></div>" + extra + "</div>";
     const mob = F.mobil && F.mobil[6] ? F.mobil : null;
@@ -267,7 +269,7 @@
     if (w.crisis > 0) {
       const months = Math.max(1, Math.ceil(w.crisis));
       h += '<div class="offer"><h3>' + tt("crisis", "The crisis") + " · " + months + " month" + (months === 1 ? "" : "s") + " to the shooting</h3><div>" + rich("Both armies are called up and paid, and nobody has fired. Allies may still be called. When the crisis runs out, a side far the weaker may back down; if neither does, the war begins.") + '</div><div class="decs answers">' +
-        warBtn('data-back="' + wi + '"', true, "Back down", "no shot fired", iDeclared ? [["you are humbled: your rulers' unity falls in every region", 0], ["the infamy you paid for your goal stays", 0], ["a truce", 1]] : [["you give what they came for: " + goalWords(goal, false).replace(/^to /, ""), 0], ["you are humbled", 0], ["no one dies", 1]]) +
+        warBtn('data-back="' + wi + '"', true, "Back down", "no shot fired", iDeclared ? [["you are humbled: your rulers' unity falls in every region", 0], ["the infamy you paid for your goal stays", 0], ["a truce", 1]] : [["they get their war goal: " + goalWords(goal, false), 0], ["you are humbled", 0], ["no one dies", 1]]) +
         "</div></div>";
     }
     if (w.offer) {
@@ -526,7 +528,7 @@
     const row = (k, v, tone) => "<div><span>" + k + '</span><b class="' + (tone || "") + '">' + v + "</b></div>";
     // what the peace carries beyond the fighting: the chronicle's sentences after its first
     const terms = text.split(/(?<=\.) /).slice(1);
-    const h = '<div class="warend"><h3>Paused · year ' + (F.y + 1) + "</h3><h2>" + esc("Peace with the " + w.name) + "</h2>" +
+    const h = '<div class="warend"><h3>Year ' + (F.y + 1) + "</h3><h2>" + esc("Peace with the " + w.name) + "</h2>" +
       '<div class="stats"><span class="badge ' + out[1] + '">' + esc(out[0]) + '</span><span class="badge">' + esc(how) + "</span></div>" +
       '<div class="live">' +
       (won.length ? row("Taken", '<span class="ins">' + esc(names(won)) + "</span>", "good") : "") + (lost.length ? row("Given up", '<span class="ins">' + esc(names(lost)) + "</span>", "bad") : "") +
