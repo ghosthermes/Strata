@@ -1231,8 +1231,14 @@ fn last_words(sim: &strata_sim::history::Sim, i: usize, d: f64, cost: f64) -> St
     let pc = |x: f64| format!("{:.0}%", (100.0 * (1.0 - x)).abs());
     match d.round() as i32 {
         1 => format!(
-            "{:.0} in 100 the order holds, the organisation of the ruled −{}, no fall for {:.0} years; lost: to {next}, tools −{}, the next order starts with {:.0}",
-            100.0 * sim.last_odds(i), pc(b.last_hold_org), b.last_hold_years, pc(b.last_fall_tools), b.last_fall_treasury
+            "{:.0} in 100 the order holds{}, the organisation of the ruled −{}, no fall for {:.0} years; lost: to {next}, tools −{}, the next order starts with {:.0}",
+            100.0 * sim.last_odds(i),
+            // (item 1005: why the odds stand low where the people have gone short for years)
+            match (100.0 * sim.last_odds_worn(i, 0.0)).round() - (100.0 * sim.last_odds(i)).round() {
+                lost if lost >= 1.0 => format!(" (−{lost:.0} for long want)"),
+                _ => String::new(),
+            },
+            pc(b.last_hold_org), b.last_hold_years, pc(b.last_fall_tools), b.last_fall_treasury
         ),
         2 => format!("to {next} on terms: the next order starts with {:.0}; unrest −{}; it reels at {:.0} in 100", sim.last_purse(cost), pc(b.last_bargain_unrest), 100.0 * b.last_bargain_reeling),
         _ => format!("to {next} in peace: the next order starts with 100; unrest −{}; it reels at {:.0} in 100", pc(b.last_aside_unrest), 100.0 * b.last_aside_reeling),
@@ -2189,10 +2195,12 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(sim.realm().iter(), |&i| {
                     let k = sim.risk(i, game.year + 1);
                     // (the last entry: is this an order whose crises come from its contradictions, not from strain?)
-                    format!("[{},{},{},{},{},{},{},{},{},{},{},{}]", i, num(k.near, 2), num(k.chance, 2), num(k.fall, 2), k.to.index(), k.grace, list(k.feeds.iter(), |f| format!("[{},{}]", esc(f.0), num(f.1, 2))), if k.settling { 1 } else { 0 }, if strata_sim::triangles::switched(sim.regions[i].mode) { 1 } else { 0 }, k.ahead.map(esc).unwrap_or_else(|| "null".to_string()), k.lords.map(|(b, e, bound)| format!("[{},{},{}]", num(b, 2), e, num(bound, 2))).unwrap_or_else(|| "null".to_string()),
+                    format!("[{},{},{},{},{},{},{},{},{},{},{},{},{}]", i, num(k.near, 2), num(k.chance, 2), num(k.fall, 2), k.to.index(), k.grace, list(k.feeds.iter(), |f| format!("[{},{}]", esc(f.0), num(f.1, 2))), if k.settling { 1 } else { 0 }, if strata_sim::triangles::switched(sim.regions[i].mode) { 1 } else { 0 }, k.ahead.map(esc).unwrap_or_else(|| "null".to_string()), k.lords.map(|(b, e, bound)| format!("[{},{},{}]", num(b, 2), e, num(bound, 2))).unwrap_or_else(|| "null".to_string()),
                         // under the councils: [the assemblies' weight, the caste's, the market's, how a crisis
                         // would end (0 argued out, 1 the cadre recalled, 2 a Directorate, 3 the market), the ring]
-                        k.councils.map(|(a, c, m, e)| format!("[{},{},{},{},{}]", num(a, 2), num(c, 2), num(m, 2), e, num(sim.regions[i].siege, 2))).unwrap_or_else(|| "null".to_string()))
+                        k.councils.map(|(a, c, m, e)| format!("[{},{},{},{},{}]", num(a, 2), num(c, 2), num(m, 2), e, num(sim.regions[i].siege, 2))).unwrap_or_else(|| "null".to_string()),
+                        // long want (item 1005): the years of it, the years an order is given, and how far they have worn its hold, 0 to 1
+                        format!("[{},{},{}]", sim.regions[i].pressure.want_years, strata_sim::history::WANT_BORNE, num(1.0 - 1.0 / (1.0 + sim.regions[i].worn()), 2)))
                 })
             );
         }

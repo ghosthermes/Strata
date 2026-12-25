@@ -314,6 +314,11 @@ pub struct Pressure {
     pub trade_years: u32,
     pub crisis_years: u32,
     pub stagnant_years: u32,
+    /// Want last year and the year before: a crisis reads want over three years, so one bad
+    /// harvest does not bring it on (item 1005, `Region::want_felt`).
+    pub want_was: [f64; 2],
+    /// Years the people here have lived with want of `WANT_LONG` or over; relief takes two off a year.
+    pub want_years: u32,
     pub last_strike: i32,
     pub last_crisis: i32,
     /// Goods made that wages cannot buy back (0 to 1.5): the bill a wage squeeze runs up.
