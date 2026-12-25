@@ -320,6 +320,9 @@
     if (cap && cap[2] > 0 && !(cap[5] > 0)) out.push(["red", "Crisis can break", "overview"]);
     const rises = (F.risks || []).filter(x => x[0] !== s.region && x[2] > 0 && !(x[5] > 0)).length;
     if (rises) out.push(["orange", rises + " province" + (rises === 1 ? "" : "s") + " near rising", "overview"]);
+    // (item 930) a local body in the hands of the class the order lives on
+    const theirs = F.r.filter((r, i) => r[14] && r[0] !== 2 && ((tiersOf(i) || [])[4] || [])[1] === 2).length;
+    if (theirs) out.push(["orange", theirs === 1 ? "The ruled hold a local body" : "The ruled hold " + theirs + " local bodies", "overview"]);
     const top = (s.causes || []).reduce((a, c) => Math.max(a, c[5]), 0), nTop = (s.causes || []).filter(c => c[5] === top).length;
     if (top >= 1) out.push([top === 2 ? "red" : "orange", nTop + (top === 2 ? " rising" : " strike") + (nTop === 1 ? "" : "s"), "causes"]);
     if (s.bill && !s.bill.pushed && s.funds >= 60) out.push(["yellow", "Bill can be pushed", "laws"]);

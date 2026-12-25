@@ -209,14 +209,15 @@
   window.__strata.reading = i => ({ seat: readSeat(), region: readRegion(i) });
   // ---------- tiers of government (item 930, slices 1 and 2) ----------
   // Who holds each region's offices, and what they keep of its take (`tiers.rs`). Read once a
-  // year (rule 388: an open page holds still). What is kept leaves the treasury and is spent in the
+  // year (rule 388: an open page holds still), and when a question has been settled, since its
+  // answer can be a charter. What is kept leaves the treasury and is spent in the
   // region; a save from before that plays on under its old balance sheet, and its page says so.
   const TIERS = { key: "", all: [] };
   const PROVINCE_OFFICE = ["great vassal", "governor", "congress", "bureau"], LOCAL_OFFICE = ["manor court", "town hall", "base assembly", "district office"];
   const STAND = [["green", "the class the order belongs to"], ["yellow", "another class than the one the order belongs to"], ["red", "the class the order lives on"]];
   const TIERS_BY = ["the holders' organisation", "the rulers' organisation at the seat", "consent here", "courts here", "another speech than the seat's"];
   function tiersOf(r) {
-    const key = F.y + "|" + (F.seat ? F.seat.region : -1);
+    const key = F.y + "|" + (F.seat ? F.seat.region : -1) + "|" + (F.seat && F.seat.pending ? F.seat.pending.title : "");
     if (key !== TIERS.key) { TIERS.key = key; TIERS.all = tiersPull(); }
     return TIERS.all[r] || null;
   }
@@ -224,13 +225,15 @@
   const signedPt = x => (x < 0 ? "\u2212" : "+") + Math.abs(100 * x).toFixed(0);
   function tiersRow(r) {
     const t = tiersOf(r); if (!t) return "";
-    const [kept, target, legal, province, local, by, cost, force, hold] = t, mode = F.r[r][0], nm = world.regions[r].name;
+    const [kept, target, legal, province, local, by, cost, force, hold, charter, shut] = t, mode = F.r[r][0], nm = world.regions[r].name;
     const office = (o, what) => '<span class="rbadge" data-stand="' + o[1] + '" style="--c:' + C(STAND[o[1]][0]) + '" title="' + esc("Held by the " + CLASSES[o[0]] + ", " + STAND[o[1]][1] + ". The ruled have " + pct(o[2]) + " of its seats" + (o[1] === 2 ? "." : ", and hold it past half.") + (cost <= 0 ? "" : o[1] === 0 ? " They carry out your order's laws." : " Laws they oppose are obeyed less here.")) + '">' + esc(what + ": " + CLASSES[o[0]]) + "</span>";
     const does = (cost > 0 ? ["last year it kept " + cost.toFixed(1) + " a month from the treasury, spent here"] : []).concat(
       force > 1.001 ? ["force costs " + pct(force - 1) + " more here"] : [], province && Math.abs(hold) >= 0.005 ? [signedPt(hold) + " points on the odds of holding it in a rising"] : []).join("; ");
     const way = target - kept > 0.01 ? "rising" : target - kept < -0.01 ? "falling" : "steady";
     const k = regTip("Kept at home in " + nm, pct(kept) + " in fact, " + pct(legal) + " by law. " + (way === "steady" ? "It is steady." : "It is " + way + " toward " + pct(target) + ", a tenth of the way a year.") + " In points, from the law's share: " + by.map((x, n) => [x, TIERS_BY[n]]).filter(x => Math.abs(x[0]) >= 0.005).map(x => signedPt(x[0]) + " " + x[1]).join(", ") + ". " + (does ? does[0].toUpperCase() + does.slice(1) + "." : "This game began before the offices were paid for: nothing is taken from your treasury by it."));
     return '<div class="tiers" data-tiers="' + r + '" data-kept="' + kept + '">' + (province ? office(province, PROVINCE_OFFICE[mode]) : "") + office(local, LOCAL_OFFICE[mode]) +
+      (charter ? '<span class="rbadge" data-charter="1" style="--c:' + C("yellow") + '" title="' + esc("It holds a charter: it may keep 30% of its take whatever your law says, for as long as it is yours. If it leaves, its chest and its guard go with it.") + '">chartered</span>' : "") +
+      (shut ? '<span class="rbadge" data-shut="' + shut + '" style="--c:' + C("gray") + '" title="' + esc("You dissolved its local body. The ruled cannot win it back until then.") + '">shut to the ruled <b class="fig">' + shut + "</b> year" + (shut === 1 ? "" : "s") + "</span>" : "") +
       '<span class="rbadge tth" tabindex="0" data-t="' + esc(k) + '" data-way="' + way + '" style="--c:' + C("aqua") + '">keeps <b class="fig">' + pct(kept) + "</b>" + (cost >= 0.05 ? ', <b class="fig">' + cost.toFixed(1) + "</b> a month" : "") + (way === "rising" ? " ▲" : way === "falling" ? " ▼" : "") + "</span></div>";
   }
   // ---------- the provinces (item 545, first slice: tiers of government) ----------

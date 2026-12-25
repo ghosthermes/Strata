@@ -502,9 +502,17 @@ staffed. Offices another class than the rulers held lose `tier_held_org` of thei
 organisation a year. The law's window gives what it would bring the treasury (`local_income`).
 Realms nobody plays pass these laws too.
 
+**Charters and the two powers** (slice 4). A province that rises and is granted a charter holds it for
+good (`Sim::charters`, by the realm that gave it): its legal share is 30% whatever the realm's law. If
+it leaves, it takes a year of what its offices kept into its own treasury and a guard
+(`CHARTER_GUARD`) with it, and the charter ends. Where the ruled hold a local body with no charter,
+the question `two_powers` is put to the player: recognise it (a charter), dissolve it (`Sim::shut`
+closes it to the ruled for `SHUT_YEARS`), or wait. Realms nobody plays are asked nothing, so
+unplayed worlds are not moved. With `tier_charter` at nought neither exists.
+
 The figures are on the balance sheet (`tier_*`). At nought the old worlds come back bit for bit,
 which is how a save from before slice 2 plays on; with `tier_law` at nought the law is never offered.
-Lasting charters are slice 4 of item 930. The spread by order: `cargo run --release --example tiers`.
+The spread by order: `cargo run --release --example tiers`.
 
 ## The page (`crates/web`, `crates/cli/assets/game.html` and `page/`)
 

@@ -568,6 +568,9 @@ pub struct Sim {
     pub(crate) kept: Vec<f64>,
     pub(crate) offices: Vec<Vec<crate::tiers::Office>>,
     pub(crate) stayed: Vec<f64>,
+    /// The realm whose charter each region holds, and the years its local body stays shut to the ruled.
+    pub(crate) charters: Vec<Option<usize>>,
+    pub(crate) shut: Vec<u8>,
 }
 
 #[derive(Clone, Debug)]
@@ -845,6 +848,8 @@ impl Sim {
             kept: vec![],
             offices: vec![],
             stayed: vec![],
+            charters: vec![],
+            shut: vec![],
             regions,
             polities,
             events: vec![],
@@ -3202,6 +3207,7 @@ impl Sim {
         }
         if !was_capital || new_mode == Mode::Collapsed {
             // A province that goes its own way, or a capital that falls apart, leaves the realm.
+            let takes = self.charter_purse(i);
             self.polities.push(Polity { name: name.clone(), word: self.regions[i].short.clone(), founded: year, capital_region: i, alive: true, purse: crate::rulers::Purse::founded() });
             let old = self.polities[pol].name.clone();
             self.regions[i].polity = self.polities.len() - 1;
@@ -3210,6 +3216,16 @@ impl Sim {
             }
             let text = format!("Year {}: {} broke away from the {} and became the {}.", year, self.regions[i].name, old, name);
             self.event(year, Some(i), EventKind::Secession, text, vec![lead]);
+            // (a chartered province has its own chest and its own guard, and they go with it)
+            if let Some(purse) = takes {
+                self.charters[i] = None;
+                let p = self.regions[i].polity;
+                self.polities[p].purse.treasury += purse;
+                if !self.regions[i].has(InstKind::Militia) {
+                    self.found_public(i, InstKind::Militia, year, "out of the province's own guard".into());
+                }
+                self.chunk_apply(i, None, &[crate::scriptlets::Effect { var: "militia".into(), delta: crate::tiers::CHARTER_GUARD }]);
+            }
             return;
         }
         // The capital has gone over, and the realm goes with it where it can. A province under

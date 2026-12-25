@@ -1211,6 +1211,15 @@ fn trust_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
     }
 }
 
+/// What an answer does to who runs the region (item 930).
+fn charter_words(d: f64) -> String {
+    use strata_sim::tiers::{LEGAL_LET_GO, SHUT_YEARS};
+    match d.round() as i32 {
+        1 => format!("may keep {:.0}% of its take by law, for as long as it is yours", 100.0 * LEGAL_LET_GO),
+        _ => format!("the ruled lose the local body for {SHUT_YEARS} years"),
+    }
+}
+
 /// What an answer does to the gap inside a class (item 544): 1 and 3 close it, 2 and 4 part it;
 /// 1 and 2 act on the labouring class, 3 and 4 on the middle one.
 fn gap_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
@@ -1483,7 +1492,7 @@ pub extern "C" fn tiers_json() -> *const u8 {
         let office = |o: &strata_sim::tiers::Office| format!("[{},{},{}]", o.holder as u8, o.stand as u8, num(o.ruled, 3));
         put(list(0..sim.regions.len(), |i| match sim.tiers(i) {
             Some(t) => format!(
-                "[{},{},{},{},{},{},{},{},{}]",
+                "[{},{},{},{},{},{},{},{},{},{},{}]",
                 num(t.kept, 4),
                 num(t.target, 4),
                 num(t.legal, 4),
@@ -1492,7 +1501,10 @@ pub extern "C" fn tiers_json() -> *const u8 {
                 list(t.by.iter(), |&x| num(x, 4)),
                 num(sim.stayed_monthly(i), 2),
                 num(sim.force_resisted(i), 3),
-                num(sim.holders_hold(i), 3)
+                num(sim.holders_hold(i), 3),
+                // (slice 4) a charter held, the years its local body stays shut to the ruled
+                sim.chartered(i) as u8,
+                sim.shut_years(i)
             ),
             None => "null".into(),
         }))
@@ -2416,7 +2428,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                                 esc(&o.label),
                                 // (carrying the bank costs what the run comes to: fault 667, the card said "free")
                                 num(if o.effects.iter().any(|e| e.var == "bank" && e.delta.round() as i32 == 2) { sim.run_loss(p.region).max(1.0).round() } else { o.cost }, 0),
-                                list(o.effects.iter(), |e| esc(&if e.var == "turn" { turn_words(sim, e.delta) } else if e.var == "bank" { bank_words(sim, p.region, e.delta) } else if e.var == "trust" { trust_words(sim, p.region, e.delta) } else if e.var == "gapfix" { gap_words(sim, p.region, e.delta) } else if e.var == "last" { last_words(sim, p.region, e.delta, o.cost) } else { effect_words(&e.var, e.delta) })),
+                                list(o.effects.iter().filter(|e| e.var != "charter" || strata_sim::balance::sheet().tier_charter > 0.0), |e| esc(&if e.var == "turn" { turn_words(sim, e.delta) } else if e.var == "bank" { bank_words(sim, p.region, e.delta) } else if e.var == "trust" { trust_words(sim, p.region, e.delta) } else if e.var == "gapfix" { gap_words(sim, p.region, e.delta) } else if e.var == "charter" { charter_words(e.delta) } else if e.var == "last" { last_words(sim, p.region, e.delta, o.cost) } else { effect_words(&e.var, e.delta) })),
                                 strata_sim::dilemmas::can_pay(o.cost, s.treasury)
                             ))
                         )

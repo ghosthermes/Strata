@@ -83,7 +83,7 @@ sheet!(
     want_memory, want_wear, want_worn_most, want_turns, causes_pass, water_saves,
     reign_arc, toleration_org,
     plots_yield, plots_years, plots_custom,
-    binding_plan_tools, tier_keeps, tier_org, tier_defies, tier_force, tier_hold, tier_law, tier_held_org,
+    binding_plan_tools, tier_keeps, tier_org, tier_defies, tier_force, tier_hold, tier_law, tier_held_org, tier_charter,
 );
 
 const SOURCE: &str = include_str!("../data/balance.txt");
