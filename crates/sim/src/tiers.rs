@@ -26,8 +26,13 @@ pub const LOCAL_PROPERTY: f64 = 0.5;
 /// The share of the seats at which the ruled hold an office.
 pub const MAJORITY: f64 = 0.5;
 
-/// The share of the take the law lets a region keep, while no law speaks of it.
+/// The share of the take the law lets a region keep: while no law speaks of it, where offices are
+/// held from the centre, and where they are let go (laws.txt, "Who runs the localities").
 pub const LEGAL_CUSTOM: f64 = 0.15;
+pub const LEGAL_HELD: f64 = 0.05;
+pub const LEGAL_LET_GO: f64 = 0.3;
+/// The intellectuals it takes to hold one region's offices from the centre.
+pub const APPOINTED: f64 = 1.0;
 /// How far the holders' organisation, less the centre's reach, moves the share from the law's.
 pub const PULL: f64 = 0.6;
 pub const KEPT_MIN: f64 = 0.02;
@@ -201,10 +206,28 @@ impl Sim {
             -PULL * REACH_COURTS * courts,
             if foreign { -PULL * REACH_FOREIGN } else { 0.0 },
         ];
-        let legal = LEGAL_CUSTOM;
+        let legal = self.legal_share(i);
         let target = (legal + by.iter().sum::<f64>()).clamp(KEPT_MIN, KEPT_MAX);
         let kept = self.kept.get(i).copied().filter(|&k| k > 0.0).unwrap_or(target);
         Some(Tiers { province, local, kept, target, legal, by })
+    }
+
+    /// The share of the take the law in force lets region `i` keep. Offices are held from the
+    /// centre as far as it has the people to send.
+    pub fn legal_share(&self, i: usize) -> f64 {
+        match self.local_here(i) {
+            Some(0) => LEGAL_CUSTOM + (LEGAL_HELD - LEGAL_CUSTOM) * self.staffed(self.regions[i].polity),
+            Some(_) => LEGAL_LET_GO,
+            None => LEGAL_CUSTOM,
+        }
+    }
+
+    /// The posts realm `p` fills to hold its regions' offices from the centre.
+    pub fn appointed(&self, p: usize) -> f64 {
+        if crate::balance::sheet().tier_law <= 0.0 {
+            return 0.0;
+        }
+        APPOINTED * (0..self.regions.len()).filter(|&i| self.regions[i].polity == p && self.local_here(i) == Some(0)).count() as f64
     }
 
     /// What region `i` kept of last year's take, a month, in its realm's treasury units.
@@ -230,6 +253,24 @@ impl Sim {
         let now: Vec<Option<Tiers>> = (0..self.regions.len()).map(|i| self.tiers(i)).collect();
         self.kept = now.iter().map(|t| t.map(|t| t.kept + KEPT_RATE * (t.target - t.kept)).unwrap_or(0.0)).collect();
         self.offices = now.iter().map(|t| t.map(|t| t.province.into_iter().chain([t.local]).collect()).unwrap_or_default()).collect();
+        // whoever would hold an office the centre fills has nothing to gather round, unless they
+        // are the rulers themselves
+        let held = crate::balance::sheet().tier_held_org;
+        if held > 0.0 {
+            for i in 0..self.regions.len() {
+                if self.local_here(i) != Some(0) {
+                    continue;
+                }
+                let sent = self.staffed(self.regions[i].polity);
+                let holders: Vec<Office> = self.offices_at(i).filter(|o| o.stand != Stand::Rulers).copied().collect();
+                for o in &holders {
+                    if let Some(k) = self.regions[i].class(o.holder) {
+                        let c = &mut self.regions[i].classes[k];
+                        c.org = (c.org * (1.0 - held * sent / holders.len() as f64)).max(0.01);
+                    }
+                }
+            }
+        }
     }
 }
 

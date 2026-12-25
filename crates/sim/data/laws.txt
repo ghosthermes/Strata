@@ -850,3 +850,109 @@ effects = capacity +0.2, ruling.org +0.1, tools +0.14
 bind = Wage pressure max 0.5
 text = The state gathers each trade into one body and sits on its board. Each year concentration closes 15 in 100 of the gap to complete, and the cartel grows with it. Wages are set across the trade, so Wage pressure cannot be ordered past Hard.
 done = Compulsory cartels were made law at {region}. Each trade is one body, and the state sits on its board.
+
+# Who runs the localities (item 930, slice 3; after Victoria 3's bureaucracy laws and Crusader
+# Kings 3's crown authority): the share of the take a region may keep. By custom 15 in 100
+# (`tiers::LEGAL_CUSTOM`). `local = centre` allows 5 and takes an intellectual's post in every
+# region; `local = home` allows 30. What is kept in fact follows from who holds the offices
+# (`tiers.rs`). A game from before this question is played on without it (`tier_law`).
+[kings_officers]
+mode = tributary
+label = King's officers
+kind = reaction
+group = Who runs the localities
+stance = -0.3 -0.3 0.3
+creeds = levellers -0.4, ledger 0.3, covenant -0.3, order 0.9
+local = centre
+text = Officers from the seat collect the dues and sit in the courts. A region may keep 5% of its take by law. Each region needs 1 intellectual.
+done = King's officers took over the courts and the dues of {region}'s realm.
+
+[liberties]
+mode = tributary
+label = Charters of liberties
+kind = reform
+group = Who runs the localities
+stance = 0.5 0.2 0.4
+creeds = levellers 0.3, ledger 0.4, covenant 0.5, order -0.8
+local = home
+text = Each district keeps its own court and collects its own dues. A region may keep 30% of its take by law.
+done = Charters of liberties were sealed at {region}. Each district keeps its own court.
+
+[prefects]
+mode = capitalist
+label = Appointed prefects
+kind = reaction
+group = Who runs the localities
+stance = 0.4 -0.7 0.1
+creeds = levellers -0.7, ledger 0.4, covenant 0.2, order 0.9
+local = centre
+# (the state's own men in every town: its reach grows, and no union or party has the town hall to meet in)
+effects = capacity +0.18, ex.org -0.22
+text = The capital names a prefect to every town hall and can dismiss him by letter. A region may keep 5% of its take by law. Each region needs 1 intellectual.
+done = Prefects were appointed from {region} to every town hall of the realm.
+
+[elected_councils]
+mode = capitalist
+label = Elected councils
+kind = reform
+group = Who runs the localities
+stance = -0.2 0.8 0.4
+creeds = levellers 0.8, ledger -0.2, covenant -0.3, order -0.5
+local = home
+# (rates raised and spent in the town build its gas, water and trams, and the ruled learn to sit on a council)
+effects = tools +0.18, ex.org +0.1
+text = Every town elects its council, which sets the local rates and spends them. A region may keep 30% of its take by law.
+done = The towns of {region}'s realm elected their councils.
+
+[plenipotentiaries]
+mode = directorate
+label = Plenipotentiaries of the bureau
+kind = reaction
+group = Who runs the localities
+stance = 0.8 -0.8 -0.3
+creeds = levellers -0.8, ledger -0.4, covenant 0.1, order 0.8
+local = centre
+# (the officers of the district answer to one man from the centre, and the floor to him too)
+effects = capacity +0.2, ex.org -0.25
+text = The bureau sends its own people to every district, with power to dismiss its officers. A region may keep 5% of its take by law. Each region needs 1 intellectual.
+done = Plenipotentiaries left {region} for every district, with the bureau's seal.
+
+[regional_councils]
+mode = directorate
+label = Regional economic councils
+kind = reform
+group = Who runs the localities
+stance = -0.3 0.4 0.6
+creeds = levellers 0.4, ledger 0.7, covenant 0.1, order -0.3
+local = home
+# (works planned where they stand are built sooner; the ministries lose what the regions gain)
+effects = tools +0.2, ruling.org -0.1
+text = Each region plans its own works and holds its own fund. A region may keep 30% of its take by law.
+done = The ministries at {region} handed their works to regional economic councils.
+
+[one_office]
+mode = communal
+label = One plan, one office
+kind = reaction
+group = Who runs the localities
+stance = 0.6 -0.5 0.2
+creeds = levellers -0.25, ledger 0.0, covenant 0.1, order 0.9
+local = centre
+# (a secretary named from the seat keeps the assembly's papers, and what it decides waits on them;
+# one set of books wastes less, and the cadre that keeps them grows: the councils' caste trouble)
+effects = capacity +0.18, ex.org -0.25, cadre.org +0.2, tools +0.14
+text = The delegates' office at the seat names the secretary of every assembly. A region may keep 5% of its take by law. Each region needs 1 intellectual.
+done = One office at {region} now names the secretary of every assembly.
+
+[all_power]
+mode = communal
+label = All power to the assemblies
+kind = reform
+group = Who runs the localities
+stance = -0.5 0.9 0.1
+creeds = levellers 0.9, ledger 0.1, covenant -0.1, order -0.8
+local = home
+# (no district waits for the seat's leave to build; the delegates' office has less to do)
+effects = tools +0.18, cadre.org -0.12, ex.org +0.1
+text = Each assembly runs its own district and answers to nobody above it. A region may keep 30% of its take by law.
+done = The congress at {region} gave all power to the assemblies.
