@@ -45,6 +45,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('a row opens the realm page behind it', await p.evaluate(() => !!document.querySelector('.side') && document.querySelector('.side').getClientRects().length > 0 && !document.body.classList.contains('panelshut')), null);
   // letters
   await T('yearLine');   // (whatever the months played counted)
+  await p.evaluate(() => { document.getElementById('toasts').innerHTML = ''; });   // (and sent: three letters at most stand at once, so theirs would leave no room for these)
   const cause = t => '<span class="bh">A cause · Tyot</span>' + t;
   check('a movement\'s first strike is sent', (await T('toast', cause('The Lamp Society of Tyot called a strike in Tyot.'), 'legend')) === 1, null);
   check('its second inside eight years is counted', (await T('toast', cause('The Lamp Society of Tyot called a strike in Tyot.'), 'legend')) === 0, null);
