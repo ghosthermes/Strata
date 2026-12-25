@@ -5,7 +5,8 @@
 //   node tools/page/tutorial.js [dir for stills]
 const path = require('path');
 const { chromium } = require('playwright');
-const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '#world=4469&era=80';
+// (world 11: the seat offered first has no alert at the start, whose own box would come before the others)
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '#world=11&era=80';
 const SHOTS = process.argv[2];
 let failed = 0;
 const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ': ' + JSON.stringify(got))); if (!ok) failed++; };
