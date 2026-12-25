@@ -21,8 +21,9 @@ for(const mode of ['globe','plain','mercator']){
   let P=await p.evaluate(()=>STRATA_BENCH.proj());
   ok(P.on&&P.mode===['globe','plain','mercator'].indexOf(mode)&&P.frames>0,mode+': the play map is drawn in it ('+P.frames+' frames, the plane drawn over '+P.pb.join('x')+')');
   ok(await p.evaluate(()=>document.body.classList.contains('proj')&&getComputedStyle(document.getElementById('proj')).display==='block'),mode+': the projected map is shown');
-  // a seat whose spot is on the screen: the tile there is that seat's, and a tap opens its region
-  const hit=await p.evaluate(([w,h])=>{const seats=STRATA_BENCH.seats();for(const [r,i] of seats){const at=STRATA_BENCH.projAt(i);if(at&&at[0]>30&&at[1]>30&&at[0]<w-60&&at[1]<h-60)return {r,i,at,cell:STRATA_BENCH.projCell(at[0],at[1])}}return null},[box.width,box.height]);
+  // a seat whose spot is on the screen, with nothing of the page over it (a town under the
+  // tracker's rows took the tap for the row, and its card then stood over the map): the tile there is that seat's, and a tap opens its region
+  const hit=await p.evaluate(([w,h,x,y])=>{const bare=at=>{const e=document.elementFromPoint(x+at[0],y+at[1]);return !!e&&e.tagName==='CANVAS'};const seats=STRATA_BENCH.seats();for(const [r,i] of seats){const at=STRATA_BENCH.projAt(i);if(at&&at[0]>30&&at[1]>30&&at[0]<w-60&&at[1]<h-60&&bare(at))return {r,i,at,cell:STRATA_BENCH.projCell(at[0],at[1])}}return null},[box.width,box.height,box.x,box.y]);
   ok(!!hit&&hit.cell===hit.i,mode+': a seat\'s spot on the screen reads back as its own tile'+(hit?' ('+hit.i+')':''));
   if(hit){await p.mouse.click(box.x+hit.at[0],box.y+hit.at[1]);await p.waitForTimeout(500);
     ok(await p.evaluate(r=>STRATA_BENCH.sel()===r,hit.r),mode+': a tap there opens that region')}
