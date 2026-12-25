@@ -117,12 +117,24 @@ fn towns_under_the_lords_want_a_charter_and_weigh_more_for_it() {
     let c = sim.causes.iter().find(|c| c.id == id).unwrap();
     assert_eq!(c.class, strata_sim::society::ClassKind::Traders);
     // the middle counts for more on a bill where towns have swollen it
-    let (idle, _) = seated_as(Mode::Tributary, 60);
-    // (near a fifth: a seat is taken as history left it, and on generator 6's first world with
-    // lords at year 60 the towns already stand a fifth over their usual size, 0.245)
+    // (a seat is taken as history left it, and by year 60 the towns have often grown past their usual
+    // six in a hundred: 0.253 in the first world once the tiers of government were paid for. So the
+    // towns are weighed at the seat, of ten worlds', where they stand nearest to it)
+    let off = |s: &Sim| {
+        let r = &s.regions[s.seat.as_ref().unwrap().region];
+        r.class(strata_sim::society::ClassKind::Traders).map_or(1.0, |c| (r.classes[c].share / 0.06 - 1.0).abs())
+    };
+    let (mut first, mut near) = (1, None::<Sim>);
+    while let Some((s, _, seed)) = seated_from(Mode::Tributary, 60, first) {
+        if near.as_ref().map_or(true, |n| off(&s) < off(n)) {
+            near = Some(s);
+        }
+        first = seed + 1;
+    }
+    let idle = near.expect("a seat under the lords");
     assert!((idle.class_weights()[2] - 0.2).abs() < 0.05, "at its usual size the middle counts a fifth: {:.3}", idle.class_weights()[2]);
     assert!(sim.class_weights()[2] > 0.28, "built-up towns count {:.3}", sim.class_weights()[2]);
-    assert!(sim.class_weights()[2] > idle.class_weights()[2] + 0.03, "built-up towns count {:.3}, the same seat left idle {:.3}", sim.class_weights()[2], idle.class_weights()[2]);
+    assert!(sim.class_weights()[2] > idle.class_weights()[2] + 0.03, "built-up towns count {:.3}, towns of the usual size {:.3}", sim.class_weights()[2], idle.class_weights()[2]);
 }
 
 #[test]

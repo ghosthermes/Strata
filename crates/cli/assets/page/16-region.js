@@ -690,7 +690,7 @@
     $("panelwide").setAttribute("aria-pressed", String(wide));
     const th = pol ? polHave().map(s => { const r = RAIL.find(r => r[0] === "realm:" + s), bd = subBadge("realm", s); return '<button type="button" data-rail="' + r[0] + '" aria-pressed="' + (r[0] === on) + '">' + r[1] + (bd ? '<i class="' + (bd === "!" ? "hot" : "") + '">' + bd + "</i>" : "") + "</button>"; }).join("") : "";
     if ($("paneltabs").dataset.h !== th) { $("paneltabs").dataset.h = th; $("paneltabs").innerHTML = th; }
-    renderPins(); coreSync();
+    renderPins(); reignDraw(); coreSync();
     for (const b of $("rail").children) {
       const k = b.dataset.rail, sub = k.startsWith("realm:") ? k.slice(6) : null, one = k === POL_KEY;
       const p = String(panelOpen && (one ? pol : k === on)); if (b.getAttribute("aria-pressed") !== p) b.setAttribute("aria-pressed", p);

@@ -141,8 +141,58 @@ press_licensing_clarity = -0.22
 rival_shrine_unity = 0.08
 # (0.045)
 port_draws_people = 0.055
-# Arrivals at the gates, Set them to work: what it takes from the wage (-0.15)
-arrivals_work_wage = -0.21
+# Arrivals at the gates, Set them to work: what it takes from the wage (-0.15, then -0.21: the work it gives feeds people and the lower pay starves them, so a deeper cut moved want less)
+arrivals_work_wage = -0.08
+
+# ---- The reign arc (items 820 to 822) ----
+# 1: the fall of the seat's order waits on the last act, and the questions marked `arc` are asked.
+# 0: neither, as before the arc; a game saved before it replays so.
+reign_arc = 1
+# Toleration: what a tolerated church draws out of the unions (nothing before the arc).
+toleration_org = -0.09
+
+# ---- The last act (dilemmas.rs, item 820) ----
+# The order of the seat would fall, and the fall waits a year on the ruler's answer.
+# Fighting for the order is a throw against the capital's own figures: this much, more for rulers
+# who pull together and for the force they keep, less for the anger in the streets. Never under
+# 5 in 100 or over 75.
+last_fight_base = 0.10
+last_fight_org = 0.45
+last_fight_repression = 0.35
+last_fight_unrest = 0.35
+# Where the order holds: what is left of the organisation of the ruled, the anger added, and the
+# years before the order can be put in question again.
+last_hold_org = 0.7
+last_hold_unrest = 0.10
+last_hold_years = 6
+# Where the fight is lost the order falls harder: what is left of the tools, and the treasury
+# the next order starts with (an order that follows a handover starts with 100).
+last_fall_tools = 0.90
+last_fall_treasury = 40
+# A bargained handover: the share of the old treasury the next order inherits on top of its 100,
+# the most that share can come to, how hard the blow of the overturning lands (1 is the full
+# blow), and what is left of the anger.
+last_bargain_share = 0.5
+last_bargain_cap = 300
+last_bargain_reeling = 0.4
+last_bargain_unrest = 0.85
+# Stepping aside: what is left of the anger, and how hard the blow lands.
+last_aside_unrest = 0.7
+last_aside_reeling = 0.7
+
+# Programmes (item 821). What each easing is worth, and what the aims count.
+# The treasury pays this share of the price of works and building under a programme that eases them.
+prog_works = 0.8
+# A bill that is moving forward moves this many times as fast under a programme that eases bills.
+prog_bills = 1.25
+# This share of the crises that would land on the realm do land, under a programme that eases them.
+# (0.75 at first: over 40 worlds that was 12% fewer crises a year, under the second gate.)
+prog_crisis = 0.6
+# A quiet year closes with want under the first and unrest under the second, across the realm.
+prog_quiet_want = 0.15
+prog_quiet_unrest = 0.25
+# A line aim does not count in a year that closes with unrest at or over this.
+prog_line_unrest = 0.5
 
 # ---- A new hand on the seat (player.rs, lever_bounds) ----
 # 1: the floor an inherited law sets on a lever drags the lever up to it when the seat is taken.
@@ -160,12 +210,22 @@ want_worn_most = 1.5
 want_turns = 0.12
 # A movement whose class is gone after a change of order passes to the class doing its work (item 1006).
 causes_pass = 1
+# Deaths a waterworks saves in every class, a year a level (0.006; the thin options, item 575, read again after 1005).
+water_saves = 0.008
+
+# The lords fall to capital (item 1098). The new wage workers keep a living off their own plots, worth
+# `plots_yield` a head in the first year (0: they lose the land in one night, as before) and less in
+# even steps over `plots_years`. What they count as enough is multiplied by `plots_custom` at the turn.
+plots_yield = 0.25
+plots_years = 10
+plots_custom = 0.85
 
 # ---- Tiers of government (tiers.rs, item 930) ----
 # How much of the share kept at home really leaves the treasury (0: a reading only).
 tier_keeps = 1
 # What an office's part does for its holders' organisation, per share of the region's output.
-tier_org = 0.5
+# (At 1, councils that starve the people outlasted those at the usual levers: read `topped` after touching it.)
+tier_org = 0.25
 # How far a law goes undone where every office belongs to a class wholly against it.
 tier_defies = 0.4
 # What force costs more where the ruled hold every office.

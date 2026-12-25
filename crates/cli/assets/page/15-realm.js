@@ -285,6 +285,7 @@
       (F.reeling > 0 ? meter(tt("reeling", "reeling"), F.reeling, S("instab-reeling"), pct(F.reeling)) : "") +
       meter('<span class="xw">' + tt("the exploited", "exploited") + " </span>" + tt("clarity", "clarity"), avg(6), S("consc"), avg(6).toFixed(2) + spark(trendOf(3), false, true, "The exploited's clarity"), ['data-sub-go="classes"', "Classes"]) +
       meter('<span class="xw">' + tt("the exploited", "exploited") + " </span>" + tt("organisation", "organisation"), avg(7), S("consc"), avg(7).toFixed(2) + spark(trendOf(4), false, true, "The exploited's organisation"), ['data-sub-go="causes"', "Movements"]) + "</div>" +
+      plotsRow(s) +
       (() => { const t = readFeeding(s, avg(15), avg(4), avg(6), avg(7)); return t ? '<div class="reading">' + rich(t) + "</div>" : ""; })() +
       (F.calm >= 6 && !(F.reeling > 0) ? '<div class="muted">' + rich(F.calm + " years of " + "long calm" + ". Claimants gather, and more is asked of you.") + "</div>" : "") + "</div>";
     // the box takes the colour of whatever is worst, in the theme's own hue for it

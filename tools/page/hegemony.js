@@ -30,7 +30,14 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   // figure within half a hundredth of a boundary may carry either neighbour's name)
   const bandOf = h => h > 1.5 ? 2 : h >= 0.9 ? 1 : 0;
   ok(j.band === bandOf(j.hour) || j.band === bandOf(j.hour - 0.005) || j.band === bandOf(j.hour + 0.005), `the hour's name follows its figure (hour ${j.hour}, band ${j.band})`);
-  ok(j.classes.length > 0 && j.classes.every(([k, sh, own, ag, c, cr]) => c >= 0 && c <= 1 && (cr === j.ruling ? c === 1 : Math.abs(c - ((1 - own) + own * ag)) < 0.03)), `consent follows its formula for each of ${j.classes.length} classes`);
+  // (with no ruling class there is no ruling creed, and nobody consents to it)
+  // (where trained trades drift, item 476, a share d of the one exploited class reads the ruling
+  // creed through the payer's: its consent is 1 - d of the formula's and d of the payer's, which
+  // is 1 where the payer's creed rules and otherwise somewhere from 1 - own to 1)
+  const plain = ([k, sh, own, ag, c, cr]) => j.ruling === null ? 0 : cr === j.ruling ? 1 : (1 - own) + own * ag;
+  const off = j.classes.filter(x => !(Math.abs(x[4] - plain(x)) < 0.03));
+  const drifted = x => { if (!j.drift) return false; const [d, pc] = j.drift, base = (1 - d) * plain(x); return x[4] < base + d + 0.03 && x[4] > base + (pc === j.ruling ? d : d * (1 - x[2])) - 0.03; };
+  ok(j.classes.length > 0 && j.classes.every(x => x[4] >= 0 && x[4] <= 1) && (off.length === 0 || off.length === 1 && drifted(off[0])), `consent follows its formula for each of ${j.classes.length} classes${off.length ? ", one through the payer's creed" : ''}` + (off.length ? ' ' + JSON.stringify([off, j.drift, j.ruling]) : ''));
   const people = j.classes.reduce((s, c) => s + c[1], 0), mean = j.classes.reduce((s, c) => s + c[1] * c[4], 0) / people;
   ok(Math.abs(mean - j.h) < 0.02, `hegemony is consent by people (${mean.toFixed(3)} against ${j.h})`);
   ok(j.laws.every(([l, fit, comp, name]) => name && Math.abs(comp - (0.3 + 0.7 * (0.5 * fit + 0.5 * j.h))) < 0.02), `the compliance of ${j.laws.length} laws in force follows fit and hegemony`);

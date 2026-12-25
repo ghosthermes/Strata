@@ -1108,7 +1108,10 @@ let text = format!("Year {}: {} was withdrawn at {}.", year, bill_words(&laws()[
         // (a cause that wants this law pushes it; one that wanted the law now up for repeal resists)
         let behind = self.causes_behind(bill.law) * if bill.repeal { -1.0 } else { 1.0 };
         let backing = self.table_backing(&bill) + behind + self.leagues_on(&bill);
-        let progress = bill.progress + part * (backing + if bill.pushed { PUSH * self.push_reach() } else { 0.0 });
+        let moved = backing + if bill.pushed { PUSH * self.push_reach() } else { 0.0 };
+        // (a programme that eases bills: what moves forward moves faster, item 821)
+        let moved = if moved > 0.0 && self.eased(crate::programme::Ease::Bills) { moved * crate::balance::sheet().prog_bills } else { moved };
+        let progress = bill.progress + part * moved;
         let i = self.seat.as_ref().unwrap().region;
         // a repeal turns every side round; the rulers and the ruled react by their own stance
         let turn = if bill.repeal { -1.0 } else { 1.0 };

@@ -3,7 +3,7 @@
 // Run after `cargo run --release --bin strata -- game`:  node tools/page/moretext.js [shot]
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
-const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?turbo#world=7&era=160&seat=22';
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?turbo#world=7&era=160&seat=0';
 let failed = 0;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) failed++; };
 // the entries as they are written: [key] then `text = ` lines

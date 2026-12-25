@@ -286,7 +286,7 @@
     if (tl) { tl.onclick = e => toggleLeg(e, again); tl.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && toggleLeg(e, again)) e.preventDefault(); }; }
     // (item 266: what is already brewing at the start is read before the first frame, so the
     // Overview opens whole instead of growing a block on the first day)
-    $("begin").onclick = () => { feedThreads([]); started = true; madeRest(); $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); claimSave(); eraKept = era; save(); plogStart("new"); };
+    $("begin").onclick = () => { feedThreads([]); started = true; madeRest(); $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); claimSave(); eraKept = era; save(); plogStart("new"); clockOff(); };
     $("reseed").onclick = () => { const typed = Math.min(1e9, Math.max(1, Math.floor(+$("seed").value) || 1));   // (a whole number up to a thousand million: what a world's link can carry)
       seed = typed !== seed ? typed : rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
     $("pauseon").onchange = e => { pauseOn = e.target.checked; };
@@ -311,7 +311,7 @@
   function reignCard() {
     const s = F.seat, last = events.filter(e => e[2] === 19 && /Your reign/.test(e[3])).pop();
     $("card").hidden = false;
-    $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + rich(last ? strip(last[3]) : "") + "</div>" + runupHTML(["strain:" + s.region], -1) + (s.reigns.length > 1 ? reignSum(s.reigns[s.reigns.length - 2]) : "") + "<div>" + rich("A fall ends a reign, not the game. You go on as " + s.ruler + ". " + (s.line === "Capital" ? "Your line is now the tools behind each head, in capital's hands." : "Your line is now " + s.line.toLowerCase() + ".") + " Your legacy so far, over " + (s.reigns.length - 1) + " reign" + (s.reigns.length === 2 ? "" : "s") + ": " + signed(s.legacy[2]) + ".") + '</div><div class="row beginrow"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
+    $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + rich(last ? strip(last[3]) : "") + "</div>" + runupHTML(["strain:" + s.region], -1) + (s.reigns.length > 1 ? reignSum(s.reigns[s.reigns.length - 2]) : "") + reignLineHTML(s) + reignAccessionHTML(s) + "<div>" + rich("A fall ends a reign, not the game. You go on as " + s.ruler + ". " + (s.line === "Capital" ? "Your line is now the tools behind each head, in capital's hands." : "Your line is now " + s.line.toLowerCase() + ".") + " Your legacy so far, over " + (s.reigns.length - 1) + " reign" + (s.reigns.length === 2 ? "" : "s") + ": " + signed(s.legacy[2]) + ".") + '</div>' + plotsRow(s) + (s.plots && s.plots[0] > 0 ? "<div>" + rich("The villagers are wage workers now, and want will rise. Their own plots still feed them in part, less each year.") + "</div>" : "") + '<div class="row beginrow"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
     $("goon").onclick = () => { $("card").hidden = true; showTab("realm"); };
     $("restart").onclick = () => { started = false; seed = rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
   }
@@ -367,6 +367,14 @@
   // treasury are drawn, so a clock stopped mid-month used to hold figures up to a week old.
   function pause() { const ran = !!timer; if (timer) { clearTimeout(timer); timer = null; } clockLook(); if (ran && started && staleDays > 0 && F && !broken) { lightPull(); render(); } }
   function play() { if (!started) return; if (blockingDil()) { pause(); dilemmaCard(); return; } if (timer) clearTimeout(timer); dayDue = 0; tickAt = performance.now(); timer = setTimeout(tick, FRAME); clockLook(); }
+  // Begin starts the clock (item 1097, Raven's card of 24 Dec 2026). Thesis: a game opens stopped,
+  // as Victoria 3 does, and the clock says how to start it (537). Counter: on 24 Dec, with that cue
+  // in place, 24 of 52 browsers on itch.io pressed Begin and never ran a day. Synthesis: a new game
+  // runs from Begin at the starting speed, and the first box of the tutorial says how to stop it.
+  // A card in the way (the play logs card) starts it when it shuts. A loaded game opens stopped.
+  // Under a script (navigator.webdriver) the clock waits as before, as the tutorial does, since
+  // the page tests start it themselves; `__strata.selfStart = true` asks for it.
+  function clockOff() { if (started && !timer && $("card").hidden && PL.run && PL.run.how === "new" && !LOG.some(op => typeof op === "number") && (!navigator.webdriver || window.__strata.selfStart)) play(); }
   function setSpeed(n) { speed = Math.max(1, Math.min(5, n)); if (timer) play(); else clockLook(); }
   $("play").onclick = () => timer ? pause() : play();
   $("clockstate").onclick = () => timer ? pause() : play();

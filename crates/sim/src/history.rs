@@ -249,6 +249,9 @@ pub struct Region {
     /// How far the realm's income a head has stood above the producers' over a generation
     /// (`triangles::keep_custom`): read only by the social element of enough (`STRATA_SOCIAL`).
     pub custom_ratio: f64,
+    /// How much of their own plots the wage workers still hold here since the lords fell (item
+    /// 1098): 1 at the turn, 0 when the last strip is gone.
+    pub plots: f64,
     /// The home workers' slice of last year's dividends from capital placed abroad (output
     /// units): the labour aristocracy, paid in wages (`triangles::ARISTOCRACY`, item 40).
     pub aristocracy: f64,
@@ -808,6 +811,7 @@ impl Sim {
             land_was: -1.0,
             lease_rent: 0.0,
             custom_ratio: 0.0,
+            plots: 0.0,
             aristocracy: 0.0,
             hours: 1.0,
             pace: 1.0,
@@ -1007,7 +1011,24 @@ impl Sim {
                 }
             }
         }
+        // (item 1098) The free labourer is made by degrees (Capital I ch. 27). Thesis: at the turn
+        // the villager is a wage worker, and lives on the wage. Counter: measured, the first wage
+        // paid a sixth less than the living they were used to, and want went from 5% to 83% in one
+        // year in every lords' realm that fell. Synthesis: they start from the living they had,
+        // keep their strips and commons for `plots_years`, and count a little less as enough.
+        let b = crate::balance::sheet();
+        let falls = self.regions[i].mode == Mode::Tributary && mode == Mode::Capitalist && b.plots_yield > 0.0;
+        if falls {
+            let had = old.iter().find(|c| role(c.kind) == Role::Exploited).map(|c| c.income);
+            for c in classes.iter_mut().filter(|c| role(c.kind) == Role::Exploited) {
+                c.income = had.unwrap_or(c.income);
+            }
+        }
         let r = &mut self.regions[i];
+        r.plots = if falls { 1.0 } else { 0.0 };
+        if falls {
+            r.custom *= b.plots_custom;
+        }
         r.classes = classes;
         r.chunks.clear();
         r.data_chunks.clear();
@@ -1816,6 +1837,32 @@ impl Sim {
             }
             if bill > 0 {
                 invest *= crate::war::BILL_INVEST[(bill - 1) as usize];
+            }
+        }
+        // What the plots yield never reaches the owners (item 1098): half comes off what they eat
+        // and half off what they build, neither by more than three fifths, so nothing is made of it.
+        if r.plots > 0.0 && r.mode == Mode::Capitalist {
+            let b = crate::balance::sheet();
+            let share = |k: ClassKind| r.class(k).map(|c| r.classes[c].share).unwrap_or(0.0) * r.pop.max(1.0);
+            // (landlords with a table of their own lose nothing: what the plots cost is capital's)
+            let landed = if r.has_landlords() && r.dividend[crate::owners::LANDED] > 0.0 { 0.0 } else { share(ClassKind::Landlords) };
+            let (hands, owners) = (share(ClassKind::Proletariat), share(ClassKind::Capital) + landed);
+            let yields = b.plots_yield * r.plots * hands;
+            let table = incomes.get(&ClassKind::Capital).copied().unwrap_or(0.0) * owners;
+            let eaten = (yields * 0.5).min(0.6 * table.min(r.dividend[crate::owners::CAPITAL])).max(0.0);
+            let built = (yields - eaten).min(0.6 * invest.max(0.0));
+            if hands > 0.0 && owners > 0.0 {
+                invest -= built;
+                r.dividend[crate::owners::CAPITAL] -= eaten;
+                *incomes.entry(ClassKind::Capital).or_insert(0.0) -= eaten / owners;
+                if landed > 0.0 {
+                    *incomes.entry(ClassKind::Landlords).or_insert(0.0) -= eaten / owners;
+                }
+                *incomes.entry(ClassKind::Proletariat).or_insert(0.0) += (eaten + built) / hands;
+            }
+            r.plots = (r.plots - 1.0 / b.plots_years.max(1.0)).max(0.0);
+            if r.plots < 1e-9 {
+                r.plots = 0.0;
             }
         }
         r.capital_in *= 0.5;
@@ -2871,6 +2918,14 @@ impl Sim {
         if !crisis || !self.let_through(i) {
             return;
         }
+        // a programme that eases crises: a share of what would land on the player's realm
+        // passes it by (item 821). No dice are thrown anywhere else.
+        // (It is spent all the same: the years an order has to rebuild are counted from it, or
+        // the crisis that passed by this year would only land the next.)
+        if self.ruled(i) && self.eased(crate::programme::Ease::Crisis) && !self.rng.chance(crate::balance::sheet().prog_crisis) {
+            self.regions[i].pressure.last_crisis = year;
+            return;
+        }
         let mut plain: Option<String> = None;
         // Capitalist crisis effects happen whatever the political outcome.
         if mode == Mode::Capitalist {
@@ -3006,6 +3061,18 @@ impl Sim {
                 }
                 let text = format!("Year {}: {} in {}. The province rose to break from the {}, and the rising was put down.", year, label, self.regions[i].name, self.polities[pol].name);
                 self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+                return;
+            }
+        }
+        // (820) The order of the seat itself: the fall waits a year on the ruler's last act.
+        if crate::balance::sheet().reign_arc >= 1.0 && capital == i && self.player_polity() == Some(pol) && self.seat.as_ref().map(|s| s.region == i && !s.over).unwrap_or(false) {
+            if year < self.regions[i].pressure.quelled_until {
+                // an order that was fought for and held is not put in question again so soon
+                let text = format!("Year {}: {} in {}, and the order, lately fought for, held.", year, label, self.regions[i].name);
+                self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+                return;
+            }
+            if self.raise_last_act(i, new_mode, label.clone(), how.to_string(), year) {
                 return;
             }
         }
@@ -3750,6 +3817,12 @@ mod standing_want {
                 (stay, crate::triangles::Triangles::read(r, 161, 0.0).tension[3], s.risk(i, 161).near)
             };
             let (calm, worn) = (hold(0), hold(40));
+            let fight = |years: u32| {
+                let mut s = sim.clone();
+                s.regions[i].pressure.want_years = years;
+                s.last_odds(i)
+            };
+            assert!(fight(40) < fight(0) || fight(0) <= 0.05, "{mode:?}: and its last fight is harder to win");
             assert!(worn.0 < calm.0, "{mode:?}: the order is less likely to ride a crisis out");
             assert!(worn.1 >= calm.1 && worn.2 >= calm.2, "{mode:?}: and a crisis stands no further off");
         }

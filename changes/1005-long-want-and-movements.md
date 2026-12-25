@@ -6,23 +6,32 @@ For Drumian. Ghosthermes on a card, 2026-12-24: "Yes, and fix movements".
   little more each year. Under councils it also turns people to the market. When want ends, the
   wear fades twice as fast as it came. A crisis reads want over three years, so one bad harvest does not
   bring it on.
+- The rupture risk counts the years of want on a badge, with how much of the order's hold they have
+  worn away. Page test `tools/page/longwant.js`.
 - 1006: when a change of order removes a movement's class, the movement passes to the class that
   does the same work in the new order.
 
-Measured on 40 worlds, 150 years from year 160, questions answered with the first option
-(`cargo run --release --example topped 40 150`; mean reign in years, 0.201.0 and now):
+Two options that sat on their line were moved off it, since the worlds changed under them:
 
-| order | levers | 0.201.0 | now |
+- A waterworks saves a third more lives (`water_saves` 0.006 to 0.008, now on the balance sheet).
+- Arrivals at the gates, Set them to work: the pay cut is smaller (`arrivals_work_wage` -0.21 to -0.08).
+  The work feeds people and the lower pay starves them, so the deeper cut had cancelled the choice out.
+
+Measured on 40 worlds, 150 years from year 160, questions answered with the first option, on top
+of the reign arc (`cargo run --release --example topped 40 150`; mean reign in years, without
+these two items and with them):
+
+| order | levers | without | with |
 |---|---|---|---|
-| councils | usual | 45 | 58 |
-| councils | Plan investment at the top | 113 | 33 |
-| councils | every lever at the top | 132 | 52 |
-| Directorate | usual | 61 | 72 |
-| Directorate | Security at the top | 105 | 63 |
-| Directorate | every lever at the top | 50 | 46 |
+| councils | usual | 57 | 66 |
+| councils | Plan investment at the top | 116 | 35 |
+| councils | every lever at the top | 131 | 49 |
+| Directorate | usual | 88 | 98 |
+| Directorate | Security at the top | 118 | 82 |
+| Directorate | every lever at the top | 81 | 66 |
 
-Under capital, want seldom stands that high, so nothing here touches Security (97 years against 77
-at the usual levers, was 72 against 61) or the Pace of work (86, was 91).
+The last act (820) let a starving Directorate fight its fall off, so long want also cuts the odds
+of that fight.
 
 The map nobody plays, years 240 to 300: councils hold 16% where they held 7%, a Directorate 41%
 where it held 49%, capital 42% where it held 43%. Median organisation under councils stands at 0.90

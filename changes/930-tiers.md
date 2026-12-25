@@ -3,18 +3,19 @@
 - **Who holds the offices counts:** laws the holders oppose are obeyed less, force costs more where the ruled hold them, and a province run by your own class is easier to hold in a rising (item 930, slice 2).
 - A game saved before this plays on under its old rules. The figures are `tier_*` on the balance sheet.
 
-Measured on 24 worlds, 150 years from year 160, on top of items 1005 and 1006 (`topped`; mean reign in years).
-First figures only, to be read again and the table pinned once those and the reign arc are on main:
+Measured on 40 worlds, 150 years from year 160, with items 1005, 1006, 1098 and the reign arc in
+(`topped 40 150`; mean reign in years; the first column is PR 250's reading):
 
-| councils | tiers off | organisation 1 | organisation 0.5 (now) |
+| order | levers | tiers off | tiers on |
 |---|---|---|---|
-| usual levers | 65 | 50 | 61 |
-| Plan investment at the top | 29 | 52 | 40 |
-| every lever at the top | 50 | 79 | 59 |
+| councils | usual | 66 | 65 |
+| councils | Plan investment at the top | 35 | 41 |
+| councils | every lever at the top | 49 | 56 |
+| Directorate | usual | 98 | 88 |
+| Directorate | Security at the top | 82 | 72 |
 
-With every `tier_*` figure at nought the unplayed table matches its pinned copy to the byte.
+Starving the people still does not pay (item 1005). `tier_org` holds that: at 0.5, councils with
+every lever at the top stood 80 years against 57.
 
-Two engine tests want a seat under the lords at year 60 whose towns are at their usual size, and the
-moved world gives them one a little larger: `politics.rs` towns_under_the_lords (0.253 of a limit of
-0.25) and `plant.rs` under_the_lords_towns (1.38 times of 1.4). Both pass with the figures at nought.
-To be settled with the final figures, since the worlds move again before then.
+With every `tier_*` figure at nought the unplayed table matched its pinned copy to the byte. With
+them on it is pinned again, 2 figures outside their bands, as before.

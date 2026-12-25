@@ -18,7 +18,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const tab = async name => { await p.evaluate(n => { [...document.querySelectorAll('#paneltabs button')].find(b => b.textContent.includes(n)).click(); }, name); await p.waitForTimeout(400); };
   await tab('Classes');
   const want = await p.evaluate(() => ({ top: (document.querySelector('#ticker').innerText.match(/(\d+)%/) || [])[1], row: ([...document.querySelectorAll('.stratum .strow')].map(e => e.innerText.replace(/\s+/g, ' ')).find(t => /^in want/.test(t)) || '') }));
-  check('the class that works says how many of it are in want, the figure on the top bar', want.row.includes('in want ' + want.top + '%'), want);
+  check('the class that works says how many of it are in want, the figure on the top bar', want.top === '0' ? !want.row : want.row.includes('in want ' + want.top + '%'), want);
   await tab('Hegemony');
   const row = p.locator('.strow[title*="The creed said"], .strow:has(.lineset)').first();
   await row.scrollIntoViewIfNeeded(); await row.hover({ position: { x: 20, y: 8 } }); await p.waitForTimeout(900);

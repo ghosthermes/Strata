@@ -68,6 +68,7 @@ text = Under lords, crises come from the order's three contradictions, shown und
 text = Under capital, crises come the same way from its own three: goods unsold and hands the plant will not hire; profit too thin to renew the plant, or wages under the bread line; the organised and clear-sighted against the owners and the state. When one has stood at its limit two years running, it breaks.
 text = Under a Directorate: unrest it cannot hold down, thin security, bureaus that no longer pull together, and plant that has stopped growing while people are in want.
 text = Under councils: unmet needs with nothing being built to meet them, people who want the market back, anger in the assemblies, and a cadre grown into a caste.
+text = Under any order, want at 80% or more for over five years wears out what holds the order up, a little more each year. Crises read want over three years, so one bad harvest alone does not set them off.
 
 [resonance]
 voice = Engine
@@ -827,6 +828,12 @@ voice = Engine
 title = Enclosure
 text = Under the lords, the commons and open strips are taken bit by bit into consolidated farms. Custom takes them slowly, faster where the towns are hungry for grain and wool; an Enclosure act takes them five times as fast; the Charter of the commons gives them back.
 text = Enclosed land feeds a little more and pays the lords far more: their tribute rises with it. The families turned off it labour by the day as the unwaged, and walk to the towns where hands are wanted. Past three tenths enclosed, a crisis that would have the lords give ground turns them into landlords instead, and capital follows.
+
+[own plots]
+voice = Engine
+title = Own plots
+text = When the lords fall to capital, the villagers keep strips of land and a share of the commons for a while. What they grow there is part of their living, and it comes off what the owners eat and build.
+text = The plots go in even steps over ten years. After that the wage has to cover everything.
 
 [know-how]
 voice = Engine
