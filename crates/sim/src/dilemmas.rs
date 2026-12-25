@@ -593,11 +593,16 @@ impl Sim {
     /// The odds that an order fought for at the seat holds: rulers who pull together and the
     /// force they keep, against the anger in the capital's streets. The page shows the figure.
     pub fn last_odds(&self, i: usize) -> f64 {
+        // (item 1005: soldiers and officials who have gone short for a generation do not stand either)
+        self.last_odds_worn(i, self.regions[i].worn())
+    }
+    /// The same odds with long want having worn the order by `worn`: at 0, as they would be had the
+    /// people been fed. The page shows what the years of want took.
+    pub fn last_odds_worn(&self, i: usize, worn: f64) -> f64 {
         let b = crate::balance::sheet();
         let c = &self.regions[i];
         let org = c.ruling().map(|k| c.classes[k].org).unwrap_or(0.3);
-        // (item 1005: soldiers and officials who have gone short for a generation do not stand either)
-        ((b.last_fight_base + b.last_fight_org * org + b.last_fight_repression * c.repression() - b.last_fight_unrest * c.unrest) / (1.0 + c.worn())).clamp(0.05, 0.75)
+        ((b.last_fight_base + b.last_fight_org * org + b.last_fight_repression * c.repression() - b.last_fight_unrest * c.unrest) / (1.0 + worn)).clamp(0.05, 0.75)
     }
 
     /// What a bargained handover leaves the next order in its treasury, as things stand, after

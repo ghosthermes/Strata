@@ -1231,8 +1231,14 @@ fn last_words(sim: &strata_sim::history::Sim, i: usize, d: f64, cost: f64) -> St
     let pc = |x: f64| format!("{:.0}%", (100.0 * (1.0 - x)).abs());
     match d.round() as i32 {
         1 => format!(
-            "{:.0} in 100 the order holds, the organisation of the ruled −{}, no fall for {:.0} years; lost: to {next}, tools −{}, the next order starts with {:.0}",
-            100.0 * sim.last_odds(i), pc(b.last_hold_org), b.last_hold_years, pc(b.last_fall_tools), b.last_fall_treasury
+            "{:.0} in 100 the order holds{}, the organisation of the ruled −{}, no fall for {:.0} years; lost: to {next}, tools −{}, the next order starts with {:.0}",
+            100.0 * sim.last_odds(i),
+            // (item 1005: why the odds stand low where the people have gone short for years)
+            match (100.0 * sim.last_odds_worn(i, 0.0)).round() - (100.0 * sim.last_odds(i)).round() {
+                lost if lost >= 1.0 => format!(" (−{lost:.0} for long want)"),
+                _ => String::new(),
+            },
+            pc(b.last_hold_org), b.last_hold_years, pc(b.last_fall_tools), b.last_fall_treasury
         ),
         2 => format!("to {next} on terms: the next order starts with {:.0}; unrest −{}; it reels at {:.0} in 100", sim.last_purse(cost), pc(b.last_bargain_unrest), 100.0 * b.last_bargain_reeling),
         _ => format!("to {next} in peace: the next order starts with 100; unrest −{}; it reels at {:.0} in 100", pc(b.last_aside_unrest), 100.0 * b.last_aside_reeling),
