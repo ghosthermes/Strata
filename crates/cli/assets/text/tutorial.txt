@@ -81,3 +81,34 @@ text = This is the chronicle of the world, year by year. The three buttons narro
 voice = Engine
 title = Building
 text = A building takes its cost from the treasury each month until it stands. How far it has come shows here and on the Build page.
+
+[laws]
+voice = Engine
+title = Laws
+text = Press a law to open it and put it on the table, for 40. Each month the classes for it move it forward and the classes against it hold it back. Only one bill can be on the table.
+text = ●: in force
+text = Clout: how much a class weighs
+text = Push: costs 60, speeds the bill for a year
+
+[market]
+voice = Engine
+title = The Market
+text = Each row is a good, with its price here and in the world. A good that runs short grows dearer. Press the last button in a row to levy the good or aid the trade that makes it.
+text = Levy: earns money, leaves less to buy
+text = Aid: costs money, more of it is made
+text = In and out: where each good comes from and goes
+
+[classes]
+voice = Engine
+title = Classes
+text = Each class has a card: how many they are, what they live on, and which laws they are for and against. Press a law's name to open it.
+text = Clout: its weight when a law is fought
+text = Organisation: how well it acts together
+text = Clarity: how well it sees who rules it
+
+[war]
+voice = Engine
+title = War
+text = You declare wars, name what they are for and make peace. The armies need no orders. A declaration opens six months of crisis before any fighting.
+text = Call-up: how many leave work to fight
+text = Infamy: grows with what you declare for. From 2, neighbours may join your enemy
