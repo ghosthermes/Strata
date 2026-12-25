@@ -884,7 +884,9 @@ label = Appointed prefects
 kind = reaction
 group = Who runs the localities
 stance = 0.4 -0.7 0.1
-creeds = levellers -0.7, ledger 0.4, covenant 0.2, order 0.9
+creeds = levellers -0.6, ledger 0.7, covenant 0.4, order 0.9
+# (no more to the owners than a free press or the vote for property: at 0.8 five capitalist realms in
+# six that nobody plays passed it, and the councils that came after them left their bands)
 local = centre
 # (the state's own men in every town: its reach grows, and no union or party has the town hall to meet in)
 effects = capacity +0.18, ex.org -0.22
@@ -936,11 +938,11 @@ label = One plan, one office
 kind = reaction
 group = Who runs the localities
 stance = 0.6 -0.5 0.2
-creeds = levellers -0.25, ledger 0.0, covenant 0.1, order 0.9
+creeds = levellers -0.45, ledger -0.1, covenant 0.1, order 0.9
 local = centre
 # (a secretary named from the seat keeps the assembly's papers, and what it decides waits on them;
 # one set of books wastes less, and the cadre that keeps them grows: the councils' caste trouble)
-effects = capacity +0.18, ex.org -0.25, cadre.org +0.2, tools +0.14
+effects = capacity +0.18, ex.org -0.3, cadre.org +0.12, tools +0.24
 text = The delegates' office at the seat names the secretary of every assembly. A region may keep 5% of its take by law. Each region needs 1 intellectual.
 done = One office at {region} now names the secretary of every assembly.
 

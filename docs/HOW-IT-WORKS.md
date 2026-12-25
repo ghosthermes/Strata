@@ -495,9 +495,16 @@ half a say in three things:
 - **Risings** (`holders_hold`): the rulers' offices add up to 8 points to the odds of holding a
   province, and another class's take as many away.
 
-All five figures are on the balance sheet (`tier_*`). At nought the old worlds come back bit for bit,
-which is how a save from before slice 2 plays on. The law on the localities and lasting charters are
-slices 3 and 4 of item 930. The spread by order: `cargo run --release --example tiers`.
+**Who runs the localities** (slice 3, laws.txt `local = centre` or `home`): two answers in each of the
+four orders set the legal share, 5% held from the centre and 30% let go. Holding takes one
+intellectual's post in every region (`appointed`, counted in `posts`), and works as far as they are
+staffed. Offices another class than the rulers held lose `tier_held_org` of their holders'
+organisation a year. The law's window gives what it would bring the treasury (`local_income`).
+Realms nobody plays pass these laws too.
+
+The figures are on the balance sheet (`tier_*`). At nought the old worlds come back bit for bit,
+which is how a save from before slice 2 plays on; with `tier_law` at nought the law is never offered.
+Lasting charters are slice 4 of item 930. The spread by order: `cargo run --release --example tiers`.
 
 ## The page (`crates/web`, `crates/cli/assets/game.html` and `page/`)
 

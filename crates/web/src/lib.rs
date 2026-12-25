@@ -2452,7 +2452,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(sim.open_laws().iter(), |(i, done)| {
                     let l = &strata_sim::laws::laws()[*i];
                     format!(
-                        "[{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                        "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                         i,
                         esc(&l.label),
                         esc(&l.kind),
@@ -2470,7 +2470,9 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         // each class's stance on it, in the order of `clout`
                         list(cl.iter(), |c| num(sim.class_stance(c.0, c.2, *i), 2)),
                         // the tools a head it needs, while the realm has fewer (item 25), else 0
-                        if sim.law_open_here(*i) { "0".to_string() } else { num(l.tools, 1) }
+                        if sim.law_open_here(*i) { "0".to_string() } else { num(l.tools, 1) },
+                        // for the law on the localities (item 930): what it would bring the treasury a month, the posts it takes, their keep a month
+                        sim.local_income(*i).map(|(gain, posts)| format!("[{},{},{}]", num(gain, 2), num(posts, 0), num(posts * strata_sim::superstructure::KEEP / 12.0, 2))).unwrap_or_else(|| "null".into())
                     )
                 }),
                 match &s.bill {
