@@ -127,9 +127,12 @@ fn bills_move_faster_under_a_programme_that_eases_them() {
 /// (the order that follows a fall has taken none).
 #[test]
 fn crises_pass_by_under_a_programme_that_eases_them() {
-    let (mut plain, mut eased, mut py, mut ey) = (0u32, 0u32, 0i32, 0i32);
-    for seed in 1..=40u64 {
-        let Some(sim) = seated(seed) else { continue };
+    // The assemblies' quarrel with their cadre is filed as a crisis too, but it lands on nobody and
+    // no programme eases it: with it counted the same easing read 10% where it is 18%.
+    // (160 worlds: a reign's crises come in runs, most of them under councils, so what 40 worlds read
+    // for the same rule moved by a tenth either way on nothing but the order of the dice)
+    let read = |seed: u64| -> Option<((u32, i32), (u32, i32))> {
+        let sim = seated(seed)?;
         let run = |mut s: Sim| {
             let pol = s.player_polity();
             let mut last = 30;
@@ -140,10 +143,17 @@ fn crises_pass_by_under_a_programme_that_eases_them() {
                 }
                 last = y;
             }
-            let n = s.events.iter().filter(|e| e.year >= 31 && e.year <= last && e.kind == EventKind::Crisis && e.region.map(|i| Some(s.regions[i].polity) == pol).unwrap_or(false)).count() as u32;
+            let n = s.events.iter().filter(|e| e.year >= 31 && e.year <= last && e.kind == EventKind::Crisis && !e.text.contains("charged their cadre") && e.region.map(|i| Some(s.regions[i].polity) == pol).unwrap_or(false)).count() as u32;
             (n, last - 30)
         };
-        let (a, b) = (run(sim.clone()), run(with(&sim, Ease::Crisis)));
+        Some((run(sim.clone()), run(with(&sim, Ease::Crisis))))
+    };
+    let (mut plain, mut eased, mut py, mut ey) = (0u32, 0u32, 0i32, 0i32);
+    let all: Vec<_> = std::thread::scope(|sc| {
+        let hs: Vec<_> = (0..4u64).map(|t| sc.spawn(move || (1..=160u64).filter(|s| s % 4 == t).filter_map(read).collect::<Vec<_>>())).collect();
+        hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    });
+    for (a, b) in all {
         plain += a.0;
         py += a.1;
         eased += b.0;

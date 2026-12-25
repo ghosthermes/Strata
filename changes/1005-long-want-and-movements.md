@@ -11,6 +11,12 @@ For Drumian. Ghosthermes on a card, 2026-12-24: "Yes, and fix movements".
 - 1006: when a change of order removes a movement's class, the movement passes to the class that
   does the same work in the new order.
 
+Two options that sat on their line were moved off it, since the worlds changed under them:
+
+- A waterworks saves a third more lives (`water_saves` 0.006 to 0.008, now on the balance sheet).
+- Arrivals at the gates, Set them to work: the pay cut is smaller (`arrivals_work_wage` -0.21 to -0.08).
+  The work feeds people and the lower pay starves them, so the deeper cut had cancelled the choice out.
+
 Measured on 40 worlds, 150 years from year 160, questions answered with the first option, on top
 of the reign arc (`cargo run --release --example topped 40 150`; mean reign in years, without
 these two items and with them):
