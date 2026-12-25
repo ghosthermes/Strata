@@ -60,6 +60,7 @@ sheet!(
     party_propaganda, party_org_ruling, literacy_info, literacy_skill, revival_propaganda, closed_list_unrest, settle_tools, press_licensing_clarity, rival_shrine_unity, port_draws_people, arrivals_work_wage,
     inherited_floors,
     want_memory, want_wear, want_worn_most, want_turns, causes_pass,
+    tier_keeps, tier_org, tier_defies, tier_force, tier_hold,
 );
 
 const SOURCE: &str = include_str!("../data/balance.txt");

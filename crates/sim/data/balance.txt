@@ -160,3 +160,15 @@ want_worn_most = 1.5
 want_turns = 0.12
 # A movement whose class is gone after a change of order passes to the class doing its work (item 1006).
 causes_pass = 1
+
+# ---- Tiers of government (tiers.rs, item 930) ----
+# How much of the share kept at home really leaves the treasury (0: a reading only).
+tier_keeps = 1
+# What an office's part does for its holders' organisation, per share of the region's output.
+tier_org = 1
+# How far a law goes undone where every office belongs to a class wholly against it.
+tier_defies = 0.4
+# What force costs more where the ruled hold every office.
+tier_force = 0.5
+# The odds of holding a province in a rising: added where the rulers have its offices, taken where another class has.
+tier_hold = 0.08

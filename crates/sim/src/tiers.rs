@@ -9,8 +9,11 @@
 //! body, and every region but the seat a provincial government too. Each belongs to the class
 //! strong enough there to hold it, and between them they keep back part of the take.
 //!
-//! SLICE 1, a reading: this module writes only `Sim::kept`, which nothing in the engine reads,
-//! and it draws no random number, so a world runs bit for bit as it did without it.
+//! SLICE 2, made real: what is kept leaves the treasury and is spent where it was collected
+//! (`Sim::keep_home`). An owning class takes its office's part as income, the ruled share it as
+//! food and relief, and the holders are the better organised for it. The realm's laws, its force
+//! and its hold on a province follow whoever has the offices. Every effect stands on the balance
+//! sheet (`tier_*`), and with all of them at nought a world runs bit for bit as it did before.
 
 use crate::history::{role, Role, Sim};
 use crate::laws::{CLOUT_MEANS, CLOUT_PROPERTY};
@@ -76,9 +79,13 @@ pub struct Tiers {
     pub by: [f64; 5],
 }
 
+/// Is a class one the order lives on, or one it has no work for?
+fn below(k: ClassKind) -> bool {
+    matches!(role(k), Role::Exploited | Role::Unwaged)
+}
+
 /// Who holds an office, by its class clout (`Sim::clout_weighed`).
 fn office(mode: Mode, clout: &[(ClassKind, f64, f64, f64)]) -> Option<Office> {
-    let below = |k: ClassKind| matches!(role(k), Role::Exploited | Role::Unwaged);
     let ruled: f64 = clout.iter().filter(|c| below(c.0)).map(|c| c.1).sum();
     // (the clout list is sorted, strongest first)
     let own = clout.iter().find(|c| !below(c.0));
@@ -95,6 +102,80 @@ fn office(mode: Mode, clout: &[(ClassKind, f64, f64, f64)]) -> Option<Office> {
 }
 
 impl Sim {
+    /// The offices of region `i` as the year found them: a province's two, or the seat's local
+    /// body. Each has half a say; in the seat the centre itself has the other half.
+    fn offices_at(&self, i: usize) -> impl Iterator<Item = &Office> {
+        self.offices.get(i).into_iter().flatten()
+    }
+
+    /// Takes what region `i`'s offices keep out of `inflow`, its handing-over to the treasury,
+    /// spends it there, and returns the rest. What is kept plus what is returned is what was
+    /// collected: nothing is made and nothing is lost.
+    pub(crate) fn keep_home(&mut self, i: usize, inflow: f64) -> f64 {
+        let b = crate::balance::sheet();
+        self.stayed.resize(self.regions.len(), 0.0);
+        self.stayed[i] = 0.0;
+        if b.tier_keeps <= 0.0 || inflow <= 0.0 {
+            return inflow;
+        }
+        let holders: Vec<Office> = self.offices_at(i).copied().collect();
+        let part = b.tier_keeps * self.kept.get(i).copied().unwrap_or(0.0) * inflow / holders.len().max(1) as f64;
+        let r = &mut self.regions[i];
+        let (pop, made) = (r.pop.max(1.0), r.output.max(1.0));
+        let mut stayed = 0.0;
+        for o in holders {
+            // (an order may have changed since the year's offices were read: a class that is gone
+            // holds nothing, and its part goes to the centre)
+            let Some(k) = r.class(o.holder) else { continue };
+            if o.stand == Stand::Ruled {
+                // food and relief: to those who work and those who find no work, a head alike
+                let heads: f64 = r.classes.iter().filter(|c| below(c.kind)).map(|c| c.share).sum();
+                r.classes.iter_mut().filter(|c| below(c.kind)).for_each(|c| c.income += part / (pop * heads));
+            } else if r.classes[k].share > 0.0 {
+                r.classes[k].income += part / (pop * r.classes[k].share);
+            } else {
+                continue;
+            }
+            stayed += part;
+            let c = &mut r.classes[k];
+            c.org = (c.org + b.tier_org * part / made * (1.0 - c.org)).clamp(0.01, 0.99);
+        }
+        self.stayed[i] = stayed;
+        inflow - stayed
+    }
+
+    /// How far law `l` is carried out in region `i` by those who hold its offices, 0 to 1: less
+    /// where another class than the rulers holds one and the law is against its creed.
+    pub(crate) fn carried(&self, i: usize, l: usize) -> f64 {
+        let defies = crate::balance::sheet().tier_defies;
+        if defies <= 0.0 {
+            return 1.0;
+        }
+        let r = &self.regions[i];
+        let against: f64 = self
+            .offices_at(i)
+            .filter(|o| o.stand != Stand::Rulers)
+            .filter_map(|o| {
+                let s = self.stance_at(r.polity, r.mode, o.holder, r.classes[r.class(o.holder)?].clarity, l);
+                // (a law no creed speaks of has no stance, and nobody defies it)
+                (s < 0.0).then_some(-s / 2.0)
+            })
+            .sum();
+        (1.0 - defies * against).clamp(0.0, 1.0)
+    }
+
+    /// What the holders add to the price of force in region `i`: where the ruled have an office,
+    /// soldiers are lodged, fed and shown the way by nobody.
+    pub(crate) fn force_resisted(&self, i: usize) -> f64 {
+        1.0 + crate::balance::sheet().tier_force * self.offices_at(i).filter(|o| o.stand == Stand::Ruled).count() as f64 / 2.0
+    }
+
+    /// What the holders add to the realm's odds of holding province `i` in a rising: for it where
+    /// the rulers have the offices, against it where another class has.
+    pub(crate) fn holders_hold(&self, i: usize) -> f64 {
+        crate::balance::sheet().tier_hold * self.offices_at(i).map(|o| if o.stand == Stand::Rulers { 0.5 } else { -0.5 }).sum::<f64>()
+    }
+
     /// Region `i`'s tiers of government, or none where no order stands.
     pub fn tiers(&self, i: usize) -> Option<Tiers> {
         let r = &self.regions[i];
@@ -124,10 +205,17 @@ impl Sim {
         Some(Tiers { province, local, kept, target, legal, by })
     }
 
-    /// A year of the kept shares. A region that has just come under an order starts at what its
+    /// What region `i` kept of last year's take, in output units.
+    pub fn stayed(&self, i: usize) -> f64 {
+        self.stayed.get(i).copied().unwrap_or(0.0)
+    }
+
+    /// A year of the kept shares, and the offices that keep them. A region that has just come under an order starts at what its
     /// causes call for.
     pub(crate) fn tiers_year(&mut self) {
-        self.kept = (0..self.regions.len()).map(|i| self.tiers(i).map(|t| t.kept + KEPT_RATE * (t.target - t.kept)).unwrap_or(0.0)).collect();
+        let now: Vec<Option<Tiers>> = (0..self.regions.len()).map(|i| self.tiers(i)).collect();
+        self.kept = now.iter().map(|t| t.map(|t| t.kept + KEPT_RATE * (t.target - t.kept)).unwrap_or(0.0)).collect();
+        self.offices = now.iter().map(|t| t.map(|t| t.province.into_iter().chain([t.local]).collect()).unwrap_or_default()).collect();
     }
 }
 
@@ -221,19 +309,75 @@ mod tests {
         assert_eq!(sim.kept[i], target, "a new order starts at what its causes call for");
     }
 
-    /// Nothing reads the share: a world where it is spoiled every year runs bit for bit the same.
+    /// A province of the realm at year 160, whose holders the tests set by hand.
+    fn province(sim: &Sim, mode: Mode) -> usize {
+        (0..sim.regions.len()).find(|&i| sim.regions[i].mode == mode && sim.tiers(i).is_some_and(|t| t.province.is_some())).expect("a province under this order")
+    }
+
+    fn held_by(stand: Stand, holder: ClassKind) -> Vec<Office> {
+        vec![Office { holder, stand, org: 0.5, ruled: 0.5 }; 2]
+    }
+
+    /// What reaches the treasury and what the classes get is what was collected, whoever holds
+    /// the offices, and a class that is gone keeps nothing.
     #[test]
-    fn nothing_acts_on_it() {
-        let (mut a, mut b) = (world(3, 0), world(3, 0));
-        for y in 1..=90 {
-            a.step(y);
-            b.step(y);
-            b.kept.iter_mut().for_each(|k| *k = KEPT_MAX);
+    fn what_is_kept_is_spent_here_and_nothing_is_lost() {
+        let sim = world(3, 160);
+        let i = province(&sim, Mode::Capitalist);
+        let table = |s: &Sim| s.regions[i].classes.iter().map(|c| c.income * c.share).sum::<f64>() * s.regions[i].pop;
+        let take = 0.04 * sim.regions[i].output;
+        for (stand, holder) in [(Stand::Rulers, ClassKind::Capital), (Stand::Others, ClassKind::PettyOwners), (Stand::Ruled, ClassKind::Proletariat), (Stand::Others, ClassKind::Cadre)] {
+            let mut s = sim.clone();
+            s.kept[i] = 0.3;
+            s.offices[i] = held_by(stand, holder);
+            let (org, was) = (s.regions[i].class(holder).map(|k| s.regions[i].classes[k].org), table(&s));
+            let paid = s.keep_home(i, take);
+            assert!((paid + s.stayed(i) - take).abs() < 1e-9 * take, "{holder:?}: the two parts make the whole");
+            assert!((table(&s) - was - s.stayed(i)).abs() < 1e-6 * take, "{holder:?}: what stays is eaten here");
+            match org {
+                Some(o) => {
+                    assert!((s.stayed(i) - 0.3 * take).abs() < 1e-9 * take);
+                    assert!(s.regions[i].classes[s.regions[i].class(holder).unwrap()].org > o, "{holder:?} is the better organised");
+                }
+                None => assert_eq!(s.stayed(i), 0.0, "no such class, nothing kept"),
+            }
         }
-        for (x, z) in a.regions.iter().zip(&b.regions) {
-            assert_eq!(x.pop.to_bits(), z.pop.to_bits());
-            assert_eq!(x.tools.to_bits(), z.tools.to_bits());
-            assert_eq!(x.unrest.to_bits(), z.unrest.to_bits());
+    }
+
+    /// The realm's hold, its force and its laws follow whoever has the offices.
+    #[test]
+    fn the_centres_orders_follow_the_holder() {
+        let sim = world(3, 160);
+        let i = province(&sim, Mode::Capitalist);
+        let with = |stand, holder| {
+            let mut s = sim.clone();
+            s.offices[i] = held_by(stand, holder);
+            s
+        };
+        let own = with(Stand::Rulers, ClassKind::Capital);
+        let theirs = with(Stand::Others, ClassKind::PettyOwners);
+        let ruled = with(Stand::Ruled, ClassKind::Proletariat);
+        assert!(own.holders_hold(i) > 0.0 && theirs.holders_hold(i) < 0.0 && ruled.holders_hold(i) < 0.0);
+        assert!(own.force_cost(i) == theirs.force_cost(i) && ruled.force_cost(i) > own.force_cost(i));
+        let laws = 0..crate::laws::laws().len();
+        assert!(laws.clone().all(|l| own.carried(i, l) == 1.0), "the rulers carry out their own laws");
+        let p = sim.regions[i].polity;
+        for l in laws {
+            let k = sim.regions[i].class(ClassKind::Proletariat).unwrap();
+            let s = sim.stance_at(p, Mode::Capitalist, ClassKind::Proletariat, sim.regions[i].classes[k].clarity, l);
+            assert_eq!(ruled.carried(i, l) < 1.0, s < 0.0, "a law is left undone where its holders are against it, and only there");
+            assert!(ruled.compliance_at(i, l) <= own.compliance_at(i, l));
         }
+    }
+
+    /// In a running world every region's books close: a share stays wherever there is a take and
+    /// an order to keep it, and the seat's treasury is the poorer for it.
+    #[test]
+    fn a_running_world_keeps_its_share() {
+        let sim = world(5, 120);
+        let kept = (0..sim.regions.len()).filter(|&i| sim.stayed(i) > 0.0).count();
+        let ordered = (0..sim.regions.len()).filter(|&i| sim.regions[i].mode != Mode::Collapsed).count();
+        assert!(kept * 10 >= ordered * 9, "{kept} of {ordered} regions kept something");
+        assert!((0..sim.regions.len()).all(|i| sim.stayed(i) <= KEPT_MAX * sim.regions[i].output));
     }
 }

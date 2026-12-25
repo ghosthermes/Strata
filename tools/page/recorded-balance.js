@@ -46,4 +46,9 @@ module.exports = '&balance=' + [
   'want_worn_most:0',
   'want_turns:0',
   'causes_pass:0',
+  'tier_keeps:0',
+  'tier_org:0',
+  'tier_defies:0',
+  'tier_force:0',
+  'tier_hold:0',
 ].join(',');

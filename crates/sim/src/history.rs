@@ -560,8 +560,11 @@ pub struct Sim {
     /// costs and how far laws are obeyed; empty with the superstructure off.
     pub(crate) hegs: Vec<f64>,
     /// The share of each region's take kept at home (`tiers.rs`, item 930), nought where there
-    /// is no order to keep it. A reading so far: nothing in the engine acts on it yet.
+    /// is no order to keep it; the offices that keep it, as the year found them (the province's
+    /// first, the local body last); and what stayed of the year's take, in output units.
     pub(crate) kept: Vec<f64>,
+    pub(crate) offices: Vec<Vec<crate::tiers::Office>>,
+    pub(crate) stayed: Vec<f64>,
 }
 
 #[derive(Clone, Debug)]
@@ -836,6 +839,8 @@ impl Sim {
             hours: vec![],
             hegs: vec![],
             kept: vec![],
+            offices: vec![],
+            stayed: vec![],
             regions,
             polities,
             events: vec![],
@@ -1871,6 +1876,8 @@ impl Sim {
         }
         // (tribute is collected at the source, above; tax and levies here)
         let inflow = if self.regions[i].mode == Mode::Tributary { inflow } else { inflow * collect };
+        // (of what was collected, the region's own offices keep a share and spend it there)
+        let inflow = self.keep_home(i, inflow);
         if lv.is_some() {
             let y = self.regions[i].output;
             self.seat_income(i, inflow, y);
@@ -3055,7 +3062,8 @@ impl Sim {
     /// The odds that a realm puts down a rising in province `i`: rulers who pull together and
     /// can pay for soldiers hold their provinces; a capital in uproar cannot spare them. Every
     /// further province stretches the same soldiers thinner, and people of another speech
-    /// than the capital's are harder to hold.
+    /// than the capital's are harder to hold, as is a province whose offices belong to another
+    /// class than the rulers' (`tiers.rs`).
     pub fn hold(&self, pol: usize, i: usize) -> f64 {
         let cap = self.capital_of(pol);
         let c = &self.regions[cap];
@@ -3064,7 +3072,7 @@ impl Sim {
         let foreign = if self.world.regions[i].culture != self.world.regions[cap].culture { 0.15 } else { 0.0 };
         // and a province at white heat is past putting down
         let heat = 0.6 * (self.regions[i].unrest - 0.6).max(0.0);
-        (0.15 + 0.45 * org + 0.3 * c.repression() - 0.3 * c.unrest - 0.03 * (provinces - 2.0).max(0.0) - foreign - heat).clamp(0.05, 0.8)
+        (0.15 + 0.45 * org + 0.3 * c.repression() - 0.3 * c.unrest - 0.03 * (provinces - 2.0).max(0.0) - foreign - heat + self.holders_hold(i)).clamp(0.05, 0.8)
     }
 
     /// Region `i` passes to a new ruling order. A province breaks away with it; a capital carries
