@@ -160,3 +160,10 @@ want_worn_most = 1.5
 want_turns = 0.12
 # A movement whose class is gone after a change of order passes to the class doing its work (item 1006).
 causes_pass = 1
+
+# The lords fall to capital (item 1098). The new wage workers keep a living off their own plots, worth
+# `plots_yield` a head in the first year (0: they lose the land in one night, as before) and less in
+# even steps over `plots_years`. What they count as enough is multiplied by `plots_custom` at the turn.
+plots_yield = 0.25
+plots_years = 10
+plots_custom = 0.85

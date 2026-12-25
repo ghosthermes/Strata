@@ -46,4 +46,5 @@ module.exports = '&balance=' + [
   'want_worn_most:0',
   'want_turns:0',
   'causes_pass:0',
+  'plots_yield:0',
 ].join(',');

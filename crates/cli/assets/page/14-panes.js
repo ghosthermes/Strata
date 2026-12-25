@@ -1,4 +1,9 @@
   // ---------- realm pane ----------
+  // (item 1098) what is left of the new wage workers' own plots since the lords fell
+  function plotsRow(s) {
+    const p = s.plots; if (!p || !(p[0] > 0)) return "";
+    return '<div class="badges plots"><span class="lbl">' + tt("own plots", "own plots") + "</span> " + badge(pct(p[0]) + " left", p[0] > 0.5 ? "" : "orange") + badge(p[1] + (p[1] === 1 ? " year" : " years") + " to go", "") + "</div>";
+  }
   // ---------- a window on one figure ----------
   // Raven: a tap on hunger or unrest should land on that figure, not on the top of a page, and
   // a window can offer the situations around it to step through. So: what makes the figure,
