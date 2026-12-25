@@ -228,13 +228,18 @@
       // at the Severance nothing has been lived yet, so every reading is an empty zero: say what the first years are instead
       if (F.y === 0) return { col: "orange", name: "An untried seat", tag: "lean years ahead", text: "Nothing has been lived here yet. The harvests after the Severance are thin: expect about half the people hungry for years, a famine in a bad year, and anger in the villages after.", figs: "" };
       const food = realmTotals().food;
-      // (item 658: never calmer than the rupture meter the realm's page opens on)
-      const rc = (F.risks || []).find(x => x[0] === F.seat.region);
-      const lvl = Math.max(rc ? riskLevel(rc) : 0, hu > 0.5 || un > 0.4 || st > 2.5 ? 2 : hu > 0.25 || un > 0.2 || st > 1.2 || war || food < 1 ? 1 : 0);
+      // (item 658: never calmer than the rupture meter the realm's page opens on; item 1095: nor more
+      // alarmed. The word is the meter's own word. Want, unrest, strain, food and war used to raise it
+      // here and nowhere else, so a seat called tense opened on a page that read Calm. They are said
+      // by name instead, the worst of them, beside a calm seat; one at its red mark is said before the calm.)
+      const rc = (F.risks || []).find(x => x[0] === F.seat.region), lvl = rc ? riskLevel(rc) : 0;
+      const ills = [[war ? 1 : 0, "at war"], [food < 1 ? 1 : 0, "food is short"], [hu > 0.5 ? 2 : hu > 0.25 ? 1 : 0, "want is high"], [un > 0.4 ? 2 : un > 0.2 ? 1 : 0, "unrest is high"], [st > 2.5 ? 2 : st > 1.2 ? 1 : 0, "strain is high"]];
+      const ill = ills.filter(x => x[0]).sort((a, b) => b[0] - a[0])[0];
       const tone = (x, a, b) => x > b ? "red" : x > a ? "orange" : "green";
       const figs = badge(pct(hu), tone(hu, 0.25, 0.5), "Want across the realm", "hunger") + badge(food.toFixed(1) + " mo", food < 1 ? "red" : food < 3 ? "orange" : "green", "Food in store: months the realm could eat from the grain put by. Under one month, a bad harvest is hunger at once", "food store") + badge(pct(un), tone(un, 0.2, 0.4), "Unrest across the realm", "unrest") + badge(st.toFixed(2), tone(st, 1.2, 2.5), "Strain: the worst in the realm", "strain") +
         (nc ? badge(nc + " afoot", "orange", nc + (nc === 1 ? " cause" : " causes") + " afoot: movements pressing a demand on you", "causes") : "") + (war ? badge("at war", "red", "This realm is at war", "war") : "");
-      return { col: ["green", "orange", "red"][lvl], name: ["A calm seat", "A tense seat", "A seat on the edge"][lvl], tag: ["a good place to learn", "trouble is gathering", "a hard campaign"][lvl], text: "", figs };
+      if (!lvl && ill && ill[0] > 1) return { col: "red", name: ill[1][0].toUpperCase() + ill[1].slice(1).replace("high", "very high"), tag: "but the seat is calm", text: "", figs };
+      return { col: ["green", "orange", "red"][lvl], name: ["A calm seat", "A tense seat", "A seat on the edge"][lvl], tag: [ill ? "but " + ill[1] : "a good place to learn", "trouble is gathering", "a hard campaign"][lvl], text: "", figs };
     })();
     const people = idx.reduce((a, i) => a + F.r[i][2], 0), n = idx.length;
     const holds = badge(String(n), n > 2 ? "" : "orange", (n === 1 ? "1 region. " : n + " regions. ") + (n > 2 ? "Room to lose a harvest in one and fight on a border" : "Every shortage and strike is felt at once, and a lost war can end you"), "realm") + badge(Math.round(people).toLocaleString(), "", "People in the realm", "people count") +
@@ -306,7 +311,7 @@
   function reignCard() {
     const s = F.seat, last = events.filter(e => e[2] === 19 && /Your reign/.test(e[3])).pop();
     $("card").hidden = false;
-    $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + rich(last ? strip(last[3]) : "") + "</div>" + runupHTML(["strain:" + s.region], -1) + (s.reigns.length > 1 ? reignSum(s.reigns[s.reigns.length - 2]) : "") + "<div>" + rich("A fall ends a reign, not the game. You go on as " + s.ruler + ". " + (s.line === "Capital" ? "Your line is now the tools behind each head, in capital's hands." : "Your line is now " + s.line.toLowerCase() + ".") + " Your legacy so far, over " + (s.reigns.length - 1) + " reign" + (s.reigns.length === 2 ? "" : "s") + ": " + signed(s.legacy[2]) + ".") + '</div><div class="row beginrow"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
+    $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + rich(last ? strip(last[3]) : "") + "</div>" + runupHTML(["strain:" + s.region], -1) + (s.reigns.length > 1 ? reignSum(s.reigns[s.reigns.length - 2]) : "") + reignLineHTML(s) + reignAccessionHTML(s) + "<div>" + rich("A fall ends a reign, not the game. You go on as " + s.ruler + ". " + (s.line === "Capital" ? "Your line is now the tools behind each head, in capital's hands." : "Your line is now " + s.line.toLowerCase() + ".") + " Your legacy so far, over " + (s.reigns.length - 1) + " reign" + (s.reigns.length === 2 ? "" : "s") + ": " + signed(s.legacy[2]) + ".") + '</div><div class="row beginrow"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
     $("goon").onclick = () => { $("card").hidden = true; showTab("realm"); };
     $("restart").onclick = () => { started = false; seed = rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
   }

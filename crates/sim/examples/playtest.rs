@@ -65,7 +65,7 @@ fn build(sim: &mut Sim) {
     }
 }
 
-fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run> {
+fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32, prog: Option<usize>) -> Option<Run> {
     // the conqueror governs as the steward does, and makes war as the warlord does
     // the late rescuer squeezes until unrest passes 60%, then puts the levers back and governs as the steward does
     // the builder governs as the steward does and keeps the building sites busy; the idle builder only builds
@@ -75,6 +75,10 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
     let mut sim = base.clone();
     let home = seat_for(&sim, mode)?;
     sim.take_seat(home, start + 1);
+    // the programme taken for the first reign (item 821); with none, the line is scored and nothing bent
+    if let Some(k) = prog {
+        sim.choose_programme(k, start + 1);
+    }
     let me0 = sim.player_polity().unwrap();
     let regions0 = sim.regions.iter().filter(|r| r.polity == me0).count() as i32;
     let mut run = Run { fell: false, risings: 0, start_regions: regions0, held: 0, first_reign: 0, reigns: 1, peak: 0.0, dilemmas: 0, laws: 0, regions_delta: 0, wars: 0, opt: [0; 3], end_mode: mode, ratio: 0.0, aims: [false; 3], standing: 0.0, toll: 0.0, total: 0.0, gain: 0.0, feel: Feel::default() };
@@ -172,7 +176,12 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
         // laws
         if !matches!(bot, Bot::Idle | Bot::Opt0 | Bot::Opt1 | Bot::Steward) && sim.seat.as_ref().unwrap().bill.is_none() {
             let want = match bot { Bot::Reform | Bot::Rescue => "reform", _ => "reaction" };
-            if let Some(&(l, _)) = sim.open_laws().iter().find(|&&(l, done)| !done && laws()[l].kind == want) { sim.propose(l, y); }
+            // (`OWN=1`: she reads the sides on the card and proposes the law with the most behind it.
+            // Taking the first on the list, capital's reformer tabled one law for a hundred years and
+            // passed nothing in 144 worlds, which says nothing of a player who looks)
+            let open: Vec<usize> = sim.open_laws().iter().filter(|&&(l, done)| !done && laws()[l].kind == want && sim.law_open_here(l)).map(|x| x.0).collect();
+            let pick = if std::env::var("OWN").is_ok() { open.iter().copied().max_by(|&a, &b| sim.bill_backing(a).partial_cmp(&sim.bill_backing(b)).unwrap()) } else { sim.open_laws().iter().find(|&&(l, done)| !done && laws()[l].kind == want).map(|x| x.0) };
+            if let Some(l) = pick { sim.propose(l, y); }
         }
         if !matches!(bot, Bot::Idle | Bot::Opt0 | Bot::Opt1 | Bot::Steward) { sim.push_bill(); }
         // (item 304) The steward and those who govern as it does repeal a law in force that holds
@@ -310,6 +319,11 @@ fn play(base: &Sim, start: i32, mode: Mode, who: Bot, years: i32) -> Option<Run>
         let (r, now) = (&s.reigns[0], start + years);
         run.ratio = r.first_line.filter(|f| *f > 0.0).map(|f| r.peak / f).unwrap_or(0.0);
         run.aims = [r.aims[0].is_some(), r.aims[1].is_some(), r.aims[2].is_some()];
+        // `PROGSTAT=1`: what the first reign counted toward each kind of aim (item 821), a line a run
+        if std::env::var("PROGSTAT").is_ok() {
+            let st = r.start.unwrap_or(r.end);
+            println!("PROGSTAT {} {:?} years {} quiet {} laws {} land {} unbroken {} fed {:.0} people {:.2}", mode.name(), bot, r.years(now), r.quiet, r.laws, (r.end[0] - st[0]).max(0.0), r.unbroken.max(r.run), r.fed_more(), r.end[1] / st[1].max(1.0));
+        }
         run.standing = r.standing(now);
         run.toll = r.toll;
         run.total = s.reigns.iter().map(|r| r.legacy(now)).sum();
@@ -334,11 +348,16 @@ fn main() {
         });
         // `YEARS=200` plays past the usual hundred, to see whether a long reign still meets anything
         let years: i32 = std::env::var("YEARS").ok().and_then(|x| x.parse().ok()).unwrap_or(100);
-        for bot in [Bot::Idle, Bot::IdleBuilder, Bot::Steward, Bot::Builder, Bot::Levier, Bot::Sumptuary, Bot::Patron, Bot::Conqueror, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::LateRescue, Bot::Warlord] {
+        // `PROG=1` plays the order's second programme, `PROG=0,1,2` each of the three in turn; unset, none is taken
+        let progs: Vec<Option<usize>> = std::env::var("PROG").map(|x| x.split(',').map(|k| k.trim().parse().ok()).collect()).unwrap_or_else(|_| vec![None]);
+        for (prog, bot) in progs.iter().flat_map(|&p| [Bot::Idle, Bot::IdleBuilder, Bot::Steward, Bot::Builder, Bot::Levier, Bot::Sumptuary, Bot::Patron, Bot::Conqueror, Bot::Opt0, Bot::Opt1, Bot::Squeeze, Bot::Reform, Bot::Rescue, Bot::LateRescue, Bot::Warlord].map(|b| (p, b))) {
             // `BOTS=Builder,Steward` plays only those
+            // `OWN=1` plays each programme as the ruler who would take it (the builder its line, the
+            // reformer its settlement, the conqueror its hold) and as the steward
+            if std::env::var("OWN").is_ok() && bot != Bot::Steward && Some(bot) != prog.map(|k| [Bot::Builder, Bot::Reform, Bot::Conqueror][k]) { continue; }
             if let Ok(only) = std::env::var("BOTS") { if !only.split(',').any(|x| x == format!("{bot:?}")) { continue; } }
             let runs: Vec<Run> = std::thread::scope(|sc| {
-                let hs: Vec<_> = bases.chunks(bases.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().filter_map(|b| play(b, start, mode, bot, years)).collect::<Vec<Run>>())).collect();
+                let hs: Vec<_> = bases.chunks(bases.len().div_ceil(cores)).map(|ch| sc.spawn(move || ch.iter().filter_map(|b| play(b, start, mode, bot, years, prog)).collect::<Vec<Run>>())).collect();
                 hs.into_iter().flat_map(|h| h.join().unwrap()).collect()
             });
             if runs.is_empty() { continue; }
@@ -347,6 +366,7 @@ fn main() {
             let mut fr: Vec<i32> = runs.iter().map(|r| r.first_reign).collect(); fr.sort();
             println!("{:<12} {:<9} {:>3} | {:>4.0} {:>3} {:>4} ({:>2}-{:>3}) {:>8.0} {:>7.1} {:>6.1} {:>5.1} {:>+7.1} {:>5.1} {:>6.1} {:>+6.1} {:>7.1} {:>4}",
                 mode.name(), format!("{:?}", bot), runs.len(), fr.iter().sum::<i32>() as f64 / n, fr[fr.len() / 4], fr[fr.len() / 2], fr[0], fr[fr.len() - 1], avg(&|r| r.peak), avg(&|r| r.reigns as f64), avg(&|r| r.dilemmas as f64) / 10.0, avg(&|r| r.laws as f64), avg(&|r| r.regions_delta as f64), avg(&|r| r.wars as f64), avg(&|r| r.start_regions as f64), avg(&|r| r.held as f64), avg(&|r| r.risings as f64), runs.iter().filter(|r| r.fell).count());
+            if let Some(k) = prog { println!("    PROG {}", strata_sim::programme::programmes(mode)[k].name); }
             if std::env::var("FEEL").is_ok() {
                 let sum = |f: &dyn Fn(&Feel) -> f64| runs.iter().map(|r| f(&r.feel)).sum::<f64>();
                 let per = |k: usize| sum(&|f| f.asked[k]) / sum(&|f| f.decades[k]).max(1e-9);

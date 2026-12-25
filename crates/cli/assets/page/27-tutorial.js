@@ -21,6 +21,8 @@
   const tutOn = () => !TUT.off && (TUT.force || !navigator.webdriver);
   const tutShown = el => !!el && el.isConnected && !el.closest("[hidden]") && el.getClientRects().length > 0;
   const tutNamed = name => [...document.querySelectorAll('[data-tut="' + name + '"]')].find(tutShown) || null;
+  const TUT_PAGES = ["laws", "market", "classes", "war"];
+  const tutPage = (sub, part) => { const pg = [...document.querySelectorAll('#pane-realm > [data-sub="' + sub + '"]')].find(tutShown); return !pg ? null : part ? (all => all.find(x => tutRect(x).height > 0.6 * x.offsetHeight) || all[0] || null)([...pg.querySelectorAll(part)].filter(tutShown)) : tutNamed("pane-realm"); };
   // Where each box points. A name, or a function for a part drawn afresh every month.
   const TUT_AT = {
     clock: "clock", ticker: "ticker", waiting: "waiting", alerts: "alerts", yearcard: "yearcard",
@@ -31,6 +33,10 @@
     lever: () => [...document.querySelectorAll("[data-lever]")].find(l => l.dataset.lever === TUT.lever && tutShown(l)) || null,
     mapmode: () => (tutShown($("modemenu")) ? $("modemenu") : tutNamed("mapmode")),
     decision: () => { const c = $("card"); return !c.hidden && c.querySelector(".dil, .danger") ? c.firstElementChild : null; },
+    // (item 1093) four pages a player opens and meets cold: each once, while that page is up.
+    // Politics lies over the whole map, so there the box points at one row and stands beside it.
+    laws: () => tutPage("laws", ".lawrow:not(.on)"), classes: () => tutPage("classes", ".stratum"),
+    market: () => tutPage("market"), war: () => tutPage("war"),
     // the row of the list under the clock that the order has just made; folded away, the map
     build: () => { const h = document.querySelector('#pins [data-pinfold="build"]'); return h && tutShown(h) ? h.parentNode : tutNamed("map"); },
   };
@@ -153,6 +159,8 @@
   }
   { const mo = new MutationObserver(tutScan);
     for (const id of ["card", "lvup", "waiting", "alerts", "clock"]) mo.observe($(id), { attributes: true, attributeFilter: ["hidden", "data-run", "data-first"], childList: id === "card" || id === "alerts" }); }
+  const tutOpened = () => { const pg = TUT_PAGES.find(s => tutPage(s)); if (pg) tutor(pg); };
+  document.addEventListener("keyup", () => { if (tutOn() && started) setTimeout(tutOpened, 120); });
   // What the player has just used. The page answers the press first, then the box points at
   // what the press brought up.
   document.addEventListener("click", e => {
@@ -163,6 +171,8 @@
     const lv = t.closest("[data-lever] .steps button"), is = sel => !!t.closest(sel);
     const id = lv ? "lever" : is("#map") ? "region" : is('[data-tab="legends"], #tick, [data-rail="legends"]') && !TUT.seen.includes("legends") ? "legends" : is(".subtabs [data-sub], #rail [data-rail]") ? "pages" : is("#modebtn") ? "mapmode" : is("#strata [data-stratum]") ? "strata"
       : is("[data-build]:not([disabled]), [data-order]:not([disabled])") ? "build" : "";
+    // (however the page was reached: the rail, a tab, a trouble under the clock, a link in another page)
+    setTimeout(tutOpened, 120);
     if (!id) return;
     if (lv) TUT.lever = lv.closest("[data-lever]").dataset.lever;
     setTimeout(() => { if (id === "region" && !(tab === "region" && sel >= 0)) return; if (id === "legends" && tab !== "legends") return; tutor(id); }, 80);

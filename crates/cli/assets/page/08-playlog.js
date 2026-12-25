@@ -241,7 +241,7 @@
       row("unrest", a.unrest, b.unrest, false, pc, x => Math.round(x * 100) + " pt", P) +
       (a.regions !== b.regions ? row("regions", a.regions, b.regions, true, n0, n0, R) : "") +
       (rec ? '<p class="rec">¶ ' + esc(rec[1]) + "</p>" : "") +
-      (b.turn ? '<p class="rec turn">¶ ' + rich(b.turn) + "</p>" : "");
+      (b.turn ? '<p class="rec turn">¶ ' + rich(b.turn) + "</p>" : "") + reignYearLine();
     el.hidden = false; el.classList.remove("out"); el._next = null;
     const life = speed >= 5 ? 4000 : speed >= 4 ? 6000 : 10000;   // (at speed 5 the next year replaces it)
     onClock(el, life, () => { el.hidden = true; }, () => {

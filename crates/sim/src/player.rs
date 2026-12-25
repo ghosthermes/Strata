@@ -197,6 +197,13 @@ pub struct Reign {
     pub blows: u32,
     /// People this reign put under the councils' order abroad by war (item 206).
     pub freed: f64,
+    /// The programme the ruling class took for this reign (`programme::programmes`), and what
+    /// its aims count: years that closed quiet, the run of years with no blow, and the longest.
+    /// None: none was taken. The reign is scored on the first, its line, and no rule is bent.
+    pub programme: Option<usize>,
+    pub quiet: u32,
+    pub run: u32,
+    pub unbroken: u32,
 }
 
 /// The three aims of a reign, as multiples of the line it was handed. Thesis: no victory screen,
@@ -228,16 +235,24 @@ pub struct Reign {
 /// The lords' line is their treasury, which every seat is handed at 100 and which a ruler may
 /// spend to nothing in the first year: their aims are counted from that 100, not from year one.
 pub fn aim_tiers(mode: Mode) -> [f64; 3] {
+    // a game saved before the reign arc keeps the marks it was played for
+    let arc = crate::balance::sheet().reign_arc >= 1.0;
     match mode {
         // (lords: reset at 0.36.0, when their crises began to come from the contradictions and an
         // idle lords' reign fell from 82 years at the median to 25: 5.75 and 8.0 before)
-        Mode::Tributary | Mode::Collapsed => [4.75, 7.6, 12.0],
+        // (reset with the reign arc, item 821, read over 144 worlds in the hands of the builder who
+        // took The granary: 12.0 was reached by none, its upper quarter is 8.7)
+        Mode::Tributary | Mode::Collapsed => [4.75, 7.6, if arc { 8.7 } else { 12.0 }],
         // (capital: reset at 0.57.0, item 304. Since Marx's general law, 0.53, and inherited laws,
         // 0.54, a builder's line climbs far less: 5.0 was reached by 31 builders in 100, 11.5 by
         // 17. Read over 144 worlds at 0.57: an idle line's median 1.35, a builder's third
         // percentile 1.65 and its upper quarter 5.9. 1.4, 5.0 and 11.5 before.)
-        Mode::Capitalist => [1.35, 1.7, 5.9],
-        Mode::Directorate => [1.2, 2.55, 3.35],
+        // (and with the reign arc: since credit, concentration and the second rebalance a builder's
+        // line over 144 worlds has its median at 1.03, its upper quarter at 1.29, its tenth at 1.82,
+        // and 1.35, 1.7 and 5.9 were reached by 21, 12 and 1 in 100)
+        Mode::Capitalist => if arc { [1.05, 1.2, 1.5] } else { [1.35, 1.7, 5.9] },
+        // (the Directorate, the same read: 2.55 by 12 builders in 100 and 3.35 by 6; median 1.6, upper quarter 2.04)
+        Mode::Directorate => if arc { [1.2, 1.6, 2.05] } else { [1.2, 2.55, 3.35] },
         Mode::Communal => [1.06, 1.65, 2.3],
     }
 }
@@ -289,7 +304,7 @@ pub const TOLL_BLOW: f64 = 3.0;
 
 impl Reign {
     pub fn open(mode: Mode, from: i32) -> Reign {
-        Reign { mode, from, to: None, peak: 0.0, start: None, end: [0.0; 5], built: 0, laws: 0, wars: 0, spent: 0.0, first_line: None, aims: [None; 3], toll: 0.0, blows: 0, freed: 0.0 }
+        Reign { mode, from, to: None, peak: 0.0, start: None, end: [0.0; 5], built: 0, laws: 0, wars: 0, spent: 0.0, first_line: None, aims: [None; 3], toll: 0.0, blows: 0, freed: 0.0, programme: None, quiet: 0, run: 0, unbroken: 0 }
     }
 
     /// The line each aim asks for.
@@ -416,6 +431,10 @@ pub struct Seat {
     pub method: [u8; crate::goods::N],
     /// A province in revolt, waiting on your answer (see the `rising` dilemma).
     pub rising: Option<crate::dilemmas::Rising>,
+    /// The order of the seat itself about to fall, waiting on your answer (the `last_*` dilemmas, item 820).
+    pub last_act: Option<crate::dilemmas::Rising>,
+    /// What the next reign inherits after a last act: (treasury, how hard the blow lands).
+    pub handover: Option<(f64, f64)>,
     /// The treasury's book for the year so far, by heading (see `BOOK`). Gains are positive.
     pub book: [f64; BOOK.len()],
     /// The book of the last full year.
@@ -456,8 +475,11 @@ pub const B_DEBT: usize = 11;
 impl Seat {
     /// Pay from the treasury and enter it in the book.
     pub fn spend(&mut self, heading: usize, amount: f64) {
-        self.treasury -= amount;
-        self.book[heading] -= amount;
+        // (a programme that eases works: the treasury pays less for the same stone, item 821)
+        let eased = heading == B_WORKS && !self.over && self.reigns.last().and_then(|r| r.bent()).map(|p| p.ease == crate::programme::Ease::Works).unwrap_or(false);
+        let paid = if eased { amount * crate::balance::sheet().prog_works } else { amount };
+        self.treasury -= paid;
+        self.book[heading] -= paid;
         if heading == B_WORKS {
             self.estate += amount;
         }
@@ -538,6 +560,8 @@ impl Sim {
             // (a new seat finds the methods its predecessors worked by)
             method: [crate::plant::method_habit(mode, false); crate::goods::N],
             rising: None,
+            last_act: None,
+            handover: None,
             book: [0.0; BOOK.len()],
             booked: [0.0; BOOK.len()],
             reeling: 0.0,
@@ -656,6 +680,16 @@ impl Sim {
                         lo = floor.min(hi);
                         law_lo = Some(l);
                     }
+                }
+            }
+        }
+        // (the reign's programme holds one lever at its usual step, item 821)
+        if let Some(pg) = s.reigns.last().filter(|_| !s.over).and_then(|r| r.bent()) {
+            if pg.bind.0 == d.name {
+                if pg.bind.1 {
+                    hi = hi.min(d.default).max(lo);
+                } else {
+                    lo = lo.max(d.default).min(hi);
                 }
             }
         }
@@ -935,6 +969,7 @@ impl Sim {
         s.over = true;
         s.pending = None;
         s.rising = None;
+        s.last_act = None;
         s.queued.clear();
         s.bill = None;
         let from = s.reigns.first().map(|r| r.from).unwrap_or(year);
@@ -1032,10 +1067,13 @@ impl Sim {
                 seat.levers = levers(mode).iter().map(|l| l.default).collect();
                 seat.orders = seat.levers.clone();
                 seat.line.clear();
-                seat.treasury = 100.0;
+                // (820) a last act decides what the next order is handed
+                let (purse, blow) = seat.handover.take().unwrap_or((100.0, 1.0));
+                seat.treasury = purse;
                 seat.estate = 0.0;
                 seat.pending = None;
                 seat.rising = None;
+                seat.last_act = None;
                 seat.standing.clear();
                 seat.linger.clear();
                 seat.bill = None;
@@ -1043,7 +1081,7 @@ impl Sim {
                 seat.decreed.clear();
                 seat.inherited.clear();
                 // an order overturned is the heaviest blow there is
-                seat.reeling = 1.0;
+                seat.reeling = blow;
                 seat.calm = 0;
             } else {
                 seat.over = true;
@@ -1074,6 +1112,12 @@ impl Sim {
             r.start.get_or_insert(stand);
             r.end = stand;
             r.blows += blows;
+            let b = crate::balance::sheet();
+            if stand[3] < b.prog_quiet_want && stand[4] < b.prog_quiet_unrest {
+                r.quiet += 1;
+            }
+            r.run = if blows > 0 { 0 } else { r.run + 1 };
+            r.unbroken = r.unbroken.max(r.run);
             // as with reeling, no more than two blows count in a year: a slump that takes five provinces is one slump
             r.toll += TOLL_YEAR * (stand[3] + stand[4]) + TOLL_BLOW * blows.min(2) as f64;
         }
@@ -1091,19 +1135,18 @@ impl Sim {
         if let Some(last) = seat.reigns.last_mut() {
             last.peak = last.peak.max(value);
             last.first_line.get_or_insert(if matches!(mode, Mode::Tributary | Mode::Collapsed) { 100.0 } else { value });
-            if let Some(t) = last.aim_targets() {
-                for k in 0..3 {
-                    if last.aims[k].is_none() && value >= t[k] && year > last.from + 1 {
-                        last.aims[k] = Some(year);
-                        reached.push((k, t[k]));
-                    }
+            for k in 0..3 {
+                if last.aims[k].is_none() && year > last.from + 1 && last.aim_met(k, value) {
+                    last.aims[k] = Some(year);
+                    reached.push((k, last.aim_progress(k, value).map(|x| x.1).unwrap_or(0.0)));
                 }
             }
         }
         // only the highest aim reached this year is written down
         if let Some(&(k, t)) = reached.last() {
             let (line, _) = line_name(mode);
-            let text = format!("Year {}: {} reached {}. History will call this {} for {}.", year, line, grouped(t), AIM_NAMES[k], ruler_name(mode));
+            let aim = self.seat.as_ref().and_then(|s| s.reigns.last()).map(|r| r.programme_def().aims[k]).unwrap_or(crate::programme::Aim::Line(k));
+            let text = format!("Year {}: {}. History will call this {} for {}.", year, crate::programme::aim_words(aim, line, t), AIM_NAMES[k], ruler_name(mode));
             self.event(year, Some(i), EventKind::Decision, text, vec![]);
         }
         self.raise_dilemma(year);
@@ -1111,7 +1154,7 @@ impl Sim {
 }
 
 /// A figure as the page writes it: whole, with its thousands marked off.
-fn grouped(x: f64) -> String {
+pub(crate) fn grouped(x: f64) -> String {
     let n = format!("{:.0}", x.max(0.0));
     let first = n.len() % 3;
     n.char_indices().fold(String::new(), |mut s, (k, c)| {
