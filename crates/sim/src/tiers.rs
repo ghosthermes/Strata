@@ -127,15 +127,17 @@ impl Sim {
             // (an order may have changed since the year's offices were read: a class that is gone
             // holds nothing, and its part goes to the centre)
             let Some(k) = r.class(o.holder) else { continue };
-            if o.stand == Stand::Ruled {
-                // food and relief: to those who work and those who find no work, a head alike
-                let heads: f64 = r.classes.iter().filter(|c| below(c.kind)).map(|c| c.share).sum();
-                r.classes.iter_mut().filter(|c| below(c.kind)).for_each(|c| c.income += part / (pop * heads));
-            } else if r.classes[k].share > 0.0 {
-                r.classes[k].income += part / (pop * r.classes[k].share);
-            } else {
+            // who shares it, a head alike. The ruled: food and relief, for those who find no work too.
+            // Capital and the landlords, wherever the landlords live on no rent: they eat at one
+            // table (`Region::has_landlords`). Any other class has its own.
+            let one_table = !(r.has_landlords() && r.dividend[crate::owners::LANDED] > 0.0);
+            let owners = |k: ClassKind| matches!(k, ClassKind::Capital | ClassKind::Landlords);
+            let shares = |k: ClassKind| if o.stand == Stand::Ruled { below(k) } else { k == o.holder || one_table && owners(k) && owners(o.holder) };
+            let heads: f64 = r.classes.iter().filter(|c| shares(c.kind)).map(|c| c.share).sum();
+            if heads <= 0.0 {
                 continue;
             }
+            r.classes.iter_mut().filter(|c| shares(c.kind)).for_each(|c| c.income += part / (pop * heads));
             stayed += part;
             let c = &mut r.classes[k];
             c.org = (c.org + b.tier_org * part / made * (1.0 - c.org)).clamp(0.01, 0.99);
@@ -214,6 +216,12 @@ impl Sim {
     /// What region `i` kept of last year's take, in output units.
     pub fn stayed(&self, i: usize) -> f64 {
         self.stayed.get(i).copied().unwrap_or(0.0)
+    }
+
+    /// The part of `stayed` that went to the offices class `k` holds.
+    pub fn stayed_with(&self, i: usize, k: ClassKind) -> f64 {
+        let n = self.offices_at(i).count().max(1) as f64;
+        self.stayed(i) * self.offices_at(i).filter(|o| o.holder == k).count() as f64 / n
     }
 
     /// A year of the kept shares, and the offices that keep them. A region that has just come under an order starts at what its

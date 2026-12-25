@@ -13,3 +13,8 @@ First figures only, to be read again and the table pinned once those and the rei
 | every lever at the top | 50 | 79 | 61 |
 
 With every `tier_*` figure at nought the unplayed table matches its pinned copy to the byte.
+
+Two engine tests want a seat under the lords at year 60 whose towns are at their usual size, and the
+moved world gives them one a little larger: `politics.rs` towns_under_the_lords (0.253 of a limit of
+0.25) and `plant.rs` under_the_lords_towns (1.38 times of 1.4). Both pass with the figures at nought.
+To be settled with the final figures, since the worlds move again before then.
