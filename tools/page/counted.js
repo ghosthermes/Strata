@@ -62,6 +62,9 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     };
   });
   for (const k in Q) ok(Q[k], `the "${k}" scene follows its figures, and cuts the same block twice`);
+  // (item 1096) the bank's columns: one for each tenth, all alike and evenly spaced, at every count
+  const V = await p.evaluate(async () => { const out = []; for (let n = 2; n <= 12; n++) { const im = new Image(); im.src = STRATA_BENCH.woodcut('run', { owed: n / 10, people: 5000, head: 300, level: 3 }, 'v' + n).match(/src="([^"]+)"/)[1]; await im.decode(); const c = document.createElement('canvas'); c.width = 420; c.height = 1; const x = c.getContext('2d'); x.drawImage(im, 0, -60); const d = x.getImageData(0, 0, 420, 1).data, dark = d.slice(4 * 20, 4 * 20 + 3).join(); let row = ''; for (let i = 0; i < 420; i++) row += d.slice(4 * i, 4 * i + 3).join() === dark ? '0' : '1'; const at = []; for (let i = row.indexOf('0001110110100'); i >= 0 && at.length < n; i = row.indexOf('0001110110100', i + 1)) at.push(i); out.push([n, at.length, new Set(at.slice(1).map((v, i) => v - at[i])).size]); } return out; });
+  ok(V.every(([n, m, gaps]) => m === n && gaps === 1), 'the bank stands on a column for each tenth owed, two to twelve, all alike and evenly spaced: ' + V.map(v => v[1]).join(' '));
   // in play: the Classes page counts each class, and the numbers sum to the realm's people
   await p.click('#begin'); await p.waitForTimeout(500);
   await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(200);

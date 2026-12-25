@@ -223,6 +223,17 @@
     if (s >= 4) { const e = Math.max(1, Math.round(0.3 * s)); B.dot(Math.round(hx) - e, Math.round(y + 0.12 * s), 0, 1, 0); B.dot(Math.round(hx) + e, Math.round(y + 0.12 * s), 0, 1, 0); if (s > 5) B.line(hx - 0.2 * s, y + 0.6 * s, hx + 0.2 * s, y + 0.6 * s, 1, 0); }
     if (o.apron) B.line(x - 1.3 * s, y + 2.6 * s, x - 0.1 * s, y + 3.5 * s, Math.max(1, 0.5 * s), 0).line(x + 1.3 * s, y + 2.6 * s, x + 0.1 * s, y + 3.5 * s, Math.max(1, 0.5 * s), 0).line(x - 0.7 * s, y + 3.35 * s, x + 0.7 * s, y + 3.45 * s, 1, 0.9);
   }
+  // A fluted column standing on x (its left dot), w dots wide, from y0 down to y1, with a capital
+  // and a base. Every dot is set, none is ruled: a ruling falls differently on each column of a row
+  // and makes no two of them alike (item 1096).
+  const WC_FLUTE = { 9: "111011010", 12: "111101101010" };
+  function wcColumn(B, x, y0, y1, w) {
+    const f = WC_FLUTE[w], on = (a, b, y, h) => B.begin().rect(a, y, b, y + h, 1);
+    B.begin().rect(x - 3, y0, x + w + 3, y1, 0);
+    B.begin().rect(x, y0 + 5, x + w, y1 - 4, px => +f[px - x]);
+    on(x - 2, x + w + 2, y0, 2); on(x - 1, x + w + 1, y0 + 3, 1);
+    on(x - 1, x + w + 1, y1 - 4, 1); on(x - 2, x + w + 2, y1 - 2, 2);
+  }
   // ---- the scenes ----
   // Each takes the block, the event's figures (d) and a seeded random, and paints back to front.
   const WC_CUTS = {
@@ -286,7 +297,10 @@
     // the works' level (chimneys, cold: no window lit, no smoke). A low sky, and no sun.
     run(B, d, rnd) {
       const cols = Math.max(2, Math.min(12, Math.ceil(d.owed * 10 - 1e-9))), heads = Math.max(2, Math.min(26, Math.round(d.people / d.head)));
-      const pitch = cols > 9 ? 17 : 20, bw = cols * pitch + 28, bL = 14, bR = bL + bw, near = Math.ceil(cols / 2), mid = bL + 14 + near * pitch, crown = (bL + bR) / 2, gy = 118, cap = 44, rise = wcClamp(bw / 6.5, 12, 26);
+      // the colonnade: one gap all along it; the doors fill the middle gap, or, where a column stands
+      // in the middle, the gap on either side of it, so the front is the same both ways
+      const pitch = [0, 0, 34, 32, 28, 28, 24, 22, 22, 22, 20, 19, 18][cols], cw = 9, bL = 14, c0 = bL + 10, bR = c0 + (cols - 1) * pitch + cw + 10, crown = (bL + bR) / 2, gap = pitch - cw;
+      const bays = cols % 2 ? [(cols - 3) / 2, (cols - 1) / 2] : [cols / 2 - 1], mid = c0 + bays[bays.length - 1] * pitch + cw + gap / 2, gy = 118, cap = 44, rise = Math.round(wcClamp((bR - bL) / 6.5, 12, 26));
       wcSky(B, 122, 0.12, 0.72, { rule: "h", clouds: [[330, 34, 62], [214, 22, 44], [400, 56, 40]], dim: 0.35 });
       // the works across the square, cold
       const wx = Math.max(bR + 16, 252), ch = Math.max(1, Math.min(6, d.level)), step = Math.min(26, (408 - wx - 16) / ch);
@@ -296,23 +310,23 @@
       // the square: setts, lighter where the open sky falls on them
       B.begin().rect(0, 118, WB_W, WB_H, (x, y) => wcClamp(0.5 + 0.42 * (y - 118) / 62 - 0.12 * Math.abs(x - 230) / 200, 0, 1), "h");
       for (let k = 0, y = 122; y < WB_H; k++, y += 3 + k * 1.1) { const g = 7 + k * 2.6; for (let x = (k % 2) * g / 2 - 5; x < WB_W; x += g) B.line(x + (y - 118) * (x - 210) / 260, y, x + (y - 116 + k) * (x - 210) / 260, y + 2 + k * 0.7, 1, 0); }
-      // the bank: its shaded porch, the doors, a column for each tenth owed
-      B.begin().rect(bL + 2, cap, bR - 2, gy, 0.02);
-      B.begin().rect(mid - 11, gy - 48, mid + 11, gy, 0.95, "v", 1).edge(0, 0, 0, 0).line(mid, gy - 48, mid, gy, 1, 0);
-      for (const s of [-1, 1]) for (const y of [gy - 43, gy - 20]) B.rect(mid + s * 5.5 - 3.5, y, mid + s * 5.5 + 3.5, y + 15, 0.55, "v", 1);
-      B.begin().rect(mid - 14, gy - 26, mid + 14, gy - 22, 1).edge(0, 0, 0, 0).begin().rect(mid - 5, gy - 38, mid + 5, gy - 29, 1).edge(0, 0, 0, 0).line(mid - 3, gy - 35, mid + 3, gy - 35, 1, 0).line(mid - 3, gy - 33, mid + 2, gy - 33, 1, 0);
-      for (let k = 0; k < cols; k++) {
-        const x = bL + 5 + (k + 0.5) * pitch + (k < near ? 0 : 18), w = 4.6;
-        B.begin().poly([[x - w * 0.86, cap + 5], [x + w * 0.86, cap + 5], [x + w, gy - 3], [x - w, gy - 3]], px => { const u = (px + 0.5 - x) / w; return u < -0.75 ? 0.6 : u < 0.05 ? 1 : 0.75 - u * 0.75; }, "vv").edge(0, 0, 0, 0);
-        B.begin().rect(x - w - 2, cap, x + w + 2, cap + 5, (px, py) => py < cap + 2 ? 1 : px < x ? 0.8 : 0.3, "h").rect(x - w - 1.5, gy - 3, x + w + 1.5, gy, px => px < x ? 1 : 0.4, "h").edge(1, 1, 0, 0);
+      // the bank: its shaded porch, the doors barred, a column for each tenth owed
+      B.begin().rect(bL + 2, cap, bR - 2, gy, 0);
+      for (const q of bays) {
+        const in1 = gap > 12 ? 2 : 1, x0 = c0 + q * pitch + cw + in1, x1 = x0 + gap - 2 * in1, m = (x0 + x1) / 2;
+        B.begin().rect(x0, gy - 50, x1, gy, 1, "flat", 1); for (const y of [gy - 45, gy - 33, gy - 14]) B.rect(x0 + 1, y, x1 - 1, y + 1, 0); B.rect(Math.floor(m), gy - 50, Math.ceil(m + 0.5), gy, 0);
+        B.begin().rect(x0, gy - 26, x1, gy - 22, 1);
       }
-      B.begin().rect(bL - 3, cap - 9, bR + 3, cap, (x, y) => y < cap - 6 ? 1 : 0.62, "h").edge(1, 1, 0, 0);
+      for (let k = 0; k < cols; k++) wcColumn(B, c0 + k * pitch, cap, gy, cw);
+      // the beam, a tooth over each half gap, and the gable
+      B.begin().rect(bL - 3, cap - 9, bR + 3, cap, 1).rect(bL - 3, cap - 1, bR + 3, cap, 0).rect(bL - 3, cap - 6, bR + 3, cap - 5, 0); for (let q = 0; crown - q - 1 >= bL - 1; q++) if (q % 4 < 2) B.rect(crown - q - 1, cap - 5, crown - q, cap - 3, 0).rect(crown + q, cap - 5, crown + q + 1, cap - 3, 0);
       B.begin().poly([[bL - 7, cap - 9], [bR + 7, cap - 9], [crown, cap - 9 - rise]], 1).edge(0, 0, 0, 0);
-      B.begin().poly([[bL + 7, cap - 11.5], [bR - 7, cap - 11.5], [crown, cap - 5.5 - rise]], x => x < crown ? 0.42 : 0.2, "d");
-      B.begin().ell(crown, cap - 11 - rise * 0.32, rise * 0.24, rise * 0.24, 1).edge(0, 0, 0, 0);
-      for (let k = 0; k < 4; k++) B.begin().rect(bL - 4 - k * 3, gy + k * 3, bR + 4 + k * 3, gy + 3 + k * 3, (x, y) => (y - gy) % 3 < 1.5 ? 1 : 0.25, "h");
+      B.begin().poly([[bL + 9, cap - 11], [bR - 9, cap - 11], [crown, cap - 5 - rise]], 0); B.begin().poly([[bL + 16, cap - 12], [bR - 16, cap - 12], [crown, cap - 3 - rise]], x => x < crown ? 0.5 : 0.25, "d");
+      B.begin().ell(crown, Math.floor(cap - 11 - rise * 0.32) + 0.5, rise * 0.24, rise * 0.24, 1).edge(0, 0, 0, 0);
+      // the steps: a lit tread, a dark riser
+      for (let k = 0; k < 3; k++) B.begin().rect(bL - 4 - k * 3, gy + k * 4, bR + 4 + k * 3, gy + 3 + k * 4, 1).rect(bL - 4 - k * 3, gy + 3 + k * 4, bR + 4 + k * 3, gy + 4 + k * 4, 0);
       // the queue, from the doors out across the square and toward us; each one is `head` people
-      const line = []; let x = mid + 4; const grow = 1 / Math.max(9, heads - 1), room = 402 - x; let need = 0;
+      const line = []; let x = mid + gap / 2 + 1; const grow = 1 / Math.max(9, heads - 1), room = 402 - x; let need = 0;
       for (let k = 0; k < heads; k++) need += 3.1 * (3.7 + 3.5 * Math.pow(k * grow, 1.2)); const sq = Math.min(1.25, room / need);
       for (let k = 0; k < heads; k++) { const s = 3.7 + 3.5 * Math.pow(k * grow, 1.2); x += 3.1 * s * sq / 2; line.push([x, 130 + 44 * Math.pow((x - mid) / room, 1.1) - 8.6 * s + (rnd() - 0.5) * 2, s]); x += 3.1 * s * sq / 2; }
       const looks = line.map(() => [wcLook(rnd), ["bag", "book", "fold", "book"][Math.floor(rnd() * 4)]]);
@@ -326,7 +340,7 @@
       // the sky, and the assembly's dome at the end of the street
       B.begin().rect(0, 0, WB_W, gy, (x, y) => wcClamp(0.04 + 0.5 * Math.exp(-(((x - 210) / 62) ** 2 + ((y - 96) / 58) ** 2)), 0, 1), "hh");
       for (let k = 0; k < 34; k++) B.dot(Math.round(130 + rnd() * 160), Math.round(3 + rnd() * 50), 1, 1, 0);
-      B.begin().rect(180, 76, 240, 112, (x) => 0.5 - (x - 210) / 90, "v").edge(-1, -1, 1, 0).halo(0); for (let x = 185; x < 238; x += 8) B.rect(x, 82, x + 3, 110, 1).rect(x + 3, 82, x + 6, 110, 0);
+      B.begin().rect(180, 76, 240, 112, 0).edge(-1, -1, 1, 0).halo(0); for (let x = 184; x < 236; x += 8) B.rect(x, 84, x + 4, 108, 1).rect(x - 1, 81, x + 5, 83, 1).rect(x - 1, 109, x + 5, 111, 1);
       B.begin().poly([[176, 78], [210, 64], [244, 78]], 0.7, "h").edge(-1, -1, 1, 0); B.begin(); B.clip = (x, y) => y < 66; B.ell(210, 66, 19, 24, (x, y, u) => wcClamp(0.7 - 0.6 * u, 0, 1), "vv").edge(-1, -1, 1, 0).halo(0); B.clip = null; B.begin().rect(207, 34, 213, 43, 0.9).poly([[206, 35], [210, 27], [214, 35]], 0.9).edge(0, 0, 0, 0);
       // the street, wet: it gives the lights back
       B.begin().rect(0, gy - 14, WB_W, WB_H, (x, y) => wcClamp(0.5 + 0.4 * Math.exp(-(((x - 210) / 60) ** 2)) - (y - gy) / 260 - Math.abs(x - 210) / 900, 0, 1), "h").edge(0, -1, 0, null);
@@ -556,11 +570,11 @@
       B.begin().rect(82, 38, 338, 122, 0.2, "h").edge(-1, 0, 1, 0).halo(0);
       B.begin().poly([[72, 38], [m, 6], [348, 38]], (x, y) => 0.92 - Math.max(0, x - m) / 260, "h").edge(-1, -1, 1, 0).halo(0).begin().poly([[104, 34], [m, 12], [316, 34]], 0.25, "d").edge(1, 1, 1, 0); B.begin().ell(m, 26, 7, 7, 1).edge(-1, -1, 1, 0).halo(0).line(m, 26, m, 21, 1, 0).line(m, 26, m + 3, 28, 1, 0);
       B.begin().rect(74, 38, 346, 46, (x) => 0.98 - Math.max(0, x - 200) / 300, "h").edge(-1, -1, 1, 0);
-      B.begin().rect(180, 58, 240, 122, 0.05).edge(0, 0, 1, 1); for (const x of [183, 212]) { B.begin().rect(x, 61, x + 25, 120, 0.35, "vv").edge(-1, -1, 0.9, 0); B.begin().rect(x + 4, 66, x + 21, 84, 0.12).edge(1, 1, 0.8, 0); }
-      B.begin().rect(180, 100, 240, 105, 0.95).edge(-1, -1, 1, 0).halo(0).rect(206, 98, 214, 110, 1).edge(1, 1, 0, 0);
-      for (let k = 0; k < 6; k++) { const x = 92 + k * 43 + (k > 2 ? 8 : 0); B.begin().rect(x, 50, x + 14, 118, (px) => wcClamp(1.05 - (px - x) / 15, 0.1, 1), "vv").rect(x - 3, 46, x + 17, 51, 0.95).rect(x - 3, 117, x + 17, 122, 0.95).edge(-1, -1, 1, 0).halo(0); }
+      B.begin().rect(195, 56, 225, 122, 0).edge(0, 0, 1, 1); for (const x of [197, 211]) B.begin().rect(x, 59, x + 12, 120, 0.4, "vv").edge(-1, -1, 1, 0);
+      B.begin().rect(195, 101, 225, 105, 1).halo(0).rect(206, 98, 214, 110, 1).edge(1, 1, 0, 0);
+      for (let k = 0; k < 6; k++) wcColumn(B, 84 + k * 48, 46, 122, 12);
       // the decree itself: a great sheet across both doors, sealed in the pigment
-      B.begin().poly([[192, 63], [229, 64], [228, 96], [191, 95]], 1).edge(0, 0, 0, 0).halo(0); B.rect(198, 67, 222, 70, 0); for (let y = 73; y < 87; y += 3) B.line(196, y, 222 - (y % 4) * 2, y, 1, 0); B.begin().ell(219, 90, 5, 5, 1.2, "flat", 1).edge(1, 1, 0, 0);
+      B.begin().poly([[196, 63], [224, 63], [224, 96], [196, 96]], 1).edge(0, 0, 0, 0).halo(0); B.rect(200, 67, 220, 70, 0); for (let y = 73; y < 87; y += 3) B.line(199, y, 220 - (y % 4) * 2, y, 1, 0); B.begin().ell(217, 90, 5, 5, 1.2, "flat", 1).edge(1, 1, 0, 0);
       // the steps
       for (let k = 0; k < 3; k++) B.begin().rect(76 - k * 12, 122 + k * 5, 344 + k * 12, 127 + k * 5, 0.98 - k * 0.1, "h").edge(0, 1, 1, 0);
       B.begin().rect(0, 137, WB_W, WB_H, (x, y) => wcClamp(0.98 - (y - 137) / 150, 0, 1), "h").rect(0, 122, 52, 137, 0.6, "h").rect(368, 122, WB_W, 137, 0.5, "h").edge(0, -1, 0, null);
