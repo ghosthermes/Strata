@@ -193,7 +193,7 @@
     afterDue.push({ key, reg, what, y: F.y + AFTER, unrest: r[4], hunger: r[15] });
   }
   // the run-up shown on a stop: the dated beats of the threads behind it, oldest first
-  function runupHTML(keys, reg, told, skip) {
+  function runupHTML(keys, reg, told, skip, most = 5) {
     const ks = new Set(keys.filter(k => threads[k]));
     const gather = () => { const out = []; for (const k of ks) for (const b of threads[k].beats) if (F.y - b[0] <= RUNUP_YEARS && !(skip && skip.test(b[2]))) out.push(b); return out; };
     let bs = gather();
@@ -203,7 +203,7 @@
     bs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const seen = new Set(); bs = bs.filter(b => !seen.has(b[2]) && seen.add(b[2]));
     // (a line that says the pressure eased, in the very year the order went, is taken back by the next)
-    bs = bs.filter((b, i) => !(/^The pressure in .* has eased/.test(b[2]) && bs[i + 1] && bs[i + 1][0] === b[0])).slice(-5);
+    bs = bs.filter((b, i) => !(/^The pressure in .* has eased/.test(b[2]) && bs[i + 1] && bs[i + 1][0] === b[0])).slice(-most);
     // (nor does the run-up open with the very news the card is about to tell)
     if (told) bs = bs.filter(b => strip(b[2]) !== told);
     if (!bs.length) return "";

@@ -129,6 +129,10 @@ fn an_order_is_queued_paid_for_built_and_turns_out_more() {
     // the player's own order, so the queue starts empty in both forks)
     sim.seat.as_mut().unwrap().sites.clear();
     let home = sim.seat.as_ref().unwrap().region;
+    // (and the farms start with room for seven hands in ten: where every hand is housed already,
+    // as the usual pace leaves this seat since item 1098, one more farm has nobody to take in)
+    let r = &mut sim.regions[home];
+    r.plant[GRAIN] = 0.7 * r.hands(GRAIN) / r.room_per(GRAIN);
     let mut with = sim.clone();
     let mut without = sim.clone();
     let before = with.regions[home].plant[GRAIN];

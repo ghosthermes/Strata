@@ -2302,8 +2302,11 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             }
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"funds\":{},\"credit\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"prog\":{},\"legacy\":{},\"capital\":{}}},",
+                "\"seat\":{{\"region\":{},\"plots\":[{},{}],\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"funds\":{},\"credit\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"prog\":{},\"legacy\":{},\"capital\":{}}},",
                 s.region,
+                // the wage workers' own plots in the seat since the lords fell, and years left (item 1098)
+                num(sim.regions[s.region].plots, 2),
+                (sim.regions[s.region].plots * strata_sim::balance::sheet().plots_years).ceil() as i32,
                 sim.regions[s.region].polity,
                 mode.index(),
                 esc(ruler_name(mode)),

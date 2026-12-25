@@ -50,4 +50,5 @@ module.exports = '&balance=' + [
   'reign_arc:0',
   'toleration_org:0',
   'prog_line_unrest:2',
+  'plots_yield:0',
 ].join(',');

@@ -82,6 +82,7 @@ sheet!(
     inherited_floors,
     want_memory, want_wear, want_worn_most, want_turns, causes_pass, water_saves,
     reign_arc, toleration_org,
+    plots_yield, plots_years, plots_custom,
 );
 
 const SOURCE: &str = include_str!("../data/balance.txt");
