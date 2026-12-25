@@ -41,4 +41,9 @@ module.exports = '&balance=' + [
   'port_draws_people:0.045',
   'arrivals_work_wage:-0.15',
   'inherited_floors:1',
+  'want_memory:1',
+  'want_wear:0',
+  'want_worn_most:0',
+  'want_turns:0',
+  'causes_pass:0',
 ].join(',');

@@ -283,7 +283,32 @@ pub struct Region {
     pub dividend: [f64; crate::owners::N_OWNERS],
 }
 
+/// Want at which a year counts against the order (item 1005): four of the ruled in five go short.
+pub const WANT_LONG: f64 = 0.8;
+/// How many such years an order is given before they begin to tell.
+pub const WANT_BORNE: u32 = 5;
+
 impl Region {
+    /// Want as a crisis reads it: the mean of this year and the two before, so that a single bad
+    /// harvest does not bring an order down (item 1005). `want_memory` 1 on the sheet reads the year alone.
+    pub fn want_felt(&self) -> f64 {
+        if crate::balance::sheet().want_memory < 3.0 {
+            return self.deprivation;
+        }
+        let [a, b] = self.pressure.want_was;
+        (self.deprivation + a + b) / 3.0
+    }
+    /// How far long want has worn the order here: `want_wear` for each year of it past `WANT_BORNE`.
+    /// What holds the order up is divided by one more than this, whichever order it is: a people that
+    /// goes short for a generation neither works for its rulers nor fears them as it did.
+    pub fn worn(&self) -> f64 {
+        let b = crate::balance::sheet();
+        (b.want_wear * self.pressure.want_years.saturating_sub(WANT_BORNE) as f64).min(b.want_worn_most)
+    }
+    /// How far that wear has turned the people of a commune to those who want the market back.
+    pub fn turned_by_want(&self) -> f64 {
+        crate::balance::sheet().want_turns * self.worn()
+    }
     pub fn class(&self, k: ClassKind) -> Option<usize> {
         self.classes.iter().position(|c| c.kind == k)
     }
@@ -966,6 +991,17 @@ impl Sim {
             };
             classes.push(Strip::new(k, share, spread, c, o, &mut self.rng));
         }
+        // (item 1006) A movement belongs to a class, and the order it stood in has just lost its
+        // classes. It goes on among whoever now does that class's work: the commoners' society is
+        // the wage workers' society. Left on the old name it found no one, and was read as people
+        // with next to no organisation for as long as it lived.
+        if crate::balance::sheet().causes_pass >= 1.0 {
+            for c in self.causes.iter_mut().filter(|c| c.region == i && !classes.iter().any(|n| n.kind == c.class)) {
+                if let Some(n) = classes.iter().filter(|n| role(n.kind) == role(c.class)).max_by(|a, b| a.share.total_cmp(&b.share)) {
+                    c.class = n.kind;
+                }
+            }
+        }
         let r = &mut self.regions[i];
         r.classes = classes;
         r.chunks.clear();
@@ -980,6 +1016,8 @@ impl Sim {
         // new relations, new struggle: the strike record starts over
         r.pressure.broken_strikes = 0;
         r.pressure.strikes_won = 0;
+        // (what the old order let the people go without is not held against the new one)
+        r.pressure.want_years = 0;
         r.mode = mode;
         r.mode_since = year;
         match mode {
@@ -1881,6 +1919,7 @@ impl Sim {
         }
         let starving: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[0]).sum();
         let poor: f64 = r.classes.iter().zip(&below).map(|(c, b)| c.share * b[1]).sum();
+        r.pressure.want_was = [r.deprivation, r.pressure.want_was[0]];
         r.deprivation = (r.exploited().map(|e| below[e][1]).unwrap_or(poor) + r.market.want).clamp(0.0, 1.0);
         r.why_hunger = [r.exploited().map(|e| below[e][1]).unwrap_or(poor), r.market.want];
         let mean_inc: f64 = r.classes.iter().map(|c| c.share * c.income).sum();
@@ -2217,6 +2256,12 @@ impl Sim {
         } else {
             self.regions[i].pressure.unrest_years = self.regions[i].pressure.unrest_years.saturating_sub(1);
         }
+        let r = &mut self.regions[i];
+        if r.want_felt() >= WANT_LONG {
+            r.pressure.want_years += 1;
+        } else {
+            r.pressure.want_years = r.pressure.want_years.saturating_sub(2);
+        }
         let r = &self.regions[i];
         let ex_clarity = r.exploited().map(|e| r.classes[e].clarity).unwrap_or(0.5);
         let sect_cond = r.deprivation > 0.3 && ex_clarity < 0.3;
@@ -2478,7 +2523,7 @@ impl Sim {
             Mode::Directorate => vec![
                 (Mode::Directorate, (1.0 + repression) * (0.5 + 1.2 * ruling_org), "its bureaus closed ranks"),
                 (Mode::Communal, vanguard * 4.0 * (1.0 - repression * 0.5) * mood, "a general rising overthrew the Directorate and founded councils"),
-                (Mode::Capitalist, (middle_org * 0.5 + 0.2 + (r.pressure.stagnant_years as f64 / 20.0).min(1.0) * (r.deprivation * 2.5).min(1.0)) * (1.2 - threat).max(0.15), "the Directorate gave way to a liberal charter"),
+                (Mode::Capitalist, (middle_org * 0.5 + 0.2 + (r.pressure.stagnant_years as f64 / 20.0).min(1.0) * (r.want_felt() * 2.5).min(1.0)) * (1.2 - threat).max(0.15), "the Directorate gave way to a liberal charter"),
                 (Mode::Collapsed, 0.1, "the Directorate fell apart into warring bureaus"),
             ],
             Mode::Communal => {
@@ -2488,7 +2533,7 @@ impl Sim {
                     (Mode::Communal, 0.6 + com * 1.5, "the councils renewed themselves"),
                     (Mode::Directorate, cad * (1.0 - com) * 3.0, "the cadre turned the councils into a Directorate"),
                     // a thin table and angry assemblies are the market reformers' whole argument
-                    (Mode::Capitalist, reaction * 1.0 + (r.pressure.stagnant_years as f64 / 60.0).min(1.0) * r.deprivation * 2.0 + r.deprivation * unrest * 3.0, "market reformers dismantled the councils"),
+                    (Mode::Capitalist, reaction * 1.0 + (r.pressure.stagnant_years as f64 / 60.0).min(1.0) * r.want_felt() * 2.0 + r.want_felt() * unrest * 3.0, "market reformers dismantled the councils"),
                     (Mode::Collapsed, 0.04, "the commune broke apart"),
                 ]
             }
@@ -2500,7 +2545,7 @@ impl Sim {
         };
         // A new order consolidates: young regimes rarely fall to the next crisis.
         let settle = (since as f64 / 25.0).min(1.0);
-        let weights: Vec<f64> = options.iter().map(|o| if o.0 == mode { o.1 } else { o.1 * settle }).collect();
+        let weights: Vec<f64> = options.iter().map(|o| if o.0 == mode { o.1 / (1.0 + r.worn()) } else { o.1 * settle }).collect();
         (options, weights, unrest)
     }
 
@@ -2547,8 +2592,8 @@ impl Sim {
                 (feeds, if met { 1.0 } else { 0.0 }, (7 - (year - r.pressure.last_crisis)).max(6 - since))
             }
             Mode::Directorate => {
-                let stuck = 0.25 * (r.pressure.stagnant_years as f64 / 25.0).min(1.0) * (r.deprivation * 2.5).min(1.0);
-                let t = unrest * 1.2 + (1.0 - repression) * 0.4 + famine * 0.3 + (1.0 - ruling_org) * 0.5 + stuck;
+                let stuck = 0.25 * (r.pressure.stagnant_years as f64 / 25.0).min(1.0) * (r.want_felt() * 2.5).min(1.0);
+                let t = unrest * 1.2 + (1.0 - repression) * 0.4 + famine * 0.3 + (1.0 - ruling_org) * 0.5 + stuck + r.worn();
                 (
                     vec![
                         ("unrest it cannot hold down", unrest * 1.2 / 0.75),
@@ -2556,13 +2601,14 @@ impl Sim {
                         ("famine", famine * 0.3 / 0.75),
                         ("bureaus that no longer pull together", (1.0 - ruling_org) * 0.5 / 0.75),
                         ("plant that has stopped growing while people are in want", stuck / 0.75),
+                        ("long years of want", r.worn() / 0.75),
                     ],
-                    if t > 0.75 { 0.06 } else { 0.0 },
+                    if t > 0.75 { 0.06 * (1.0 + r.worn()) } else { 0.0 },
                     6 - since,
                 )
             }
             Mode::Communal => {
-                let stuck = (r.pressure.stagnant_years as f64 / 15.0).min(2.0) * r.deprivation * 1.5;
+                let stuck = (r.pressure.stagnant_years as f64 / 15.0).min(2.0) * r.want_felt() * 1.5;
                 let t = stuck + r.reaction() * 2.0 + unrest * 1.3 + r.caste() * 2.0;
                 (
                     vec![
@@ -2689,8 +2735,10 @@ impl Sim {
         let at_war = self.wars_on.iter().any(|w| w.a.contains(&r.polity) || w.b.contains(&r.polity));
         let (ka, kp) = if at_war { (ka, kp) } else { (0.0, 0.0) };
         let under_arms = r.arms / ARMS_LEVY;
-        let producers = r.class(ClassKind::Commoners).map(|c| r.classes[c].org * r.classes[c].clarity).unwrap_or(0.1) * (1.0 - kp * under_arms);
-        let market = r.reaction() * (1.0 + r.siege);
+        let producers = r.class(ClassKind::Commoners).map(|c| r.classes[c].org * r.classes[c].clarity).unwrap_or(0.1) * (1.0 - kp * under_arms) / (1.0 + r.worn());
+        // (a table bare for a generation is the market's whole argument, where no caste has grown
+        // to be blamed for it as much as where one has)
+        let market = (r.reaction() + r.turned_by_want()) * (1.0 + r.siege);
         let cadre = r.class(ClassKind::Cadre).map(|c| r.classes[c].org).unwrap_or(0.0);
         let caste = cadre * ((r.caste() + ka * r.arms) / 0.25).min(1.0);
         let b = market.max(caste) / producers.max(0.05);
@@ -2770,9 +2818,10 @@ impl Sim {
             Mode::Directorate => {
                 // No clock runs against a Directorate. What undoes it is anger it cannot hold down,
                 // bureaus that no longer pull together, and plant that has stopped growing.
-                let t = unrest * 1.2 + (1.0 - repression) * 0.4 + if r.famine { 0.3 } else { 0.0 } + (1.0 - ruling_org) * 0.5 + 0.25 * (r.pressure.stagnant_years as f64 / 25.0).min(1.0) * (r.deprivation * 2.5).min(1.0);
+                let t = unrest * 1.2 + (1.0 - repression) * 0.4 + if r.famine { 0.3 } else { 0.0 } + (1.0 - ruling_org) * 0.5 + 0.25 * (r.pressure.stagnant_years as f64 / 25.0).min(1.0) * (r.want_felt() * 2.5).min(1.0) + r.worn();
                 tension = t;
-                (t > 0.75 && self.rng.chance(0.06), "The Directorate's grip slipped".to_string())
+                let worn = r.worn();
+                (t > 0.75 && self.rng.chance(0.06 * (1.0 + worn)), "The Directorate's grip slipped".to_string())
             }
             Mode::Communal => {
                 // the councils' own troubles: stagnation, those who want the market back, anger in
@@ -2780,7 +2829,7 @@ impl Sim {
                 let caste = r.caste();
                 // (plant that has stopped growing is no trouble to people who have enough: a commune
                 // can rest. It is trouble where needs go unmet and nothing is being built to meet them.)
-                let stuck = (r.pressure.stagnant_years as f64 / 15.0).min(2.0) * r.deprivation * 1.5;
+                let stuck = (r.pressure.stagnant_years as f64 / 15.0).min(2.0) * r.want_felt() * 1.5;
                 let t = stuck + reaction * 2.0 + unrest * 1.3 + caste * 2.0;
                 tension = t;
                 (t > 1.0 && self.rng.chance(0.05), "The commune stagnated and quarrelled".to_string())
@@ -3643,4 +3692,72 @@ pub fn gathered_on() -> bool {
 pub fn warm_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("STRATA_COLD_START").is_err())
+}
+
+#[cfg(test)]
+mod standing_want {
+    use super::*;
+
+    fn world() -> Sim {
+        let mut sim = Sim::new(crate::world::generate(1, 24), 1);
+        for y in 1..=160 {
+            sim.step(y);
+        }
+        sim
+    }
+
+    /// Item 1005: one bad year is not a crisis, and long want wears out what holds an order up.
+    #[test]
+    fn long_want_wears_an_order_and_one_bad_harvest_does_not() {
+        let mut sim = world();
+        let r = &mut sim.regions[0];
+        r.pressure.want_was = [0.0; 2];
+        r.pressure.want_years = 0;
+        r.deprivation = 0.9;
+        assert!((r.want_felt() - 0.3).abs() < 1e-9, "one bad year in three");
+        r.pressure.want_was = [0.9; 2];
+        assert!((r.want_felt() - 0.9).abs() < 1e-9);
+        r.pressure.want_years = WANT_BORNE;
+        assert_eq!(r.worn(), 0.0, "the first years are borne");
+        r.pressure.want_years = WANT_BORNE + 10;
+        let ten = r.worn();
+        r.pressure.want_years = WANT_BORNE + 20;
+        assert!(ten > 0.0 && r.worn() > ten);
+        r.pressure.want_years = 10_000;
+        assert_eq!(r.worn(), crate::balance::sheet().want_worn_most);
+    }
+
+    /// Under every order, the years of want bring the risk nearer, by the rule the crisis uses.
+    #[test]
+    fn the_years_of_want_count_against_every_order() {
+        let sim = world();
+        for mode in [Mode::Capitalist, Mode::Communal, Mode::Directorate] {
+            let i = (0..sim.regions.len()).find(|&i| sim.regions[i].mode == mode).unwrap_or_else(|| panic!("no {mode:?} at year 160"));
+            let hold = |years: u32| {
+                let mut s = sim.clone();
+                s.regions[i].pressure.want_years = years;
+                let r = &s.regions[i];
+                let (ends, odds, _) = s.crisis_outcomes(i, 161, r.vanguard(), r.reaction(), r.repression(), 0.5, r.unrest);
+                let stay = odds[ends.iter().position(|e| e.0 == mode).unwrap()];
+                (stay, crate::triangles::Triangles::read(r, 161, 0.0).tension[3], s.risk(i, 161).near)
+            };
+            let (calm, worn) = (hold(0), hold(40));
+            assert!(worn.0 < calm.0, "{mode:?}: the order is less likely to ride a crisis out");
+            assert!(worn.1 >= calm.1 && worn.2 >= calm.2, "{mode:?}: and a crisis stands no further off");
+        }
+    }
+
+    /// Item 1006: a movement whose class is gone goes on among those who do its work.
+    #[test]
+    fn a_movement_passes_to_the_class_that_does_its_work() {
+        let mut sim = world();
+        let k = sim.causes.iter().position(|c| sim.regions[c.region].classes.iter().any(|x| x.kind == c.class)).expect("a movement at year 160");
+        let (i, id, was) = (sim.causes[k].region, sim.causes[k].id, sim.causes[k].class);
+        let to = if sim.regions[i].mode == Mode::Communal { Mode::Capitalist } else { Mode::Communal };
+        sim.set_mode(i, to, 161);
+        let c = sim.causes.iter().find(|c| c.id == id).expect("it goes on");
+        assert!(sim.regions[i].classes.iter().any(|x| x.kind == c.class), "{was:?} became {:?}, which is not there", c.class);
+        assert_eq!(role(c.class), role(was));
+        assert_eq!(sim.regions[i].pressure.want_years, 0);
+    }
 }
