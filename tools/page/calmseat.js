@@ -38,14 +38,22 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     check('world ' + w + ': another seat has the same word on the card and on the meter', r[0] >= 0 && r[0] === r[1], r);
     await p.close();
   }
-  // ---- seats in want whose order is far from its limits: calm on both, and the want is named
-  for (const [w, k, said] of [[4469, 4, 'A calm seat but want is high'], [6963, 11, 'Want is very high but the seat is calm']]) {
-    const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); p.on('pageerror', e => errs.push(e.message));
-    await p.goto(FILE + '#world=' + w + '&era=80'); await p.waitForSelector('#begin', { timeout: 120000 });
-    for (let i = 0; i < k; i++) { await p.click('#card button:has-text("▶")'); await p.waitForTimeout(700); }
-    const got = await p.$eval('#card .hard', x => x.querySelector('b').textContent + ' ' + x.querySelector('.muted').textContent), r = await read(p);
-    check('world ' + w + ': a calm seat in want says so', r[0] === 0 && r[1] === 0 && got === said, [got, ...r]);
-    await p.close();
+  // ---- seats in want or in anger whose order is far from its limits: calm on both, and the trouble is named
+  // (looked for, not pinned: each change of balance moves which seat it is)
+  for (const said of [/^A calm seat but want is high$/, /^(Want|Unrest|Strain) is very high but the seat is calm$/]) {
+    let r = null, at = '';
+    for (const w of [4469, 6963, 11, 7, 1, 42, 101, 5]) {
+      const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); p.on('pageerror', e => errs.push(e.message));
+      await p.goto(FILE + '#world=' + w + '&era=80'); await p.waitForSelector('#begin', { timeout: 120000 });
+      for (let i = 0; i < 24 && !r; i++) {
+        const got = await p.$eval('#card .hard', x => x.querySelector('b').textContent + ' ' + x.querySelector('.muted').textContent);
+        if (said.test(got)) { at = got + ', world ' + w + ', ' + i + ' round'; r = await read(p); break; }
+        await p.click('#card button:has-text("▶")'); await p.waitForTimeout(700);
+      }
+      await p.close();
+      if (r) break;
+    }
+    check(said.source + ': such a seat is calm on the card and on the meter (' + at + ')', !!r && r[0] === 0 && r[1] === 0, r);
   }
   // ---- the top bar while a seat is chosen, and the world's line of counts
   {
