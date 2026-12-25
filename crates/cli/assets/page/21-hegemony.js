@@ -56,7 +56,7 @@
     h += apparatusHTML(r, j);
     h += drivesHTML(r, j);
     h += doctrineHTML(r, j);
-    if (j.laws.length) h += "<small>" + rich("Laws in force, how far the balance of class forces backs each, and how far it would be obeyed: ") + "</small>" + j.laws.map(l => '<div class="strow"><span>' + esc(l[3]) + "</span><b>" + pct(l[2]) + "</b><span>" + tt("compliance", "compliance") + " · fit " + pct(l[1]) + "</span></div>").join("");
+    if (j.laws.length) h += "<small>" + rich("Laws in force, how far the balance of class forces backs each, and how far it would be obeyed: ") + "</small>" + j.laws.map(l => '<div class="strow"><span>' + esc(l[3]) + "</span><b>" + pct(l[2]) + "</b><span>" + tt("compliance", "compliance") + " · fit " + pct(l[1]) + (l[4] < 0.995 ? " · offices leave undone " + pct(1 - l[4]) : "") + "</span></div>").join("");
     return h + "</div>";
   }
   // The apparatuses (item 430): where ideology is made, built, staffed and run in a line.

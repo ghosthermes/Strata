@@ -37,8 +37,10 @@ fn enclosed_after(seed: u64, years: i32, law: Option<&str>) -> (f64, usize) {
         for (i, r) in sim.regions.iter().enumerate() {
             assert!((0.0..=MAX).contains(&r.enclosed), "seed {seed} year {y}: region {i} enclosed {}", r.enclosed);
             assert!(r.tenants <= r.enclosed + 1e-12);
-            // only the lords enclose: under any other order the figure never rises
-            if was[i].0 != Mode::Tributary && r.mode != Mode::Tributary {
+            // only the lords enclose: under any other order the figure never rises (read where the
+            // order stood all year: a collapsed region can be remade by its lords, enclosed that
+            // harvest and lost to capital before the year is out, seen in seed 2 at year 55)
+            if was[i].0 != Mode::Tributary && r.mode == was[i].0 {
                 assert!(r.enclosed <= was[i].1 + 1e-12, "seed {seed} year {y}: region {i} enclosed under {:?}", r.mode);
             }
             if r.mode == Mode::Tributary && was[i].0 == Mode::Tributary {

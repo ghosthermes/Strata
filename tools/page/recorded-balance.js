@@ -51,6 +51,7 @@ module.exports = '&balance=' + [
   'toleration_org:0',
   'prog_line_unrest:2',
   'plots_yield:0',
+  'binding_plan_tools:0.14',
   'tier_keeps:0',
   'tier_org:0',
   'tier_defies:0',

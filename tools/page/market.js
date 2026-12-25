@@ -9,7 +9,7 @@
 // Run after `cargo run --release --bin strata -- game`:  node tools/page/market.js
 const path = require('path');
 const { chromium } = require('playwright');
-const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?bench#world=7&era=160';
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?bench#world=7&era=160&seat=6';
 
 let failed = 0;
 const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if (!good) failed++; };

@@ -273,7 +273,7 @@ const TEXT = /*TEXT*/null;
     want_memory: 1, want_wear: 0, want_worn_most: 0, want_turns: 0, causes_pass: 0, water_saves: 0.006,
     reign_arc: 0, toleration_org: 0, last_fight_base: 0.1, last_fight_org: 0.45, last_fight_repression: 0.35, last_fight_unrest: 0.35, last_hold_org: 0.7, last_hold_unrest: 0.1, last_hold_years: 6, last_fall_tools: 0.9, last_fall_treasury: 40, last_bargain_share: 0.5, last_bargain_cap: 300, last_bargain_reeling: 0.4, last_bargain_unrest: 0.85, last_aside_unrest: 0.7, last_aside_reeling: 0.7, prog_works: 0.8, prog_bills: 1.25, prog_crisis: 0.6, prog_quiet_want: 0.15, prog_quiet_unrest: 0.25, prog_line_unrest: 2,
     plots_yield: 0, plots_years: 10, plots_custom: 1,
-    tier_keeps: 0, tier_org: 0, tier_defies: 0, tier_force: 0, tier_hold: 0 };
+    binding_plan_tools: 0.14, tier_keeps: 0, tier_org: 0, tier_defies: 0, tier_force: 0, tier_hold: 0 };
   // the figures this engine runs on that differ from the sheet as written, and what was asked
   // of it: {} is the sheet as written
   const triesFor = sheet => { const t = {}; if (sheet) for (const k of BAL_NAMES) if (typeof sheet[k] === "number" && isFinite(sheet[k]) && sheet[k] !== WRITTEN[k]) t[k] = sheet[k]; return Object.assign(t, BALANCE_TRIED); };

@@ -19,3 +19,7 @@ every lever at the top stood 80 years against 57.
 
 With every `tier_*` figure at nought the unplayed table matched its pinned copy to the byte. With
 them on it is pinned again, 2 figures outside their bands, as before.
+
+Two thin options read again on the bite gate and strengthened, each by its figure on the sheet:
+Closed borders under capital (`closed_borders_tools` -0.3 to -0.36, 8% to 15%) and Binding plan
+(`binding_plan_tools`, new, 0.14 to 0.18, 10% to 12%).

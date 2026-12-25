@@ -2888,8 +2888,8 @@ mod tests {
 /// The hegemony read (item 429, superstructure slice 1). For a region `i`: {"h", "ruling" (creed
 /// number or null), "hour", "band" (0 settled, 1 stirring, 2 open), "fetter", "risk", "rival",
 /// "rc" (the rival creed or null), "organic" (0/1), "classes": [[class, share, own reading,
-/// agreement, consent, creed, [laws furthest apart]]], "laws": [[law, fit, compliance, its name]] over the
-/// laws in force}. For `i` < 0, every region as [h, ruling, rival creed, band,
+/// agreement, consent, creed, [laws furthest apart]]], "laws": [[law, fit, compliance, its name,
+/// the share those who hold the region's offices carry out (`Sim::carried`)]] over the laws in force}. For `i` < 0, every region as [h, ruling, rival creed, band,
 /// organic, the order the ruling creed leads toward, the order the rival's does], for the
 /// map's Hegemony view. Read only: nothing here changes the world. "null" before a game.
 #[no_mangle]
@@ -3031,7 +3031,7 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
             list(h.classes.iter(), |c| format!("[{},{},{},{},{},{},{}]", c.kind as u8, num(c.share, 3), num(c.own, 2), num(c.agree, 2), num(c.consent, 3), c.creed, list(c.against.iter(), |l| l.to_string()))),
             list(laws.iter(), |&l| {
                 let fit = sim.fit(p, l);
-                format!("[{},{},{},{}]", l, num(fit, 2), num(if ss::on() { sim.compliance_at(i, l) } else { Sim::compliance(fit, h.hegemony) }, 2), esc(&strata_sim::laws::laws()[l].label))
+                format!("[{},{},{},{},{}]", l, num(fit, 2), num(if ss::on() { sim.compliance_at(i, l) } else { Sim::compliance(fit, h.hegemony) }, 2), esc(&strata_sim::laws::laws()[l].label), num(sim.carried(i, l), 3))
             })
         ))
     })

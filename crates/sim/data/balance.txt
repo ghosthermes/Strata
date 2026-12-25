@@ -73,8 +73,8 @@ sites_per_region = 0.34
 
 # ---- Laws whose weight is tuned here (named in laws.txt as @name) ----
 # What Closed borders takes from tools. (was -0.2; -0.27 tipped the Weaving mill under its line: under capital the law moved tools by 12% in
-# the bite gate, and by 10% once habits of living fell faster, under its line of 10)
-closed_borders_tools = -0.3
+# the bite gate, and by 10% once habits of living fell faster, under its line of 10. -0.3 until the tiers were paid for: 8%, now 15%)
+closed_borders_tools = -0.36
 
 # ---- Thin options given real margins (item 575) ----
 # Each is the one effect its option is measured by in the bite gate. All read 11 to 14% against a
@@ -219,6 +219,9 @@ water_saves = 0.008
 plots_yield = 0.25
 plots_years = 10
 plots_custom = 0.85
+
+# Binding plan, what it adds to plant (laws.txt, 0.14; read again once the tiers were paid for: 9% without).
+binding_plan_tools = 0.18
 
 # ---- Tiers of government (tiers.rs, item 930) ----
 # How much of the share kept at home really leaves the treasury (0: a reading only).

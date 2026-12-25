@@ -148,7 +148,7 @@ impl Sim {
 
     /// How far law `l` is carried out in region `i` by those who hold its offices, 0 to 1: less
     /// where another class than the rulers holds one and the law is against its creed.
-    pub(crate) fn carried(&self, i: usize, l: usize) -> f64 {
+    pub fn carried(&self, i: usize, l: usize) -> f64 {
         let defies = crate::balance::sheet().tier_defies;
         if defies <= 0.0 {
             return 1.0;

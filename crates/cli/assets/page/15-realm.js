@@ -217,7 +217,7 @@
   const TIERS_BY = ["the holders' organisation", "the rulers' organisation at the seat", "consent here", "courts here", "another speech than the seat's"];
   function tiersOf(r) {
     const key = F.y + "|" + (F.seat ? F.seat.region : -1);
-    if (key !== TIERS.key) { X.tiers_json(); TIERS.key = key; TIERS.all = JSON.parse(outText()) || []; }
+    if (key !== TIERS.key) { TIERS.key = key; TIERS.all = tiersPull(); }
     return TIERS.all[r] || null;
   }
   if (BENCH) BENCH.tiers = () => { tiersOf(0); return TIERS.all; };

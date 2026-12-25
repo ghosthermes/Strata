@@ -40,7 +40,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(j.classes.length > 0 && j.classes.every(x => x[4] >= 0 && x[4] <= 1) && (off.length === 0 || off.length === 1 && drifted(off[0])), `consent follows its formula for each of ${j.classes.length} classes${off.length ? ", one through the payer's creed" : ''}` + (off.length ? ' ' + JSON.stringify([off, j.drift, j.ruling]) : ''));
   const people = j.classes.reduce((s, c) => s + c[1], 0), mean = j.classes.reduce((s, c) => s + c[1] * c[4], 0) / people;
   ok(Math.abs(mean - j.h) < 0.02, `hegemony is consent by people (${mean.toFixed(3)} against ${j.h})`);
-  ok(j.laws.every(([l, fit, comp, name]) => name && Math.abs(comp - (0.3 + 0.7 * (0.5 * fit + 0.5 * j.h))) < 0.02), `the compliance of ${j.laws.length} laws in force follows fit and hegemony`);
+  ok(j.laws.every(([l, fit, comp, name, carried]) => name && Math.abs(comp - carried * (0.3 + 0.7 * (0.5 * fit + 0.5 * j.h))) < 0.02), `the compliance of ${j.laws.length} laws in force follows fit, hegemony and what the region's offices carry out`);
   ok(/Hegemony of/.test(H.html) && /the hour: (settled|stirring|open)/.test(H.html), 'the Hegemony page leads with its badges');
   // the realm's Hegemony page
   await p.evaluate(() => strataPanel.open('realm')); await p.waitForTimeout(300);
