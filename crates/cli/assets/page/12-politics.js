@@ -407,6 +407,13 @@
     }).join("") + "</div></div>";
     return h;
   }
+  // (item 930, slice 3) what the law on the localities would do to the treasury, before a bill is brought
+  function localPay(m, done) {
+    if (!m || done) return "";
+    const net = m[0] - m[2], sign = x => (x < 0 ? "\u2212" : "+") + Math.abs(x).toFixed(1);
+    return '<div class="lawpay" data-net="' + net.toFixed(2) + '"><h3>Your treasury' + qm("Your treasury under this law", "Reckoned on last year's take, once every region keeps what the law and its holders then call for. The share moves a tenth of the way a year. What the law does to the take itself is not counted.") + '</h3><div class="rbadges"><span class="rbadge" style="--c:' + C(net < 0 ? "red" : "green") + '"><b class="fig">' + sign(net) + '</b> a month</span>' +
+      (m[1] ? '<span class="rbadge" style="--c:' + C("orange") + '"><b class="fig">' + m[1] + "</b> intellectual" + (m[1] === 1 ? "" : "s") + ' to send, <b class="fig">' + m[2].toFixed(1) + "</b> a month to keep</span>" : "") + "</div></div>";
+  }
   function lawCard(i) {
     const c = $("card"), s = F.seat, up = !c.hidden && !!c.querySelector(".figwin");
     if (!s || s.over || !started || (!c.hidden && !up && !c.classList.contains("float"))) return;
@@ -428,6 +435,7 @@
       '<div class="clock"><span class="chip" style="background:var(--' + (done ? "green" : tabled ? "yellow" : "line2") + '-t)">' + (done ? (decreed ? "In force by decree" : "In force") : tabled ? (s.bill.repeal ? "Repeal on the table" : "On the table") : "Not law") + "</span><span>" + esc(tabled ? Math.round(Math.max(0, s.bill.progress) * 100) + "% of the way" : pass) + "</span></div>" +
       "<div>" + rich(text) + "</div>" +
       (old ? sec("It would strike from the books", '<div><button class="linkish" data-lawopen="' + old[0] + '">' + esc(old[1]) + "</button>" + rich(": its hold on your levers ends, and half of what its passing did to the mood and to each side is undone.") + "</div>") : "") +
+      localPay(l[14], done) +
       sec("While it stands, it holds" + qm("What a law holds", "A law in force sets a floor or a ceiling on a lever of yours. You cannot order the lever past it until the law is repealed or a rival carried."), bw.length ? '<div class="lvnote"><span class="lawn">' + esc(bw.join("; ")) + "</span></div>" : '<div class="muted">' + rich("No lever.") + "</div>") +
       sec("Each year it stands", yr.length ? fxHTML(yr) + (decreed ? '<div class="muted">' + rich("It came by decree, with no bill carried: year on year it only teaches and angers the ruled.") + "</div>" : "") : "") +
       sec("The day it passes", fx && fx.length ? fxHTML(fx) : "") +

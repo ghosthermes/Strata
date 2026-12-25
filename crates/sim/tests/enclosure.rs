@@ -5,7 +5,7 @@
 //! giving ground turns them into landlords.
 use strata_sim::enclosure::{LANDLORD_ROAD, MAX, UNWAGED_BASE, UNWAGED_PER};
 use strata_sim::history::Sim;
-use strata_sim::society::{ClassKind, Mode};
+use strata_sim::society::{ClassKind, EventKind, Mode};
 use strata_sim::world::{generate_gen, regions_of, PINNED};
 
 fn world(seed: u64) -> Sim {
@@ -39,8 +39,11 @@ fn enclosed_after(seed: u64, years: i32, law: Option<&str>) -> (f64, usize) {
             assert!(r.tenants <= r.enclosed + 1e-12);
             // only the lords enclose: under any other order the figure never rises (read where the
             // order stood all year: a collapsed region can be remade by its lords, enclosed that
-            // harvest and lost to capital before the year is out, seen in seed 2 at year 55)
-            if was[i].0 != Mode::Tributary && r.mode == was[i].0 {
+            // harvest and lost to capital before the year is out, seen in seed 2 at year 55; a region can
+            // also pass to the lords and back inside one year and end it under the order it began
+            // with, seen in seed 1 at year 49: the year's record of a change of order tells of that)
+            let turned = sim.events.iter().rev().take_while(|e| e.year == y).any(|e| e.region == Some(i) && e.kind == EventKind::Transition);
+            if was[i].0 != Mode::Tributary && r.mode == was[i].0 && !turned {
                 assert!(r.enclosed <= was[i].1 + 1e-12, "seed {seed} year {y}: region {i} enclosed under {:?}", r.mode);
             }
             if r.mode == Mode::Tributary && was[i].0 == Mode::Tributary {

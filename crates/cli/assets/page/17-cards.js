@@ -366,7 +366,9 @@
   // A pause shows the world as it stands that day (item 516): between beats only the date and the
   // treasury are drawn, so a clock stopped mid-month used to hold figures up to a week old.
   function pause() { const ran = !!timer; if (timer) { clearTimeout(timer); timer = null; } clockLook(); if (ran && started && staleDays > 0 && F && !broken) { lightPull(); render(); } }
-  function play() { if (!started) return; if (blockingDil()) { pause(); dilemmaCard(); return; } if (timer) clearTimeout(timer); dayDue = 0; tickAt = performance.now(); timer = setTimeout(tick, FRAME); clockLook(); }
+  // (item 930: a great question put to you as you press play, because another stop came first the same
+  // day, is one of the year's two stops like any other. It went uncounted, so a peace made it three)
+  function play() { if (!started) return; if (blockingDil()) { pause(); const q = F.y + F.seat.pending.title; if (shownDil !== q) mayStop("dilemma", F.seat.pending.title, true); dilemmaCard(); return; } if (timer) clearTimeout(timer); dayDue = 0; tickAt = performance.now(); timer = setTimeout(tick, FRAME); clockLook(); }
   // Begin starts the clock (item 1097, Raven's card of 24 Dec 2026). Thesis: a game opens stopped,
   // as Victoria 3 does, and the clock says how to start it (537). Counter: on 24 Dec, with that cue
   // in place, 24 of 52 browsers on itch.io pressed Begin and never ran a day. Synthesis: a new game

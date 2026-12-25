@@ -1,6 +1,7 @@
 - **Who runs it:** the Realm page's Provinces box now says who holds each region's offices. Every region has a local body, and every region but the seat a provincial government. Each belongs to the class strong enough there to hold it: green for the class the order belongs to, yellow for another class, red for the class the order lives on. The box stands for a realm of one region too, and a region's own page carries the same line (item 930, slice 1).
 - **Kept at home:** the offices keep part of what their region pays, 15% by law and more where their holders are organised and the seat's reach is short. It never arrives in your treasury. Owners add it to their income, the ruled share it as food and relief, and the holders organise on it. Each row gives the share and what it cost last year, and on hover the figures that move it (item 930, slice 2).
 - **Who holds the offices counts:** laws the holders oppose are obeyed less, force costs more where the ruled hold them, and a province run by your own class is easier to hold in a rising (item 930, slice 2).
+- **Who runs the localities:** a new law question in all four orders, two answers each. Hold the offices from the centre and a region may keep 5% of its take, at the cost of an intellectual in every region: King's officers, Appointed prefects, Plenipotentiaries of the bureau, One plan, one office. Let them go and it may keep 30%: Charters of liberties, Elected councils, Regional economic councils, All power to the assemblies. The law's window shows what it would do to your treasury before you bring the bill (item 930, slice 3).
 - A game saved before this plays on under its old rules. The figures are `tier_*` on the balance sheet.
 
 Measured on 40 worlds, 150 years from year 160, with items 1005, 1006, 1098 and the reign arc in
@@ -24,3 +25,21 @@ Three thin options read again on the bite gate and strengthened, each by its fig
 Closed borders under capital (`closed_borders_tools` -0.3 to -0.36, 8% to 15%) and Binding plan
 (`binding_plan_tools`, new, 0.14 to 0.18, 10% to 12%). Setting newcomers to work takes less from the wage
 (`arrivals_work_wage` -0.08 to -0.04, 11%); that answer moves no unplayed world.
+
+**Slice 3, measured** (bite gate, the outcome each answer moves most; the aim is 15%): King's officers
+39%, Charters of liberties 15%, Appointed prefects 15%, Elected councils 20%, Plenipotentiaries 15%,
+Regional economic councils 15%, One plan, one office 16%, All power to the assemblies 19%. The kept
+share alone moved six of them 2% to 9%, so those six also carry effects on plant, capacity and
+organisation, as the other laws do. None pushes unrest or clarity.
+
+With the law in, `topped 40 150` reads: councils usual 68, Plan investment at the top 43, every
+lever 53; Directorate usual 85, Security 68, every lever 50. The table is pinned again, 1 figure
+outside its band. Realms nobody plays pass Charters of liberties, One plan, one office and
+Plenipotentiaries by themselves. Capital's owners would like prefects no more than a free press:
+at 0.8 five realms in six passed them and the councils' organisation left its band, so 0.7. With
+`tier_law` at nought the table matches slice 2's to the byte.
+
+**Found on the way:** a great question put to the player as they press play, because another stop came
+first the same day, was not counted among the year's two stops, so a peace could make a third
+(era 240, world 101, year 255). It counts now (`play` in 17-cards.js). `tools/page/localities.js`
+reads the law's window; `enclosure.rs` allows for a region that passes to its lords and back in a year.

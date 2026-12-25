@@ -87,6 +87,7 @@
     "lever:Discount rate": [".XX.......X", "X..X.....X.", "X..X....X..", ".XX....X...", "......X....", ".....X.....", "....X......", "...X....XX.", "..X....X..X", ".X.....X..X", "X.......XX."],   // so much in the hundred
     "law:The banks": [".....X.....", "...XXXXX...", ".XXXXXXXXX.", "XXXXXXXXXXX", "...........", ".XX.XXX.XX.", ".XX.XXX.XX.", ".XX.XXX.XX.", ".XX.XXX.XX.", "...........", "XXXXXXXXXXX"],   // a banking house's front
     "law:Company law": ["XXXXXXXXX..", "X.......X..", "X.XXXXX.X..", "X.......X..", "X.XXXXX.X..", "X.......X..", "X.XXX.XXXX.", "X....X....X", "XXXXXX....X", "......XXXX.", "......X..X."],   // a charter under seal
+    "law:Who runs the localities": ["....XXX....", "....X.X....", "....XXX....", ".....X.....", ".XXXXXXXXX.", ".X...X...X.", "XXX.XXX.XXX", "X.X.X.X.X.X", "XXX.XXX.XXX", "XXX.XXX.XXX", "..........."],   // a seat over its town halls
     "law:The trusts": ["....XXX....", "....X.X....", "....XXX....", ".....X.....", ".XXXXXXXXX.", ".X...X...X.", ".X...X...X.", "XXX.XXX.XXX", "X.X.X.X.X.X", "XXX.XXX.XXX", "..........."],   // one house holding many
   };
   ICONS["good:grain"] = ICONS["food store"]; ICONS["good:tools"] = ICONS.tools;

@@ -93,6 +93,10 @@ pub struct Law {
     /// of capital, or `compel` (1), compulsory cartels that drive it up. None: custom, under
     /// which combination among owners is lawful and unregulated.
     pub trusts: Option<u8>,
+    /// Who runs the localities (item 930, slice 3): `local = centre` (0), offices held from the
+    /// centre, or `home` (1), let go to those who live there. None: custom. The share of the take
+    /// each lets a region keep, and what each costs, is in `tiers.rs`.
+    pub local: Option<u8>,
     /// May the ruled keep their own halls (slice 5): `halls = legal` (1) or `closed` (-1).
     pub halls: i8,
     /// The buildings the law forbids (item 275, slice 2, after Victoria 3's laws that outlaw a
@@ -240,7 +244,7 @@ pub fn laws() -> &'static [Law] {
                 continue;
             }
             if line.starts_with('[') {
-                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, border: None, press: None, faith: None, land: None, bank: None, limited: false, chartered: false, trusts: None, halls: 0, bars: vec![], opens: vec![], crown: vec![], tools: 0.0, text: String::new(), done: String::new() });
+                out.push(Law { id: line.trim_matches(|c| c == '[' || c == ']').into(), modes: vec![], label: String::new(), kind: "reform".into(), group: String::new(), stance: [0.0; 3], creeds: vec![], effects: vec![], binds: vec![], owns: vec![], trade: None, crafts: 0, border: None, press: None, faith: None, land: None, bank: None, limited: false, chartered: false, trusts: None, local: None, halls: 0, bars: vec![], opens: vec![], crown: vec![], tools: 0.0, text: String::new(), done: String::new() });
                 continue;
             }
             let (k, v) = line.split_once('=').expect("laws.txt: bad line");
@@ -358,6 +362,13 @@ pub fn laws() -> &'static [Law] {
                         other => panic!("laws.txt: trusts takes break or compel, not `{other}`"),
                     });
                 }
+                "local" => {
+                    d.local = Some(match v {
+                        "centre" => 0,
+                        "home" => 1,
+                        other => panic!("laws.txt: local takes centre or home, not `{other}`"),
+                    });
+                }
                 "company" => {
                     match v {
                         "limited" => d.limited = true,
@@ -404,6 +415,11 @@ pub fn laws() -> &'static [Law] {
             for b in &l.binds {
                 assert!(l.modes.iter().any(|m| crate::player::levers(*m).iter().any(|d| d.name == b.lever && b.value >= d.lo && b.value <= d.hi)), "laws.txt: {} binds `{}`, which is no lever of its mode or is out of its range", l.id, b.lever);
             }
+        }
+        // (a game from before this question was asked is played on without it: its laws keep their
+        // places in the file, since saves name them by place, and no order can take them)
+        if crate::balance::sheet().tier_law <= 0.0 {
+            out.iter_mut().filter(|l| l.local.is_some()).for_each(|l| l.modes.clear());
         }
         out
     })

@@ -57,4 +57,6 @@ module.exports = '&balance=' + [
   'tier_defies:0',
   'tier_force:0',
   'tier_hold:0',
+  'tier_law:0',
+  'tier_held_org:0',
 ].join(',');

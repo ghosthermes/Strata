@@ -657,7 +657,15 @@ text = A province under another order is still in the realm: it keeps that order
 voice = Engine
 title = Tiers of government
 text = The centre rules from the seat. Every other region has a provincial government, and every region has a local body. Each is held by the class strong enough there to hold it: a province by what its classes own, a local body more by how many they are and how well organised.
-text = The offices keep part of what their region pays, and spend it there. The law allows 15%. Organised holders keep more; strong rulers at the seat, consent and courts leave them less. A people of another speech than the seat's keeps more.
+text = The offices keep part of what their region pays, and spend it there. The law allows 15% by custom, 5% where the offices are held from the centre and 30% where they are let go. Organised holders keep more; strong rulers at the seat, consent and courts leave them less. A people of another speech than the seat's keeps more.
+
+[who runs the localities]
+voice = Engine
+title = Who runs the localities
+text = How much of its take the law lets a region keep. By custom 15%.
+text = Held from the centre: 5%. The centre sends 1 intellectual to every region, and where it has too few to send, custom comes back in part. Another class than the rulers that held an office loses organisation each year.
+text = Let go: 30%. The treasury gets less. What stays is spent in the region, by whoever holds its offices.
+text = The law sets where the share starts. Organised holders still keep more, and strong rulers still take more.
 
 [the exploited]
 voice = Engine

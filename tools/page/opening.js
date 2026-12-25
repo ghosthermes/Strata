@@ -10,7 +10,8 @@
 //   node tools/page/opening.js
 const path = require('path');
 const { chromium } = require('playwright');
-const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '#world=4469&era=80';
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '#world=11&era=80';
+// (world 11: the seat offered first has no alert at the start. An alert brings a box of its own, which would be the one waiting)
 let failed = 0;
 const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ': ' + JSON.stringify(got))); if (!ok) failed++; };
 (async () => {

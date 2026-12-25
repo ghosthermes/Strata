@@ -301,7 +301,8 @@ pub struct Stratum {
 impl Sim {
     /// Posts realm `p`'s apparatuses need.
     pub fn posts(&self, p: usize) -> f64 {
-        self.regions.iter().filter(|r| r.polity == p).map(|r| r.app.iter().map(|&l| l as f64).sum::<f64>()).sum()
+        // (and one in every region whose offices are held from the centre: item 930, slice 3)
+        self.regions.iter().filter(|r| r.polity == p).map(|r| r.app.iter().map(|&l| l as f64).sum::<f64>()).sum::<f64>() + self.appointed(p)
     }
 
     /// The most intellectuals realm `p`'s income can feed.
@@ -605,6 +606,14 @@ impl Sim {
     /// 514). None: custom.
     pub fn trusts_here(&self, i: usize) -> Option<u8> {
         self.law_key_here(i, |l| l.trusts)
+    }
+    /// The law on who runs the localities in force in region `i` (0 held from the centre, 1 let
+    /// go; item 930). None: custom.
+    pub fn local_here(&self, i: usize) -> Option<u8> {
+        if crate::balance::sheet().tier_law <= 0.0 {
+            return None;
+        }
+        self.law_key_here(i, |l| l.local)
     }
     /// The land law in force in region `i` (0 landed estates, 1 land value tax, 2 land to the
     /// nation; item 443). None: custom, which under capital is the estates'.

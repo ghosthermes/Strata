@@ -235,3 +235,7 @@ tier_defies = 0.4
 tier_force = 0.5
 # The odds of holding a province in a rising: added where the rulers have its offices, taken where another class has.
 tier_hold = 0.08
+# Who runs the localities (slice 3): 1, the question is asked; 0, a game from before it
+tier_law = 1
+# Offices held from the centre: the share of their organisation those who held them lose a year
+tier_held_org = 0.05

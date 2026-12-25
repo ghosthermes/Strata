@@ -11,7 +11,7 @@
 // second set (22 Dec): every good, class and lever has a mark, all different, all on the grid.
 const path = require('path');
 const { chromium } = require('playwright');
-const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?turbo#world=6963&era=160&seat=6';   // (a seat under capital: it answers all thirteen questions of law)
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?turbo#world=6963&era=160&seat=29';   // (a seat under capital: it answers all thirteen questions of law)
 let failed = 0;
 const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ': ' + JSON.stringify(got))); if (!ok) failed++; };
 (async () => {
