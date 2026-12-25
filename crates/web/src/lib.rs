@@ -706,6 +706,12 @@ pub extern "C" fn answer(k: u32) -> u32 {
     GAME.with(|g| g.borrow_mut().as_mut().map(|game| game.sim.answer(k as usize) as u32).unwrap_or(0))
 }
 
+/// The ruling class takes programme `k` for the reign (item 821). 1 if taken.
+#[no_mangle]
+pub extern "C" fn programme(k: u32) -> u32 {
+    GAME.with(|g| g.borrow_mut().as_mut().map(|game| { let y = game.year + 1; game.sim.choose_programme(k as usize, y) as u32 }).unwrap_or(0))
+}
+
 /// Begin work `k` in region `i`. 1 if begun.
 #[no_mangle]
 pub extern "C" fn build(k: u32, i: u32) -> u32 {
@@ -1216,6 +1222,21 @@ fn gap_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
     let g = r.classes[c].gap();
     let k = if kind % 2 == 1 { ANSWER_CLOSE } else { ANSWER_PART };
     format!("the gap among the {} of {} ×{:.1} to ×{:.1}", r.classes[c].kind.name(), r.name, g, g.max(1.0).powf(k))
+}
+
+/// (820) What each answer to a last act does at the seat `i`, in the engine's own figures.
+fn last_words(sim: &strata_sim::history::Sim, i: usize, d: f64, cost: f64) -> String {
+    let b = strata_sim::balance::sheet();
+    let next = sim.seat.as_ref().and_then(|s| s.last_act.as_ref()).map(|u| strata_sim::player::ruler_name(u.to)).unwrap_or("others");
+    let pc = |x: f64| format!("{:.0}%", (100.0 * (1.0 - x)).abs());
+    match d.round() as i32 {
+        1 => format!(
+            "{:.0} in 100 the order holds, the organisation of the ruled −{}, no fall for {:.0} years; lost: to {next}, tools −{}, the next order starts with {:.0}",
+            100.0 * sim.last_odds(i), pc(b.last_hold_org), b.last_hold_years, pc(b.last_fall_tools), b.last_fall_treasury
+        ),
+        2 => format!("to {next} on terms: the next order starts with {:.0}; unrest −{}; it reels at {:.0} in 100", sim.last_purse(cost), pc(b.last_bargain_unrest), 100.0 * b.last_bargain_reeling),
+        _ => format!("to {next} in peace: the next order starts with 100; unrest −{}; it reels at {:.0} in 100", pc(b.last_aside_unrest), 100.0 * b.last_aside_reeling),
+    }
 }
 
 fn turn_words(sim: &strata_sim::history::Sim, d: f64) -> String {
@@ -1765,6 +1786,22 @@ pub extern "C" fn test_fall() {
     });
 }
 
+/// For the page's own tests only (item 820): the order of the seat is put in question, with
+/// the councils standing ready to follow it (capital where the councils rule). Not recorded.
+#[no_mangle]
+pub extern "C" fn test_last_act() -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let year = game.year;
+        let to = match game.sim.seat.as_ref().map(|s| s.mode()) {
+            Some(strata_sim::society::Mode::Communal) => strata_sim::society::Mode::Capitalist,
+            _ => strata_sim::society::Mode::Communal,
+        };
+        game.sim.test_last_act(to, year) as u32
+    })
+}
+
 #[no_mangle]
 pub extern "C" fn test_enact(l: u32) -> u32 {
     // (test hook, item 275: put law `l` in the player's books, as if passed, so a page test
@@ -2152,10 +2189,12 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 list(sim.realm().iter(), |&i| {
                     let k = sim.risk(i, game.year + 1);
                     // (the last entry: is this an order whose crises come from its contradictions, not from strain?)
-                    format!("[{},{},{},{},{},{},{},{},{},{},{},{}]", i, num(k.near, 2), num(k.chance, 2), num(k.fall, 2), k.to.index(), k.grace, list(k.feeds.iter(), |f| format!("[{},{}]", esc(f.0), num(f.1, 2))), if k.settling { 1 } else { 0 }, if strata_sim::triangles::switched(sim.regions[i].mode) { 1 } else { 0 }, k.ahead.map(esc).unwrap_or_else(|| "null".to_string()), k.lords.map(|(b, e, bound)| format!("[{},{},{}]", num(b, 2), e, num(bound, 2))).unwrap_or_else(|| "null".to_string()),
+                    format!("[{},{},{},{},{},{},{},{},{},{},{},{},{}]", i, num(k.near, 2), num(k.chance, 2), num(k.fall, 2), k.to.index(), k.grace, list(k.feeds.iter(), |f| format!("[{},{}]", esc(f.0), num(f.1, 2))), if k.settling { 1 } else { 0 }, if strata_sim::triangles::switched(sim.regions[i].mode) { 1 } else { 0 }, k.ahead.map(esc).unwrap_or_else(|| "null".to_string()), k.lords.map(|(b, e, bound)| format!("[{},{},{}]", num(b, 2), e, num(bound, 2))).unwrap_or_else(|| "null".to_string()),
                         // under the councils: [the assemblies' weight, the caste's, the market's, how a crisis
                         // would end (0 argued out, 1 the cadre recalled, 2 a Directorate, 3 the market), the ring]
-                        k.councils.map(|(a, c, m, e)| format!("[{},{},{},{},{}]", num(a, 2), num(c, 2), num(m, 2), e, num(sim.regions[i].siege, 2))).unwrap_or_else(|| "null".to_string()))
+                        k.councils.map(|(a, c, m, e)| format!("[{},{},{},{},{}]", num(a, 2), num(c, 2), num(m, 2), e, num(sim.regions[i].siege, 2))).unwrap_or_else(|| "null".to_string()),
+                        // long want (item 1005): the years of it, the years an order is given, and how far they have worn its hold, 0 to 1
+                        format!("[{},{},{}]", sim.regions[i].pressure.want_years, strata_sim::history::WANT_BORNE, num(1.0 - 1.0 / (1.0 + sim.regions[i].worn()), 2)))
                 })
             );
         }
@@ -2257,7 +2296,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
             }
             let _ = write!(
                 o,
-                "\"seat\":{{\"region\":{},\"plots\":[{},{}],\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"funds\":{},\"credit\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"legacy\":{},\"capital\":{}}},",
+                "\"seat\":{{\"region\":{},\"plots\":[{},{}],\"polity\":{},\"mode\":{},\"ruler\":{},\"line\":{},\"lineHelp\":{},\"treasury\":{},\"funds\":{},\"credit\":{},\"estate\":{},\"levers\":{},\"series\":{},\"reigns\":{},\"decisions\":{},\"queued\":{},\"over\":{},\"pending\":{},\"sides\":{},\"weights\":{},\"clout\":{},\"bloc\":{},\"leagues\":{},\"laws\":{},\"bill\":{},\"overhang\":{},\"market\":{},\"stance\":{},\"hand\":{},\"borders\":{},\"causes\":{},\"abroad\":{},\"sponsor\":{},\"why\":{},\"aims\":{},\"prog\":{},\"legacy\":{},\"capital\":{}}},",
                 s.region,
                 // the wage workers' own plots in the seat since the lords fell, and years left (item 1098)
                 num(sim.regions[s.region].plots, 2),
@@ -2298,7 +2337,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                 }),
                 list(s.line.iter(), |(y, v)| format!("[{},{}]", y, num(*v, 1))),
                 list(s.reigns.iter(), |r| format!(
-                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
+                    "[{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}]",
                     r.mode.index(),
                     r.from,
                     r.to.unwrap_or(-1),
@@ -2312,7 +2351,8 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     r.aims.iter().filter(|a| a.is_some()).count(),
                     num(r.standing(game.year), 0),
                     num(r.toll, 0),
-                    r.blows
+                    r.blows,
+                    r.programme.map(|k| k as i64).unwrap_or(-1)
                 )),
                 list(open.iter(), |(i, c, w)| format!("[{},{},{}]", i, num(*c, 0), w)),
                 list(s.queued.iter(), |q| q.to_string()),
@@ -2323,13 +2363,14 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         let d = &strata_sim::dilemmas::dilemmas()[p.dilemma];
                         let rn = &sim.regions[p.region].name;
                         format!(
-                            "{{\"major\":{},\"rising\":{},\"face\":{},\"stand\":{},\"title\":{},\"text\":{},\"region\":{},\"answer\":{},\"options\":{}}}",
+                            "{{\"major\":{},\"rising\":{},\"last\":{},\"face\":{},\"stand\":{},\"title\":{},\"text\":{},\"region\":{},\"answer\":{},\"options\":{}}}",
                             d.major,
-                            d.special,
+                            d.special && s.last_act.is_none(),
+                            s.last_act.is_some(),
                             p.voice.map(|f| fig_json(&sim.figures[f])).unwrap_or_else(|| "null".into()),
                             s.stand_years,
                             esc(&d.title),
-                            esc(&d.text.replace("{region}", rn).replace("{aim}", s.rising.as_ref().map(|u| u.how.as_str()).unwrap_or("the province has risen"))),
+                            esc(&d.text_after(s.standing.get(&p.dilemma).map(|a| a.0)).replace("{region}", rn).replace("{aim}", s.rising.as_ref().map(|u| u.how.as_str()).unwrap_or("the province has risen")).replace("{next}", s.last_act.as_ref().map(|u| strata_sim::player::ruler_name(u.to)).unwrap_or("others"))),
                             p.region,
                             p.answer.map(|a| a as i64).unwrap_or(-1),
                             list(d.options.iter(), |o| format!(
@@ -2337,7 +2378,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                                 esc(&o.label),
                                 // (carrying the bank costs what the run comes to: fault 667, the card said "free")
                                 num(if o.effects.iter().any(|e| e.var == "bank" && e.delta.round() as i32 == 2) { sim.run_loss(p.region).max(1.0).round() } else { o.cost }, 0),
-                                list(o.effects.iter(), |e| esc(&if e.var == "turn" { turn_words(sim, e.delta) } else if e.var == "bank" { bank_words(sim, p.region, e.delta) } else if e.var == "trust" { trust_words(sim, p.region, e.delta) } else if e.var == "gapfix" { gap_words(sim, p.region, e.delta) } else { effect_words(&e.var, e.delta) })),
+                                list(o.effects.iter(), |e| esc(&if e.var == "turn" { turn_words(sim, e.delta) } else if e.var == "bank" { bank_words(sim, p.region, e.delta) } else if e.var == "trust" { trust_words(sim, p.region, e.delta) } else if e.var == "gapfix" { gap_words(sim, p.region, e.delta) } else if e.var == "last" { last_words(sim, p.region, e.delta, o.cost) } else { effect_words(&e.var, e.delta) })),
                                 strata_sim::dilemmas::can_pay(o.cost, s.treasury)
                             ))
                         )
@@ -2508,6 +2549,38 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         list(strata_sim::player::AIM_NAMES.iter(), |n| esc(n)),
                         list(strata_sim::player::LEGACY_AIM.iter(), |x| num(*x, 0))
                     ),
+                    None => "null".to_string(),
+                },
+                // the reign's programme (item 821): [taken (-1: none), may it still be taken, the
+                // three on offer [name, what it says, [aim words], easing 0..2, lever bound, is the
+                // bound a ceiling], this reign's aims [words, now, asked, year reached or -1]]
+                match s.reigns.last() {
+                    Some(r) => {
+                        use strata_sim::programme::{programmes, Aim};
+                        let (line, _) = strata_sim::player::line_name(r.mode);
+                        let tiers = strata_sim::player::aim_tiers(r.mode);
+                        let asks = |a: Aim| match a {
+                            Aim::Line(t) => format!("{} \u{d7}{}", line, tiers[t]),
+                            Aim::Laws(n) => format!("{} laws enacted", n),
+                            Aim::Quiet(n) => format!("{} quiet years", n),
+                            Aim::Land(1) => "1 region gained".to_string(),
+                            Aim::Land(n) => format!("{} regions gained", n),
+                            Aim::People(x) => format!("People \u{d7}{}", x),
+                            Aim::NoBlow(n) => format!("{} years with no blow", n),
+                            Aim::Fed(x) => format!("{:.0} more fed or freed", x),
+                        };
+                        let now = sim.line_now().unwrap_or(0.0);
+                        format!(
+                            "[{},{},{},{}]",
+                            r.programme.map(|k| k as i64).unwrap_or(-1),
+                            sim.programme_open(game.year + 1) as u8,
+                            list(programmes(r.mode).iter(), |p| format!("[{},{},{},{},{},{}]", esc(p.name), esc(p.says), list(p.aims.iter(), |a| esc(&asks(*a))), p.ease as u8, esc(p.bind.0), p.bind.1 as u8)),
+                            list(0..3usize, |k| {
+                                let (have, asked) = r.aim_progress(k, now).unwrap_or((0.0, 0.0));
+                                format!("[{},{},{},{}]", esc(&asks(r.programme_def().aims[k])), num(have, 1), num(asked, 1), r.aims[k].unwrap_or(-1))
+                            })
+                        )
+                    }
                     None => "null".to_string(),
                 },
                 // the ledger across every reign: the rulers' account, the toll, and what is left

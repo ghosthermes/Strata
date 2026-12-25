@@ -6,6 +6,8 @@ For Drumian. Ghosthermes on a card, 2026-12-24: "Yes, and fix movements".
   little more each year. Under councils it also turns people to the market. When want ends, the
   wear fades twice as fast as it came. A crisis reads want over three years, so one bad harvest does not
   bring it on.
+- The rupture risk counts the years of want on a badge, with how much of the order's hold they have
+  worn away. Page test `tools/page/longwant.js`.
 - 1006: when a change of order removes a movement's class, the movement passes to the class that
   does the same work in the new order.
 

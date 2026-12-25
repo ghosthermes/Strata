@@ -20,6 +20,10 @@
 # voice: who brings the question, as a named person of the region: a class (ex, ruling, mid)
 # and where they stand in it (vanguard, aware, reaction, atomised). The answer is remembered
 # against their name. Left out, it is an aware member of the exploited class.
+# again: <n> | the text when the question returns and its last answer under this reign was the
+# nth (from 0). It says what was done then and what is asked now. Left out, the first text is used.
+# arc = yes: a question that came with the reign arc (items 820 to 822), asked where the sheet's
+# `reign_arc` stands: a game saved before it is replayed without.
 # omen: what the realm hears while a great question is still gathering ({region}). It is sent
 # as a letter when the tests above hold or are four fifths of the way there.
 # option = label | cost | effects | legend line ({region})   (negative cost pays you)
@@ -55,6 +59,9 @@ cooldown = 12
 voice = ex vanguard
 title = A preacher says the land was stolen
 text = A wandering preacher draws crowds near {region}. The sermon is simple: the fields were common once, and the lords' charters are forgeries.
+again = 0 | A preacher draws crowds near {region} again, and names the shrine the lords endowed to answer the last one. The sermon is the same: the fields were common once.
+again = 1 | A new preacher draws crowds near {region}. The last was burned. This one opens with that name, and goes on to the fields and the forged charters.
+again = 2 | A preacher draws crowds near {region} again. The last was left to speak, and the villages have brought the old field bounds, written down, to be read against the lords' charters.
 option = Endow a rival shrine | 70 | info -0.13, ruling.org @rival_shrine_unity | The lords of {region} endowed a shrine to preach obedience.
 option = Burn the preacher | 15 | ex.org +0.1, info -0.048, tribute +0.06 | A preacher was burned at {region}. The villages are meeting over it.
 option = Let the crowds hear it | 0 | info +0.08 | The preacher at {region} was left to speak.
@@ -66,6 +73,9 @@ cooldown = 14
 voice = ruling reaction
 title = A fat year
 text = The barns around {region} are full and the villages are quiet. The stewards see an opening.
+again = 0 | The barns around {region} are full again. The tribute was raised the last time they were, and the villages have not forgotten the rate. The stewards ask whether to raise it once more.
+again = 1 | The barns around {region} are full again. The fields cleared in the last fat year are under the plough, and the stewards point at the waste beyond them.
+again = 2 | The barns around {region} are full again. The last fat year was let pass, and the stewards say the lords left grain on the threshing floor.
 option = Raise the tribute while it is easy | -60 | tribute +0.062 | The tribute at {region} was raised in a fat year.
 option = Clear new fields with the surplus | 120 | capacity +0.1, tools +0.08 | New fields were cleared around {region}.
 option = Leave things as they are | 0 | info -0.016 | A quiet, fat year passed at {region}.
@@ -77,6 +87,9 @@ cooldown = 16
 voice = ruling reaction
 title = The lord's mill
 text = A lord near {region} has raised a mill on the stream. He asks that the villages be bound to grind there, one sack in sixteen kept as toll.
+again = 0 | Another lord near {region} has raised a mill and asks for what the first was given: the villages bound to it, one sack in sixteen. The villages bound to the first mill grind there still.
+again = 1 | Another lord near {region} has raised a mill and wants the villages bound to it. The free mill the realm built stands downstream, and its custom is what he is after.
+again = 2 | The querns were left turning around {region}. A lord has raised a mill all the same, and asks again that the villages be bound to grind there, one sack in sixteen.
 option = Bind the villages to the mill | -50 | tribute +0.06, tools +0.05, info +0.06 | The villages around {region} were bound to grind at the lord's mill.
 option = Raise a mill free of toll | 110 | tools +0.1, capacity +0.07, info -0.03 | A mill free of toll was raised at {region} at the realm's cost.
 option = Leave the querns turning | 0 | | The villages around {region} went on grinding by hand.
@@ -88,6 +101,9 @@ cooldown = 16
 voice = mid aware
 title = The townsmen ask for a market
 text = Traders and craftsmen at {region} ask for a charter: a weekly market under their own wardens, free of the lords' stallage.
+again = 0 | The townsmen of {region} bought their charter and have kept the market since. Now the craftsmen of the next quarter ask to buy one of their own.
+again = 1 | The market at {region} was chartered freely and has filled. The townsmen ask for a second day in the week, on the same terms.
+again = 2 | The market at {region} stayed in the lords' hands. The townsmen are back with the same request and a longer list of names under it.
 option = Sell them the charter | -70 | tools +0.07, ruling.org -0.04 | The townsmen of {region} bought a market charter from the lords.
 option = Grant it freely | 0 | tools +0.1, capacity +0.05, ruling.org -0.06 | A market charter was granted freely at {region}.
 option = Keep the market in the lords' hands | 0 | tribute +0.03, ruling.org +0.03 | The market at {region} stayed in the lords' hands.
@@ -101,6 +117,9 @@ voice = ex vanguard
 omen = A strike has shaken the works at {region}, and the talk on the floor is of walking out together.
 title = The works are out
 text = The shifts at {region} walked out at dawn. The pickets are polite for now. Every day out is a day of lost profit.
+again = 0 | The shifts at {region} are out again. The raise conceded the last time is what the pickets quote: it was found once, they say, and can be found again.
+again = 1 | The shifts at {region} are out again. Guards and replacements broke the last picket, and this one has been set at every gate before dawn.
+again = 2 | The shifts at {region} are out again. The last walkout was waited out, and the strike fund has been kept up ever since.
 option = Concede a raise | 0 | w +0.12, ex.org +0.02, info -0.064 | The owners at {region} conceded a raise to end the walkout.
 option = Hire guards and replacements | 90 | ex.org -0.14, militia +0.15, w -0.032, info +0.08 | Guards and replacement workers broke the picket at {region}.
 option = Wait them out | 0 | ex.org +0.04, tools -0.02 | The owners at {region} waited the walkout out.
@@ -112,6 +131,9 @@ cooldown = 10
 voice = ex aware
 title = A union drive at the works
 text = Organisers at {region} are signing up shift after shift. Within a season they will ask for recognition.
+again = 0 | The union at {region} is recognised. Its organisers are now signing up the shops and yards that the first agreement left out, and they ask that it cover them too.
+again = 1 | Organisers are signing up the shifts at {region} again. The names are new. The men blacklisted the last time are said to be paying for the leaflets.
+again = 2 | The drive at {region} went unanswered and did not stop. Most of the shifts are signed up now, and the organisers ask for recognition.
 option = Recognise the union | 0 | union +0.2, w +0.14, info -0.08 | The owners at {region} recognised the union.
 option = Blacklist the organisers | 50 | ex.org -0.12, info +0.064, w -0.02 | Organisers at {region} found their names on a blacklist.
 option = Say nothing | 0 | ex.org +0.05 | The union drive at {region} went on unanswered.
@@ -136,6 +158,9 @@ cooldown = 12
 voice = ruling reaction
 title = Investors want more
 text = Profits at {region} are steady and the investors are restless for growth.
+again = 0 | Profits at {region} are steady again. The works the last boom paid for are running, and the investors ask for more of them.
+again = 1 | Profits at {region} are steady again. The last good year was paid out as a dividend, and the investors ask what this one will come to.
+again = 2 | Profits at {region} are steady again. The last good year was held in reserve, and the investors have come to ask what it is being kept for.
 option = Build new works | 180 | tools +0.1 | New works went up at {region}.
 option = Pay out a dividend | -90 | ex.org +0.08, info +0.096, w -0.06, hunger +0.05 | The owners at {region} paid themselves a dividend, and the shifts read about it.
 option = Hold steady | 0 | | A steady year at {region}.
@@ -147,6 +172,9 @@ cooldown = 8
 voice = ruling aware
 title = The plan was missed
 text = The plants at {region} fell short of quota. The bureau wants a name.
+again = 0 | The plants at {region} fell short of quota again. The managers put in after the last purge have been at their desks long enough to be named in their turn.
+again = 1 | The plants at {region} fell short of quota again, and it is the lowered quota they missed. The bureau wants a name.
+again = 2 | The report from {region} said the plan was met. The plants downstream were sent what the report counted, and the shortfall has come back larger.
 option = Purge the plant managers | 20 | ruling.org +0.1, hunger +0.048, info +0.032 | Plant managers at {region} were purged for the missed plan.
 option = Lower the quota quietly | 0 | hunger -0.208, tools @lower_quota_tools | The quota at {region} was quietly lowered.
 option = Falsify the report | 0 | ruling.org -0.03, info +0.064 | The report from {region} said the plan was met.
@@ -158,6 +186,9 @@ cooldown = 10
 voice = ex aware
 title = Pamphlets in the hostels
 text = Hand-copied pamphlets are passing through the workers' hostels at {region}. They quote the Directorate's own founding speeches back at it.
+again = 0 | Pamphlets are passing through the hostels at {region} again. The last raid took the copyists it could find. These are in another hand.
+again = 1 | Pamphlets are passing through the hostels at {region} again. The posters from the last campaign are still on the walls, and the new sheets answer them line by line.
+again = 2 | The pamphlets at {region} were left to circulate. They have reached the plant offices now, and the bureaus ask how much longer.
 option = Raid the hostels | 50 | ex.org -0.1, info -0.096, hunger +0.048 | Security raided the hostels at {region}.
 option = Answer with a campaign | 70 | info -0.224, ex.org -0.08 | A campaign of posters and meetings answered the pamphlets at {region}.
 option = Let them circulate | 0 | info +0.08, hunger -0.024 | The pamphlets at {region} were left alone.
@@ -169,6 +200,9 @@ cooldown = 10
 voice = ruling aware
 title = The delegates want better flats
 text = Delegates to the {region} council have voted themselves the new flats by the river. The assemblies are muttering.
+again = 0 | The delegates recalled at {region} were replaced. The new delegates have voted themselves the next block of flats, and the assemblies are muttering again.
+again = 1 | The last flats at {region} went by lottery. A new block is finished, and the delegates propose that this time it go to those who carry the council's work.
+again = 2 | The delegates at {region} kept the flats by the river. Now they have voted themselves the new block as well, and the assemblies are counting who lives where.
 option = Recall the delegates | 30 | cadre.org -0.06, hunger -0.064 | The assemblies recalled the delegates at {region}.
 option = Share the flats by lottery | 60 | cadre.org -0.07, hunger -0.064 | The new flats at {region} went by lottery.
 option = Let it pass | 0 | cadre.org +0.05, hunger +0.048 | The delegates at {region} kept their new flats.
@@ -180,6 +214,9 @@ cooldown = 8
 voice = ex aware
 title = Shortages at the commons
 text = The commons at {region} are running short before the season is out.
+again = 0 | The commons at {region} are running short again. The extra shift worked the last time is remembered, and nobody has offered to work it twice.
+again = 1 | The commons at {region} are running short again. The plan reserve was drawn on the last time and has not been made good.
+again = 2 | The commons at {region} are running short again. Rationing carried the last season evenly, and the councils ask whether it must become the rule.
 option = Add a shift for the season | 0 | tools @extra_shift_tools, hunger +0.064 | The councils at {region} added a shift to cover the shortages.
 option = Draw on the plan reserve | 80 | pop +0.004, hunger @plan_reserve_bread | The councils at {region} drew on the plan reserve.
 option = Ration evenly | 0 | pop -0.004, hunger +0.024 | The commons at {region} were rationed evenly.
@@ -193,6 +230,8 @@ voice = ex vanguard
 omen = In {region} the assemblies have started asking who writes the plan, and why they are only asked to approve it.
 title = The assemblies want the plan
 text = The assemblies at {region} ask to vote on the plan line by line, not just approve it.
+again = 0 | The plan at {region} was opened to the assemblies. They have voted it line by line since, and now ask to draft it too.
+again = 1 | The plan at {region} stayed with the planning office. The assemblies ask again to vote on it line by line, and this time they have brought their own figures.
 option = Open the plan to the assemblies | 20 | cadre.org -0.1, tools -0.01, hunger -0.08 | The plan at {region} was opened to the assemblies.
 option = Keep the plan with the experts | 0 | cadre.org +0.04, info -0.032, hunger +0.032 | The plan at {region} stayed with the planning office.
 
@@ -247,6 +286,59 @@ text = In {region}, {aim}. The new masters there mean to leave your realm and st
 option = Send the soldiers | 90 | ex.org -0.15, militia +0.1, info +0.096, tribute +0.048 | Soldiers put down the rising at {region}. The dead were buried at night.
 option = Grant them a charter | 160 | ex.org +0.04, ruling.org -0.05, tribute -0.1 | A charter of rights was granted to {region}, and the province stayed in the realm.
 option = Let them go | 0 | | {region} was let go.
+
+# ---------- The last act (item 820) ----------
+# Raised by `Sim::raise_last_act` when the order of the seat itself would fall: the fall waits a
+# year on one of these, one for each order. `last 1` fights for the order (a throw, its odds
+# shown), `last 2` bargains the handover, `last 3` steps aside. {next} is who stands ready to rule.
+
+[last_lords]
+major = yes
+special = yes
+mode = tributary
+cooldown = 0
+voice = ruling reaction
+title = The lords at bay
+text = The crisis in {region} did not pass. The villages have stopped paying, the halls are barred from inside, and the seat is passing to {next}. The stewards want one word from you before the year is out.
+option = Call out the retainers | 120 | last +1 | The retainers were called out at {region}.
+option = Treat with them | 60 | last +2 | Terms were made at {region}.
+option = Open the gates | 0 | last +3 | The gates of {region} were opened.
+
+[last_capital]
+major = yes
+special = yes
+mode = capitalist
+cooldown = 0
+voice = ruling reaction
+title = The owners at bay
+text = The crisis in {region} did not pass. The works are held from inside, the pools have stopped lending, and the seat is passing to {next}. The board wants one word from you before the year is out.
+option = Send in the guards | 120 | last +1 | The guards were sent in at {region}.
+option = Negotiate the handover | 60 | last +2 | The handover at {region} was negotiated.
+option = Resign | 0 | last +3 | The board of {region} resigned.
+
+[last_councils]
+major = yes
+special = yes
+mode = communal
+cooldown = 0
+voice = ruling reaction
+title = The councils at bay
+text = The crisis in {region} did not pass. The assemblies no longer meet as one, the depots are picked over, and the seat is passing to {next}. The delegates want one word from you before the year is out.
+option = Arm the assemblies | 120 | last +1 | The assemblies of {region} were armed.
+option = Negotiate the handover | 60 | last +2 | The handover at {region} was negotiated.
+option = Dissolve the councils | 0 | last +3 | The councils of {region} dissolved themselves.
+
+[last_directorate]
+major = yes
+special = yes
+mode = directorate
+cooldown = 0
+voice = ruling reaction
+title = The Directorate at bay
+text = The crisis in {region} did not pass. The bureaus answer to no one, the lists are being burned, and the seat is passing to {next}. The directors want one word from you before the year is out.
+option = Order the troops out | 120 | last +1 | The troops were ordered out at {region}.
+option = Negotiate the handover | 60 | last +2 | The handover at {region} was negotiated.
+option = Stand down | 0 | last +3 | The Directorate of {region} stood down.
 
 # ---------- War answers back (storm 3a) ----------
 
@@ -396,6 +488,9 @@ cooldown = 6
 voice = mid aware
 title = The bill has split the capital
 text = The bill on the table has the clubs and the taverns of {region} arguing past midnight. Both sides say they can be moved, for a consideration.
+again = 0 | Another bill has the clubs and taverns of {region} arguing past midnight. Votes were bought for the last one, and the waverers have a price ready.
+again = 1 | Another bill has the clubs and taverns of {region} arguing past midnight. The last one was fought in the streets, and both sides have kept their placards.
+again = 2 | Another bill has the clubs and taverns of {region} arguing past midnight. The last was left to take its course, and both sides ask whether anyone will speak for this one.
 option = Buy the waverers | 80 | bill +0.2, ruling.org -0.08, info +0.064 | Votes for the bill were bought at {region}, and everyone knew the price.
 option = Take it to the street | 0 | bill +0.1, ex.org +0.08, tribute +0.04 | The fight over the bill was taken into the streets of {region}.
 option = Let it take its course | 0 | | The bill was left to take its course at {region}.
@@ -429,6 +524,9 @@ voice = ex vanguard
 omen = Since the thaw the presses at {region} have been printing things nobody cleared.
 title = The thaw is running ahead of you
 text = You loosened the censors. At {region} they now print what the plant committees say about the Directorate, and people queue to read it.
+again = 0 | The thaw was let run. At {region} the plant committees now print under their own names, and people queue to sign what they have read.
+again = 1 | The thaw is back, and so are the presses at {region}. The committees that were shut down by order the last time have printed the order on their front page.
+again = 2 | The Directorate watched the thaw and did nothing. The papers at {region} have started to print what is said inside the bureaus.
 option = Let it run | 0 | ex.org +0.1, ruling.org -0.08, hunger -0.064 | The thaw at {region} ran on.
 option = Freeze it again | 0 | repeal:thaw +1, info +0.096, hunger +0.096, ex.org -0.1 | The thaw at {region} was ended by order, and the presses were sealed.
 option = Wait and watch | 0 | info +0.064 | The Directorate watched the thaw at {region} and did nothing.
@@ -479,6 +577,9 @@ cooldown = 20
 voice = ruling reaction
 title = The lists have reached your desk
 text = The bureaus at {region} have drawn up their lists. Some of the names are engineers the plan cannot spare. Some are people who know too much about the bureaus.
+again = 0 | New lists have reached your desk from the bureaus at {region}. The engineers struck off the last ones are on these again, with a note on who struck them off.
+again = 1 | New lists have reached your desk from the bureaus at {region}. They are longer. The bureaus have learned that names may be added from above, and have left room.
+again = 2 | New lists have reached your desk from the bureaus at {region}. The last were signed as they stood, and these have been drawn up to be signed the same way.
 option = Strike the engineers off | 0 | tools @engineers_struck_tools, ruling.org -0.08, hunger -0.048 | The engineers of {region} were struck off the lists.
 option = Add names of your own | 20 | ruling.org +0.1, ex.org -0.1, info +0.096, hunger +0.048 | Names were added to the lists at {region} from above.
 option = Sign them as they are | 0 | tools -0.03, info +0.048 | The lists at {region} were signed as they stood.
@@ -491,6 +592,8 @@ cooldown = 10
 voice = ex vanguard
 title = The congress asks you to the floor
 text = Delegates from every council in {region} are sitting in congress. They have voted to hear the planning office answer for the plan, in person, with the books.
+again = 0 | The congress of {region} is sitting again. The planners came before it once with the books, and the delegates have voted that they come every time.
+again = 1 | The congress of {region} is sitting again. The written report it was sent the last time is on every bench, annotated, and the delegates ask for the planners in person.
 option = Go and answer for the plan | 0 | cadre.org -0.1, hunger -0.096, info +0.064 | The planners went before the congress at {region} with the books.
 option = Send a written report | 0 | cadre.org +0.06, hunger +0.048 | The congress at {region} was sent a written report.
 
@@ -503,6 +606,9 @@ cooldown = 15
 voice = ex aware
 title = The union wants a seat on the board
 text = You recognised the union at {region}. It has grown, it has kept its word in two disputes, and now it asks for a seat where the investment is decided.
+again = 0 | The union of {region} holds a seat on the board. It asks for a second, and for the investment figures a week before each sitting.
+again = 1 | The works council at {region} has sat without powers since it was set up. The union asks again for a seat on the board, and says a council without powers is no answer.
+again = 2 | The union of {region} was refused a seat on the board. It has grown since, and it asks again.
 option = Give it a seat | 0 | union +0.15, ex.org @board_seat_org, ruling.org -0.1, w +0.048 | The union of {region} was given a seat on the board.
 option = Offer a works council without powers | 30 | ex.org -0.075, info +0.096, w +0.02 | A works council without powers was set up at {region}.
 option = Refuse | 0 | w -0.032, info +0.064 | The union of {region} was refused a seat on the board.
@@ -571,6 +677,10 @@ cooldown = 8
 voice = ex aware
 title = Arrivals at the gates
 text = Families from beyond the border are camped outside {region}, more every week. Some fled a war, some heard there was work. They are asking to be let in for good.
+again = 0 | More families are camped outside {region}. Word went down the road that the granaries were opened to the last ones, and these have come to ask for the same.
+again = 1 | More families are camped outside {region}. The last were set to work, and these have cousins on the shifts who tell them what it pays.
+again = 2 | More families are camped outside {region}. The last were marched back to the border, and some of these were among them.
+again = 3 | More families are camped outside {region}. The last were left to find their own way, and the huts they built by the road are still lived in.
 option = House them | 150 | hunger -0.2, v +0.04 | The granaries of {region} were opened to the newcomers camped at its gates.
 option = Set them to work | 0 | v +0.14, w @arrivals_work_wage | The newcomers at {region} were taken on at whatever the works would pay.
 option = Turn them back | 20 | sendback +0.8, v +0.09, militia +0.2 | The newcomers at {region} were marched back to the border.
@@ -603,6 +713,9 @@ cooldown = 1
 voice = ruling aware
 title = The banks call in their loans
 text = The works of {region} cannot pay what they owe, and the banks have stopped rolling the loans over. Depositors stand at the doors.
+again = 0 | The banks of {region} have called in their loans again. The treasury carried them the last time, and the houses have lent since as if it would carry them again. Depositors stand at the doors.
+again = 1 | The banks of {region} have called in their loans again. Payment was suspended by order the last time, and depositors who remember it came early.
+again = 2 | The banks of {region} have called in their loans again. The houses that failed the last time are gone, and the ones left are larger. Depositors stand at the doors.
 option = Carry the bank on the treasury | 0 | bank +2, hunger -0.14 | The treasury of {region}'s realm paid the banks what the works could not.
 option = Suspend payment by order | 0 | bank +3, hunger -0.1, tools -0.06, ruling.org -0.13 | Payment was suspended at the banks of {region} by order of the state.
 option = Let the houses fail | 0 | bank +1 | The houses of {region} were left to fail.
@@ -622,6 +735,9 @@ cooldown = 12
 voice = mid aware
 title = A trust corners the market
 text = The great houses of {region} have bought up the season's flour together to sell it dear, and bread is short there.
+again = 0 | The great houses of {region} have bought up the season's flour again. The treasury bought the last trust out in full, and they have set their price with that in mind.
+again = 1 | The great houses of {region} have bought up the season's flour together again. The last trust was broken up by order, and this one has kept its agreement off paper.
+again = 2 | The trust at {region} was left standing and has set the price of bread since. It has bought up this season's flour as well, and bread is short there.
 option = Buy the trust out for the treasury | 90 | trust +2, hunger -0.16, capacity +0.06 | The treasury bought out the trust at {region}.
 option = Break it up by order | 20 | trust +1, hunger -0.06, tools +0.1, ruling.org -0.12 | The trust at {region} was broken up by order and its works sold off in parts.
 option = Let it stand | 0 | trust +3, hunger +0.08, ruling.org +0.08 | The trust at {region} was left standing. It set the price of bread.
@@ -667,6 +783,9 @@ cooldown = 12
 voice = ex aware
 title = The scissors open
 text = The farm assemblies around {region} have set what a plough costs them against what their grain fetches, and the gap has opened like scissors. They ask what the town sends back for the grain it takes.
+again = 0 | The scissors have opened again around {region}. The town's tools reached the villages the last time, and are worn. The farm assemblies ask when the next will come.
+again = 1 | The scissors have opened again around {region}. Grain was paid for at a better price the last time, and what a plough costs has climbed past it.
+again = 2 | The scissors have opened again around {region}. The plan's prices held the last time, and the farm assemblies have kept a table of what that cost them.
 option = Send the town's next tools to the villages | 40 | tools -0.05, hunger -0.14, ex.org +0.06 | The works at {region} went short so the villages could have their tools.
 option = Pay more for grain | 80 | hunger -0.2, cadre.org -0.06 | The councils at {region} paid the villages more for their grain.
 option = Hold the plan's prices | 0 | tools +0.05, hunger +0.06, info +0.05 | The plan's prices held at {region}, and the villages went on counting.
@@ -678,6 +797,9 @@ cooldown = 10
 voice = ex vanguard
 title = A brigade asks for the banner
 text = A brigade at {region} has beaten its norm and asks for the banner. The planning office wants its record made the norm for every bench.
+again = 0 | Another brigade at {region} has beaten its norm and asks for the banner. The last took it and kept its norm, and this one asks for the same terms.
+again = 1 | Another brigade at {region} has beaten the norm, which was the last brigade's record. The planning office wants this one made the norm in its turn.
+again = 2 | Another brigade at {region} has beaten its norm. The last record went unremarked, and this brigade has painted its own banner and hung it over the line.
 option = Give the banner and leave the norm | 20 | tools +0.06, ex.org +0.08 | A brigade at {region} took the banner, and the norm stood.
 option = Make the record the norm | 0 | tools +0.12, hunger +0.06, cadre.org +0.05 | The brigade's record at {region} became every bench's norm.
 option = Say nothing of it | 0 | ex.org -0.03 | The brigade's record at {region} went unremarked.
@@ -689,6 +811,9 @@ cooldown = 14
 voice = ruling aware
 title = A trading house asks for a quay
 text = A trading house of the owning realms offers tools and a yearly rent for a quay of its own at {region}: its rules inside the fence, the councils' outside.
+again = 0 | A second trading house asks for a quay at {region}. It has seen the lease the first one holds, and offers tools and a yearly rent on the same lines.
+again = 1 | The trading house is back at {region}. It sold its tools outright the last time and says it does better out of rent.
+again = 2 | The trading house is back at {region} with a better offer: more tools, the same yearly rent, and its own rules inside the fence.
 option = Lease the quay | -120 | tools +0.1, hunger -0.08, cadre.org +0.06, ex.org -0.05 | The councils at {region} leased a quay to a trading house of the owning realms.
 option = Buy the tools outright | 150 | tools +0.12, hunger -0.03 | The councils at {region} bought the trading house's tools and kept the quay.
 option = Send the house away | 0 | info +0.03, hunger +0.02 | The trading house was sent away from {region}.
@@ -700,6 +825,9 @@ cooldown = 10
 voice = ex aware
 title = A sheet from over the border
 text = A sheet is passing from hand to hand at {region}: what working people live on under the councils next door, set beside what they live on here.
+again = 0 | Another sheet from the commune is passing from hand to hand at {region}. The last was answered with bread, and somebody has added a column for what this realm put on the table since.
+again = 1 | Another sheet from the commune is passing from hand to hand at {region}. The last were seized at the border posts. This one was printed on this side.
+again = 2 | Another sheet from the commune is passing from hand to hand at {region}. The last was read openly, and people have kept it to set beside this one.
 option = Put more on the table here | 100 | hunger -0.1, ex.org -0.04 | The commune's figures at {region} were answered with bread.
 option = Seize the sheets at the border posts | 30 | info -0.2, ex.org +0.06, militia +0.1 | The sheets from the commune were seized at the border posts of {region}.
 option = Let it be read | 0 | info +0.08, ex.org +0.03 | The commune's figures were read openly at {region}.
@@ -713,7 +841,238 @@ voice = ruling reaction
 omen = The commune's figures have reached the rulers of {region} as well as the ruled.
 title = The rulers ask for arms against the example
 text = The rulers of {region} have read the commune's figures too. They ask the realm to arm the border before the example is followed.
+again = 0 | The rulers of {region} have read the commune's latest figures. The border was armed the last time, and they ask for a second line behind the first.
+again = 1 | The rulers of {region} have read the commune's latest figures. The last time they asked for arms the money went on bread, and they say so before they ask again.
+again = 2 | The rulers of {region} have read the commune's latest figures. They asked for arms once and got no answer either way. They want one now.
 option = Arm the border | 80 | militia +0.2, ruling.org +0.06 | The border at {region} was armed against the commune.
 option = Answer the example with bread | 120 | hunger -0.2, ex.org -0.05, ruling.org -0.05 | The rulers of {region} were refused their arms, and the money went on bread.
 option = Do neither | 0 | ruling.org -0.04, info +0.04 | Nothing was done at {region} about the commune next door.
 
+
+# ---------- Chains, second set (item 822): answers that had nothing come of them ----------
+# Each follows an answer to one of the questions asked most often, so a long reign meets what it
+# did before it meets the same question again.
+
+[fields_claimed]
+arc = yes
+mode = tributary
+when = after:fat_year/1 > 2, after:fat_year/1 < 14
+cooldown = 15
+voice = ex aware
+title = Who holds the new fields
+text = The fields cleared around {region} in the fat year have come into bearing. The villagers who cut the scrub call them theirs. A lord has had them entered on his roll as demesne.
+again = 0 | More cleared land around {region} has come into bearing. The last was left to those who cleared it, and a lord asks what a lord's leave to clear is worth.
+again = 1 | More cleared land around {region} has come into bearing. The last was divided by lot, and both sides have come early to argue the lots.
+again = 2 | More cleared land around {region} has come into bearing. The last stayed on the lord's roll, and the villagers who cut this scrub have put up their own boundary stones before the stewards could.
+option = Leave them to those who cleared them | 0 | tools +0.07, tribute -0.04, ruling.org -0.06 | The new fields at {region} were left to the villagers who cleared them.
+option = Divide them by lot | 20 | ex.org -0.06, ruling.org -0.03 | The new fields at {region} were divided by lot between hall and village.
+option = Let the roll stand | 0 | tribute +0.05, ex.org +0.06, info +0.096 | The new fields at {region} stayed on the lord's roll as demesne.
+
+[mill_broken]
+arc = yes
+mode = tributary
+when = after:mill_right/0 > 2, after:mill_right/0 < 14, org > 0.15
+cooldown = 15
+voice = ex vanguard
+title = The millstones are cracked
+text = The villages around {region} were bound to the lord's mill. This morning the miller found both stones cracked through, and every house in the valley has a quern again.
+option = Fine the villages and take the querns | 20 | militia +0.1, tribute +0.048, info +0.112, ex.org +0.03 | The villages around {region} were fined for the broken mill, and their querns taken.
+option = Cut new stones and say nothing | 40 | tools +0.04, ex.org +0.05 | New stones were cut for the mill at {region}, and nothing was said.
+option = Let the querns turn | 0 | tribute -0.05, ruling.org -0.06, info -0.064 | The mill at {region} stood broken, and the villages ground by hand.
+
+[raise_spreads]
+arc = yes
+mode = capitalist
+when = after:walkout/0 > 1, after:walkout/0 < 12, org > 0.3
+cooldown = 15
+voice = ex aware
+title = The next works want the same raise
+text = You conceded a raise to end the walkout at {region}. The shifts at the works down the line have sent a delegation with the same figure written on a card.
+option = Extend the raise | 0 | w +0.14, ex.org +0.05, ruling.org -0.16, info -0.064 | The raise conceded at {region} was extended to the works down the line.
+option = Hold the line with the other owners | 30 | ruling.org +0.09, ex.org +0.06, w -0.032, info +0.096 | The owners of {region} agreed among themselves to concede nothing more.
+option = Tie any raise to output | 0 | tools +0.04, w +0.04, ex.org +0.03 | Raises at {region} were tied to output.
+
+[strike_fund]
+arc = yes
+mode = capitalist
+when = after:walkout/2 > 1, after:walkout/2 < 12, org > 0.3
+cooldown = 15
+voice = ex vanguard
+title = The strike fund has a treasurer
+text = You waited the walkout at {region} out. The shifts have paid a penny a week into a fund since, and it now has a treasurer, a ledger and a room above a shop.
+option = Have the books seized | 40 | ex.org -0.11, info +0.112, w -0.024 | The strike fund's books at {region} were seized.
+option = Set up a company benefit scheme | 60 | ex.org -0.07, w +0.04, ruling.org +0.03 | A company benefit scheme was set up at {region} against the strike fund.
+option = Leave the fund alone | 0 | ex.org +0.07, union +0.05 | The strike fund at {region} was left alone.
+
+[quota_known]
+arc = yes
+mode = directorate
+when = after:shortfall/1 > 1, after:shortfall/1 < 10
+cooldown = 15
+voice = ruling aware
+title = The other plants have heard
+text = The quota at {region} was lowered quietly, and word of it has travelled. Three plant directors have written to ask that theirs be looked at in the same spirit.
+again = 0 | More plant directors have written from {region}. The quotas of the last three were lowered, and the letters name them.
+again = 1 | Plant directors have written from {region} again. Every quota was put back the last time they asked, and this time they have sent the breakdown reports along with the letter.
+again = 2 | Plant directors have written from {region} again. They were told the last time that no quota had been lowered. They enclose a copy of the old quota beside the new one.
+option = Lower theirs as well | 0 | tools -0.04, hunger -0.12, ruling.org -0.09 | The quotas of three more plants at {region} were lowered.
+option = Put every quota back where it was | 20 | tools +0.05, hunger +0.064, ex.org +0.085, info +0.08 | Every quota at {region} was put back where it had stood.
+option = Deny that any quota was lowered | 0 | info +0.112, ruling.org +0.03 | It was denied that any quota at {region} had been lowered.
+
+[campaign_tires]
+arc = yes
+mode = directorate
+when = after:samizdat/1 > 2, after:samizdat/1 < 12
+cooldown = 15
+voice = ex atomised
+title = The meetings have gone quiet
+text = The campaign answered the pamphlets at {region} with posters and meetings. The halls are still full, because attendance is taken. Nobody speaks, and the speakers have begun to read faster.
+option = Tie attendance to the ration card | 20 | ex.org -0.08, hunger +0.064, info -0.064 | Attendance at the meetings in {region} was tied to the ration card.
+option = Take questions from the floor | 0 | info +0.112, ex.org +0.09, hunger -0.048 | The meetings at {region} were opened to questions from the floor.
+option = End the campaign | 0 | ruling.org -0.05, info +0.048 | The campaign at {region} was ended without notice.
+
+[lottery_contested]
+arc = yes
+mode = communal
+when = after:delegates_flats/1 > 1, after:delegates_flats/1 < 12
+cooldown = 15
+voice = ex aware
+title = The lottery is called unfair
+text = The flats by the river at {region} went by lottery. A foundry hand with six children drew nothing and a clerk living alone drew three rooms. The assembly wants the draw looked at.
+option = Allot by need, the assembly to judge | 0 | cadre.org -0.08, hunger -0.08, info +0.064 | The flats at {region} were allotted again by need, the assembly judging.
+option = Build more from the plan reserve | 90 | pop +0.004, hunger -0.2, tools -0.02 | More flats were built at {region} from the plan reserve.
+option = Let the draw stand | 0 | cadre.org +0.04, hunger +0.04 | The draw for the flats at {region} was let stand.
+
+[shift_stays]
+arc = yes
+mode = communal
+when = after:shortages/0 > 1, after:shortages/0 < 10
+cooldown = 15
+voice = ex vanguard
+title = The extra shift is still on the board
+text = A shift was added at {region} for one season, to cover the shortages. The season is over. The shift is still posted, and the planning office says the figures need it.
+option = Strike the shift | 0 | tools -0.04, hunger -0.064, cadre.org -0.05 | The extra shift at {region} was struck from the board.
+option = Put it to the assemblies | 0 | cadre.org -0.08, info +0.064, hunger -0.032 | The extra shift at {region} was put to the assemblies.
+option = Keep it posted | 0 | tools +0.05, hunger +0.064, cadre.org +0.04 | The extra shift at {region} stayed on the board.
+
+# ---------- Chains, third set (item 822) ----------
+
+[grain_hidden]
+arc = yes
+mode = tributary
+when = after:fat_year/0 > 1, after:fat_year/0 < 12
+cooldown = 15
+voice = ex aware
+title = The barns are counted light
+text = The tribute was raised in the fat year. The stewards of {region} have since found grain under floors and behind false walls, and every village they searched had counted its own barn short.
+option = Search every barn | 30 | tribute +0.06, militia +0.1, ex.org +0.05, info +0.112 | Every barn in {region} was searched, and the hidden grain was carted to the halls.
+option = Put the rate back where it was | 0 | tribute -0.07, ruling.org -0.06, info -0.064 | The tribute at {region} was put back to its old rate.
+option = Write down the count they give | 0 | tribute -0.04, ex.org +0.04 | The stewards of {region} wrote down the count they were given.
+
+[town_roll]
+arc = yes
+mode = tributary
+when = after:market_charter/1 > 2, after:market_charter/1 < 14
+cooldown = 15
+voice = ruling reaction
+title = The town keeps runaways
+text = The wardens of the free market at {region} enter newcomers on the town roll and ask no lord's leave. Villages have lost their ploughmen to the town since the charter, and the lords want them fetched back.
+option = Fetch them back | 30 | bound +0.16, tools -0.1, militia +0.1, info +0.08 | Riders fetched the runaways out of the town at {region} and back to their villages.
+option = A year and a day makes them free | 0 | tools +0.09, ruling.org -0.09, tribute -0.05 | A year and a day on the town roll at {region} was made enough to be free.
+option = Leave it to the lords and the wardens | 0 | ruling.org -0.05, info +0.064 | The lords and the wardens of {region} were left to argue over the runaways.
+
+[works_idle]
+arc = yes
+mode = capitalist
+when = after:boom/0 > 2, after:boom/0 < 12
+cooldown = 15
+voice = ruling aware
+title = The new works run at half
+text = The works put up for the investors at {region} stand idle half the week. Other owners built for the same orders in the same season.
+option = Shut the old works and run the new | 0 | tools +0.08, w -0.08, hunger +0.05, ex.org +0.06 | The old works at {region} were shut, and their orders sent to the new.
+option = Keep both open on short time | 60 | w +0.08, hunger -0.14, ruling.org -0.08 | Both works at {region} were kept open on short time at the treasury's cost.
+option = Wait for orders | 0 | w -0.05, info +0.08 | The new works at {region} waited for orders.
+
+[dividend_again]
+arc = yes
+mode = capitalist
+when = after:boom/1 > 1, after:boom/1 < 10
+cooldown = 15
+voice = ruling reaction
+title = The investors expect it every year
+text = A dividend was paid out at {region} in a good year. The investors have borrowed against the next one, and ask that it be paid out of the repair fund.
+option = Pay it out of the repair fund | -80 | tools -0.08, info +0.096, hunger +0.12 | A dividend was paid at {region} out of the repair fund.
+option = Spend the fund on repairs | 0 | tools +0.09, ruling.org -0.12 | The repair fund at {region} was spent on repairs, and the investors went without.
+option = Pay a part of it | 0 | tools -0.04, ruling.org -0.04, info +0.048 | Part of a dividend was paid at {region}, and part of the repairs were done.
+
+[two_rates]
+arc = yes
+mode = capitalist
+when = after:arrivals/1 > 1, after:arrivals/1 < 12
+cooldown = 15
+voice = ex aware
+title = Two rates at one bench
+text = The newcomers taken on at {region} are paid under the rate. The shifts beside them have noticed who is called in first when there is work.
+option = One rate for the bench | 0 | w +0.12, ex.org +0.06, ruling.org -0.08 | One rate was set for old hands and newcomers at {region}.
+option = Keep two rates and two gates | 20 | ex.org -0.12, w -0.06, info +0.064 | The newcomers at {region} were kept on their own rate and sent in by their own gate.
+option = Say nothing | 0 | w -0.05, ex.org -0.04 | Nothing was said about the two rates at {region}.
+
+[managers_wait]
+arc = yes
+mode = directorate
+when = after:shortfall/0 > 1, after:shortfall/0 < 10
+cooldown = 15
+voice = ruling aware
+title = The new managers sign nothing
+text = The managers purged at {region} for the missed plan were replaced from the bureau. The new ones send every order up for a signature, and the furnaces stand until the post comes back.
+option = Bring the old managers back | 0 | tools +0.07, hunger -0.1, ruling.org -0.12 | The purged managers of {region} were brought back to their plants.
+option = Put a bureau officer in every plant | 30 | ruling.org +0.1, ex.org -0.08, tools -0.04, hunger +0.048 | A bureau officer was put in every plant at {region} to sign on the spot.
+option = Leave them to learn | 0 | tools -0.04, hunger +0.048 | The new managers of {region} were left to learn the plant.
+
+[copyists_home]
+arc = yes
+mode = directorate
+when = after:samizdat/0 > 2, after:samizdat/0 < 12
+cooldown = 15
+voice = ex vanguard
+title = The copyists come home
+text = The copyists taken in the raid at {region} have served their terms. They have been given beds in the same hostels, and the younger hands ask them how the copying was done.
+option = Send them to another province | 30 | ex.org -0.1, info +0.08, hunger +0.04 | The copyists of {region} were sent on to another province.
+option = Give them work in the print shop | 0 | info +0.16, hunger -0.14, ex.org +0.08, ruling.org -0.1 | The copyists of {region} were given work in the state print shop.
+option = Have them watched | 0 | ex.org +0.06, ruling.org +0.03 | The copyists of {region} were left in the hostels and watched.
+
+[desks_empty]
+arc = yes
+mode = directorate
+when = after:purge_lists/2 > 1, after:purge_lists/2 < 12
+cooldown = 15
+voice = ruling aware
+title = The desks the lists emptied
+text = The lists at {region} were signed as they stood. The planning office has rooms of empty desks, and asks for the name of anyone who can read a drawing.
+option = Recall the engineers | 0 | tools +0.08, hunger -0.08, ruling.org -0.1 | The engineers of {region} were recalled to the planning office.
+option = Promote from the benches | 40 | tools +0.05, ex.org -0.1, hunger -0.05 | The best hands at {region} were promoted from the benches to the planning office.
+option = Leave the desks empty | 0 | tools -0.05, hunger +0.05 | The desks in the planning office at {region} were left empty.
+
+[cards_traded]
+arc = yes
+mode = communal
+when = after:shortages/2 > 1, after:shortages/2 < 10
+cooldown = 15
+voice = ex aware
+title = Ration cards change hands
+text = The commons at {region} were rationed evenly. The cards are now traded behind the hall, a week's oil for a pair of boots, and the assembly has been asked to say whether that is a crime.
+option = Let the cards be traded | 0 | hunger -0.1, ex.org -0.06, cadre.org -0.05 | Ration cards at {region} were left to be traded.
+option = Raise the ration from the reserve | 90 | hunger -0.2, tools -0.02 | The ration at {region} was raised from the plan reserve.
+option = Print names on the cards | 0 | cadre.org +0.06, hunger +0.05 | Names were printed on the ration cards at {region}.
+
+[norm_breaks]
+arc = yes
+mode = communal
+when = after:emulation/1 > 1, after:emulation/1 < 10
+cooldown = 15
+voice = ex vanguard
+title = The benches cannot hold the norm
+text = The brigade's record was made every bench's norm at {region}. Most benches now miss it, and the brigade that set it has asked to be moved.
+option = Put the old norm back | 0 | tools -0.05, hunger -0.1, ex.org +0.06 | The old norm was put back at {region}.
+option = Send the brigade round to teach | 40 | tools +0.08, hunger -0.05, cadre.org -0.05 | The brigade at {region} was sent from bench to bench to teach its method.
+option = Hold the norm | 0 | tools +0.05, hunger +0.07, cadre.org +0.05 | The norm at {region} was held where the record had set it.

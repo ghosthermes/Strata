@@ -1,0 +1,54 @@
+/* ---------- the reign in view (items 812, 814, 817 and 818; page part 32-reign.js) ---------- */
+/* the agenda stands over the pins and takes their shape; its rows carry a thin bar where a figure has a limit */
+.agenda button { position: relative; grid-template-columns: minmax(0, 1fr) auto; }
+.agenda button.ph b { color: var(--dim); }
+.agenda .agbar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line); }
+.agenda .agbar u { display: block; height: 100%; }
+/* a question asked before says so, above its text, in the run-up's hand */
+.dil .asked { margin: 0.2em 0 0.5em; padding: 0.3em 0.6em; border-left: 3px solid var(--chrome-lo, var(--dim)); background: var(--well, var(--deep)); font-size: 0.86em; color: var(--dim); }
+.dil .asked b:first-child { font-family: var(--font-data); font-weight: 400; text-transform: uppercase; letter-spacing: 0.06em; margin-right: 0.5em; color: var(--chrome, var(--fg)); }
+.dil .asked b:last-child { color: var(--fg-hi, var(--fg)); }
+#lvup .rec.also { color: var(--dim); }
+@media (orientation: landscape) {
+  /* (818) over a page that fills the map, a waiting decision and the alerts stay in reach; the rest of the outliner gives way */
+  body.panelfull.outneeds:not(.choosing) .outliner { z-index: 5; top: calc(var(--toph) + var(--u) * 3.6); }
+  body.panelfull:not(.choosing) .outliner > :is(.pins, #parked) { display: none; }
+  body.panelfull.outneeds:not(.choosing) .side > .pane { padding-right: 18.5em; }
+}
+/* (815) a reign's verdict: six figures in sunk tiles, then what it did; the table folds under them */
+.vtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.3em, 1fr)); gap: 0.35em; margin: 0.4em 0; }
+.vtile { display: grid; min-width: 0; padding: 0.25em 0.35em 0.3em; background: var(--well, var(--deep)); border: 1px solid var(--line); box-shadow: inset 1px 1px 0 #0006; }
+.vtile small { font-family: var(--font-data); font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+.vtile b { font-weight: 400; font-size: 0.92em; letter-spacing: -0.04em; white-space: nowrap; } .vtile.up b { color: var(--green-t); } .vtile.dn b { color: var(--red-t); }
+.reignsum .deeds { margin: 0.3em 0 0.5em; }
+details.account > summary { cursor: pointer; color: var(--dim); font-family: var(--font-data); font-size: 0.86em; margin: 0.2em 0 0.4em; }
+/* (816) who rules now */
+.accession { margin: 0.6em 0; padding: 0.4em 0.8em 0.5em; border-left: 0.5em solid var(--o); background: var(--grain), color-mix(in srgb, var(--o) 14%, var(--panel)); }
+.accession h3 { color: var(--o); margin: 0 0 0.2em; }
+.agenda button.ph small { font-family: var(--font-data); color: var(--dim); margin-left: 0.4em; }
+/* (820) the last act: the one question that decides how an order ends */
+.dil.last > h3 { color: var(--red-t); letter-spacing: 0.08em; }
+.dil.last .opts button:first-child { border-left: 3px solid var(--red); }
+
+/* programmes (821): three tiles, the aims as figures first */
+.progs { margin: 0.6em 0 0.2em; }
+.progs h3 { margin: 0 0 0.3em; }
+.progrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5em; }
+.prog { display: grid; gap: 0.3em; align-content: start; justify-items: start; text-align: left; padding: 0.5em 0.6em 0.6em; background: var(--well, var(--deep)); border: 1px solid var(--line); cursor: pointer; }
+.prog:hover:not(:disabled) { border-color: var(--yellow); }
+.prog.on { border-color: var(--yellow); box-shadow: inset 0 0 0 1px var(--yellow); }
+.prog:disabled { cursor: default; opacity: 0.55; } .prog.on:disabled { opacity: 1; }
+.prog h4 { margin: 0; color: var(--aqua-t); font-weight: 400; } .prog h4 small { color: var(--yellow-t); font-family: var(--font-data); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.7em; }
+.prog ol { margin: 0; padding-left: 1.2em; } .prog ol b { font-weight: 400; color: var(--yellow-t); font-family: var(--font-data); }
+.prog em { color: var(--dim); font-size: 0.92em; }
+#card > div:has(.progs) { width: min(60em, 94vw); max-width: none; }
+.prog { min-width: 0; } .prog > * { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: break-word; }
+.prog ol li { white-space: normal; }
+
+/* (811) the line of reigns: the seat's reigns as layers, the oldest at the bottom */
+.reignline { display: grid; margin: 0.4em 0 0.9em; border: 1px solid var(--ink); box-shadow: var(--raise, 2px 2px 0 #0008); }
+.reignline .band { display: grid; grid-template-columns: minmax(6em, auto) minmax(0, 1fr) auto; align-items: center; gap: 0.7em; min-height: calc(var(--d) * 4.2em); padding: 0.15em 0.7em; background: var(--grain), color-mix(in srgb, var(--o) 26%, var(--panel)); border-left: 0.5em solid var(--o); border-top: 1px solid #0007; }
+.reignline .band:first-child { border-top: 0; }
+.reignline .band span { font-family: var(--font-display); color: var(--fg-hi, var(--fg)); }
+.reignline .band small { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reignline .band b { font-weight: 400; }

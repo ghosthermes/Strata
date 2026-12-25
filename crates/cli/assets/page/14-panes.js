@@ -430,14 +430,14 @@
     // (item 1031: a realm annexed after a lost war, and one overturned with unrest at 40%, were
     // both "remembered as the Quiet Years")
     const fallen = F.seat && F.seat.over && F.seat.reigns[F.seat.reigns.length - 1] === r;
-    const name = fallen ? "the Fallen" : wars >= 2 && b[0] > a[0] ? "the Conqueror" : wars >= 2 ? "the Warlike" : built >= 5 ? "the Builder" : laws >= 3 ? "the Lawgiver" : b[3] >= 0.5 ? "the Hungry Years" : lean ? "the Lean Years" : b[2] > a[2] * 1.5 && b[3] < 0.3 ? "the Years of Plenty" : years < 10 ? "the Brief" : b[0] < a[0] ? "the Shrinking" : b[4] >= 0.4 ? "the Restless Years" : years >= 40 ? "the Long Peace" : "the Quiet Years";
+    const name = fallen ? "the Fallen" : wars >= 2 && b[0] > a[0] ? "the Conqueror" : wars >= 2 ? "the Warlike" : built >= 5 ? "the Builder" : laws >= 3 ? "the Lawgiver" : b[3] >= 0.5 ? "the Hungry Years" : lean ? "the Lean Years" : b[4] >= 0.5 ? "the Angry Years" : b[2] > a[2] * 1.5 && b[3] < 0.3 ? "the Years of Plenty" : years < 10 ? "the Brief" : b[0] < a[0] ? "the Shrinking" : b[4] >= 0.4 ? "the Restless Years" : years >= 40 ? "the Long Peace" : "the Quiet Years";
     const rows = [["Years", years], ["Regions", ch(a[0], b[0], int)], ["People", ch(a[1], b[1], int)], ["Tools a head", ch(a[2], b[2], x => x.toFixed(1))], ["Want", ch(a[3], b[3], pct)], ["Unrest", ch(a[4], b[4], pct)], ["Best line", int(peak)], ["Works finished", built], ["Laws enacted", laws], ["Wars declared", wars], ["Treasury paid out", int(spent)], ["Aims reached", aims + " of 3"], ["Blows taken", blows], ["The rulers' account", int(account)], ["The toll on the ruled", "−" + int(toll)], [tt("legacy", "Legacy") + " of this reign", "<b>" + signed(account - toll) + "</b>"]];
     return { head: who + ", year " + from + (to < 0 ? " to now" : " to " + to), name, rows, fresh: false };
   }
   function reignSum(r) {
     const d = reignData(r); if (!d) return "";
     if (d.fresh) return '<div class="reignsum"><h3>' + esc(d.head) + '</h3><div class="muted">' + rich("This reign has only just begun.") + "</div></div>";
-    return '<div class="reignsum"><h3>' + esc(d.head) + " · remembered as " + d.name + '</h3><table class="goods">' + d.rows.map(x => "<tr><td>" + x[0] + '</td><td class="num">' + x[1] + "</td></tr>").join("") + "</table>" +
+    return '<div class="reignsum"><h3>' + esc(d.head) + " · remembered as " + d.name + "</h3>" + reignVerdictHTML(r, d) + '<details class="account"><summary>The full account</summary><table class="goods">' + d.rows.map(x => "<tr><td>" + x[0] + '</td><td class="num">' + x[1] + "</td></tr>").join("") + "</table></details>" +
       '<div class="row"><button data-copyreign="' + F.seat.reigns.indexOf(r) + '">Copy this reign as text</button><button data-copylink="1">Copy this world\'s link</button><span class="muted copymsg"></span></div></div>';
   }
   // ---------- rupture risk: how close the break is, and what feeds it ----------
@@ -451,7 +451,7 @@
   function riskHTML(s, reg) {
     const cap = reg === undefined || reg === s.region, bare = reg !== undefined, R = F.risks || [], c = R.find(x => x[0] === (bare ? reg : s.region));
     if (!c) return "";
-    const [ri, near, chance, fall, to, grace, feeds, settling, tri, ahead, lords, councils] = c, name = world.regions[ri].name;
+    const [ri, near, chance, fall, to, grace, feeds, settling, tri, ahead, lords, councils, long] = c, name = world.regions[ri].name;
     // (an order that breaks from its contradictions: a limit reached is one turn of the year from a crisis,
     // and capital's class antagonism stands near two thirds of its limit in ordinary years)
     const level = riskLevel(c);
@@ -479,12 +479,16 @@
           : end >= 2 ? "" : caste >= market ? " The caste outweighs the assemblies. It takes command only where there is want to administer or a siege to command: the commune is not in want, and the ring stands at " + pct(ring) + " (it needs a half)." : " The market's party outweighs the assemblies. It wins only where the commune is in want, and it is not.");
     } else if (!cap) t += " If it breaks, " + name + " may rise against you and leave your realm.";
     else t += fall < 0.08 ? " If it broke now, your order would most likely ride it out." : " If it broke now, your order would fall about " + (Math.round(fall * 10) <= 1 ? "once" : Math.round(fall * 10) + " times") + " in 10, most likely to " + ["the lords", "capital", "the councils", "a Directorate", "collapse"][to] + ".";
+    // (item 1005: want at four in five, year after year, wears out what holds the order up)
+    const [wy, borne, wore] = long || [0, 5, 0];
+    if (wy >= 2) t += " Want has stood at 80% or more for " + wy + " years. " + (wy <= borne ? "After " + borne + " it starts to wear out what holds the order up." : "That has worn " + pct(wore) + " off what holds the order up, and each further year takes more. Relief wins it back two years at a time.");
     const others = bare ? [] : R.filter(x => x[0] !== s.region && x[2] > 0 && !(x[5] > 0)).map(x => world.regions[x[0]].name);
     if (others.length) t += " Provinces where a crisis can break now, and with it a rising: " + others.slice(0, 4).join(", ") + (others.length > 4 ? " and " + (others.length - 4) + " more" : "") + ".";
     // (item 554) Raven, 22 Dec: "the avg window has all these little refined widgets everywhere". The
     // badge rule decided the shape: the figures lead as small gauges and badges, and the paragraph
     // that used to stand here folds under "The reading", one press away.
     const fig = v => '<b class="fig">' + v + "</b>", bd = (txt, c) => '<span class="rbadge"' + (c ? ' style="--c:' + c + '"' : "") + ">" + txt + "</span>";
+    const longWant = wy < 2 ? "" : bd("want at 80%: " + fig(wy) + " years" + (wore > 0 ? ", the order's hold " + fig("−" + pct(wore)) : ""), wy > borne ? C("red") : C("orange"));
     const when = grace > 0 ? bd(settling ? "new order settling" : "slump just cleared") : chance >= 1 ? bd("breaks when the year turns", C("red")) : tri && near >= 1 ? bd("breaks at the year's turn if it holds", C("orange")) : chance > 0 ? bd("a crisis: " + fig(Math.round(chance * 100)) + " in 100 a year", C("red")) : ahead ? bd(rich(ahead) + ": at its limit in about " + fig(2) + " years", C("orange")) : "";
     const ends = lords ? ["", "the lords tighten their grip", "the lords give ground", "passes to capital", cap ? "the order gives way" : "leaves your realm"][lords[1]]
       : councils ? ["the councils hold", "cadre recalled, the councils hold", "passes to a Directorate", "passes to capital"][councils[3]]
@@ -495,7 +499,7 @@
     const feedRows = top.map(f => '<div class="rfeed"><span>' + rich(f[0]) + '</span><div class="bar"><i style="width:' + Math.min(100, f[1] * 100) + "%;background:" + (!tri ? col : f[1] >= 0.8 ? C("red") : f[1] >= 0.5 ? C("orange") : C("green")) + '"></i></div>' + fig(pct(Math.min(1, f[1]))) + "</div>").join("");
     return "<div>" + (bare ? "" : "<h3>" + tt("rupture risk", "Rupture risk") + "</h3>") + '<div class="risk" style="border-color:' + col + '"><div class="riskhead"><b style="color:' + wordInk(col) + '">' + word + '</b><div class="meter" style="flex:1"><div class="bar"><i style="width:' + Math.min(100, near * 100) + "%;background:" + col + '"></i></div></div><small class="muted">' + (tri ? "nearest limit" : "to a crisis") + "</small>" + fig(pct(Math.min(1, near))) + "</div>" +
       (feedRows ? '<div class="rfeeds"><small>' + (tri ? "nearest their limits" : "what feeds it most") + "</small>" + feedRows + "</div>" : "") +
-      '<div class="rbadges">' + when + bd((!lords && !councils && !cap ? "if it breaks: " : "if it broke now: ") + ends, good ? C("green") : grave ? C("red") : C("orange")) + "</div>" +
+      '<div class="rbadges">' + when + longWant + bd((!lords && !councils && !cap ? "if it breaks: " : "if it broke now: ") + ends, good ? C("green") : grave ? C("red") : C("orange")) + "</div>" +
       '<details class="rread" data-dk="risk:' + ri + '"><summary><span>The reading</span></summary><div>' + rich(t) + "</div></details>" +
       (bare ? "" : '<div class="row"><button data-ev="strain:' + ri + '">What can be done</button></div>') + "</div></div>";
   }
