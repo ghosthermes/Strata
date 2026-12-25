@@ -38,3 +38,8 @@ outside its band. Realms nobody plays pass Charters of liberties, One plan, one 
 Plenipotentiaries by themselves. Capital's owners would like prefects no more than a free press:
 at 0.8 five realms in six passed them and the councils' organisation left its band, so 0.7. With
 `tier_law` at nought the table matches slice 2's to the byte.
+
+**Found on the way:** a great question put to the player as they press play, because another stop came
+first the same day, was not counted among the year's two stops, so a peace could make a third
+(era 240, world 101, year 255). It counts now (`play` in 17-cards.js). `tools/page/localities.js`
+reads the law's window; `enclosure.rs` allows for a region that passes to its lords and back in a year.
