@@ -8,6 +8,7 @@ In the itch.io logs of 24 December, and in all 40 lords' reigns run on the build
 - **Enough.** What people count as enough drops by 15% at the turn.
 - **The turn.** The new class starts from the living the villagers had, where it started from a bare minimum.
 - **On the page.** The card that ends the reign says the plots are going. The Realm page shows how much is left and for how many years. New glossary entry: own plots.
+- **The last act's card.** Its trail keeps the last two lines, so the first answer stands on a 720-pixel screen; with four long lines it stood below the edge.
 - It holds in every realm that goes from lords to capital, played or not. Other changes of order are as they were.
 
 Median want in the seat, by year from the turn (24 worlds, of which 22 or 23 had lords who fell early enough to read sixteen years; `cargo run --release --example lordsfall 1 24`):
