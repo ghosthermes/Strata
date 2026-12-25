@@ -656,7 +656,7 @@ text = A province under another order is still in the realm: it keeps that order
 voice = Engine
 title = Tiers of government
 text = The centre rules from the seat. Every other region has a provincial government, and every region has a local body. Each is held by the class strong enough there to hold it: a province by what its classes own, a local body more by how many they are and how well organised.
-text = The offices keep part of what their region pays. The law allows 15%. Organised holders keep more; strong rulers at the seat, consent and courts leave them less. A people of another speech than the seat's keeps more.
+text = The offices keep part of what their region pays, and spend it there. The law allows 15%. Organised holders keep more; strong rulers at the seat, consent and courts leave them less. A people of another speech than the seat's keeps more.
 
 [the exploited]
 voice = Engine

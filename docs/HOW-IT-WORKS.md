@@ -483,9 +483,21 @@ organisation less the centre's reach (half its rulers' organisation, half the co
 level of courts, less 0.15 for a people of another speech), between 2% and 50%. The share moves a
 tenth of the way there each year (`Sim::tiers_year`). In a province the two offices pull alike.
 
-This is a reading so far: nothing in the engine acts on it, and the treasury loses nothing by it.
-What it is to do, the law on it and lasting charters are slices 2 to 4 of item 930. To see its
-spread by order: `cargo run --release --example tiers`.
+What is kept leaves the treasury (`Sim::keep_home`, called where `produce` hands over the take)
+and is spent in the region, so the two parts always make the whole. An owning class takes its
+office's part as income; the ruled share theirs a head, those without work too. Either way the
+holders gain organisation by the part's size against the region's output. Each office also has
+half a say in three things:
+
+- **Laws** (`carried`): a holder outside the ruling class leaves a law it opposes undone, up to 40%
+  where both offices are wholly against it. The courts pull compliance back up afterwards.
+- **Force** (`force_resisted`): costs up to 50% more where the ruled hold the offices.
+- **Risings** (`holders_hold`): the rulers' offices add up to 8 points to the odds of holding a
+  province, and another class's take as many away.
+
+All five figures are on the balance sheet (`tier_*`). At nought the old worlds come back bit for bit,
+which is how a save from before slice 2 plays on. The law on the localities and lasting charters are
+slices 3 and 4 of item 930. The spread by order: `cargo run --release --example tiers`.
 
 ## The page (`crates/web`, `crates/cli/assets/game.html` and `page/`)
 

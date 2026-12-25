@@ -85,7 +85,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
     // hovering the share opens its causes; the region's own page carries the same line
     await p.hover('#pane-realm .provs [data-way]'); await p.waitForTimeout(900);
     const tip = await p.evaluate(() => [...document.querySelectorAll('.tip')].map(e => e.innerText).join(' '));
-    ok(/by law/.test(tip) && /organisation/.test(tip) && /nothing is taken/.test(tip), `${name}: the share's tooltip gives the law's share and what moves it`);
+    ok(/by law/.test(tip) && /organisation/.test(tip) && /a month from the treasury/.test(tip), `${name}: the share's tooltip gives the law's share, what moves it and what it costs`);
     if (process.argv[2]) { await p.evaluate(() => document.querySelector('#pane-realm .provs').scrollIntoView({ block: 'center' })); await p.hover('#pane-realm .provs [data-way]'); await p.waitForTimeout(900); await p.screenshot({ path: process.argv[2] + (one ? '-one.png' : '-large.png') }); }
     await p.mouse.move(5, 5);
     await p.click('#pane-realm .provrow .linkish'); await p.waitForTimeout(500);

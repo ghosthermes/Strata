@@ -166,13 +166,13 @@ impl Sim {
 
     /// What the holders add to the price of force in region `i`: where the ruled have an office,
     /// soldiers are lodged, fed and shown the way by nobody.
-    pub(crate) fn force_resisted(&self, i: usize) -> f64 {
+    pub fn force_resisted(&self, i: usize) -> f64 {
         1.0 + crate::balance::sheet().tier_force * self.offices_at(i).filter(|o| o.stand == Stand::Ruled).count() as f64 / 2.0
     }
 
     /// What the holders add to the realm's odds of holding province `i` in a rising: for it where
     /// the rulers have the offices, against it where another class has.
-    pub(crate) fn holders_hold(&self, i: usize) -> f64 {
+    pub fn holders_hold(&self, i: usize) -> f64 {
         crate::balance::sheet().tier_hold * self.offices_at(i).map(|o| if o.stand == Stand::Rulers { 0.5 } else { -0.5 }).sum::<f64>()
     }
 
@@ -203,6 +203,12 @@ impl Sim {
         let target = (legal + by.iter().sum::<f64>()).clamp(KEPT_MIN, KEPT_MAX);
         let kept = self.kept.get(i).copied().filter(|&k| k > 0.0).unwrap_or(target);
         Some(Tiers { province, local, kept, target, legal, by })
+    }
+
+    /// What region `i` kept of last year's take, a month, in its realm's treasury units.
+    pub fn stayed_monthly(&self, i: usize) -> f64 {
+        let seat = self.capital_of(self.regions[i].polity);
+        1000.0 * self.stayed(i) / self.regions[seat].output.max(1.0) / crate::goods::MONTHS as f64
     }
 
     /// What region `i` kept of last year's take, in output units.
