@@ -19,7 +19,7 @@ Median want in the seat, by year from the turn (24 worlds, of which 22 or 23 had
 
 Tools a head fifteen years on: 3.24, was 3.10. Capital still held 20 of 22 seats by then, where it held 22 of 23.
 
-On the map nobody plays, years 240 to 300: capital 41% (was 42%), the Directorate 46% (was 41%), councils 12% (was 16%). Two figures stand outside their bands where three did; the new one is changes of order in years 0 to 80, 44 where the band ends at 40. `tools/table-pinned.txt` is pinned again.
+On the map nobody plays, years 240 to 300: capital 41% (was 42%), the Directorate 46% (was 41%), councils 12% (was 16%). Two figures stand outside their bands where three did; the new one is changes of order in years 0 to 80, which round to 40 a century, just over the top of the band (40). `tools/table-pinned.txt` is pinned again.
 
 Saves: `plots_yield`, `plots_years` and `plots_custom` are on the balance sheet, and a save from before carries on under the old rule (`JOINED`). With `plots_yield` at 0 the unplayed table comes out the same byte for byte, so this needs no older build beside the new one.
 
