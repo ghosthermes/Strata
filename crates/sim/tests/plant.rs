@@ -124,15 +124,23 @@ fn a_seat_that_orders_nothing_is_as_well_off_as_before() {
 
 #[test]
 fn an_order_is_queued_paid_for_built_and_turns_out_more() {
-    let (mut sim, start) = seated_as(Mode::Capitalist, 120).expect("a capitalist seat");
-    // (a seat takes over what its realm's rulers had on order, `take_seat`: the question here is
-    // the player's own order, so the queue starts empty in both forks)
-    sim.seat.as_mut().unwrap().sites.clear();
-    let home = sim.seat.as_ref().unwrap().region;
-    // (and the farms start with room for seven hands in ten: where every hand is housed already,
-    // as the usual pace leaves this seat since item 1098, one more farm has nobody to take in)
-    let r = &mut sim.regions[home];
-    r.plant[GRAIN] = 0.7 * r.hands(GRAIN) / r.room_per(GRAIN);
+    // (the first world whose capitalist seat has the ground for four more farms: in some the
+    // province has room for fewer)
+    let (sim, start, home) = (1..=10)
+        .find_map(|seed| {
+            let (mut sim, start) = seated_in(seed, Mode::Capitalist, 120)?;
+            // (a seat takes over what its realm's rulers had on order, `take_seat`: the question here
+            // is the player's own order, so the queue starts empty in both forks)
+            sim.seat.as_mut().unwrap().sites.clear();
+            let home = sim.seat.as_ref().unwrap().region;
+            // (and the farms start with room for seven hands in ten: where every hand is housed already,
+            // as the usual pace leaves this seat since item 1098, one more farm has nobody to take in)
+            let r = &mut sim.regions[home];
+            r.plant[GRAIN] = 0.7 * r.hands(GRAIN) / r.room_per(GRAIN);
+            let mut tried = sim.clone();
+            (0..4).all(|_| tried.order_building(GRAIN, home)).then_some((sim, start, home))
+        })
+        .expect("a capitalist seat with the ground for four more farms");
     let mut with = sim.clone();
     let mut without = sim.clone();
     let before = with.regions[home].plant[GRAIN];

@@ -141,8 +141,8 @@ press_licensing_clarity = -0.22
 rival_shrine_unity = 0.08
 # (0.045)
 port_draws_people = 0.055
-# Arrivals at the gates, Set them to work: what it takes from the wage (-0.15, then -0.21: the work it gives feeds people and the lower pay starves them, so a deeper cut moved want less)
-arrivals_work_wage = -0.08
+# Arrivals at the gates, Set them to work: what it takes from the wage (-0.15, then -0.21: the work it gives feeds people and the lower pay starves them, so a deeper cut moved want less. -0.08 with item 1005, -0.04 once the tiers were paid for: 11%)
+arrivals_work_wage = -0.04
 
 # ---- The reign arc (items 820 to 822) ----
 # 1: the fall of the seat's order waits on the last act, and the questions marked `arc` are asked.

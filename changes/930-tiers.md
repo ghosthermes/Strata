@@ -8,11 +8,11 @@ Measured on 40 worlds, 150 years from year 160, with items 1005, 1006, 1098 and 
 
 | order | levers | tiers off | tiers on |
 |---|---|---|---|
-| councils | usual | 66 | 65 |
+| councils | usual | 66 | 70 |
 | councils | Plan investment at the top | 35 | 41 |
-| councils | every lever at the top | 49 | 56 |
-| Directorate | usual | 98 | 88 |
-| Directorate | Security at the top | 82 | 72 |
+| councils | every lever at the top | 49 | 68 |
+| Directorate | usual | 98 | 89 |
+| Directorate | Security at the top | 82 | 69 |
 
 Starving the people still does not pay (item 1005). `tier_org` holds that: at 0.5, councils with
 every lever at the top stood 80 years against 57.
@@ -20,6 +20,7 @@ every lever at the top stood 80 years against 57.
 With every `tier_*` figure at nought the unplayed table matched its pinned copy to the byte. With
 them on it is pinned again, 2 figures outside their bands, as before.
 
-Two thin options read again on the bite gate and strengthened, each by its figure on the sheet:
+Three thin options read again on the bite gate and strengthened, each by its figure on the sheet:
 Closed borders under capital (`closed_borders_tools` -0.3 to -0.36, 8% to 15%) and Binding plan
-(`binding_plan_tools`, new, 0.14 to 0.18, 10% to 12%).
+(`binding_plan_tools`, new, 0.14 to 0.18, 10% to 12%). Setting newcomers to work takes less from the wage
+(`arrivals_work_wage` -0.08 to -0.04, 11%); that answer moves no unplayed world.
