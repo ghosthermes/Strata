@@ -304,7 +304,12 @@
     "A preacher says the land was stolen": wcPreacher, "Investors want more": wcVault, "The war chest is empty": wcChest, "A lord has fenced the commons": wcFenced, "The hedges come down": wcHedges,
     "A brigade asks for the banner": wcShop, "The owners work round the Ten-hour day": wcShop, "Rule by decree for the duration": wcDecree, "The decree outlasts the war.": wcDecree,
     "A trading house asks for a quay": wcQuay, "The rulers ask for arms against the example": wcBorder, "They remember the names": wcDoors,
-    "The new delegates do not know the plan": wcHall, "They call the remission a custom": wcFields, "No strikes while the war lasts": wcOut, "The ban outlasts the war.": wcOut };
+    "The new delegates do not know the plan": wcHall, "They call the remission a custom": wcFields, "No strikes while the war lasts": wcOut, "The ban outlasts the war.": wcOut,
+    // (item 822: the questions that follow an answer take the scene whose figure they turn on)
+    "Who holds the new fields": wcFields, "The millstones are cracked": wcDoors, "The barns are counted light": wcGranary, "The town keeps runaways": wcMarket,
+    "The next works want the same raise": wcGate, "The strike fund has a treasurer": wcGate, "Two rates at one bench": wcGate, "The new works run at half": wcGlut, "The investors expect it every year": wcVault,
+    "The other plants have heard": wcBoard, "The new managers sign nothing": wcBoard, "The copyists come home": (reg, key) => wcPress(reg, key, true), "The desks the lists emptied": wcDesk,
+    "The lottery is called unfair": wcFlats, "The extra shift is still on the board": wcShop, "Ration cards change hands": wcFields, "The benches cannot hold the norm": wcShop };
   // the cut at the head of a question card (09-danger.js dilHTML): none where no scene is drawn for it
   function wcAsk(p) { const f = WC_ASK[p.title]; try { return f ? f(p.region, "ask:" + p.title + "/" + p.region + "|" + F.y) : ""; } catch (e) { return ""; } }
   // for the page tests (tools/page/counted.js, share.js): cut a scene, draw a row, read the link

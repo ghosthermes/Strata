@@ -28,6 +28,7 @@ pub mod owners;
 pub mod plant;
 pub mod remake;
 pub mod player;
+pub mod programme;
 pub mod rng;
 pub mod rulers;
 pub mod scriptlets;

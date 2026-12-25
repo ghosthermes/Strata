@@ -2810,6 +2810,14 @@ impl Sim {
         if !crisis || !self.let_through(i) {
             return;
         }
+        // a programme that eases crises: a share of what would land on the player's realm
+        // passes it by (item 821). No dice are thrown anywhere else.
+        // (It is spent all the same: the years an order has to rebuild are counted from it, or
+        // the crisis that passed by this year would only land the next.)
+        if self.ruled(i) && self.eased(crate::programme::Ease::Crisis) && !self.rng.chance(crate::balance::sheet().prog_crisis) {
+            self.regions[i].pressure.last_crisis = year;
+            return;
+        }
         let mut plain: Option<String> = None;
         // Capitalist crisis effects happen whatever the political outcome.
         if mode == Mode::Capitalist {
@@ -2945,6 +2953,18 @@ impl Sim {
                 }
                 let text = format!("Year {}: {} in {}. The province rose to break from the {}, and the rising was put down.", year, label, self.regions[i].name, self.polities[pol].name);
                 self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+                return;
+            }
+        }
+        // (820) The order of the seat itself: the fall waits a year on the ruler's last act.
+        if crate::balance::sheet().reign_arc >= 1.0 && capital == i && self.player_polity() == Some(pol) && self.seat.as_ref().map(|s| s.region == i && !s.over).unwrap_or(false) {
+            if year < self.regions[i].pressure.quelled_until {
+                // an order that was fought for and held is not put in question again so soon
+                let text = format!("Year {}: {} in {}, and the order, lately fought for, held.", year, label, self.regions[i].name);
+                self.event(year, Some(i), EventKind::Crisis, text, vec![]);
+                return;
+            }
+            if self.raise_last_act(i, new_mode, label.clone(), how.to_string(), year) {
                 return;
             }
         }
