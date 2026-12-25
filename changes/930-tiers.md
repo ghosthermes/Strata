@@ -1,0 +1,26 @@
+- **Who runs it:** the Realm page's Provinces box now says who holds each region's offices. Every region has a local body, and every region but the seat a provincial government. Each belongs to the class strong enough there to hold it: green for the class the order belongs to, yellow for another class, red for the class the order lives on. The box stands for a realm of one region too, and a region's own page carries the same line (item 930, slice 1).
+- **Kept at home:** the offices keep part of what their region pays, 15% by law and more where their holders are organised and the seat's reach is short. It never arrives in your treasury. Owners add it to their income, the ruled share it as food and relief, and the holders organise on it. Each row gives the share and what it cost last year, and on hover the figures that move it (item 930, slice 2).
+- **Who holds the offices counts:** laws the holders oppose are obeyed less, force costs more where the ruled hold them, and a province run by your own class is easier to hold in a rising (item 930, slice 2).
+- A game saved before this plays on under its old rules. The figures are `tier_*` on the balance sheet.
+
+Measured on 40 worlds, 150 years from year 160, with items 1005, 1006, 1098 and the reign arc in
+(`topped 40 150`; mean reign in years; the first column is PR 250's reading):
+
+| order | levers | tiers off | tiers on |
+|---|---|---|---|
+| councils | usual | 66 | 70 |
+| councils | Plan investment at the top | 35 | 41 |
+| councils | every lever at the top | 49 | 68 |
+| Directorate | usual | 98 | 89 |
+| Directorate | Security at the top | 82 | 69 |
+
+Starving the people still does not pay (item 1005). `tier_org` holds that: at 0.5, councils with
+every lever at the top stood 80 years against 57.
+
+With every `tier_*` figure at nought the unplayed table matched its pinned copy to the byte. With
+them on it is pinned again, 2 figures outside their bands, as before.
+
+Three thin options read again on the bite gate and strengthened, each by its figure on the sheet:
+Closed borders under capital (`closed_borders_tools` -0.3 to -0.36, 8% to 15%) and Binding plan
+(`binding_plan_tools`, new, 0.14 to 0.18, 10% to 12%). Setting newcomers to work takes less from the wage
+(`arrivals_work_wage` -0.08 to -0.04, 11%); that answer moves no unplayed world.

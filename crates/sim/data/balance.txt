@@ -73,8 +73,8 @@ sites_per_region = 0.34
 
 # ---- Laws whose weight is tuned here (named in laws.txt as @name) ----
 # What Closed borders takes from tools. (was -0.2; -0.27 tipped the Weaving mill under its line: under capital the law moved tools by 12% in
-# the bite gate, and by 10% once habits of living fell faster, under its line of 10)
-closed_borders_tools = -0.3
+# the bite gate, and by 10% once habits of living fell faster, under its line of 10. -0.3 until the tiers were paid for: 8%, now 15%)
+closed_borders_tools = -0.36
 
 # ---- Thin options given real margins (item 575) ----
 # Each is the one effect its option is measured by in the bite gate. All read 11 to 14% against a
@@ -141,8 +141,8 @@ press_licensing_clarity = -0.22
 rival_shrine_unity = 0.08
 # (0.045)
 port_draws_people = 0.055
-# Arrivals at the gates, Set them to work: what it takes from the wage (-0.15, then -0.21: the work it gives feeds people and the lower pay starves them, so a deeper cut moved want less)
-arrivals_work_wage = -0.08
+# Arrivals at the gates, Set them to work: what it takes from the wage (-0.15, then -0.21: the work it gives feeds people and the lower pay starves them, so a deeper cut moved want less. -0.08 with item 1005, -0.04 once the tiers were paid for: 11%)
+arrivals_work_wage = -0.04
 
 # ---- The reign arc (items 820 to 822) ----
 # 1: the fall of the seat's order waits on the last act, and the questions marked `arc` are asked.
@@ -219,3 +219,19 @@ water_saves = 0.008
 plots_yield = 0.25
 plots_years = 10
 plots_custom = 0.85
+
+# Binding plan, what it adds to plant (laws.txt, 0.14; read again once the tiers were paid for: 9% without).
+binding_plan_tools = 0.18
+
+# ---- Tiers of government (tiers.rs, item 930) ----
+# How much of the share kept at home really leaves the treasury (0: a reading only).
+tier_keeps = 1
+# What an office's part does for its holders' organisation, per share of the region's output.
+# (At 1, councils that starve the people outlasted those at the usual levers: read `topped` after touching it.)
+tier_org = 0.25
+# How far a law goes undone where every office belongs to a class wholly against it.
+tier_defies = 0.4
+# What force costs more where the ruled hold every office.
+tier_force = 0.5
+# The odds of holding a province in a rising: added where the rulers have its offices, taken where another class has.
+tier_hold = 0.08

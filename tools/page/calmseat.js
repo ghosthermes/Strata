@@ -39,7 +39,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     await p.close();
   }
   // ---- seats in want whose order is far from its limits: calm on both, and the want is named
-  for (const [w, k, said] of [[4469, 1, 'A calm seat but want is high'], [6963, 3, 'Want is very high but the seat is calm']]) {
+  for (const [w, k, said] of [[4469, 4, 'A calm seat but want is high'], [6963, 11, 'Want is very high but the seat is calm']]) {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); p.on('pageerror', e => errs.push(e.message));
     await p.goto(FILE + '#world=' + w + '&era=80'); await p.waitForSelector('#begin', { timeout: 120000 });
     for (let i = 0; i < k; i++) { await p.click('#card button:has-text("▶")'); await p.waitForTimeout(700); }

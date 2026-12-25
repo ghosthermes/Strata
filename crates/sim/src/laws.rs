@@ -462,6 +462,12 @@ impl Sim {
 
     /// `clout` over any set of regions: the player's realm, or another ruler's (`law_realm`).
     pub fn clout_in(&self, realm: &[usize]) -> Vec<(ClassKind, f64, f64, f64)> {
+        self.clout_weighed(realm, CLOUT_PROPERTY, CLOUT_MEANS)
+    }
+
+    /// `clout_in` with its own weights for property and means: a local body rests less on them
+    /// than the centre does (`tiers.rs`, item 930).
+    pub fn clout_weighed(&self, realm: &[usize], property: f64, means: f64) -> Vec<(ClassKind, f64, f64, f64)> {
         use crate::history::Role;
         let realm = realm.to_vec();
         let out_tot: f64 = realm.iter().map(|&j| self.regions[j].output.max(0.0)).sum::<f64>().max(1e-9);
@@ -515,7 +521,7 @@ impl Sim {
             .iter()
             .map(|(k, v)| {
                 let (cl, org) = (v[4] / v[3].max(1e-9), v[5] / v[3].max(1e-9));
-                (*k, (CLOUT_PROPERTY * v[0] + CLOUT_MEANS * v[1]) * (CLOUT_ORG + org) + CLOUT_NUMBERS * v[2], cl, org)
+                (*k, (property * v[0] + means * v[1]) * (CLOUT_ORG + org) + CLOUT_NUMBERS * v[2], cl, org)
             })
             .collect();
         let tot: f64 = raw.iter().map(|x| x.1).sum::<f64>().max(1e-9);

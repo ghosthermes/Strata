@@ -1467,6 +1467,38 @@ fn drawn(r: &strata_sim::history::Region) -> ([[f64; 3]; strata_sim::goods::N], 
     (into, to)
 }
 
+/// Every region's tiers of government (item 930): null where no order stands, else [share of the
+/// take kept at home, the share its causes call for, the share the law allows, the provincial
+/// government or null in a seat, the local body, [what moves the share: the holders'
+/// organisation, the centre's, consent, courts, another speech], what stayed of last year's take in
+/// treasury units a month, what force costs here for who holds the offices (1: no more), what they
+/// add to the odds of holding the region in a rising]. An office is [holding class,
+/// how it stands to the order (0 rulers, 1 others, 2 the ruled), the ruled's share of its seats].
+#[no_mangle]
+pub extern "C" fn tiers_json() -> *const u8 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return put("null".into()) };
+        let sim = &game.sim;
+        let office = |o: &strata_sim::tiers::Office| format!("[{},{},{}]", o.holder as u8, o.stand as u8, num(o.ruled, 3));
+        put(list(0..sim.regions.len(), |i| match sim.tiers(i) {
+            Some(t) => format!(
+                "[{},{},{},{},{},{},{},{},{}]",
+                num(t.kept, 4),
+                num(t.target, 4),
+                num(t.legal, 4),
+                t.province.as_ref().map(office).unwrap_or_else(|| "null".into()),
+                office(&t.local),
+                list(t.by.iter(), |&x| num(x, 4)),
+                num(sim.stayed_monthly(i), 2),
+                num(sim.force_resisted(i), 3),
+                num(sim.holders_hold(i), 3)
+            ),
+            None => "null".into(),
+        }))
+    })
+}
+
 /// Where each good of the player's realm came from and went at the last market, a month's worth
 /// (items 525 and 529). Thesis: Victoria 3 lists, for a good, every maker and every buyer.
 /// Counter: Strata's buyers are eight kinds, not hundreds, and a list a region long says less than
@@ -2856,8 +2888,8 @@ mod tests {
 /// The hegemony read (item 429, superstructure slice 1). For a region `i`: {"h", "ruling" (creed
 /// number or null), "hour", "band" (0 settled, 1 stirring, 2 open), "fetter", "risk", "rival",
 /// "rc" (the rival creed or null), "organic" (0/1), "classes": [[class, share, own reading,
-/// agreement, consent, creed, [laws furthest apart]]], "laws": [[law, fit, compliance, its name]] over the
-/// laws in force}. For `i` < 0, every region as [h, ruling, rival creed, band,
+/// agreement, consent, creed, [laws furthest apart]]], "laws": [[law, fit, compliance, its name,
+/// the share those who hold the region's offices carry out (`Sim::carried`)]] over the laws in force}. For `i` < 0, every region as [h, ruling, rival creed, band,
 /// organic, the order the ruling creed leads toward, the order the rival's does], for the
 /// map's Hegemony view. Read only: nothing here changes the world. "null" before a game.
 #[no_mangle]
@@ -2999,7 +3031,7 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
             list(h.classes.iter(), |c| format!("[{},{},{},{},{},{},{}]", c.kind as u8, num(c.share, 3), num(c.own, 2), num(c.agree, 2), num(c.consent, 3), c.creed, list(c.against.iter(), |l| l.to_string()))),
             list(laws.iter(), |&l| {
                 let fit = sim.fit(p, l);
-                format!("[{},{},{},{}]", l, num(fit, 2), num(if ss::on() { sim.compliance_at(i, l) } else { Sim::compliance(fit, h.hegemony) }, 2), esc(&strata_sim::laws::laws()[l].label))
+                format!("[{},{},{},{},{}]", l, num(fit, 2), num(if ss::on() { sim.compliance_at(i, l) } else { Sim::compliance(fit, h.hegemony) }, 2), esc(&strata_sim::laws::laws()[l].label), num(sim.carried(i, l), 3))
             })
         ))
     })

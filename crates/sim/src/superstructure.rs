@@ -737,6 +737,11 @@ impl Sim {
         self.hegs.get(i).copied()
     }
 
+    /// Last year's hegemony in region `i` (1 with the superstructure off).
+    pub(crate) fn consent_at(&self, i: usize) -> f64 {
+        self.heg_at(i).unwrap_or(1.0)
+    }
+
     /// The share of the nominal take region `i` in fact hands over (1 with the superstructure off).
     pub fn collection(&self, i: usize) -> f64 {
         self.heg_at(i).map(|h| self.by_courts(i, COLLECT_FLOOR + (1.0 - COLLECT_FLOOR) * h)).unwrap_or(1.0)
@@ -752,17 +757,18 @@ impl Sim {
     pub fn force_cost(&self, i: usize) -> f64 {
         // (the courts take a share of the way to what force costs at full consent: a ruling
         // that jails by judgment needs fewer soldiers than one that rules by the soldier alone)
-        self.heg_at(i).map(|h| { let floor = FORCE_TOP - 1.0; let f = FORCE_TOP - h; f - self.by_courts(i, 0.0) * (f - floor) }).unwrap_or(1.0)
+        self.heg_at(i).map(|h| { let floor = FORCE_TOP - 1.0; let f = FORCE_TOP - h; (f - self.by_courts(i, 0.0) * (f - floor)) * self.force_resisted(i) }).unwrap_or(1.0)
     }
 
     /// Law `l`'s compliance in region `i`, with the courts' pull toward full (1 when off).
     pub fn compliance_at(&self, i: usize, l: usize) -> f64 {
-        self.compliance_fit(i, self.fit(self.regions[i].polity, l))
+        self.compliance_fit(i, l, self.fit(self.regions[i].polity, l))
     }
 
-    fn compliance_fit(&self, i: usize, fit: f64) -> f64 {
+    fn compliance_fit(&self, i: usize, l: usize, fit: f64) -> f64 {
         let Some(h) = self.heg_at(i) else { return 1.0 };
-        self.by_courts(i, Sim::compliance(fit, h))
+        // (what the courts bring to heel is what the region's own offices left undone too)
+        self.by_courts(i, Sim::compliance(fit, h) * self.carried(i, l))
     }
 
     /// Law `l`'s effects as obeyed in region `i`: what falls on the ruled at its compliance.
@@ -785,9 +791,9 @@ impl Sim {
     /// What the laws in force do again this year in region `i`, each at its compliance there.
     pub(crate) fn standing_obeyed(&self, i: usize, by_law: &[(usize, Vec<Effect>)], fits: &[f64]) -> Vec<Effect> {
         let mut out = vec![];
-        for (n, (_, fx)) in by_law.iter().enumerate() {
+        for (n, (l, fx)) in by_law.iter().enumerate() {
             match fits.get(n) {
-                Some(&f) => out.extend(at(self.compliance_fit(i, f), fx)),
+                Some(&f) => out.extend(at(self.compliance_fit(i, *l, f), fx)),
                 None => out.extend(fx.iter().cloned()),
             }
         }

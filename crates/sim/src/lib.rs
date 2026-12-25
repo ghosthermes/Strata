@@ -36,6 +36,7 @@ pub mod site;
 pub mod skills;
 pub mod superstructure;
 pub mod society;
+pub mod tiers;
 pub mod trades;
 pub mod triangles;
 pub mod war;

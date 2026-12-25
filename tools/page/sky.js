@@ -21,8 +21,17 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.goto(PAGE);
   await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(800);
   const sky = () => p.evaluate(() => STRATA_BENCH.skyState());
-  // tones in the corners of the drawn globe view, where only sky can be
-  const tones = () => p.evaluate(() => { const c = document.getElementById('proj'), g = document.createElement('canvas'); g.width = 120; g.height = 60; const x = g.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, 120, 60, 0, 0, 120, 60); const d = x.getImageData(0, 0, 120, 60).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); return s.size; });
+  // tones in the corners of the drawn globe view, where only sky can be: the richest of the four, since which way the
+  // globe faces follows the seat offered first, and one corner may look on a plain dark stretch
+  const tones = () => p.evaluate(() => {
+    const c = document.getElementById('proj'); let most = 0;
+    for (const [cx, cy] of [[0, 0], [c.width - 120, 0], [0, c.height - 60], [c.width - 120, c.height - 60]]) {
+      const g = document.createElement('canvas'); g.width = 120; g.height = 60; const x = g.getContext('2d'); x.drawImage(c, cx, cy, 120, 60, 0, 0, 120, 60);
+      const d = x.getImageData(0, 0, 120, 60).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]);
+      most = Math.max(most, s.size);
+    }
+    return most;
+  });
   ok((await sky()).n === 0, 'no sky is drawn while the map lies flat');
   await p.evaluate(() => { STRATA_BENCH.skyStill(true); STRATA_BENCH.projSet('globe'); }); await p.waitForTimeout(1500);
   const box = await p.locator('#proj').boundingBox();
@@ -31,7 +40,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   await p.waitForTimeout(700);
   const a = await sky(), ta = await tones();
   ok(a.n === 1, `the plate is drawn once for the globe (${a.n})`);
-  ok(ta > 40, `the corner outside the globe holds a picture (${ta} tones)`);
+  ok(ta > 40, `a corner outside the globe holds a picture (${ta} tones)`);
   const pj = await p.evaluate(() => STRATA_BENCH.proj());
   ok(pj.S < 0.4 * Math.min(box.width, box.height), `the globe draws back far enough to show its sky (radius ${Math.round(pj.S)} in a box ${Math.round(box.width)} by ${Math.round(box.height)})`);
   // turning the globe moves the sky and does not draw the plate again

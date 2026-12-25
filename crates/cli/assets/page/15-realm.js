@@ -207,6 +207,32 @@
     return out.join(" ");
   }
   window.__strata.reading = i => ({ seat: readSeat(), region: readRegion(i) });
+  // ---------- tiers of government (item 930, slices 1 and 2) ----------
+  // Who holds each region's offices, and what they keep of its take (`tiers.rs`). Read once a
+  // year (rule 388: an open page holds still). What is kept leaves the treasury and is spent in the
+  // region; a save from before that plays on under its old balance sheet, and its page says so.
+  const TIERS = { key: "", all: [] };
+  const PROVINCE_OFFICE = ["great vassal", "governor", "congress", "bureau"], LOCAL_OFFICE = ["manor court", "town hall", "base assembly", "district office"];
+  const STAND = [["green", "the class the order belongs to"], ["yellow", "another class than the one the order belongs to"], ["red", "the class the order lives on"]];
+  const TIERS_BY = ["the holders' organisation", "the rulers' organisation at the seat", "consent here", "courts here", "another speech than the seat's"];
+  function tiersOf(r) {
+    const key = F.y + "|" + (F.seat ? F.seat.region : -1);
+    if (key !== TIERS.key) { TIERS.key = key; TIERS.all = tiersPull(); }
+    return TIERS.all[r] || null;
+  }
+  if (BENCH) BENCH.tiers = () => { tiersOf(0); return TIERS.all; };
+  const signedPt = x => (x < 0 ? "\u2212" : "+") + Math.abs(100 * x).toFixed(0);
+  function tiersRow(r) {
+    const t = tiersOf(r); if (!t) return "";
+    const [kept, target, legal, province, local, by, cost, force, hold] = t, mode = F.r[r][0], nm = world.regions[r].name;
+    const office = (o, what) => '<span class="rbadge" data-stand="' + o[1] + '" style="--c:' + C(STAND[o[1]][0]) + '" title="' + esc("Held by the " + CLASSES[o[0]] + ", " + STAND[o[1]][1] + ". The ruled have " + pct(o[2]) + " of its seats" + (o[1] === 2 ? "." : ", and hold it past half.") + (cost <= 0 ? "" : o[1] === 0 ? " They carry out your order's laws." : " Laws they oppose are obeyed less here.")) + '">' + esc(what + ": " + CLASSES[o[0]]) + "</span>";
+    const does = (cost > 0 ? ["last year it kept " + cost.toFixed(1) + " a month from the treasury, spent here"] : []).concat(
+      force > 1.001 ? ["force costs " + pct(force - 1) + " more here"] : [], province && Math.abs(hold) >= 0.005 ? [signedPt(hold) + " points on the odds of holding it in a rising"] : []).join("; ");
+    const way = target - kept > 0.01 ? "rising" : target - kept < -0.01 ? "falling" : "steady";
+    const k = regTip("Kept at home in " + nm, pct(kept) + " in fact, " + pct(legal) + " by law. " + (way === "steady" ? "It is steady." : "It is " + way + " toward " + pct(target) + ", a tenth of the way a year.") + " In points, from the law's share: " + by.map((x, n) => [x, TIERS_BY[n]]).filter(x => Math.abs(x[0]) >= 0.005).map(x => signedPt(x[0]) + " " + x[1]).join(", ") + ". " + (does ? does[0].toUpperCase() + does.slice(1) + "." : "This game began before the offices were paid for: nothing is taken from your treasury by it."));
+    return '<div class="tiers" data-tiers="' + r + '" data-kept="' + kept + '">' + (province ? office(province, PROVINCE_OFFICE[mode]) : "") + office(local, LOCAL_OFFICE[mode]) +
+      '<span class="rbadge tth" tabindex="0" data-t="' + esc(k) + '" data-way="' + way + '" style="--c:' + C("aqua") + '">keeps <b class="fig">' + pct(kept) + "</b>" + (cost >= 0.05 ? ', <b class="fig">' + cost.toFixed(1) + "</b> a month" : "") + (way === "rising" ? " ▲" : way === "falling" ? " ▼" : "") + "</span></div>";
+  }
   // ---------- the provinces (item 545, first slice: tiers of government) ----------
   // A realm is one polity, but the centre's laws and levers run only where the centre's order
   // rules (`Sim::ruled`: same polity, same order as the seat). A province held under another
@@ -215,7 +241,6 @@
   // thread (after the rupture risk, before what is brewing); rows built from its .rbadge and .fig.
   function provincesHTML(s) {
     const all = F.r.map((r, i) => r[1] === s.polity ? i : -1).filter(i => i >= 0);
-    if (all.length < 2) return "";
     const runs = all.filter(i => F.r[i][14]), outside = all.length - runs.length;
     const ORDER = ["the lords", "capital", "the councils", "the Directorate", "no order"];
     all.sort((a, b) => (b === s.region) - (a === s.region) || F.r[b][2] - F.r[a][2]);
@@ -223,11 +248,11 @@
       return '<div class="provrow" data-prov="' + i + '" data-runs="' + (on ? 1 : 0) + '"><span class="provname"><button class="linkish ins" data-goto="' + i + '">' + esc(world.regions[i].name) + "</button>" + (i === s.region ? '<span class="rbadge" style="--c:' + C("yellow") + '">seat</span>' : "") + "</span>" +
         '<span class="rbadge" style="--c:' + MODE_COL[r[0]] + '">' + esc(ORDER[r[0]] || "") + "</span>" +
         '<span class="rbadge" style="--c:' + C(on ? "green" : "orange") + '">' + (on ? "your laws run" : "outside your laws") + "</span>" +
-        '<b class="fig">' + Math.round(r[2]).toLocaleString() + "</b></div>"; };
-    return '<div class="provs" data-provs="' + runs.length + "," + all.length + '"><h3>Provinces</h3><div class="rbadges"><span class="rbadge" style="--c:' + C(outside ? "orange" : "green") + '">laws and levers run in <b class="fig">' + runs.length + "</b> of <b class=\"fig\">" + all.length + "</b></span>" +
-      (outside ? '<span class="rbadge" style="--c:' + C("orange") + '"><b class="fig">' + Math.round(100 * all.filter(i => !F.r[i][14]).reduce((a, i) => a + F.r[i][2], 0) / Math.max(1, all.reduce((a, i) => a + F.r[i][2], 0))) + "%</b> of the people outside your laws</span>" : "") + "</div>" +
+        '<b class="fig">' + Math.round(r[2]).toLocaleString() + "</b>" + tiersRow(i) + "</div>"; };
+    return '<div class="provs" data-provs="' + runs.length + "," + all.length + '"><h3>' + tt("tiers of government", "Who runs it") + '</h3>' + (all.length < 2 ? "" : '<div class="rbadges"><span class="rbadge" style="--c:' + C(outside ? "orange" : "green") + '">laws and levers run in <b class="fig">' + runs.length + "</b> of <b class=\"fig\">" + all.length + "</b></span>" +
+      (outside ? '<span class="rbadge" style="--c:' + C("orange") + '"><b class="fig">' + Math.round(100 * all.filter(i => !F.r[i][14]).reduce((a, i) => a + F.r[i][2], 0) / Math.max(1, all.reduce((a, i) => a + F.r[i][2], 0))) + "%</b> of the people outside your laws</span>" : "") + "</div>") +
       '<div class="provlist">' + all.map(row).join("") + "</div>" +
-      '<details class="rread" data-dk="provinces"><summary><span>The reading</span></summary><div>' + rich("Your laws and levers run where your order rules. A province of the realm that lives under another order keeps that order's ways, and no bill passed at the seat reaches it until it takes up your order.") + "</div></details></div>";
+      '<details class="rread" data-dk="provinces"><summary><span>The reading</span></summary><div>' + rich("Every region has a local body, and every region but the seat a provincial government. Each belongs to the class strong enough there to hold it, and keeps part of the take. Green is the class your order belongs to, yellow another class, red the class your order lives on. What is kept never reaches your treasury: owners add it to their income, the ruled share it as food and relief, and either way the holders organise on it.") + "</div>" + (all.length < 2 ? "" : "<div>" + rich("Your laws and levers run where your order rules. A province of the realm that lives under another order keeps that order's ways, and no bill passed at the seat reaches it until it takes up your order.") + "</div>") + "</details></div>";
   }
 
   function renderRealm() {

@@ -1412,6 +1412,9 @@ svg.ic { filter: var(--mark-drop); }
 .provname > .linkish { text-align: left; white-space: normal; min-width: 0; }
 .provrow > .rbadge { text-align: center; white-space: nowrap; }
 .provrow > b.fig { text-align: right; }
+/* (item 930) who holds the region's offices and what they keep, under its row */
+.tiers { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.25em 0.35em; min-width: 0; margin-bottom: 0.3em; }
+.tiers > .rbadge { padding: 0.05em 0.3em; }
 /* Laws, Classes and Books (item 554): a law's standing on a badge in its row; a class's lean and clout as badges */
 .lawrow small > .rbadge { font-size: 0.95em; padding: 0 0.4em; white-space: nowrap; vertical-align: baseline; }
 .class .rbadges, .cls .rbadges { margin: 0.25em 0 0.1em; }

@@ -5,6 +5,8 @@
   const read = () => { if (BENCH) BENCH.frameBytes = X.out_len(); return JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len()))); };
   // where each good came from and went at the last market (items 525 and 529), or null before a game
   const flowPull = () => { try { X.flows_json(); const j = read(); return j && j.g ? j : null; } catch (e) { return null; } };
+  // who holds each region's offices and what they keep (item 930), a row a region
+  const tiersPull = () => { X.tiers_json(); return read() || []; };
   // the reign's programme, taken (item 821): true if the engine took the order. And, for the page's
   // tests, the last act raised as it would be on a fall (820).
   const programmeOrder = k => !!X.programme(k), lastActStage = () => RAW.test_last_act();
