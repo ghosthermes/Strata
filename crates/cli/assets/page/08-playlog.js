@@ -121,14 +121,14 @@
   function plogAsk() {
     if (!plogCan() || (plogPick && !PL.reask)) return;
     const again = PL.reask ? 2 : plogV && plogV < 2 ? 1 : 0; PL.reask = false;   // (asked once a visit)
-    pause();   // (a card over the game stops its clock: item 516)
+    const ran = !!timer; pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     if (PL.net) {
       c.innerHTML = '<div class="consent"><h2>Play logs are on</h2><div>' + rich((again === 2 ? "You have seen this card before. One thing has changed: a log now also holds how smoothly the game ran, with the name of your graphics card. " : again === 1 ? "You have seen this card before. Two things have changed: a log now carries a random number kept in this browser, and it holds how smoothly the game ran, with the name of your graphics card. " : "") + "This copy of Strata sends its developer a log of each game you play. The logs show where the simulation breaks, where a game stalls and where it runs slowly. " + (again === 2 ? "Until you choose here, logs go as you agreed before, without the new part." : "Nothing has been sent yet. Choose here before your first game.") + " You can change it at any time in the menu.") + "</div>" +
         '<div><h3>What a log holds</h3><ul class="plain">' + PLOG_HOLDS.map(x => "<li>" + esc(x) + "</li>").join("") + "<li>" + esc("A random number kept in this browser, the same for each of your games.") + "</li></ul></div>" +
         '<div class="muted">' + esc("No name, no email and no account are stored. The number lets the developer see that two games came from one browser, and so count who comes back. It is made here at random and says nothing else about you. Turn logs off and it is deleted from this browser. Logs already sent keep it until you ask for them to be removed. The log goes to a receiver the developer runs at Cloudflare. The receiver sees your network address, as any website does, and does not store it. A log is sent at most once a minute while you play. The downloaded copy of the game sends nothing.") + "</div>" +
         '<div class="row"><button id="plog-yes">Play with logs on</button><button id="plog-no">Turn logs off and play</button></div></div>';
-      const pick = on => { c.hidden = true; plogSet(on); };
+      const pick = on => { c.hidden = true; plogSet(on); if (ran) play(); else clockOff(); };
       $("plog-yes").onclick = () => pick(true); $("plog-no").onclick = () => pick(false);
       return;
     }
@@ -136,7 +136,7 @@
       '<div><h3>What a log holds</h3><ul class="plain">' + PLOG_HOLDS.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" +
       '<div class="muted">' + esc("No name and no email are stored. Your games are filed under your account's id number so they read as one player's. A log is written at most once in twenty seconds while you play. You can change this answer at any time, in Options on the start screen or in the menu, and it takes effect at once.") + "</div>" +
       '<div class="row"><button id="plog-yes">Send play logs</button><button id="plog-no">Do not send</button></div></div>';
-    const pick = on => { plogPick = true; plogOn = on; save(); c.hidden = true; if (on) plogFlush(true); };
+    const pick = on => { plogPick = true; plogOn = on; save(); c.hidden = true; if (on) plogFlush(true); if (ran) play(); else clockOff(); };
     $("plog-yes").onclick = () => pick(true); $("plog-no").onclick = () => pick(false);
   }
   function plogDid() {
