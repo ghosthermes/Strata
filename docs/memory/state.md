@@ -1,6 +1,7 @@
 # Strata state, as of 2026-12-24
 
 ## Release
+- 2026-12-24, evening: 0.202.0 is live on itch.io, both channels, built from main 502312c (PR 251) at Ghosthermes' word: the reign arc (811 to 822), Begin starts the clock (1097), 1093, 1095, 1096 and 994's sounds. Games from 0.201.0 replay unchanged (they keep `reign_arc` 0), so the zip needs no legacy file for 0.201.0. Next patch 0.203.0.
 - 2026-12-24: Wuliuan is live on itch.io as 0.201.0, both channels, built from main c0933a3 (PR 237) at Ghosthermes' word. 0.200.0 (PR 159, merge 2f30b42) was cut the same day and never went to itch; the first patch was taken in before the push. A named Update takes the next hundred, so the next is 0.300.0 (Drumian), with patches 0.202.0 and on between. The itch zip carries legacy/0.155.html, with its save-code fix, for games begun before Wuliuan, and release/itch/legacy-test.js checks that path. A build that changes how a saved game replays must carry 0.201.0 beside it the same way. Not yet seen: the globe's new drawing on a real graphics card (the View card's Globe's drawing row puts the old one back), and saves shared between the two files on the live page. Waiting for the next patch: PRs 235, 239 and 240.
 - The itch.io store page is public and early access launched early (ahead of the original 2026-12-29 date). Free, with a suggested $5 donation.
 - The build is marked In development. The 1.0 goals are unchanged.
