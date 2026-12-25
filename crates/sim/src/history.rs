@@ -3804,6 +3804,12 @@ mod standing_want {
                 (stay, crate::triangles::Triangles::read(r, 161, 0.0).tension[3], s.risk(i, 161).near)
             };
             let (calm, worn) = (hold(0), hold(40));
+            let fight = |years: u32| {
+                let mut s = sim.clone();
+                s.regions[i].pressure.want_years = years;
+                s.last_odds(i)
+            };
+            assert!(fight(40) < fight(0) || fight(0) <= 0.05, "{mode:?}: and its last fight is harder to win");
             assert!(worn.0 < calm.0, "{mode:?}: the order is less likely to ride a crisis out");
             assert!(worn.1 >= calm.1 && worn.2 >= calm.2, "{mode:?}: and a crisis stands no further off");
         }
