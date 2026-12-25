@@ -596,7 +596,8 @@ impl Sim {
         let b = crate::balance::sheet();
         let c = &self.regions[i];
         let org = c.ruling().map(|k| c.classes[k].org).unwrap_or(0.3);
-        (b.last_fight_base + b.last_fight_org * org + b.last_fight_repression * c.repression() - b.last_fight_unrest * c.unrest).clamp(0.05, 0.75)
+        // (item 1005: soldiers and officials who have gone short for a generation do not stand either)
+        ((b.last_fight_base + b.last_fight_org * org + b.last_fight_repression * c.repression() - b.last_fight_unrest * c.unrest) / (1.0 + c.worn())).clamp(0.05, 0.75)
     }
 
     /// What a bargained handover leaves the next order in its treasury, as things stand, after
