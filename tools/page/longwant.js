@@ -9,9 +9,9 @@ let fails = 0;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: process.argv[2] ? 2 : 1 });
-  const errs = []; p.on('pageerror', e => errs.push(e.message));
-  const open = async at => { await p.goto('about:blank'); await p.goto(BASE + at); await p.waitForSelector('#begin', { timeout: 60000 }); await p.click('#begin'); await p.waitForTimeout(800); };
+  const errs = []; let p;
+  // (each seat in a browser of its own: once twenty years are played there is a save, and the page opens on its menu)
+  const open = async at => { if (p) await p.context().close(); p = await b.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: process.argv[2] ? 2 : 1 }); p.on('pageerror', e => errs.push(e.message)); await p.goto(BASE + at); await p.waitForSelector('#begin', { timeout: 60000 }); await p.click('#begin'); await p.waitForTimeout(800); };
   await open('');
   const seats = await p.evaluate(() => { const F = window.__strata.frame(); return F.r.map((r, i) => [i, r[0], r[2]]).filter(r => r[1] === 2).sort((a, b) => b[2] - a[2]).map(r => r[0]).slice(0, 8); });
   const risk = () => p.evaluate(() => { const F = window.__strata.frame(), c = (F.risks || []).find(x => x[0] === F.seat.region); return { mode: F.seat.mode, long: c && c[12] }; });

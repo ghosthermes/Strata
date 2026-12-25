@@ -9,7 +9,7 @@ const check = (n, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ?
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  await p.goto(PAGE + '?bench&noahead#world=6963&era=80'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(400); await p.click('#begin'); await p.waitForTimeout(200);
+  await p.goto(PAGE + '?bench&noahead#world=7&era=160&seat=2'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(400); await p.click('#begin'); await p.waitForTimeout(200);
   const pressed = await p.evaluate(() => {
     const S = __strata, card = document.getElementById('card');
     const near = S.frame().seat.borders.map(x => x[0]); let k = 0; for (const q of near) if (S.declare(q)) { k++; break; }
