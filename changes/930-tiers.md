@@ -8,9 +8,9 @@ First figures only, to be read again and the table pinned once those and the rei
 
 | councils | tiers off | organisation 1 | organisation 0.5 (now) |
 |---|---|---|---|
-| usual levers | 65 | 50 | 50 |
-| Plan investment at the top | 29 | 52 | 37 |
-| every lever at the top | 50 | 79 | 61 |
+| usual levers | 65 | 50 | 61 |
+| Plan investment at the top | 29 | 52 | 40 |
+| every lever at the top | 50 | 79 | 59 |
 
 With every `tier_*` figure at nought the unplayed table matches its pinned copy to the byte.
 
