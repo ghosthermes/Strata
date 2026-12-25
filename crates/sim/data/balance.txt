@@ -165,7 +165,7 @@ causes_pass = 1
 # How much of the share kept at home really leaves the treasury (0: a reading only).
 tier_keeps = 1
 # What an office's part does for its holders' organisation, per share of the region's output.
-tier_org = 1
+tier_org = 0.5
 # How far a law goes undone where every office belongs to a class wholly against it.
 tier_defies = 0.4
 # What force costs more where the ruled hold every office.
