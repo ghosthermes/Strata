@@ -50,7 +50,8 @@ among the alerts. A game saved before this is played on without (`tier_charter`)
 
 Bite gate, the outcome each answer moves most: Recognise it 39%, Dissolve it 87%. The answers to a
 rising keep their place far above the gate. Unplayed worlds are asked nothing, so the table is the
-one pinned for slice 3. `tools/page/twopowers.js` plays both answers on the built page.
+one pinned for slice 3. `topped 40 150` for the Directorate: usual 86, Security 71, every lever 66, so
+a starved realm still falls sooner than one ruled with the usual levers. `tools/page/twopowers.js` plays both answers on the built page.
 
 **Found on the way:** a great question put to the player as they press play, because another stop came
 first the same day, was not counted among the year's two stops, so a peace could make a third
