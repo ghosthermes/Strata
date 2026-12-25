@@ -141,7 +141,7 @@
         const txt = "The " + (REIGN.rep ? "repeal of the " : "") + l[1] + " has left the table without passing. What was spent on it is gone.";
         REIGN.n.said++;
         beat("bill:" + l[0], txt, { title: l[1], reg: s.region, go: "laws", close: true });
-        toast('<span class="bh" style="color:var(--orange)">A bill is lost</span>' + rich(txt), "legend", "orange", () => { subSel.realm = "laws"; showTab("realm"); });
+        toast('<span class="bh" style="color:var(--orange-t)">A bill is lost</span>' + rich(txt), "legend", "orange", () => { subSel.realm = "laws"; showTab("realm"); });
       }
     }
     reignActStep();
