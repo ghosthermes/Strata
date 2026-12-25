@@ -9,7 +9,7 @@ Version numbers: the middle number rises with each push of new features, the las
 
 **The line of reigns (item 811)**
 
-Page only. Not for Wuliuan. It waited for the first call on the core strip (item 458), which Ghosthermes gave on 23 Dec.
+Page only. It waited for the first call on the core strip (item 458), which Ghosthermes gave on 23 Dec.
 
 - **The card that ends a reign shows the seat's reigns as one column**, the oldest at the bottom: a band for each reign in its order's colour, as deep as the reign was long, with its years, the name it is remembered by and its legacy. It stands between the verdict on the reign that fell and the card of the order that follows, so the end of a chapter reads top to bottom: what it was, where it lies in the seat's history, who rules now and what they may set out to do.
 - It is called the line of reigns and not the core: the core strip shows the layers of one place at one moment, this shows one seat over time.
@@ -17,7 +17,7 @@ Page only. Not for Wuliuan. It waited for the first call on the core strip (item
 
 **The reign in view (items 812, 814, 817, 818)**
 
-From a director's pass on one whole reign, 23 Dec: five reigns played from the first press to the fall, on two seats, about 215 game years. At speed 5 a year takes under two seconds, so what a player lives through is the stops and whatever stays on the screen between them. Three things were missing there: what the reign is for, a memory, and quiet. Not for Wuliuan: this waits for the Update after it.
+From a director's pass on one whole reign, 23 Dec: five reigns played from the first press to the fall, on two seats, about 215 game years. At speed 5 a year takes under two seconds, so what a player lives through is the stops and whatever stays on the screen between them. Three things were missing there: what the reign is for, a memory, and quiet.
 
 - **The agenda (812).** Over the pins on the right edge, as Victoria 3 pins its journal: the reign's year, its next aim as a figure against its mark, the contradiction nearest its limit with the realm's state (Calm, Tense, Breaking), the thread that is gathering, and the figure that has moved most since the reign began. A row opens the page behind it. Before this the aims of a reign were written only in one figure's tooltip. Figures the engine already sends; nothing stops the clock.
 - **A question remembers (814).** A question asked before says so above its text: the year and what was answered, and that answer is marked among the options. In play the same question came back word for word 21 years after it was answered. The run-up no longer repeats the old answer, and no longer borrows a movement that faded years ago to fill itself.
@@ -28,7 +28,7 @@ From a director's pass on one whole reign, 23 Dec: five reigns played from the f
 
 **Acts of a reign (items 813, 819)**
 
-From the director's pass of 23 Dec. A reign of forty years read as one stretch: nothing said the boom had become the squeeze until the crisis came as a letter. Not for Wuliuan.
+From the director's pass of 23 Dec. A reign of forty years read as one stretch: nothing said the boom had become the squeeze until the crisis came as a letter.
 
 - **Acts (813).** The agenda's head names the stretch the reign is in, read once a year from figures the engine already sends: whether the order is settling in or clearing its books after a crisis, how near its sharpest contradiction stands, and which of the three it is. Under capital: Boom, Glut, Squeeze, Struggle, Crisis, Reckoning, with the cycle numbered from the second crisis on. Under the lords: Quiet years, Lean years, Villages stir. Under the councils: Founding, Steady years, Scarcity, Caste, and Encirclement while at war. Under the Directorate: Emergency, The plan, Strain. On the default seat one reign read: boom to year 111, squeeze, crisis in 113, reckoning, crisis again in 120 and 127.
 - **The year's card says so (819).** A change of act is one sentence of the year's card with its figure ("Crisis follows squeeze. Profit too thin to renew the plant, or wages under the bread line: 100% of its limit.") and a line of the story. It sends no letter and stops nothing.
@@ -36,7 +36,7 @@ From the director's pass of 23 Dec. A reign of forty years read as one stretch: 
 
 **A reign's verdict, and who rules next (items 815, 816)**
 
-From the director's pass of 23 Dec. A reign ended on a table of sixteen rows, remembered as "the Years of Plenty" with unrest at 75%, and a change of order was one sentence. Not for Wuliuan.
+From the director's pass of 23 Dec. A reign ended on a table of sixteen rows, remembered as "the Years of Plenty" with unrest at 75%, and a change of order was one sentence.
 
 - **The verdict (815).** A reign's summary leads with six figures in tiles (years, aims reached, people, want, unrest, legacy; green where it went well for the ruled, red where it did not), then up to four things the reign did, dated, from the story's own record: wars, crises, the answers given, bills lost. The sixteen rows fold under "The full account". The same summary serves the card that ends a reign, the Realm page and the realm-gone card.
 - **An honest name.** A reign that ends with unrest at half or more is "the Angry Years", and "the Years of Plenty" needs want under 30%.
@@ -45,7 +45,7 @@ From the director's pass of 23 Dec. A reign ended on a table of sixteen rows, re
 
 **The last act (item 820)**
 
-Approved by Ghosthermes on 23 Dec ("Approve all three as drafted", the reign arc design). Engine and data. Not for Wuliuan.
+Approved by Ghosthermes on 23 Dec ("Approve all three as drafted", the reign arc design). Engine and data.
 
 Before: when the order of your own seat broke, the dice chose what followed and the reign ended between two letters. In play a reign of 48 years ended with "Your reign has ended" and nothing asked for seven years before it.
 
@@ -59,7 +59,7 @@ Before: when the order of your own seat broke, the dice chose what followed and 
 
 **Programmes (item 821)**
 
-Approved by Ghosthermes on 23 Dec, twice on cards: the reign arc design, then its fuller draft ("Approve as drafted"). Engine and page. Not for Wuliuan.
+Approved by Ghosthermes on 23 Dec, twice on cards: the reign arc design, then its fuller draft ("Approve as drafted"). Engine and page.
 
 Before: a reign was scored on three thresholds of one figure, its line, and they showed only in a tooltip. In play the fastest way to all three was to squeeze until the order fell.
 
@@ -94,7 +94,7 @@ Before: a reign was scored on three thresholds of one figure, its line, and they
 
 **Questions with memory, first batch (item 822)**
 
-Approved by Ghosthermes on 23 Dec (the reign arc design). Data and a text hook. Not for Wuliuan.
+Approved by Ghosthermes on 23 Dec (the reign arc design). Data and a text hook.
 
 Before: a question that came back was asked in the same words. "A union drive at the works" was asked 21 years after the union was recognised and seated on the board, as if nothing had been answered.
 
