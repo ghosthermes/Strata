@@ -6,8 +6,8 @@
 [clock]
 voice = Engine
 title = The clock
-text = The world holds still until you run the clock. You can pull levers and give orders first. They come into force as the days pass.
-text = ▶ or Space: run and stop
+text = The days pass on their own while the clock runs. Stop it whenever you want time to read. You can still pull levers and give orders, and they come into force as the days pass.
+text = ❚❚ or Space: stop and run
 text = 1 to 5: speed
 
 [ticker]
