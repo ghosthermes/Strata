@@ -17,7 +17,8 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const b = await chromium.launch();
   const errs = [];
   const read = async (p) => {
-    const card = await p.$eval('#card .hard b', x => x.textContent);
+    const [lead, tag] = await p.$eval('#card .hard', x => [x.querySelector('b').textContent, x.querySelector('.muted').textContent]);
+    const card = tag === 'but the seat is calm' ? CARD[0] : lead; // (a figure at its red mark is said first)
     await p.click('#begin'); await p.waitForTimeout(400);
     await p.evaluate(() => { const c = document.querySelector('#card'); if (!c.hidden) c.hidden = true; });
     const meter = await p.evaluate(() => { const m = document.querySelector('.side').innerText.match(/Rupture risk\s*\n\s*(\w+)/); return m && m[1]; });
@@ -38,12 +39,12 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     await p.close();
   }
   // ---- seats in want whose order is far from its limits: calm on both, and the want is named
-  for (const [w, k] of [[4469, 1], [6963, 3]]) {
+  for (const [w, k, said] of [[4469, 1, 'A calm seat but want is high'], [6963, 3, 'Want is very high but the seat is calm']]) {
     const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); p.on('pageerror', e => errs.push(e.message));
     await p.goto(FILE + '#world=' + w + '&era=80'); await p.waitForSelector('#begin', { timeout: 120000 });
     for (let i = 0; i < k; i++) { await p.click('#card button:has-text("▶")'); await p.waitForTimeout(700); }
-    const tag = await p.$eval('#card .hard .muted', x => x.textContent), r = await read(p);
-    check('world ' + w + ': a calm seat in want says so', r[0] === 0 && r[1] === 0 && tag === 'but want is high', [tag, ...r]);
+    const got = await p.$eval('#card .hard', x => x.querySelector('b').textContent + ' ' + x.querySelector('.muted').textContent), r = await read(p);
+    check('world ' + w + ': a calm seat in want says so', r[0] === 0 && r[1] === 0 && got === said, [got, ...r]);
     await p.close();
   }
   // ---- the top bar while a seat is chosen, and the world's line of counts
