@@ -3,6 +3,169 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.202.0
+
+### The reign
+
+**The line of reigns (item 811)**
+
+Page only. Not for Wuliuan. It waited for the first call on the core strip (item 458), which Ghosthermes gave on 23 Dec.
+
+- **The card that ends a reign shows the seat's reigns as one column**, the oldest at the bottom: a band for each reign in its order's colour, as deep as the reign was long, with its years, the name it is remembered by and its legacy. It stands between the verdict on the reign that fell and the card of the order that follows, so the end of a chapter reads top to bottom: what it was, where it lies in the seat's history, who rules now and what they may set out to do.
+- It is called the line of reigns and not the core: the core strip shows the layers of one place at one moment, this shows one seat over time.
+- A seat with one reign shows none. `tools/page/reign.js` checks a band for each reign.
+
+**The reign in view (items 812, 814, 817, 818)**
+
+From a director's pass on one whole reign, 23 Dec: five reigns played from the first press to the fall, on two seats, about 215 game years. At speed 5 a year takes under two seconds, so what a player lives through is the stops and whatever stays on the screen between them. Three things were missing there: what the reign is for, a memory, and quiet. Not for Wuliuan: this waits for the Update after it.
+
+- **The agenda (812).** Over the pins on the right edge, as Victoria 3 pins its journal: the reign's year, its next aim as a figure against its mark, the contradiction nearest its limit with the realm's state (Calm, Tense, Breaking), the thread that is gathering, and the figure that has moved most since the reign began. A row opens the page behind it. Before this the aims of a reign were written only in one figure's tooltip. Figures the engine already sends; nothing stops the clock.
+- **A question remembers (814).** A question asked before says so above its text: the year and what was answered, and that answer is marked among the options. In play the same question came back word for word 21 years after it was answered. The run-up no longer repeats the old answer, and no longer borrows a movement that faded years ago to fill itself.
+- **Quiet letters (817).** A letter that says again what the outliner already shows is counted, not sent: a movement's second strike inside eight years, a movement founded, faded or handed on, a league formed, a place on the world market that is not first place taken or lost, the same building finishing twice in a year. Two or more counted in a year are one line of the year's card ("Also: 3 turns among the movements, 2 places changed on the world market."). Omens, crises, wars, peaces, risings, warnings, questions, first strikes and first place are letters as before. Measured on the default seat: about two letters a year fewer over sixty years.
+- **Faults (818).** A bill that leaves the table without passing now sends a letter and is written into the story (it left silently twice in play, 140 spent); a bill the player withdraws does not. Over a page that fills the map, a waiting decision and the alerts stay in reach, and the page makes room for them; the pins and the agenda give way.
+- Page only, no engine change: new page part `32-reign.js` with `reign.css`. Test `tools/page/reign.js`. Design: "The arc of a reign", on the hub.
+- **On the 0.201.0 build (24 Dec):** the agenda's limit names its contradiction as the core strip (458) does. The last act no longer offers "the same answer for 10 years", which it never kept to: it is always asked. The figures on a reign's end card fit their tiles on the narrow card.
+
+**Acts of a reign (items 813, 819)**
+
+From the director's pass of 23 Dec. A reign of forty years read as one stretch: nothing said the boom had become the squeeze until the crisis came as a letter. Not for Wuliuan.
+
+- **Acts (813).** The agenda's head names the stretch the reign is in, read once a year from figures the engine already sends: whether the order is settling in or clearing its books after a crisis, how near its sharpest contradiction stands, and which of the three it is. Under capital: Boom, Glut, Squeeze, Struggle, Crisis, Reckoning, with the cycle numbered from the second crisis on. Under the lords: Quiet years, Lean years, Villages stir. Under the councils: Founding, Steady years, Scarcity, Caste, and Encirclement while at war. Under the Directorate: Emergency, The plan, Strain. On the default seat one reign read: boom to year 111, squeeze, crisis in 113, reckoning, crisis again in 120 and 127.
+- **The year's card says so (819).** A change of act is one sentence of the year's card with its figure ("Crisis follows squeeze. Profit too thin to renew the plant, or wages under the bread line: 100% of its limit.") and a line of the story. It sends no letter and stops nothing.
+- Page only, no new engine figure. In `32-reign.js`; test `tools/page/reign.js`.
+
+**A reign's verdict, and who rules next (items 815, 816)**
+
+From the director's pass of 23 Dec. A reign ended on a table of sixteen rows, remembered as "the Years of Plenty" with unrest at 75%, and a change of order was one sentence. Not for Wuliuan.
+
+- **The verdict (815).** A reign's summary leads with six figures in tiles (years, aims reached, people, want, unrest, legacy; green where it went well for the ruled, red where it did not), then up to four things the reign did, dated, from the story's own record: wars, crises, the answers given, bills lost. The sixteen rows fold under "The full account". The same summary serves the card that ends a reign, the Realm page and the realm-gone card.
+- **An honest name.** A reign that ends with unrest at half or more is "the Angry Years", and "the Years of Plenty" needs want under 30%.
+- **Who rules now (816).** The card that ends a reign says in the new order's ink who rules, what you are, the new line and what it counts, and that its aims are set when the year turns.
+- Page only. In `32-reign.js`; test `tools/page/reign.js`.
+
+**The last act (item 820)**
+
+Approved by Ghosthermes on 23 Dec ("Approve all three as drafted", the reign arc design). Engine and data. Not for Wuliuan.
+
+Before: when the order of your own seat broke, the dice chose what followed and the reign ended between two letters. In play a reign of 48 years ended with "Your reign has ended" and nothing asked for seven years before it.
+
+- **The fall waits a year on one question.** When a crisis would overturn the order at your seat, the engine still decides that it breaks and who stands ready to follow. The fall itself is held for one question that stops the clock, one for each order: The lords at bay, The owners at bay, The councils at bay, The Directorate at bay. A lesser question already waiting is settled as if left alone.
+- **Fight for the order** (costs 120). A throw against the capital's own figures, shown on the card: rulers who pull together and the force they keep, against the anger in the streets, never under 5 in 100 or over 75. If it holds, the order stands, the organisation of the ruled is cut by 30%, and the order cannot be put in question for 6 years. If it is lost, the order falls harder: tools down 10% and the next order starts with 40 in the treasury where it would have had 100.
+- **Bargain the handover** (costs 60). The seat passes on terms: the next order inherits half of what is left in the treasury on top of its 100 (at most 300 more), unrest falls 15%, and the blow of the overturning lands at 40 in 100.
+- **Step aside** (free, and what happens if the year closes unanswered). The seat passes in peace: unrest falls 30%, the blow lands at 70 in 100.
+- **Which rule decided the figures.** Each answer moves the outcome by 15% or more (the second gate): in 40 seated worlds a fight held 21 times against mean odds shown of 46 in 100, a bargain handed on at least 15% more treasury and at least 15% less of the blow than stepping aside, and a lost fight at least 15% less. Risky answers roll against the realm's own figures with the odds shown (item 273). Every figure is on the balance sheet (`last_*` in `data/balance.txt`).
+- **An unplayed world is untouched.** With no seat nothing is raised; the pinned table is byte for byte the same.
+- The card is headed "The last act", and its run-up is the reign's own acts and the strain at the seat. The bite gate does not fork these answers (as with the front turning, they decide whether an order falls); `crates/sim/tests/last_act.rs` measures them, and `tools/page/reign.js` plays the card in the page.
+
+**Programmes (item 821)**
+
+Approved by Ghosthermes on 23 Dec, twice on cards: the reign arc design, then its fuller draft ("Approve as drafted"). Engine and page. Not for Wuliuan.
+
+Before: a reign was scored on three thresholds of one figure, its line, and they showed only in a tooltip. In play the fastest way to all three was to squeeze until the order fell.
+
+- **Three programmes at every accession**, as Crusader Kings 3 offers a lifestyle. One builds the order's line, one settles with the ruled, one holds or extends the realm. The lords: The granary, The charter, The sword. Capital: The works, The settlement, The flag. The Directorate: The plan, The thaw, The bureaus. The councils: The commons, The assemblies, The International, which face scarcity, the caste and encirclement.
+- **A programme sets the reign's three aims.** Six kinds, all figures a reign already kept: the line, laws enacted, quiet years (want under 15%, unrest under 25%), regions gained, people, years with no blow; and under the councils, people fed or freed. Aims are worth what they were in the ledger (15, 30, 60).
+- **It eases one thing and holds one lever.** Works and building cost 20% less, or bills move 25% faster, or two crises in five pass the realm by; and one lever cannot pass, or cannot go under, its usual step.
+- **A line aim does not count in a year that closes with unrest at a half or over.** Squeezing to collapse no longer scores.
+- **Taken in the reign's first two years**, from the agenda's first row or the card that seats a new order. No aim was ever counted before the second year turned, so nothing is lost by waiting. It is kept in saves.
+- **A reign that takes none plays as before**: scored on its line, nothing eased, nothing held. So bots, old saves and every gate that seats a ruler read as they did, and the unplayed table is byte for byte the same.
+- **Which rule decided.** One in, one deepened: the hidden thresholds are now the first programme of each order, shown. Each easing moves its figure by 15% or more (the second gate, `crates/sim/tests/programmes.rs`): works cost a fifth less, a bill moves 19% further in three years over 40 worlds, and 26% fewer crises land in a year of the reign. Figures on the balance sheet as `prog_*`. Leaders are faces only: the programme is the ruling class's.
+- **Two places where the build differs from the draft's wording**, both to keep what the draft promised. The draft said an unanswered accession takes the first programme and also that bots and old saves would play as before; the first programme eases works and holds a lever, so an unanswered accession takes none and is scored on the same line aims. And "a crisis lands 25% softer" is built as crises passing the realm by, since a crisis the order rides out had nothing but its event to soften outside capital; at one in four that was 12% fewer crises a year over 40 worlds, under the gate, so it is two in five.
+- **The marks are set from 144 worlds an order**, each programme in the hands of the ruler who would take it: the builder its line, the reformer its settlement, the conqueror its hold. The rule is the line's own: the first aim within reach of most, the third of about a quarter. What the read found and what changed:
+
+| Programme | Before (reached) | Now | Reached now |
+|---|---|---|---|
+| The granary | line x4.75, x7.6, x12 (100, 92, 0) | third at x8.7 | 100, 90, 24 |
+| The charter | 30 quiet years, 2 laws, people x1.25 (100, 100, 74) | 3 laws, people x1.45 | about 97, 65, 27 |
+| The sword | 1, 2, 3 regions (97, 83, 59) | 1, 3, 8 regions | 98, 60, 24 |
+| The works | line x1.35, x1.7, x5.9 (21, 12, 1) | x1.05, x1.2, x1.5 | about 45, 30, 17 |
+| The settlement | 5 quiet years, 2 laws, 15 quiet years (64, 97, 39) | 2 laws, 5 and 20 quiet years | about 97, 64, 28 |
+| The flag | 1 region, people x1.15, 3 regions (82, 85, 31) | as it was | 82, 85, 31 |
+| The plan | line x1.2, x2.55, x3.35 (85, 12, 6) | x1.2, x1.6, x2.05 | 85, 49, 25 |
+| The thaw | 2 laws, 4 laws, 5 quiet years (100, 60, 12) | third at 4 quiet years | about 100, 60, 17 |
+| The bureaus | 20 years with no blow, 1 region, 45 years with no blow (93, 13, 78 at peace; 31, 79, 6 at war) | third at 60 years | about 93, 13, 55 at peace; 31, 79, 2 at war |
+| The commons | line x1.06, x1.65, x2.3 (94, 51, 27) | as it was | 94, 51, 27 |
+| The assemblies | 2 laws, 15 and 40 quiet years (88, 90, 58) | 25 and 70 quiet years | 87, 66, 27 |
+| The International | 3,000, 8,000, 20,000 fed or freed (60, 43, 31) | as it was | 60, 43, 31 |
+
+  "About" is read off the counts of the same worlds; the rest were played with the new marks. The bureaus pulls two ways on purpose: land is won by war, and war brings blows. Capital's line is the one that falls short of the rule: a builder's median there is only 1.03 times what the reign was handed, and an aim of three in a hundred is no aim.
+- **The line's marks moved for the lords, capital and the Directorate**, whether or not a programme is taken. A game saved before the arc keeps the marks it was played for (`reign_arc`).
+- In that read the reformer tables the law with the most behind it, as the card shows a player. Taking the first law on the list, capital's reformer passed nothing in a hundred years, in 144 worlds.
+
+**Questions with memory, first batch (item 822)**
+
+Approved by Ghosthermes on 23 Dec (the reign arc design). Data and a text hook. Not for Wuliuan.
+
+Before: a question that came back was asked in the same words. "A union drive at the works" was asked 21 years after the union was recognised and seated on the board, as if nothing had been answered.
+
+- **A returning question is asked in words written for its last answer.** A question may carry an `again` text for each of its answers (`dilemmas.txt`); when it returns under the same reign, the card uses the text for the answer it was last given. Recognise the union, and the next drive is about the shops the first agreement left out. Blacklist the organisers, and the names are new.
+- **The 14 questions asked most often have them**, 40 texts in all: A fat year, The lord's mill, The townsmen ask for a market, The works are out, A union drive at the works, The plan was missed, Pamphlets in the hostels, The delegates want better flats, Shortages at the commons, The assemblies want the plan, The lists have reached your desk, The congress asks you to the floor, The union wants a seat on the board, The banks call in their loans. Chosen by count over 24 bot worlds for each order (`cargo run --release --example questions 24`).
+- **Nothing an answer does has changed.** Only the text differs, so the bite gate and the pinned table read as before. `crates/sim/tests/again.rs` holds each text to its answer.
+- Every text passed `docs/voice-scan.py --strict` and a second read against the flavour guide's Never list; two lines were rewritten on that read for reaching after wit.
+- Known limit: the memory is the realm's, not the region's. A walkout in a second province is told as "out again".
+- Next batches: new chained questions for each order, until a 50-year reign meets no repeat.
+
+**Questions with memory, second batch (item 822)**
+
+- **Eight new questions, two for each order, each following an answer that had nothing come of it.** The lords: Who holds the new fields (after clearing fields in a fat year), The millstones are cracked (after binding the villages to the mill). Capital: The next works want the same raise (after conceding one), The strike fund has a treasurer (after waiting a walkout out). The Directorate: The other plants have heard (after lowering a quota quietly), The meetings have gone quiet (after answering pamphlets with a campaign). The councils: The lottery is called unfair (after sharing flats by lottery), The extra shift is still on the board (after adding a shift for a season).
+- **Every answer bites by 15% or more** against leaving the question alone (`ONLY="<title>" cargo run --release --example bite`): from 15% (build more flats from the plan reserve, on hunger) to 56% (fine the villages for the broken mill). Five answers first read 7 to 14% and were given a real margin.
+- Who holds the new fields carries its own `again` texts. Text through the voice scan and a second read; one line rewritten.
+- 66 questions now, 16 of them chained. A 50-year reign can still meet a repeat: more batches are owed.
+
+**A thin law given a real margin (found by the bite gate on this work)**
+
+- **Toleration** (capital's law on faith and the state) read 8% in the bite gate once the new questions shifted the worlds it is measured in; 10% is the line. What it mostly moves is consent (37%), which the gate counts only for a congress. It now also draws the faithful out of the unions (`ex.org -0.09`): a tolerated church keeps congregations of its own. It reads 13% on organisation. Rule that decided: every option must bite, and thin ones get a real margin (item 575). The unplayed table is unchanged.
+
+**Questions with memory, third batch (item 822)**
+
+- **Twelve more questions return in words written for their last answer**, 38 texts: Arrivals at the gates (the commonest repeat without them, item 1004's count), Investors want more, A sheet from over the border, The rulers ask for arms against the example, The thaw is running ahead of you, A brigade asks for the banner, The scissors open, A trading house asks for a quay, The bill has split the capital, The other plants have heard, A trust corners the market, A preacher says the land was stolen.
+- **Ten new questions, each following an answer that had nothing come of it.** The lords: The barns are counted light (after raising the tribute in a fat year), The town keeps runaways (after granting the market freely). Capital: The new works run at half (after building for the investors), The investors expect it every year (after paying a dividend), Two rates at one bench (after setting newcomers to work). The Directorate: The new managers sign nothing (after a purge), The copyists come home (after raiding the hostels), The desks the lists emptied (after signing the lists as they stood). The councils: Ration cards change hands (after rationing evenly), The benches cannot hold the norm (after making the record the norm).
+- **The chained questions have woodcuts**: seventeen of the eighteen from the second and third batches take the scene whose figure they turn on.
+- `cargo run --release --example questions` now runs on every core and ends on how often a question had already been asked in the same reign, and how often it came back in its first words. `SPREAD=1` gives each answer in turn, so the chains are met. Over 24 worlds an order, 80 years each, before the last two of those twelve were written: a question that had been asked before came back in its first words 3 times in 100 under the lords, 6 under capital, 5 under the Directorate and the councils. Most of what is left is A province rises against you, which names the province's own aim each time.
+- **Every new answer bites**, 11% to 66% on the first read; the four under 15% were given a real margin and read again.
+
+**A game saved before the arc loads as it was (items 820 to 822)**
+
+- The last act and the new questions would have changed a saved game on its replay. They now stand on two figures of the balance sheet, `reign_arc` and `toleration_org`; a save from before them carries neither, and replays with no last act, none of the eighteen chained questions, Toleration as it was, and line aims that do not ask for calm. Questions that came with the arc are marked `arc = yes` in `dilemmas.txt`: a later batch does the same, or takes a figure of its own once the arc has shipped.
+- Checked with three games of 46 to 110 years played on the main of 24 December, one of them through a fall: their saves load in this build with no card saying the game came back changed.
+
+### Pages and windows
+
+**Tutorial boxes for four more pages (item 1093)**
+
+- The Laws, Market, Classes and War pages each have a tutorial box the first time they are opened. Each says what to press and what the page's main words mean.
+- Turning tutorials off covers them too.
+
+**The start card and the Realm page agree (item 1095)**
+
+- The word for a seat on the start card (calm, tense, on the edge) is now the Realm page's rupture risk word (Calm, Tense, Breaking), read from the same figures. A seat could be called tense and then open on a page that read Calm.
+- A calm seat with a war, short food, high want, high unrest or high strain names the worst of them, as in "A calm seat, but want is high", and is no longer called a good place to learn. Want over half, or unrest or strain at its red mark, is said first: "Want is very high, but the seat is calm".
+
+**Even columns on the bank (item 1096)**
+
+- The bank in the bank run picture stands on a proper colonnade: columns of one width, evenly spaced and shaded alike, each with its capital and base. There is still one for each tenth of a year's product owed, from two to twelve.
+- The courthouse in the decree picture and the assembly at the end of the street in the split capital picture had the same fault and the same repair.
+
+**Begin starts the clock (item 1097)**
+
+Ghosthermes's card, 24 Dec, on the play logs of that day: "Both", of which the first was that Begin starts the clock. Of 52 browsers that sent logs from itch.io on 0.155.0, 24 pressed Begin and never ran a day, though the clock said how to start it.
+
+- **A new game runs from Begin**, at speed 3, a year in 72 seconds. On itch.io the play logs card comes first, and the clock starts when it is answered. A game loaded from a save still opens stopped.
+- **The tutorial's first box** now comes to the running clock and says how to stop it. It shuts when the player stops or starts the clock, and gives way to the next box after twelve seconds if the clock was running.
+- The play logs card, when it comes over a running game, starts the clock again as it shuts.
+- Under a script the clock waits, so the page tests start it themselves (`__strata.selfStart` asks for it).
+- Page only: no world, save or pinned figure moves. Test `tools/page/selfstart.js`.
+
+### Sound
+
+**No beep without a cause (item 994, fifth part)**
+
+Ghosthermes heard a faint beep now and then that matched nothing on screen. Two sounds could do that.
+
+- **The ambience no longer plays small notes of its own.** Under the Directorate it beeped once a second, under capital it rang every three seconds, and under lords and councils a soft note came at random. They went on while the clock was stopped. The low hum, the wind and the drums of a war stay.
+- **A card that opens under a resting pointer no longer ticks.** The tick now answers only a pointer that goes to a button.
+- Page only. Test `tools/page/unasked.js`.
+
 ## 0.201.0
 
 The first patch to the Wuliuan Update, shipped with it.
