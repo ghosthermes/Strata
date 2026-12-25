@@ -13,10 +13,12 @@
 # answer, counting from 0; 999 if you never did), reeling, calm.
 # lead (how far the working people of a council realm on the border out-live this realm's own:
 # 0.2 is a fifth better, 0 with none beside it).
+# two_powers (1 where the exploited class holds the region's local body, with no charter for it).
 # urgent = yes: about something already under way. It is asked as soon as its tests hold,
 # without the three years between questions and without the dice.
 # Effects beyond the region: weary (years), front (the war's score, your way), bill (progress
-# of the bill on the table), enact:<law> +1 (in force at once, by decree), repeal:<law> +1.
+# of the bill on the table), enact:<law> +1 (in force at once, by decree), repeal:<law> +1,
+# charter (on who runs the region: 1 grants it a charter, 2 dissolves its local body).
 # voice: who brings the question, as a named person of the region: a class (ex, ruling, mid)
 # and where they stand in it (vanguard, aware, reaction, atomised). The answer is remembered
 # against their name. Left out, it is an aware member of the exploited class.
@@ -284,7 +286,7 @@ cooldown = 0
 title = A province rises against you
 text = In {region}, {aim}. The new masters there mean to leave your realm and stand alone. Your soldiers can reach them, or your terms can. Do neither and the province is gone.
 option = Send the soldiers | 90 | ex.org -0.15, militia +0.1, info +0.096, tribute +0.048 | Soldiers put down the rising at {region}. The dead were buried at night.
-option = Grant them a charter | 160 | ex.org +0.04, ruling.org -0.05, tribute -0.1 | A charter of rights was granted to {region}, and the province stayed in the realm.
+option = Grant them a charter | 160 | charter 1, ex.org +0.04, ruling.org -0.05, tribute -0.1 | A charter of rights was granted to {region}, and the province stayed in the realm.
 option = Let them go | 0 | | {region} was let go.
 
 # ---------- The last act (item 820) ----------
@@ -1076,3 +1078,20 @@ text = The brigade's record was made every bench's norm at {region}. Most benche
 option = Put the old norm back | 0 | tools -0.05, hunger -0.1, ex.org +0.06 | The old norm was put back at {region}.
 option = Send the brigade round to teach | 40 | tools +0.08, hunger -0.05, cadre.org -0.05 | The brigade at {region} was sent from bench to bench to teach its method.
 option = Hold the norm | 0 | tools +0.05, hunger +0.07, cadre.org +0.05 | The norm at {region} was held where the record had set it.
+
+# (item 930, slice 4: the local body of a region has passed to the class the order lives on.
+# `two_powers` is 1 where it has and holds no charter. `charter` 1 gives the region the share of
+# those let go, whatever the realm's law; 2 dissolves its local body for `tiers::SHUT_YEARS`)
+[two_powers]
+major = yes
+urgent = yes
+mode = tributary capitalist directorate
+when = two_powers > 0.5
+cooldown = 15
+voice = ex vanguard
+title = The ruled hold the local body
+text = The ruled of {region} have more than half the seats in their local body. It collects the dues there, and its orders are carried out before yours.
+again = 1 | The local body you closed at {region} sits again, with the same people in it. They have more than half the seats, and they collect the dues.
+option = Recognise it | 40 | charter 1, hunger -0.1, ex.org +0.06, ruling.org -0.08 | The local body at {region} was recognised by charter. It keeps its dues.
+option = Dissolve it | 90 | charter 2, ex.org -0.2, info +0.08, militia +0.1 | Soldiers closed the local body at {region}. A commissioner from the seat has its keys.
+option = Wait | 0 | | Nothing was done at {region}. The local body went on sitting.

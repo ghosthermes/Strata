@@ -239,3 +239,5 @@ tier_hold = 0.08
 tier_law = 1
 # Offices held from the centre: the share of their organisation those who held them lose a year
 tier_held_org = 0.05
+# Charters that last, and the question when the ruled take a local body (slice 4): 1, on; 0, a game from before them
+tier_charter = 1

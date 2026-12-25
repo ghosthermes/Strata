@@ -210,7 +210,7 @@ pub fn is_seat_effect(var: &str) -> bool {
 /// `turn` once meant both the front turning and newcomers turned back, so turning migrants
 /// back in a war ended the war on the enemy's terms. The second is `sendback` now, and the
 /// test below holds every name to one reader.
-pub const SEAT_EFFECTS: [&str; 9] = ["weary", "bill", "front", "reserves", "turn", "bank", "trust", "gapfix", "last"];
+pub const SEAT_EFFECTS: [&str; 10] = ["weary", "bill", "front", "reserves", "turn", "bank", "trust", "gapfix", "last", "charter"];
 
 /// How much of a blow still weighs on the realm a year later, and how much a single blow weighs.
 pub const REEL_KEEP: f64 = 0.65;
@@ -286,6 +286,8 @@ impl Sim {
             }
             // a bank run waits on the ruler here (the credit triangle, slice 3)
             "run" => (r.run > 0) as u8 as f64,
+            // the ruled hold the local body here, without a charter (item 930)
+            "two_powers" => self.two_powers(i) as u8 as f64,
             // how much of the plant a few houses hold (item 514)
             "conc" => r.conc,
             // (a cartel standing here: the trust's question is asked of it. By concentration past 0.6 the
@@ -337,7 +339,7 @@ impl Sim {
                     self.answer_turn(e.delta.round() as u8, year);
                 }
                 // (carried out in `apply_choice`, which knows the region)
-                "bank" | "trust" | "gapfix" | "last" => {}
+                "bank" | "trust" | "gapfix" | "last" | "charter" => {}
                 "weary" => {
                     if let Some(s) = self.seat.as_mut() {
                         s.weary = (s.weary + e.delta).clamp(0.0, 20.0);
@@ -531,6 +533,10 @@ impl Sim {
         // and an answer that parts a class's incomes or draws them together (`gap.rs`, item 544)
         if let Some(e) = afar.iter().find(|e| e.var == "gapfix") {
             self.gap_answer(i, e.delta.round() as u8);
+        }
+        // and an answer on who runs the region: a charter, or its local body dissolved (`tiers.rs`, item 930)
+        if let Some(e) = afar.iter().find(|e| e.var == "charter") {
+            self.charter_answer(i, e.delta.round() as u8);
         }
         // (820) the last act of an order: fight, bargain or step aside (`last_answer`)
         if let Some(e) = afar.iter().find(|e| e.var == "last") {

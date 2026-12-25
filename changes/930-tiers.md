@@ -2,6 +2,7 @@
 - **Kept at home:** the offices keep part of what their region pays, 15% by law and more where their holders are organised and the seat's reach is short. It never arrives in your treasury. Owners add it to their income, the ruled share it as food and relief, and the holders organise on it. Each row gives the share and what it cost last year, and on hover the figures that move it (item 930, slice 2).
 - **Who holds the offices counts:** laws the holders oppose are obeyed less, force costs more where the ruled hold them, and a province run by your own class is easier to hold in a rising (item 930, slice 2).
 - **Who runs the localities:** a new law question in all four orders, two answers each. Hold the offices from the centre and a region may keep 5% of its take, at the cost of an intellectual in every region: King's officers, Appointed prefects, Plenipotentiaries of the bureau, One plan, one office. Let them go and it may keep 30%: Charters of liberties, Elected councils, Regional economic councils, All power to the assemblies. The law's window shows what it would do to your treasury before you bring the bill (item 930, slice 3).
+- **Charters and the two powers:** a charter granted to a rising province now lasts for as long as you hold it, and when the ruled win a local body you are asked whether to recognise it, dissolve it or wait (item 930, slice 4).
 - A game saved before this plays on under its old rules. The figures are `tier_*` on the balance sheet.
 
 Measured on 40 worlds, 150 years from year 160, with items 1005, 1006, 1098 and the reign arc in
@@ -38,3 +39,15 @@ outside its band. Realms nobody plays pass Charters of liberties, One plan, one 
 Plenipotentiaries by themselves. Capital's owners would like prefects no more than a free press:
 at 0.8 five realms in six passed them and the councils' organisation left its band, so 0.7. With
 `tier_law` at nought the table matches slice 2's to the byte.
+
+**Slice 4: charters that last, and the two powers.** "Grant them a charter", the terms offered to a
+province that rises, now lasts: the province may keep 30% of its take whatever the realm's law says,
+for as long as it is the realm's. If it leaves, a year of what its offices kept and its own guard go
+with it. Where the ruled have won a local body and hold no charter for it, a question is asked:
+recognise it (a charter), dissolve it (closed to the ruled for ten years), or wait. The Provinces box
+shows "chartered" and "shut to the ruled", with the years left, and "The ruled hold a local body" is
+among the alerts. A game saved before this is played on without (`tier_charter`).
+
+Bite gate, the outcome each answer moves most: Recognise it 39%, Dissolve it 87%. The answers to a
+rising keep their place far above the gate. Unplayed worlds are asked nothing, so the table is the
+one pinned for slice 3. `tools/page/twopowers.js` plays both answers on the built page.

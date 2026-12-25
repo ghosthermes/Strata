@@ -47,6 +47,12 @@ pub const REACH_CONSENT: f64 = 0.5;
 pub const REACH_COURTS: f64 = 0.1;
 pub const REACH_FOREIGN: f64 = -0.15;
 
+/// What a province that holds a charter takes with it when it leaves: this much of a militia, and
+/// a year of what its offices kept.
+pub const CHARTER_GUARD: f64 = 0.3;
+/// The years a local body the centre has dissolved stays shut to the ruled.
+pub const SHUT_YEARS: u8 = 10;
+
 /// How an office's holders stand to the order the region lives under.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Stand {
@@ -90,12 +96,12 @@ fn below(k: ClassKind) -> bool {
 }
 
 /// Who holds an office, by its class clout (`Sim::clout_weighed`).
-fn office(mode: Mode, clout: &[(ClassKind, f64, f64, f64)]) -> Option<Office> {
+fn office(mode: Mode, clout: &[(ClassKind, f64, f64, f64)], shut: bool) -> Option<Office> {
     let ruled: f64 = clout.iter().filter(|c| below(c.0)).map(|c| c.1).sum();
     // (the clout list is sorted, strongest first)
     let own = clout.iter().find(|c| !below(c.0));
     let working = clout.iter().find(|c| role(c.0) == Role::Exploited);
-    let c = if ruled > MAJORITY { working.or(own) } else { own.or(working) }?;
+    let c = if ruled > MAJORITY && !shut { working.or(own) } else { own.or(working) }?;
     let stand = match (mode, c.0) {
         (Mode::Communal, ClassKind::Commoners) => Stand::Rulers,
         (Mode::Communal, _) => Stand::Others,
@@ -191,8 +197,8 @@ impl Sim {
         }
         let p = r.polity;
         let cap = self.capital_of(p);
-        let local = office(r.mode, &self.clout_weighed(&[i], CLOUT_PROPERTY * LOCAL_PROPERTY, CLOUT_MEANS * LOCAL_PROPERTY))?;
-        let province = if i == cap { None } else { office(r.mode, &self.clout_in(&[i])) };
+        let local = office(r.mode, &self.clout_weighed(&[i], CLOUT_PROPERTY * LOCAL_PROPERTY, CLOUT_MEANS * LOCAL_PROPERTY), self.shut_years(i) > 0)?;
+        let province = if i == cap { None } else { office(r.mode, &self.clout_in(&[i]), false) };
         // (two offices share what a province keeps, and pull on it alike)
         let org = province.map(|o| (o.org + local.org) / 2.0).unwrap_or(local.org);
         let c = &self.regions[cap];
@@ -215,11 +221,52 @@ impl Sim {
     /// The share of the take the law in force lets region `i` keep. Offices are held from the
     /// centre as far as it has the people to send.
     pub fn legal_share(&self, i: usize) -> f64 {
+        if self.chartered(i) {
+            return LEGAL_LET_GO;
+        }
         match self.local_here(i) {
             Some(0) => LEGAL_CUSTOM + (LEGAL_HELD - LEGAL_CUSTOM) * self.staffed(self.regions[i].polity),
             Some(_) => LEGAL_LET_GO,
             None => LEGAL_CUSTOM,
         }
+    }
+
+    /// Does region `i` hold a charter of the realm it is in? It keeps the share of those let go,
+    /// whatever the realm's law, until it leaves (slice 4).
+    pub fn chartered(&self, i: usize) -> bool {
+        self.charters.get(i).is_some_and(|&p| p == Some(self.regions[i].polity))
+    }
+
+    /// The years the local body of region `i` stays shut to the ruled.
+    pub fn shut_years(&self, i: usize) -> u8 {
+        self.shut.get(i).copied().unwrap_or(0)
+    }
+
+    /// Have the ruled the local body of region `i`, with no charter for it yet?
+    pub fn two_powers(&self, i: usize) -> bool {
+        crate::balance::sheet().tier_charter > 0.0 && !self.chartered(i) && self.offices.get(i).and_then(|o| o.last()).is_some_and(|o| o.stand == Stand::Ruled)
+    }
+
+    /// An answer on region `i`'s offices (`dilemmas.txt`, rising and two_powers): 1 gives it a
+    /// charter, 2 dissolves its local body and puts the centre's own people in it.
+    pub(crate) fn charter_answer(&mut self, i: usize, k: u8) {
+        if crate::balance::sheet().tier_charter <= 0.0 {
+            return;
+        }
+        let n = self.regions.len();
+        if k == 1 {
+            self.charters.resize(n, None);
+            self.charters[i] = Some(self.regions[i].polity);
+        } else {
+            self.shut.resize(n, 0);
+            self.shut[i] = SHUT_YEARS;
+        }
+    }
+
+    /// What a chartered province takes out of the realm it leaves, a year of what its
+    /// offices kept. Read before it goes, and in the units of the realm it founds, whose seat it is.
+    pub(crate) fn charter_purse(&self, i: usize) -> Option<f64> {
+        self.chartered(i).then(|| 1000.0 * self.stayed(i) / self.regions[i].output.max(1.0))
     }
 
     /// What law `l` would bring the player's treasury a month once every region keeps what its
@@ -231,6 +278,8 @@ impl Sim {
         let realm: Vec<usize> = (0..self.regions.len()).filter(|&i| self.ruled(i)).collect();
         let gain = realm
             .iter()
+            // (a charter stands whatever the realm's law)
+            .filter(|&&i| !self.chartered(i))
             .filter_map(|&i| {
                 let t = self.tiers(i)?;
                 let new = (if centre { LEGAL_HELD } else { LEGAL_LET_GO } + t.by.iter().sum::<f64>()).clamp(KEPT_MIN, KEPT_MAX);
@@ -271,6 +320,7 @@ impl Sim {
         let now: Vec<Option<Tiers>> = (0..self.regions.len()).map(|i| self.tiers(i)).collect();
         self.kept = now.iter().map(|t| t.map(|t| t.kept + KEPT_RATE * (t.target - t.kept)).unwrap_or(0.0)).collect();
         self.offices = now.iter().map(|t| t.map(|t| t.province.into_iter().chain([t.local]).collect()).unwrap_or_default()).collect();
+        self.shut.iter_mut().for_each(|y| *y = y.saturating_sub(1));
         // whoever would hold an office the centre fills has nothing to gather round, unless they
         // are the rulers themselves
         let held = crate::balance::sheet().tier_held_org;
@@ -295,6 +345,7 @@ impl Sim {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::society::InstKind;
     use crate::world::{generate_gen, regions_of, PINNED};
 
     fn world(seed: u64, years: i32) -> Sim {
@@ -478,6 +529,61 @@ mod tests {
             let s = sim.stance_at(p, Mode::Capitalist, ClassKind::Proletariat, sim.regions[i].classes[k].clarity, l);
             assert_eq!(ruled.carried(i, l) < 1.0, s < 0.0, "a law is left undone where its holders are against it, and only there");
             assert!(ruled.compliance_at(i, l) <= own.compliance_at(i, l));
+        }
+    }
+
+    /// A charter outlasts the realm's law, and goes when the province does, with its chest and its
+    /// guard (slice 4).
+    #[test]
+    fn a_charter_lasts_until_the_province_leaves() {
+        let mut sim = world(3, 160);
+        let i = province(&sim, Mode::Capitalist);
+        let p = sim.regions[i].polity;
+        let held = crate::laws::laws().iter().position(|l| l.id == "prefects").unwrap();
+        sim.polities[p].purse.enacted.retain(|&x| crate::laws::laws()[x].local.is_none());
+        sim.polities[p].purse.enacted.push(held);
+        sim.intel[p].n = 1000.0;
+        assert_eq!(sim.legal_share(i), LEGAL_HELD);
+        let guard = |s: &Sim| s.regions[i].inst(InstKind::Militia);
+        let plain = {
+            let mut s = sim.clone();
+            s.transition(i, Mode::Communal, "Revolution", "the test's", 161);
+            assert_ne!(s.regions[i].polity, p);
+            s
+        };
+        sim.charter_answer(i, 1);
+        assert_eq!(sim.legal_share(i), LEGAL_LET_GO, "whatever the law");
+        assert!(sim.stayed(i) > 0.0);
+        let chest = 1000.0 * sim.stayed(i) / sim.regions[i].output;
+        sim.transition(i, Mode::Communal, "Revolution", "the test's", 161);
+        let q = sim.regions[i].polity;
+        assert_ne!(q, p);
+        assert!(!sim.chartered(i), "it was the old realm's charter");
+        assert!((sim.polities[q].purse.treasury - plain.polities[q].purse.treasury - chest).abs() < 1e-9, "a year's keep goes with it");
+        assert!(guard(&sim) > guard(&plain), "and its guard");
+    }
+
+    /// A dissolved local body passes to the order's own people and stays shut to the ruled for
+    /// `SHUT_YEARS`; the question is asked only where they hold it with no charter (slice 4).
+    #[test]
+    fn a_dissolved_body_is_shut_to_the_ruled() {
+        let clout = [(ClassKind::Proletariat, 0.6, 0.0, 0.0), (ClassKind::Capital, 0.4, 0.0, 0.0)];
+        assert_eq!(office(Mode::Capitalist, &clout, false).unwrap().stand, Stand::Ruled);
+        assert_eq!(office(Mode::Capitalist, &clout, true).unwrap().stand, Stand::Rulers);
+
+        let mut sim = world(3, 160);
+        let i = province(&sim, Mode::Capitalist);
+        assert!(!sim.two_powers(i) || sim.offices[i].last().unwrap().stand == Stand::Ruled);
+        sim.offices[i] = held_by(Stand::Ruled, ClassKind::Proletariat);
+        assert!(sim.two_powers(i));
+        let mut known = sim.clone();
+        known.charter_answer(i, 1);
+        assert!(!known.two_powers(i), "a charter settles it");
+        sim.charter_answer(i, 2);
+        for left in (0..SHUT_YEARS).rev() {
+            assert_ne!(sim.tiers(i).unwrap().local.stand, Stand::Ruled);
+            sim.tiers_year();
+            assert_eq!(sim.shut_years(i), left);
         }
     }
 
