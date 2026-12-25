@@ -149,3 +149,14 @@ arrivals_work_wage = -0.21
 # 0: it only keeps the lever from going lower than it stands. Council seats found under a Binding
 # plan went from 39% want to 77% within three years with nothing touched. (1; item 1007)
 inherited_floors = 0
+
+# Want that stands (item 1005). A crisis reads want over `want_memory` years (1: the year alone).
+# Each year at 80% want or more, after the first five, wears what holds the order up by `want_wear`,
+# to `want_worn_most` at the most.
+want_memory = 3
+want_wear = 0.05
+want_worn_most = 1.5
+# Under councils the same years turn people to the market, by this much of the wear.
+want_turns = 0.12
+# A movement whose class is gone after a change of order passes to the class doing its work (item 1006).
+causes_pass = 1

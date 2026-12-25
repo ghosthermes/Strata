@@ -260,7 +260,7 @@ pub fn lords_balance(r: &Region, year: i32) -> f64 {
     // the towns weigh as the engine weighs its middle class everywhere else (`crisis_outcomes`)
     let towns = r.class(ClassKind::Traders).map(|c| r.classes[c].org * r.classes[c].share * 10.0).unwrap_or(0.0);
     let below = settle * (r.exploited().map(|e| r.classes[e].org).unwrap_or(0.1) + towns);
-    let above = r.ruling().map(|c| r.classes[c].org).unwrap_or(0.3) * (0.5 + 0.5 * r.repression());
+    let above = r.ruling().map(|c| r.classes[c].org).unwrap_or(0.3) * (0.5 + 0.5 * r.repression()) / (1.0 + r.worn());
     below / above.max(0.05)
 }
 /// Item 296, on since 0.29.0: the organisation bonus from unions, sects and councils tapers
@@ -486,7 +486,7 @@ impl Triangles {
         let ex = r.exploited();
         let (ex_org, ex_clar) = ex.map(|e| (r.classes[e].org, r.classes[e].clarity)).unwrap_or((0.1, 0.2));
         let union = r.inst(InstKind::Union);
-        let dep = r.deprivation;
+        let dep = r.want_felt();
         let since = year - r.mode_since;
 
         // 1. Metabolism: extraction against the land's regeneration, mediated by people.
@@ -582,12 +582,14 @@ impl Triangles {
         // councils it is turned round: the producers hold the order, and those who want the
         // market back and the cadre grown into a caste threaten it. Limit: the two are equal.
         let (threat, hold) = if r.mode == Mode::Communal {
-            (r.reaction() + r.caste(), r.vanguard())
+            (r.reaction() + r.turned_by_want() + r.caste(), r.vanguard())
         } else {
             let ruling = r.ruling().map(|c| r.classes[c].org).unwrap_or(0.3);
             (r.vanguard(), ruling * (0.5 + 0.5 * r.repression()))
         };
         let _ = fall;
+        // (years of standing want wear the hold out, whoever holds: item 1005)
+        let hold = hold / (1.0 + r.worn());
         t.tension[3] = clamp(threat / hold.max(0.05));
         t.ruled_lead[3] = threat > hold;
 
