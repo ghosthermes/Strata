@@ -211,7 +211,7 @@ const TEXT = /*TEXT*/null;
   catch (e) { loading(null); $("card").hidden = false; $("card").innerHTML = '<div><h2>The engine could not start</h2><div>This page runs the simulation as WebAssembly, and this browser or host refused it: ' + String(e.message || e).replace(/[<>&]/g, "") + '</div></div>'; return; }
   // Every choice that reaches the engine is written down. A save is the world's seed plus
   // that list, replayed: the engine draws the same history from the same choices.
-  const VERSION = "0.201.0", ENGINE = "/*ENGINE*/";
+  const VERSION = "0.202.0", ENGINE = "/*ENGINE*/";
   // (item 222) If the engine ever stops on a fault, say so and hold the clock, instead of
   // leaving a page that looks alive and does nothing. The game up to the last autosave stays.
   let broken = null;
@@ -270,7 +270,7 @@ const TEXT = /*TEXT*/null;
   // figures, and no save from before it has taken one.)
   const JOINED = { buyoff_cost_base: 10, buyoff_cost_strength: 40, repress_cost_base: 0, repress_cost_strength: 0, sites_base: 2, sites_per_region: 0,
     corvee_capacity: 0.1, corvee_tools: 0.05, combination_org: -0.25, emergency_org: -0.25, short_week_tools: -0.12, staple_tools: -0.15, kings_peace_unity: -0.16, one_man_tools: 0.15, papers_tools: -0.14, state_press_clarity: -0.06, established_church_clarity: -0.17, plan_reserve_bread: -0.16, extra_shift_tools: 0.08, glut_wage_cut_bread: 0.15, glut_write_off_tools: -0.07, engineers_struck_tools: 0.05, lower_quota_tools: -0.08, board_seat_org: 0.06, virgin_lands_capacity: 0.4, new_commons_tools: 0.07, party_propaganda: 0.45, party_org_ruling: 0.12, literacy_info: 0.6, literacy_skill: 4, revival_propaganda: 3.5, closed_list_unrest: 0.14, settle_tools: 0.08, press_licensing_clarity: -0.17, rival_shrine_unity: 0.05, port_draws_people: 0.045, arrivals_work_wage: -0.15, inherited_floors: 1,
-    want_memory: 1, want_wear: 0, want_worn_most: 0, want_turns: 0, causes_pass: 0,
+    want_memory: 1, want_wear: 0, want_worn_most: 0, want_turns: 0, causes_pass: 0, water_saves: 0.006,
     reign_arc: 0, toleration_org: 0, last_fight_base: 0.1, last_fight_org: 0.45, last_fight_repression: 0.35, last_fight_unrest: 0.35, last_hold_org: 0.7, last_hold_unrest: 0.1, last_hold_years: 6, last_fall_tools: 0.9, last_fall_treasury: 40, last_bargain_share: 0.5, last_bargain_cap: 300, last_bargain_reeling: 0.4, last_bargain_unrest: 0.85, last_aside_unrest: 0.7, last_aside_reeling: 0.7, prog_works: 0.8, prog_bills: 1.25, prog_crisis: 0.6, prog_quiet_want: 0.15, prog_quiet_unrest: 0.25, prog_line_unrest: 2,
     plots_yield: 0, plots_years: 10, plots_custom: 1 };
   // the figures this engine runs on that differ from the sheet as written, and what was asked

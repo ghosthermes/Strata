@@ -42,10 +42,6 @@ pub fn weight(k: ClassKind) -> f64 {
 
 /// How much a waterworks standing cuts the deaths of those going short (item 442).
 pub const WATER_CUT: f64 = 0.2;
-/// And the deaths it saves in every class, a year a level: the child who did not drink the
-/// cholera. Without it a town that eats well sees nothing (the bite gate: 2% on people; 5% at
-/// 0.002).
-pub const WATER_SAVES: f64 = 0.006;
 
 /// The single rate's curve: growth a year at mean income `inc`, with `fewer` the fall in births
 /// as the works grow and `starving` the share below the hunger line.
@@ -62,6 +58,10 @@ pub fn vital(r: &Region, below: &[[f64; 2]]) -> Vec<[f64; 2]> {
     let fewer = 1.0 / (1.0 + tooled * tooled);
     let lv = r.level(crate::works::WATERWORKS) as f64;
     let water = 1.0 - WATER_CUT * lv;
+    // And the deaths it saves in every class, a year a level: the child who did not drink the
+    // cholera. Without it a town that eats well sees nothing (the bite gate: 2% on people; 5% at
+    // 0.002).
+    let water_saves = crate::balance::sheet().water_saves;
     // (the work's danger past its order's usual, among those who do it: item 475)
     let ex = r.exploited();
     let hurt = crate::trades::DANGER_DEATH * crate::trades::tempers(r)[1];
@@ -77,7 +77,7 @@ pub fn vital(r: &Region, below: &[[f64; 2]]) -> Vec<[f64; 2]> {
             let room = (0.02 * (c.income - 1.15)).clamp(-0.01, 0.022);
             let born = if room > 0.0 { room * fewer * weight(c.kind) } else { 0.0 };
             let work = if Some(k) == ex { hurt } else { 0.0 };
-            [born + WATER_SAVES * lv, (water * ((-room).max(0.0) + b[0] * STARVE_DEATH) + work).max(0.0)]
+            [born + water_saves * lv, (water * ((-room).max(0.0) + b[0] * STARVE_DEATH) + work).max(0.0)]
         })
         .collect()
 }

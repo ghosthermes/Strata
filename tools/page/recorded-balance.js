@@ -46,6 +46,7 @@ module.exports = '&balance=' + [
   'want_worn_most:0',
   'want_turns:0',
   'causes_pass:0',
+  'water_saves:0.006',
   'reign_arc:0',
   'toleration_org:0',
   'prog_line_unrest:2',

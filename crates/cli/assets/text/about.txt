@@ -20,6 +20,10 @@ text = Four seats to rule from: lords, capital, a Directorate, the councils. Eac
 voice = Engine
 text = Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.
 
+[new 0.202]
+voice = Engine
+text = New in 0.202: a reign has acts, a programme to choose at each accession, a last question before the order falls, and a verdict in figures. Begin starts the clock.
+
 [new 0.201]
 voice = Engine
 text = New in 0.201, the first patch, shipped with Wuliuan: a globe drawn by the graphics card, forecasts run on more cores, later eras that open sooner, a core strip down every realm and region page, and In and out, where each good comes from and where it goes.

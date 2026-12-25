@@ -141,8 +141,8 @@ press_licensing_clarity = -0.22
 rival_shrine_unity = 0.08
 # (0.045)
 port_draws_people = 0.055
-# Arrivals at the gates, Set them to work: what it takes from the wage (-0.15)
-arrivals_work_wage = -0.21
+# Arrivals at the gates, Set them to work: what it takes from the wage (-0.15, then -0.21: the work it gives feeds people and the lower pay starves them, so a deeper cut moved want less)
+arrivals_work_wage = -0.08
 
 # ---- The reign arc (items 820 to 822) ----
 # 1: the fall of the seat's order waits on the last act, and the questions marked `arc` are asked.
@@ -210,6 +210,8 @@ want_worn_most = 1.5
 want_turns = 0.12
 # A movement whose class is gone after a change of order passes to the class doing its work (item 1006).
 causes_pass = 1
+# Deaths a waterworks saves in every class, a year a level (0.006; the thin options, item 575, read again after 1005).
+water_saves = 0.008
 
 # The lords fall to capital (item 1098). The new wage workers keep a living off their own plots, worth
 # `plots_yield` a head in the first year (0: they lose the land in one night, as before) and less in

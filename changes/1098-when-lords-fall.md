@@ -1,6 +1,6 @@
 ### When lords fall to capital (item 1098)
 
-Stands on items 1005 and 1006, and goes in after them. Raven, 24 Dec, on a card: "Approve as drafted". Design https://claude.ai/artifact/HL7Sw7FMbwwejMPH1VxQ7B.
+Stands on items 1005 and 1006. Raven, 24 Dec, on a card: "Approve as drafted". Design https://claude.ai/artifact/HL7Sw7FMbwwejMPH1VxQ7B.
 
 In the itch.io logs of 24 December, and in all 40 lords' reigns run on the build of that day, want went from about 5% to about 80% in the first year after a lords' realm turned capitalist. The first wage paid about a sixth less than the living people were used to under the lords.
 
