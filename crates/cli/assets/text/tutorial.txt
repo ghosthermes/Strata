@@ -15,7 +15,7 @@ text = 1 to 5: speed, 5 is fastest
 [ticker]
 voice = Engine
 title = Your main numbers
-text = These describe your realm, the country you run. The second number is your goal: what your ruling class wants most. Want is the share of working people without enough to live on, and unrest is how angry they are. High unrest brings strikes and revolts.
+text = These describe your realm, the country you run. First is the treasury, which you spend. Second is your goal, the number your ruling class most wants to raise. The bowl is want: working people without enough to live on. The fist is unrest: how angry they are. High unrest brings strikes and revolts.
 text = Point at a number: what it means
 text = Hold still: its box stays open
 

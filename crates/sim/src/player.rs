@@ -97,10 +97,10 @@ pub fn levers(mode: Mode) -> Vec<LeverDef> {
 /// The line each ruling power pushes up, and what it means.
 pub fn line_name(mode: Mode) -> (&'static str, &'static str) {
     match mode {
-        Mode::Tributary => ("Lords' estate", "What the lords' halls hold in store, and what still stands of the buildings and works raised from it."),
-        Mode::Capitalist => ("Capital", "Means of production per head, owned by capital."),
-        Mode::Directorate => ("Output", "What the region produces per head under the Directorate."),
-        Mode::Communal => ("Use-value", "What each person has to live on, multiplied by their free time."),
+        Mode::Tributary => ("Lords' estate", "What the treasury holds, plus the value left in the buildings and works you have raised."),
+        Mode::Capitalist => ("Capital", "The tools and machines in your realm for each person, times 100. Money in the treasury does not count toward it."),
+        Mode::Directorate => ("Output", "What your realm makes for each person, times 100. Money in the treasury does not count toward it."),
+        Mode::Communal => ("Use-value", "What each person has to live on, raised by how much free time they have. Money in the treasury does not count toward it."),
         Mode::Collapsed => ("Hoard", "What the warband has stashed."),
     }
 }
@@ -1047,7 +1047,7 @@ impl Sim {
             let peak = seat.reigns.last().map(|x| x.peak).unwrap_or(0.0);
             let (line, _) = line_name(ruled);
             let text = format!(
-                "Year {}: Your reign as {} in {} ended after {} years. At its best your line, {}, stood at {}. {} now rule{}.",
+                "Year {}: Your reign as {} in {} ended after {} years. At its best your goal number, {}, stood at {}. {} now rule{}.",
                 year,
                 ruler_name(ruled),
                 r.name,

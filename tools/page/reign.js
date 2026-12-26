@@ -104,7 +104,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('and folds the full account under them', /<details class="account"><summary>The full account<\/summary><table/.test(sum), null);
   check('what the reign did is told from the story, the answer given among it', /class="runup deeds"/.test(sum) && sum.replace(/<[^>]+>/g, '').includes('You chose: Recognise the union.'), sum.slice(0, 900));
   const acc = await T('accession');
-  check('the card that ends a reign says who rules now, and the line', /(The lords|The councils) now rule<|(Capital|The Directorate) now rules</.test(acc) && /Your line/.test(acc), acc.slice(0, 300));
+  check('the card that ends a reign says who rules now, and the line', /(The lords|The councils) now rule<|(Capital|The Directorate) now rules</.test(acc) && /Your goal/.test(acc), acc.slice(0, 300));
   // (820) the last act
   for (let i = 0; i < 3 && !(await p.$eval('#card', x => x.hidden)); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
   const before = await p.evaluate(() => { const s = window.__strata.frame().seat; return { mode: s.mode, reigns: s.reigns.length, pending: !!s.pending }; });
