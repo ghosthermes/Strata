@@ -422,11 +422,11 @@ const PHILLIPS_B: f64 = 0.0401;
 const ALPHA: f64 = 0.02;
 /// The share of the exploited living below enough at which want is past bearing: the
 /// interface's own hunger alarm (dangerCard, 40%).
-const WANT_LIMIT: f64 = 0.40;
+pub const WANT_LIMIT: f64 = 0.40;
 /// Idle forces at which the relations are a fetter: a third of the plant or the hands.
-const IDLE_LIMIT: f64 = 0.3;
+pub const IDLE_LIMIT: f64 = 0.3;
 /// The share starving at which the engine calls a famine (history.rs, `metabolism`).
-const FAMINE: f64 = 0.12;
+pub const FAMINE: f64 = 0.12;
 
 #[derive(Clone, Debug, Default)]
 pub struct Triangles {
