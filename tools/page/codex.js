@@ -1,7 +1,8 @@
 // Page test, item 1099: the codex, the whole game explained, opened from the menus.
 // Run after `cargo run --release --bin strata -- game`:  node tools/page/codex.js [picture folder]
 // Checks: the start card, the title menu and the in-game menu all open it, and Back goes where the
-// player came from; every entry shows with a title, a lead line and somewhere to go on to; the page
+// player came from; every entry shows with a title, a lead line, its exact rules
+// folded under it with every figure filled in, and somewhere to go on to; the page
 // names given as "On the screen" are real buttons; the laws come out of the engine; the search finds
 // an entry and a word; a glossary word is a link once an entry; nothing runs out of the window; and
 // no entry tells a new ruler that the first years are eased (a standing rule).
@@ -26,19 +27,21 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     await p.click('.cxlist [data-cx="' + k + '"]');
     const s = await p.evaluate(() => {
       const pg = document.querySelector('.cxpage'), tts = [...pg.querySelectorAll('.tt')].map(x => x.dataset.t);
-      return { h: pg.querySelector('h2').textContent, lead: !!pg.querySelector('.lead'), see: pg.querySelectorAll('.cxsee button').length, wide: pg.scrollWidth - pg.clientWidth, twice: tts.length - new Set(tts).size, laws: pg.querySelectorAll('.cxlaws div').length, at: ([...pg.querySelectorAll('p.muted')].map(x => x.textContent).find(t => t.startsWith('On the screen: ')) || '').slice(15), all: pg.textContent };
+      return { h: pg.querySelector('h2').textContent, lead: !!pg.querySelector('.lead'), see: pg.querySelectorAll('.cxsee button').length, wide: pg.scrollWidth - pg.clientWidth, twice: tts.length - new Set(tts).size, rules: pg.querySelectorAll('.cxrules:not([data-table]) div').length, shut: !pg.querySelector('details[open]'), raw: /[{}]|undefined|NaN/.test(pg.textContent), at: ([...pg.querySelectorAll('p.muted')].map(x => x.textContent).find(t => t.startsWith('On the screen: ')) || '').slice(15), all: pg.textContent };
     });
     text.push(s.all); s.at.split(', ').filter(Boolean).forEach(x => named.add(x));
-    if (!s.lead || !s.see || s.wide > 0 || s.twice) bad.push([k, s.lead, s.see, s.wide, s.twice]);
+    await p.$$eval('.cxpage details', xs => xs.forEach(x => x.open = true));
+    const wide = await p.$eval('.cxpage', x => x.scrollWidth - x.clientWidth);
+    if (!s.lead || !s.see || s.wide > 0 || wide > 0 || s.twice || !s.rules || !s.shut || s.raw) bad.push([k, s, wide].map(x => x.all ? { ...x, all: 0 } : x));
     if (OUT) await shot('codex-' + k);
   }
-  check('all ' + keys.length + ' entries show whole, each leading on', keys.length > 30 && !bad.length, bad);
+  check('all ' + keys.length + ' entries show whole, each with its exact rules folded and leading on', keys.length > 30 && !bad.length, bad);
   const eased = text.filter(t => /first (ten|10|six|few) years|grace|protected/i.test(t)).length;
   check('no entry says a new ruler is eased in', !eased, eased);
   const PAGES = ['Realm', 'Build', 'Books', 'Market', 'Politics', 'Movements', 'Classes', 'Laws', 'Hegemony', 'War', 'Region', 'Legends'];
   check('the pages it names exist', named.size > 8 && [...named].every(x => PAGES.includes(x)), [...named]);
-  await p.click('.cxlist [data-cx=capital]'); await p.click('.cxlaws summary');
-  const laws = await p.$$eval('.cxlaws div b', xs => xs.map(x => x.textContent));
+  await p.click('.cxlist [data-cx=capital]'); await p.click('.cxrules[data-table=laws] summary');
+  const laws = await p.$$eval('.cxrules[data-table=laws] div b', xs => xs.map(x => x.textContent));
   check('capital lists its laws out of the engine', laws.length > 15 && laws.includes('Ten-hour day'), laws.length);
   await shot('codex-laws');
   await p.click('.cxsee [data-cx=councils]');

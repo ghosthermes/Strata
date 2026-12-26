@@ -4,6 +4,8 @@
 //! `crates/cli/assets/text/*.txt` and the build turns them into one JSON object, `TEXT`, set into
 //! the page. The format is the engine's data format, kept small: `[key]`, then `name = value`.
 
+use crate::figures;
+
 /// The text files, by the name the page reads them under (`TEXT.<name>`).
 pub const FILES: &[(&str, &str)] = &[
     ("glossary", include_str!("../assets/text/glossary.txt")),
@@ -28,8 +30,9 @@ pub struct Entry {
 }
 
 /// What only a codex entry carries: the part of the book it opens, its numbered steps, what the
-/// player can do, the pages it is found on, the order whose laws it lists, and the entries it leads to.
-const EXTRA: &[&str] = &["part", "step", "do", "page", "laws", "see"];
+/// player can do, the exact rules behind it, the engine's own lists under them (`figures::tables`) and the order they
+/// are read for, the pages it is found on, and the entries it leads to.
+const EXTRA: &[&str] = &["part", "step", "do", "rule", "order", "table", "page", "see"];
 
 /// One file's entries, in order. Panics with the file and line on anything malformed, so a slip
 /// in the words stops the build rather than reaching the page.
@@ -101,24 +104,27 @@ pub fn json() -> String {
                 .map(|e| {
                     let title = e.title.as_ref().map(|t| format!(",\"title\":{}", jstr(t))).unwrap_or_default();
                     let text: Vec<String> = e.text.iter().map(|t| jstr(t)).collect();
-                    let extra: String = e.extra.iter().map(|(k, v)| format!(",\"{k}\":[{}]", v.iter().map(|t| jstr(t)).collect::<Vec<_>>().join(","))).collect();
+                    let extra: String = e.extra.iter().map(|(k, v)| format!(",\"{k}\":[{}]", v.iter().map(|t| jstr(&if *k == "rule" { figures::fill(t) } else { t.clone() })).collect::<Vec<_>>().join(","))).collect();
                     format!("{}:{{\"voice\":{}{},\"text\":[{}]{}}}", jstr(&e.key), jstr(&e.voice), title, text.join(","), extra)
                 })
                 .collect();
             format!("{}:{{{}}}", jstr(name), entries.join(","))
         })
         .collect();
-    format!("{{{},\"laws\":{}}}", files.join(","), laws())
+    format!("{{{},\"codexTables\":{{{}}}}}", files.join(","), tables())
 }
 
-/// Every law for the codex, as `[[order, question, name, what it does], ..]`, read out of the
-/// engine's own data: a law added there is in the codex the same day, in the same words.
-fn laws() -> String {
-    let rows: Vec<String> = strata_sim::laws::laws()
+/// The engine's own lists for the codex, `{"works": [[order or -1, name, figures, what it does], ..], ..}`:
+/// a law or a building added there is in the codex the same day, in the same words.
+fn tables() -> String {
+    figures::tables()
         .iter()
-        .flat_map(|l| l.modes.iter().map(move |&m| format!("[{},{},{},{}]", m as usize, jstr(&l.group), jstr(&l.label), jstr(&l.text))))
-        .collect();
-    format!("[{}]", rows.join(","))
+        .map(|(name, rows)| {
+            let rows: Vec<String> = rows.iter().map(|(m, a, b, c)| format!("[{m},{},{},{}]", jstr(a), jstr(b), jstr(c))).collect();
+            format!("{}:[{}]", jstr(name), rows.join(","))
+        })
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 #[cfg(test)]
@@ -137,6 +143,7 @@ mod tests {
         let src = super::FILES.iter().find(|f| f.0 == "codex").unwrap().1;
         let all = super::parse("codex", src);
         let field = |e: &super::Entry, k: &str| e.extra.iter().find(|x| x.0 == k).map(|x| x.1.clone()).unwrap_or_default();
+        let tables = crate::figures::tables();
         assert!(!field(&all[0], "part").is_empty(), "the first entry opens the first part");
         for e in &all {
             assert!(e.title.is_some(), "[{}] has no title", e.key);
@@ -148,9 +155,16 @@ mod tests {
             for d in field(e, "do") {
                 assert!(d.contains(": "), "[{}]: `do` is `what: how`: {d}", e.key);
             }
-            for m in field(e, "laws") {
-                let m: usize = m.parse().expect("laws = the order's number");
-                assert!(strata_sim::laws::laws().iter().any(|l| l.modes.iter().any(|&x| x as usize == m)), "[{}]: no laws for order {m}", e.key);
+            // (Raven, 26 Dec 2026, on the samples: "Go deeper": every entry gets the exact rules)
+            assert!(!field(e, "rule").is_empty(), "[{}] has no exact rules", e.key);
+            for r in field(e, "rule") {
+                let r = crate::figures::fill(&r);
+                assert!(r.contains(": ") && !r.contains(['{', '}']), "[{}]: `rule` is `what: figures`: {r}", e.key);
+            }
+            let order = field(e, "order").first().map(|m| m.parse::<i32>().expect("order = the order's number"));
+            for t in field(e, "table").iter().flat_map(|t| t.split(", ")) {
+                let rows = &tables.iter().find(|x| x.0 == t).unwrap_or_else(|| panic!("[{}]: no table {t}", e.key)).1;
+                assert!(rows.iter().any(|r| r.0 == order.unwrap_or(-1)) || t == "programmes" || order == Some(4), "[{}]: table {t} is empty", e.key);
             }
         }
     }

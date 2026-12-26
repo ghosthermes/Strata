@@ -8,6 +8,7 @@
 //!   add --org union|sect|corp|coop|gang to any of them to play an organisation by its default policy
 
 mod export;
+mod figures;
 mod play;
 mod text;
 
