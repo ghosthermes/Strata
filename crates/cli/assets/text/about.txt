@@ -20,6 +20,10 @@ text = Four seats to rule from: lords, capital, a Directorate, the councils. Eac
 voice = Engine
 text = Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.
 
+[new 0.203]
+voice = Engine
+text = New in 0.203: the tutorials are rewritten in plain words, and "your line" is now "your goal", with a note on what the number counts. Words only: your saves carry on as they were.
+
 [new 0.202]
 voice = Engine
 text = New in 0.202: a reign has acts, a programme to choose at each accession, a last question before the order falls, and a verdict in figures. Begin starts the clock.
