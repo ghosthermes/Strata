@@ -154,22 +154,22 @@
     return { reg: R[0], nm: world.regions[R[0]].name, near: R[1], open: R[1] >= 1 && R[2] > 0 && !(R[5] > 0), top: top ? top[0] : "" };
   }
   // where strain stands against its limit, said as the story's beats say it
-  const strainSaid = R => R.open ? "strain in " + R.nm + " is past its limit, and a crisis can break there in any year" : R.near >= 1 ? "strain in " + R.nm + " stands at its limit" : "strain in " + R.nm + " stands at " + pct(R.near) + " of where a crisis can break";
+  const strainSaid = R => R.open ? "strain in " + R.nm + " is so high that a crisis can start there in any year" : R.near >= 1 ? "strain in " + R.nm + " has reached the level that starts a crisis" : "strain in " + R.nm + " is at " + pct(R.near) + " of the level that starts a crisis";
   function readFeeding(s, hu, un, cl, og) {
     const H = trendOf(6), L = (s.series || []).slice(-H.length).map(x => x[1]), c = [];
     if (H.length >= 3 && L.length === H.length) {
       const dl = (L[L.length - 1] - L[0]) / Math.max(1, Math.abs(L[0])), dh = H[H.length - 1] - H[0], n = H.length - 1;
-      if (dl > 0.05 && dh > 0.03) c.push([dh * 4 + dl, "In " + n + " years your " + s.line.toLowerCase() + " rose " + Math.round(dl * 100) + "% while want went from " + pct(H[0]) + " to " + pct(hu) + ": the surplus is coming out of bread."]);
-      else if (dl < -0.05 && dh < -0.03) c.push([-dh * 3, "In " + n + " years your " + s.line.toLowerCase() + " fell " + Math.round(-dl * 100) + "% while want went from " + pct(H[0]) + " to " + pct(hu) + ": what the realm no longer takes, its people eat."]);
+      if (dl > 0.05 && dh > 0.03) c.push([dh * 4 + dl, "In " + n + " years your " + s.line.toLowerCase() + " rose " + Math.round(dl * 100) + "% while want went from " + pct(H[0]) + " to " + pct(hu) + ": working people are paying for that growth."]);
+      else if (dl < -0.05 && dh < -0.03) c.push([-dh * 3, "In " + n + " years your " + s.line.toLowerCase() + " fell " + Math.round(-dl * 100) + "% while want went from " + pct(H[0]) + " to " + pct(hu) + ": people are keeping more of what they make."]);
     }
-    if (cl - og > 0.2) c.push([cl - og, "The exploited see what is done to them, clarity " + cl.toFixed(2) + ", but are not yet bound together, organisation " + og.toFixed(2) + ": anger without a body."]);
-    else if (og - cl > 0.2) c.push([og - cl, "The exploited are organised, " + og.toFixed(2) + ", beyond what they yet see, " + cl.toFixed(2) + ": a body that whoever names its enemy can lead."]);
-    else if (cl > 0.5 && og > 0.5) c.push([Math.min(cl, og), "The exploited see clearly and are organised: the order now stands only as long as strain stays low."]);
-    if (hu > 0.3 && un < hu / 3) c.push([hu - un, "Want reaches " + pct(hu) + " but unrest only " + pct(un) + ": it has not turned to anger yet."]);
-    else if (un > 0.2 && hu < un / 3) c.push([un - hu, "Unrest stands at " + pct(un) + " with want at " + pct(hu) + ": this anger is about who rules, not about bread."]);
+    if (cl - og > 0.2) c.push([cl - og, "Working people see who causes their hardship (clarity " + cl.toFixed(2) + ") and are not yet organised enough to act on it (organisation " + og.toFixed(2) + ")."]);
+    else if (og - cl > 0.2) c.push([og - cl, "Working people are well organised (organisation " + og.toFixed(2) + ") and do not yet see clearly who causes their hardship (clarity " + cl.toFixed(2) + ")."]);
+    else if (cl > 0.5 && og > 0.5) c.push([Math.min(cl, og), "Working people see clearly and are organised. If strain rises to a crisis now, they can end your rule."]);
+    if (hu > 0.3 && un < hu / 3) c.push([hu - un, "Want reaches " + pct(hu) + " but unrest only " + pct(un) + ": people are going short and are not angry yet."]);
+    else if (un > 0.2 && hu < un / 3) c.push([un - hu, "Unrest stands at " + pct(un) + " with want at " + pct(hu) + ": people are angry, and going short is not the main reason."]);
     const R = strainAt();
     // a strain reading weighs less than a relation between two figures: the meter already shows it
-    if (R && R.near >= 0.6) c.push([0.3 * Math.min(1, R.near) + (R.open ? 0.15 : 0), strainSaid(R).replace(/^./, x => x.toUpperCase()) + (R.top ? ", fed most by " + R.top : "") + "."]);
+    if (R && R.near >= 0.6) c.push([0.3 * Math.min(1, R.near) + (R.open ? 0.15 : 0), strainSaid(R).replace(/^./, x => x.toUpperCase()) + (R.top ? ", mainly from " + R.top : "") + "."]);
     if (!c.length) return "";
     c.sort((a, b) => b[0] - a[0]);
     return c[0][1];
@@ -197,7 +197,7 @@
   function readSeat() {
     const R = strainAt(), out = [];
     // what feeds it is already in the badges above, coloured by nearness: not said twice
-    if (R) out.push(R.near >= 0.6 ? "The nearest limit: " + strainSaid(R) + "." : "No limit is near: the worst strain, in " + R.nm + ", stands at " + pct(R.near) + " of where a crisis can break.");
+    if (R) out.push(R.near >= 0.6 ? "The closest danger: " + strainSaid(R) + "." : "No crisis is close: the worst strain, in " + R.nm + ", is at " + pct(R.near) + " of the level that starts one.");
     const war = (F.wars || []).find(w => w.mine);
     const T = (F.threat || []).slice().sort((a, b) => b[2] - a[2])[0];
     if (war) out.push("You are already at war.");
@@ -255,7 +255,7 @@
     return '<div class="provs" data-provs="' + runs.length + "," + all.length + '"><h3>' + tt("tiers of government", "Who runs it") + '</h3>' + (all.length < 2 ? "" : '<div class="rbadges"><span class="rbadge" style="--c:' + C(outside ? "orange" : "green") + '">laws and levers run in <b class="fig">' + runs.length + "</b> of <b class=\"fig\">" + all.length + "</b></span>" +
       (outside ? '<span class="rbadge" style="--c:' + C("orange") + '"><b class="fig">' + Math.round(100 * all.filter(i => !F.r[i][14]).reduce((a, i) => a + F.r[i][2], 0) / Math.max(1, all.reduce((a, i) => a + F.r[i][2], 0))) + "%</b> of the people outside your laws</span>" : "") + "</div>") +
       '<div class="provlist">' + all.map(row).join("") + "</div>" +
-      '<details class="rread" data-dk="provinces"><summary><span>The reading</span></summary><div>' + rich("Every region has a local body, and every region but the seat a provincial government. Each belongs to the class strong enough there to hold it, and keeps part of the take. Green is the class your order belongs to, yellow another class, red the class your order lives on. What is kept never reaches your treasury: owners add it to their income, the ruled share it as food and relief, and either way the holders organise on it.") + "</div>" + (all.length < 2 ? "" : "<div>" + rich("Your laws and levers run where your order rules. A province of the realm that lives under another order keeps that order's ways, and no bill passed at the seat reaches it until it takes up your order.") + "</div>") + "</details></div>";
+      '<details class="rread" data-dk="provinces"><summary><span>Explain this</span></summary><div>' + rich("Every region has a local body, and every region but the seat a provincial government. Each belongs to the class strong enough there to hold it, and keeps part of the take. Green is the class your order belongs to, yellow another class, red the class your order lives on. What is kept never reaches your treasury: owners add it to their income, the ruled share it as food and relief, and either way the holders organise on it.") + "</div>" + (all.length < 2 ? "" : "<div>" + rich("Your laws and levers run where your order rules. A province of the realm that lives under another order keeps that order's ways, and no bill passed at the seat reaches it until it takes up your order.") + "</div>") + "</details></div>";
   }
 
   function renderRealm() {

@@ -436,15 +436,15 @@ impl Region {
 /// engine (layers 1 to 3 of `triangles::LAYERS`), in words that say what is measured.
 fn antagonism_words(mode: Mode, k: usize) -> &'static str {
     match (mode, k) {
-        (Mode::Capitalist, 1) => "goods unsold and hands the plant will not hire",
-        (Mode::Capitalist, 2) => "profit too thin to renew the plant, or wages under the bread line",
-        (Mode::Capitalist, _) => "the organised and clear-sighted against the owners and the state",
-        (Mode::Tributary, 1) => "tools the tribute leaves idle",
-        (Mode::Tributary, 2) => "villages in want",
-        (Mode::Tributary, _) => "the organised villages against the lords and their men",
-        (_, 1) => "plant standing still while people are in want",
-        (_, 2) => "needs unmet",
-        (_, _) => "those who want the market back, and the cadre grown into a caste",
+        (Mode::Capitalist, 1) => "unsold goods, and people nobody will hire",
+        (Mode::Capitalist, 2) => "profits too low to replace worn-out machines, or wages too low to live on",
+        (Mode::Capitalist, _) => "organised workers against the owners and the state",
+        (Mode::Tributary, 1) => "more tools than the villages can use under tribute",
+        (Mode::Tributary, 2) => "villages going short",
+        (Mode::Tributary, _) => "organised villages against the lords and their armed men",
+        (_, 1) => "no new tools being built while people go short",
+        (_, 2) => "people's needs not met",
+        (_, _) => "people who want the market back, and officials turning into a privileged caste",
     }
 }
 
@@ -2655,11 +2655,11 @@ impl Sim {
                 let t = unrest * 1.2 + (1.0 - repression) * 0.4 + famine * 0.3 + (1.0 - ruling_org) * 0.5 + stuck + r.worn();
                 (
                     vec![
-                        ("unrest it cannot hold down", unrest * 1.2 / 0.75),
-                        ("thin security", (1.0 - repression) * 0.4 / 0.75),
+                        ("unrest", unrest * 1.2 / 0.75),
+                        ("too few police and guards", (1.0 - repression) * 0.4 / 0.75),
                         ("famine", famine * 0.3 / 0.75),
-                        ("bureaus that no longer pull together", (1.0 - ruling_org) * 0.5 / 0.75),
-                        ("plant that has stopped growing while people are in want", stuck / 0.75),
+                        ("officials who no longer work together", (1.0 - ruling_org) * 0.5 / 0.75),
+                        ("no new tools being built while people go short", stuck / 0.75),
                         ("long years of want", r.worn() / 0.75),
                     ],
                     if t > 0.75 { 0.06 * (1.0 + r.worn()) } else { 0.0 },

@@ -460,51 +460,51 @@
     const level = riskLevel(c);
     const word = ["Calm", "Tense", "Breaking"][level], col = [C("green"), C("orange"), C("red")][level];
     const top = feeds.filter(f => f[1] >= 0.08).sort((a, b) => b[1] - a[1]).slice(0, 2);
-    let t = grace > 0 ? (settling ? "A new order is still settling in at " + name + "." : "The last slump has only just cleared the books in " + name + ".") + (near >= 1 ? " Trouble is gathering behind it." : "")
-      : chance >= 1 ? "A crisis is due in " + name + " when this year turns."
-      : chance > 0 ? "A crisis can break in " + name + " in any year now: about " + Math.round(chance * 100) + " in 100 each year."
-      : tri ? (near >= 1 ? "One of the contradictions of the order in " + name + " stands at its limit. If it is still there when this year turns, a crisis breaks." : "The sharpest contradiction of the order in " + name + " stands at " + pct(Math.min(1, near)) + " of its limit. A crisis breaks when one has stood at its limit two years running.")
+    let t = grace > 0 ? (settling ? "New rulers have only just taken over in " + name + ", so no crisis can start there yet." : name + " has only just come out of a crisis, so another cannot start there yet.") + (near >= 1 ? " The causes of the next one are already building up." : "")
+      : chance >= 1 ? "A crisis will start in " + name + " when this year ends."
+      : chance > 0 ? "A crisis can start in " + name + " in any year now. The chance is about " + Math.round(chance * 100) + " in 100 each year."
+      : tri ? (near >= 1 ? "One cause has reached 100% in " + name + ". If it is still there when this year ends, a crisis starts." : "The strongest cause in " + name + " stands at " + pct(Math.min(1, near)) + ". A crisis starts when any one cause stays at 100% for two years in a row.")
       : name + " is " + pct(Math.min(1, near)) + " of the way to a crisis.";
     // (the one forecast the engine makes: capital's squeeze, read forward from hiring and wages)
-    if (ahead && near < 1) t += " Heading for its limit: " + ahead + ". As hiring and wages are going it gets there in about two years. Nine such warnings in ten have come true within four.";
-    if (top.length) t += (tri ? " Nearest their limits: " : " What feeds it most: ") + top.map(f => f[0] + " (" + pct(Math.min(1, f[1])) + ")").join(", then ") + ".";
+    if (ahead && near < 1) t += " One cause is heading for 100%: " + ahead + ". At the present rate of hiring and wages it gets there in about two years. Nine in ten of these warnings have come true within four years.";
+    if (top.length) t += (tri ? " Strongest causes: " : " Main causes: ") + top.map(f => f[0] + " (" + pct(Math.min(1, f[1])) + ")").join(", then ") + ".";
     // Under lords the balance of class power decides how a crisis ends (0.36, after Brenner).
     if (lords) {
       const [bal, end, bound] = lords;
-      t += " " + ["", "If it broke now the lords would tighten their grip: the tribute raised by a twelfth, the villages bound closer, their organisation cut by a quarter, a twentieth of the tools let run down.", "If it broke now the lords would give ground: the tribute lowered by 15 in 100, and the villages half unbound.", "If it broke now the lords would turn landlords and let the land to tenants who farm for the market: the order passes to capital.", "If it broke now the order would give way" + (cap ? "." : ", and " + name + " would leave your realm.")][end] + " The balance of class power here stands at " + bal.toFixed(2) + (bal < 0.5 ? ": the lords and their men are more than twice as strong as those below." : bal < 1 ? ": neither side can win outright." : ": the villages and towns outweigh the lords." + (end === 2 ? " The order holds because the villages are not in want." : ""));
-      if (bound >= 0.05) t += " The villages are bound to the soil (" + pct(bound) + "): bound villages take up fewer new tools.";
+      t += " " + ["", "If a crisis came now, the lords would stay in power and rule harder. Tribute goes up by a twelfth, villagers are less free to leave, their organisation falls by a quarter and a twentieth of the tools are lost.", "If a crisis came now, the lords would stay in power by giving something up. Tribute goes down by 15 in 100, and villagers are freer to leave.", "If a crisis came now, the lords would become landlords and rent the land to tenants who farm for the market. Capital takes over as the ruling class.", "If a crisis came now, the lords would be overthrown" + (cap ? "." : ", and " + name + " would leave your realm.")][end] + " The balance of class power here is " + bal.toFixed(2) + (bal < 0.5 ? ": the lords and their men are more than twice as strong as those below." : bal < 1 ? ": neither side is strong enough to win." : ": the villages and towns are stronger than the lords." + (end === 2 ? " The lords stay in power because the villages are not going short." : ""));
+      if (bound >= 0.05) t += " Villagers here are not free to leave the land (" + pct(bound) + "), and such villages take up fewer new tools.";
     } else if (councils) {
       // Under the councils the assemblies against their two rivals decide (0.44, item 328).
       const [asm, caste, market, end, ring] = councils, rival = Math.max(caste, market);
-      t += " " + ["If it broke now the assemblies would argue it out, and the councils would hold.", "If it broke now the assemblies would recall their cadre, cutting its organisation by 15 in 100, and the councils would hold.", "If it broke now the cadre would take command: the order passes to a Directorate.", "If it broke now the market would come back: the order passes to capital."][end] +
+      t += " " + ["If a crisis came now, the assemblies would settle it by argument and the councils would stay in power.", "If a crisis came now, the assemblies would recall their officials, whose organisation falls by 15 in 100, and the councils would stay in power.", "If a crisis came now, the officials would seize power and a Directorate would rule.", "If a crisis came now, the market would come back and capital would rule."][end] +
         " The balance of the councils here: the assemblies weigh " + asm.toFixed(2) + ", the caste " + caste.toFixed(2) + ", the market " + market.toFixed(2) + "." +
         (rival < asm ? (rival >= 0.75 * asm ? " The assemblies still outweigh both, but not by much." : rival < 0.5 * asm && caste > 0 ? " The assemblies are more than twice as strong as either: strong enough to recall a cadre that has begun to live apart." : " The assemblies outweigh both.")
           : end >= 2 ? "" : caste >= market ? " The caste outweighs the assemblies. It takes command only where there is want to administer or a siege to command: the commune is not in want, and the ring stands at " + pct(ring) + " (it needs a half)." : " The market's party outweighs the assemblies. It wins only where the commune is in want, and it is not.");
-    } else if (!cap) t += " If it breaks, " + name + " may rise against you and leave your realm.";
-    else t += fall < 0.08 ? " If it broke now, your order would most likely ride it out." : " If it broke now, your order would fall about " + (Math.round(fall * 10) <= 1 ? "once" : Math.round(fall * 10) + " times") + " in 10, most likely to " + ["the lords", "capital", "the councils", "a Directorate", "collapse"][to] + ".";
+    } else if (!cap) t += " If a crisis comes, " + name + " may revolt and leave your realm.";
+    else t += fall < 0.08 ? " If a crisis came now, you would most likely stay in power." : " If a crisis came now, you would be overthrown about " + (Math.round(fall * 10) <= 1 ? "once" : Math.round(fall * 10) + " times") + " in 10. Most likely next: " + ["the lords", "capital", "the councils", "a Directorate", "collapse"][to] + ".";
     // (item 1005: want at four in five, year after year, wears out what holds the order up)
     const [wy, borne, wore] = long || [0, 5, 0];
-    if (wy >= 2) t += " Want has stood at 80% or more for " + wy + " years. " + (wy <= borne ? "After " + borne + " it starts to wear out what holds the order up." : "That has worn " + pct(wore) + " off what holds the order up, and each further year takes more. Relief wins it back two years at a time.");
+    if (wy >= 2) t += " Want has stood at 80% or more for " + wy + " years. " + (wy <= borne ? "After " + borne + " it starts to weaken your hold on power." : "That has weakened your hold on power by " + pct(wore) + ", and each further year weakens it more. Each year of relief undoes two.");
     const others = bare ? [] : R.filter(x => x[0] !== s.region && x[2] > 0 && !(x[5] > 0)).map(x => world.regions[x[0]].name);
-    if (others.length) t += " Provinces where a crisis can break now, and with it a rising: " + others.slice(0, 4).join(", ") + (others.length > 4 ? " and " + (others.length - 4) + " more" : "") + ".";
+    if (others.length) t += " Provinces where a crisis, and with it a revolt, can start now: " + others.slice(0, 4).join(", ") + (others.length > 4 ? " and " + (others.length - 4) + " more" : "") + ".";
     // (item 554) Raven, 22 Dec: "the avg window has all these little refined widgets everywhere". The
     // badge rule decided the shape: the figures lead as small gauges and badges, and the paragraph
     // that used to stand here folds under "The reading", one press away.
     const fig = v => '<b class="fig">' + v + "</b>", bd = (txt, c) => '<span class="rbadge"' + (c ? ' style="--c:' + c + '"' : "") + ">" + txt + "</span>";
-    const longWant = wy < 2 ? "" : bd("want at 80%: " + fig(wy) + " years" + (wore > 0 ? ", the order's hold " + fig("−" + pct(wore)) : ""), wy > borne ? C("red") : C("orange"));
-    const when = grace > 0 ? bd(settling ? "new order settling" : "slump just cleared") : chance >= 1 ? bd("breaks when the year turns", C("red")) : tri && near >= 1 ? bd("breaks at the year's turn if it holds", C("orange")) : chance > 0 ? bd("a crisis: " + fig(Math.round(chance * 100)) + " in 100 a year", C("red")) : ahead ? bd(rich(ahead) + ": at its limit in about " + fig(2) + " years", C("orange")) : "";
-    const ends = lords ? ["", "the lords tighten their grip", "the lords give ground", "passes to capital", cap ? "the order gives way" : "leaves your realm"][lords[1]]
-      : councils ? ["the councils hold", "cadre recalled, the councils hold", "passes to a Directorate", "passes to capital"][councils[3]]
-      : !cap ? "may rise and leave your realm"
-      : fall < 0.08 ? "your order most likely rides it out" : "falls about " + fig(Math.max(1, Math.round(fall * 10))) + " in 10, likeliest to " + ["the lords", "capital", "the councils", "a Directorate", "collapse"][to];
+    const longWant = wy < 2 ? "" : bd("want at 80%: " + fig(wy) + " years" + (wore > 0 ? ", your hold on power " + fig("−" + pct(wore)) : ""), wy > borne ? C("red") : C("orange"));
+    const when = grace > 0 ? bd(settling ? "new rulers: no crisis yet" : "just out of a crisis") : chance >= 1 ? bd("a crisis starts when this year ends", C("red")) : tri && near >= 1 ? bd("a crisis starts when this year ends, unless this eases", C("orange")) : chance > 0 ? bd("a crisis: " + fig(Math.round(chance * 100)) + " in 100 a year", C("red")) : ahead ? bd("100% in about " + fig(2) + " years: " + rich(ahead), C("orange")) : "";
+    const ends = lords ? ["", "the lords stay and rule harder", "the lords stay and lower the tribute", "capital takes over", cap ? "the lords are overthrown" : "it leaves your realm"][lords[1]]
+      : councils ? ["the councils stay in power", "the councils stay and recall their officials", "a Directorate takes over", "capital takes over"][councils[3]]
+      : !cap ? "it may revolt and leave your realm"
+      : fall < 0.08 ? "you most likely stay in power" : "you are overthrown " + fig(Math.max(1, Math.round(fall * 10))) + (Math.round(fall * 10) <= 1 ? " time in 10" : " times in 10") + ", most likely next: " + ["the lords", "capital", "the councils", "a Directorate", "collapse"][to];
     const good = lords ? lords[1] === 2 : councils ? councils[3] < 2 : cap && fall < 0.08;
     const grave = lords ? lords[1] >= 3 : councils ? councils[3] >= 2 : cap && fall >= 0.5;
     const feedRows = top.map(f => '<div class="rfeed"><span>' + rich(f[0]) + '</span><div class="bar"><i style="width:' + Math.min(100, f[1] * 100) + "%;background:" + (!tri ? col : f[1] >= 0.8 ? C("red") : f[1] >= 0.5 ? C("orange") : C("green")) + '"></i></div>' + fig(pct(Math.min(1, f[1]))) + "</div>").join("");
-    return "<div>" + (bare ? "" : "<h3>" + tt("rupture risk", "Rupture risk") + "</h3>") + '<div class="risk" style="border-color:' + col + '"><div class="riskhead"><b style="color:' + wordInk(col) + '">' + word + '</b><div class="meter" style="flex:1"><div class="bar"><i style="width:' + Math.min(100, near * 100) + "%;background:" + col + '"></i></div></div><small class="muted">' + (tri ? "nearest limit" : "to a crisis") + "</small>" + fig(pct(Math.min(1, near))) + "</div>" +
-      (feedRows ? '<div class="rfeeds"><small>' + (tri ? "nearest their limits" : "what feeds it most") + "</small>" + feedRows + "</div>" : "") +
-      '<div class="rbadges">' + when + longWant + bd((!lords && !councils && !cap ? "if it breaks: " : "if it broke now: ") + ends, good ? C("green") : grave ? C("red") : C("orange")) + "</div>" +
-      '<details class="rread" data-dk="risk:' + ri + '"><summary><span>The reading</span></summary><div>' + rich(t) + "</div></details>" +
-      (bare ? "" : '<div class="row"><button data-ev="strain:' + ri + '">What can be done</button></div>') + "</div></div>";
+    return "<div>" + (bare ? "" : "<h3>" + tt("rupture risk", "Risk of a crisis") + "</h3>") + '<div class="risk" style="border-color:' + col + '"><div class="riskhead"><b style="color:' + wordInk(col) + '">' + word + '</b><div class="meter" style="flex:1"><div class="bar"><i style="width:' + Math.min(100, near * 100) + "%;background:" + col + '"></i></div></div><small class="muted">' + (tri ? "strongest cause" : "of the way to a crisis") + "</small>" + fig(pct(Math.min(1, near))) + "</div>" +
+      (feedRows ? '<div class="rfeeds"><small>' + (tri ? "a crisis starts if a cause stays at 100% for two years" : "main causes") + "</small>" + feedRows + "</div>" : "") +
+      '<div class="rbadges">' + when + longWant + bd("if a crisis came now: " + ends, good ? C("green") : grave ? C("red") : C("orange")) + "</div>" +
+      '<details class="rread" data-dk="risk:' + ri + '"><summary><span>Explain this</span></summary><div>' + rich(t) + "</div></details>" +
+      (bare ? "" : '<div class="row"><button data-ev="strain:' + ri + '">What you can do</button></div>') + "</div></div>";
   }
   // ---------- lever forecast: each setting tried on copies of the game ----------
   // Worked out a setting at a time, each roll in short turns between frames (item 862, `foreTurn`),
