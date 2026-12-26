@@ -548,6 +548,10 @@ pub struct Sim {
     /// What crossed each open lane at the week's market (item 91, for the map's caravans and
     /// trade chart): (region a, region b, by sea, what went from a to b of each good, less what
     /// came back). A record only: nothing in the engine reads it, and it is not saved.
+    /// What each realm's customs house does this month (`customs.rs`, item 715).
+    pub customs: Vec<crate::customs::Customs>,
+    /// The trade agreements in force (`accords.rs`, item 716).
+    pub accords: Vec<crate::accords::Accord>,
     pub carried: Vec<(usize, usize, bool, [f64; crate::goods::N])>,
     /// Who moved between regions in the last year (`migration.rs`, item 418): a record for the
     /// map and the legends, rebuilt every year from the engine's own figures, so not saved.
@@ -839,6 +843,8 @@ impl Sim {
             world: std::sync::Arc::new(world),
             climate,
             wx: crate::weather::Week::default(),
+            customs: vec![],
+            accords: vec![],
             carried: vec![],
             moves: vec![],
             learn: vec![],
@@ -1232,6 +1238,7 @@ impl Sim {
         }
         self.owners_law_year(year);
         self.abroad_year(year);
+        self.accords_year(year);
         self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);

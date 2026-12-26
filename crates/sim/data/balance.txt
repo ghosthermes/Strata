@@ -241,3 +241,38 @@ tier_law = 1
 tier_held_org = 0.05
 # Charters that last, and the question when the ruled take a local body (slice 4): 1, on; 0, a game from before them
 tier_charter = 1
+
+# ---- Customs by good (customs.rs, item 715) ----
+# 1, each good has its own duty or bounty; 0, one setting for all eight, as before
+customs_by_good = 1
+# How much of a good the lighter duty lets through (the full one: a quarter, `goods::TARIFF_OPEN`)
+duty_lets_in = 0.5
+# A double bounty: how much more is carried out, what of its value the treasury pays, and how much
+# fuller the works run on it. A single bounty is half of each.
+bounty_widens = 0.8
+bounty_pays = 0.3
+bounty_outlet = 1
+# How hard one good's full duty above the realm's usual one, or a double bounty, draws hands to
+# the good (1.7 is a heavy subsidy's)
+duty_draws = 0.6
+bounty_draws = 0.7
+# How far a duty moves its owners for the trade law, and those who pay it at the stalls against
+customs_side = 0.3
+# What a full duty on a good adds to the weight its owners' buildings give them
+customs_clout = 0.25
+
+# ---- Trade agreements (accords.rs, item 716) ----
+# 1, realms sign agreements and a peace may open a door; 0, neither, as before
+accords = 1
+# How much wider an agreed good's border is than an open one (2: as wide as a road inside a realm)
+accord_widens = 2
+# How hard an agreement draws hands to a good a realm sells under it (1.7 is a heavy subsidy's),
+# and the share of all it makes that it must sell to that realm for it to draw in full
+accord_draws = 2.4
+accord_reach = 0.03
+# How many times harder, and sooner, where a plan or an assembly directs the trade
+accord_plan = 1.5
+# What an agreement does to how a class stands toward the realm: owners whose every trade it lays
+# open, and buyers whose whole basket it makes cheaper
+accord_anger = 0.3
+accord_cheer = 0.2

@@ -100,6 +100,13 @@ pub enum Opt {
     /// A war lever (item 471): 0 the call-up, 1 who pays (both -2..2), 2 the plan (`war::PLANS`),
     /// set in a war both copies are in.
     War(u8, i8),
+    /// A customs step (item 715): a duty on what the realm imports most, a bounty on what it
+    /// exports most, under a trade law both copies have, every other good let be.
+    Customs(i8),
+    /// A trade agreement signed over the realm's widest gap, with whoever would sign (item 716).
+    Accord,
+    /// An open door taken at a peace instead of reparations (item 716).
+    Door,
 }
 
 #[derive(Clone, Debug)]
@@ -233,7 +240,7 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
                 }
             }
         }
-        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake | Opt::Congress(_) | Opt::Drive(_) | Opt::War(..) => {}
+        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake | Opt::Congress(_) | Opt::Drive(_) | Opt::War(..) | Opt::Customs(_) | Opt::Accord | Opt::Door => {}
     }
     uses
 }
@@ -626,6 +633,56 @@ fn measure_world(base: &Sim, home: usize, start: i32, mode: Mode, mine: &[&(Stri
                     // The discount rate is tried where it can be moved, with a Central bank in
                     // force, and against a copy that has the Central bank too and leaves the rate
                     // at rest: the law's own effect is in both, so only the lever is measured.
+                    Opt::Accord if due => {
+                        let p = sim.regions[realm[0]].polity;
+                        let mut best: Option<(f64, usize, usize)> = None;
+                        for q in sim.neighbours_of(p) {
+                            let gain = sim.door_gain(p, q);
+                            for g in 0..crate::goods::N {
+                                let x = gain[0][g] + gain[1][g];
+                                if x > best.map_or(0.0, |b| b.0) && sim.accord_answer(q, p, sim.accord_goods(g, &gain), &gain, y) == 0 {
+                                    best = Some((x, q, g));
+                                }
+                            }
+                        }
+                        let Some((_, q, g)) = best else { continue };
+                        let with = window(&sim, y, HELD, &realm, &|s: &mut Sim| { s.player_accord(q, g, y); }, None);
+                        add(n, (with.0, 1), quiet.as_ref().unwrap(), 0);
+                    }
+                    Opt::Door if due && pending.is_none() => {
+                        // (a war the realm has just won, with the neighbour it would sell the most to)
+                        let p = sim.regions[realm[0]].polity;
+                        let sells = |q: usize| sim.door_gain(p, q)[0].iter().sum::<f64>();
+                        let Some(q) = sim.neighbours_of(p).into_iter().filter(|&q| sim.door_open(p, q)).max_by(|&a, &b| sells(a).partial_cmp(&sells(b)).unwrap()) else { continue };
+                        let mut base = sim.clone();
+                        if !base.declare_war(p, q, y) {
+                            continue;
+                        }
+                        let wi = base.wars_on.len() - 1;
+                        base.wars_on[wi].crisis = 0.0;
+                        base.wars_on[wi].score = 0.9;
+                        let sign = |s: &mut Sim, door: bool| s.settle(wi, Some(true), crate::war::Deal { humble: true, pay: !door, door, ..Default::default() }, y);
+                        let with = window(&base, y, HELD, &realm, &|s: &mut Sim| sign(s, true), None);
+                        let without = window(&base, y, HELD, &realm, &|s: &mut Sim| sign(s, false), None).0;
+                        add(n, (with.0, 1), &without, 1);
+                    }
+                    Opt::Customs(step) if due => {
+                        let (p, step) = (sim.regions[realm[0]].polity, *step);
+                        let x = &sim.polities[p].purse;
+                        let most = if step > 0 { &x.came } else { &x.went };
+                        let Some(g) = (0..crate::goods::N).filter(|&g| most[g] > 0.0).max_by(|&a, &b| most[a].partial_cmp(&most[b]).unwrap()) else { continue };
+                        let lawful = |sim: &mut Sim, on: i8| {
+                            let law = crate::laws::laws().iter().position(|l| l.trade == Some(if step > 0 { 1 } else { 3 })).expect("a trade law");
+                            let s = sim.seat.as_mut().unwrap();
+                            s.enacted.retain(|&l| crate::laws::laws()[l].trade.is_none());
+                            s.enacted.push(law);
+                            s.customs = [Some(0); crate::goods::N];
+                            s.customs[g] = Some(on);
+                        };
+                        let with = window(&sim, y, HELD, &realm, &|s: &mut Sim| lawful(s, step), None);
+                        let without = window(&sim, y, HELD, &realm, &|s: &mut Sim| lawful(s, 0), None).0;
+                        add(n, (with.0, 1), &without, 1);
+                    }
                     Opt::Lever(k, _) if due && levers(mode).get(*k).map_or(false, |d| d.name == crate::player::DISCOUNT) => {
                         let central = |sim: &mut Sim| {
                             let law = crate::laws::laws().iter().position(|l| l.bank == Some(2)).expect("a central bank law");
@@ -776,6 +833,21 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
             if let Some(k) = crate::war::order_plan(mode) {
                 out.push((format!("war plan: {} ({})", crate::war::PLANS[k as usize], mode.name()), mode, Opt::War(2, k as i8)));
             }
+        }
+    }
+    if crate::customs::on() {
+        for mode in [Mode::Tributary, cap] {
+            for step in [-2i8, 2] {
+                out.push((format!("customs: {} ({})", if step > 0 { "double duty on the largest import" } else { "double bounty on the largest export" }, mode.name()), mode, Opt::Customs(step)));
+            }
+        }
+    }
+    if crate::accords::on() {
+        for mode in [Mode::Tributary, cap, Mode::Communal, Mode::Directorate] {
+            out.push((format!("agreement: signed over the widest gap ({})", mode.name()), mode, Opt::Accord));
+        }
+        for mode in [Mode::Tributary, cap] {
+            out.push((format!("peace: an open door instead of reparations ({})", mode.name()), mode, Opt::Door));
         }
     }
     out.push(("back a cause abroad".into(), cap, Opt::Sponsor));

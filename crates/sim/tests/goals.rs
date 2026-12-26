@@ -28,10 +28,10 @@ fn seated(seed: u64, age: i32) -> Option<(Sim, usize, Vec<usize>)> {
     Some((sim, me, near))
 }
 
-const HUMBLE: Deal = Deal { humble: true, province: false, pay: false, subject: false, annex: false, regime: false, rights: false };
-const PAY: Deal = Deal { pay: true, province: false, humble: false, subject: false, annex: false, regime: false, rights: false };
-const SUBJECT: Deal = Deal { subject: true, province: false, humble: false, pay: false, annex: false, regime: false, rights: false };
-const ANNEX: Deal = Deal { annex: true, province: false, humble: false, pay: false, subject: false, regime: false, rights: false };
+const HUMBLE: Deal = Deal { humble: true, province: false, pay: false, subject: false, annex: false, regime: false, rights: false, door: false };
+const PAY: Deal = Deal { pay: true, province: false, humble: false, subject: false, annex: false, regime: false, rights: false, door: false };
+const SUBJECT: Deal = Deal { subject: true, province: false, humble: false, pay: false, annex: false, regime: false, rights: false, door: false };
+const ANNEX: Deal = Deal { annex: true, province: false, humble: false, pay: false, subject: false, regime: false, rights: false, door: false };
 
 #[test]
 fn a_goal_is_counted_against_a_name_the_day_it_is_named_and_once() {
@@ -299,7 +299,7 @@ fn an_intervention_takes_nothing_in_place_of_the_order() {
     assert!(seen >= 3, "only {seen} interventions");
 }
 
-const RIGHTS: Deal = Deal { rights: true, humble: true, province: false, pay: false, subject: false, annex: false, regime: false };
+const RIGHTS: Deal = Deal { rights: true, humble: true, province: false, pay: false, subject: false, annex: false, regime: false, door: false };
 
 /// Item 311 (0.70): investment rights are a term of the peace table and a war goal, open to a
 /// realm whose capital looks abroad against one whose order suffers foreign capital; won, the
