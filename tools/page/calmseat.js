@@ -21,7 +21,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     const card = tag === 'but the seat is calm' ? CARD[0] : lead; // (a figure at its red mark is said first)
     await p.click('#begin'); await p.waitForTimeout(400);
     await p.evaluate(() => { const c = document.querySelector('#card'); if (!c.hidden) c.hidden = true; });
-    const meter = await p.evaluate(() => { const m = document.querySelector('.side').innerText.match(/Rupture risk\s*\n\s*(\w+)/); return m && m[1]; });
+    const meter = await p.evaluate(() => { const m = document.querySelector('.side').innerText.match(/Risk of a crisis\s*\n\s*(\w+)/); return m && m[1]; });
     return [CARD.indexOf(card), METER.indexOf(meter), card, meter];
   };
   for (const w of [11, 4469, 6963]) {
