@@ -645,7 +645,9 @@
     for (const [, , cx, cy, pad, draw] of q) upright(ctx, cx, cy, draw, pad);
   }
   function livingTowns(ctx) {
-    LIV.queue = []; LIV.pics = []; LIV.plan = []; LIV.reach = new Map();
+    LIV.queue = []; LIV.plan = [];
+    // (how far each town reaches is kept until the first town of a new drawing: on a projected map the names are lettered before the towns are stamped, and keep off the reach they had)
+    if (LIV.reachOld || !LIV.reach) { LIV.reach = new Map(); LIV.reachOld = false; }
     if (markCell() < TOWN_NEAR || !GR) return;
     const u = livUnit(), near = markCell() >= HOUSES_NEAR, works = markCell() >= BUILD_NEAR && !!F.lv, p = Math.max(1, Math.round(u / 2));
     const lay = builtPlan(near, works), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, fwd = FLIP ? -1 : 1;
@@ -679,8 +681,8 @@
           if (ruin) { c2.fillStyle = rgbs(SPAL.G, k * 0.6); c2.fillRect(lx, ly - Math.round(u / 2), Math.round(1.4 * u), Math.round(u / 2)); return; }
           c2.drawImage(pc, lx - pc.ax, ly - pc.ay);
         };
-        // each picture kept with where its ground lies, so a cart passing behind it can be covered
-        LIV.pics.push([cx, cy, mx, my, pc.width / 2, pc.height, one]);
+        // each picture kept with where it stands, so what passes behind it can be covered
+        picPut(cx, cy, picBox(pc, lx, ly), my, one);
         // (?bench: the ground as drawn: its near left corner on the screen, its width and depth)
         if (BENCH) LIV.plan.push([n, q[0], r, a, g[0], g[1], fwd * cx + lx, fwd * cy + ly, i]);
         builtPut(fwd * cy + my, cx, cy, 24 * u, () => { if (head) { LIV.drawn[0]++; if (seat) LIV.drawn[2]++; } if (q[0] === "works") LIV.drawn[3]++; one(ctx); }, "town");
@@ -692,26 +694,47 @@
       const [cell, kind, built, reg, done] = F.wk[n], cx = (cell % W + 0.5) * cw, cy = (((cell / W) | 0) + 0.5) * chh; if (!BENCH && !seen(cx, cy, 24 * u)) continue;
       const mine = !!(F.r[reg] && F.r[reg][14]), k = built ? 5 : Math.min(4, Math.floor((done || 0) * 5)), pic = workSprite(kind, k, mine, lay.spx, !!sun && livingDark(sun, cell) < -0.04), g = picGround(pic), my = ly + (g[0] - g[1]) / 4;
       const one = c2 => { c2.globalAlpha = built ? (mine ? 1 : 0.75) : 0.8; c2.drawImage(pic, lx - pic.ax, ly - pic.ay); c2.globalAlpha = 1; };
-      LIV.pics.push([cx, cy, lx + (g[0] + g[1]) / 2, my, pic.width / 2, pic.height, one]);
+      picPut(cx, cy, picBox(pic, lx, ly), my, one);
       if (BENCH) LIV.plan.push([-2, "sign", 0, 0, g[0], g[1], fwd * cx + lx, fwd * cy + ly, cell]);
       builtPut(fwd * cy + my, cx, cy, 24 * u, () => one(ctx), "sign");
     }
   }
-  // A cart is drawn on the layer over the map, so on its own it would show over a building it is
-  // behind (art slice 8's gap). After the carts, each town picture whose foot stands in front of
-  // a cart it overlaps is drawn again over it, so the cart passes behind the town, not over it.
-  function townsOver(ctx, cars) {
-    if (!LIV.pics || !LIV.pics.length || !cars.length) return;
-    const fwd = FLIP ? -1 : 1;
-    const hit = [];
-    for (const [cx, cy, hx, foot, hw, ht, draw] of LIV.pics) {
-      const fx = FLIP ? cx - hx : cx + hx, fy = FLIP ? cy - foot : cy + foot;
-      if (!cars.some(([sx, sy, w, h]) => (fy - sy) * fwd > 0 && Math.abs(fx - sx) < hw + w / 2 && Math.abs(fy - sy) < ht + h)) continue;
-      hit.push([fy * fwd, cx, cy, hw, draw]);
-    }
-    // (back to front, as the buildings themselves were drawn)
-    hit.sort((A, B) => A[0] - B[0]);
-    for (const [, cx, cy, hw, draw] of hit) upright(ctx, cx, cy, () => draw(ctx), 20 * hw);
+  // Carts, people, pickets, the houses of debate and the banners are drawn on the layers over the
+  // map, so on their own they would show over a building they stand behind (art slice 8's gap for
+  // the carts, item 733 for the rest). Thesis: one order for everything that stands, so all of it
+  // belongs in the buildings' own pass. Counter: the buildings are drawn when the map changes and
+  // the people twenty times a second, and one pass for both would draw every town at the people's
+  // pace. Synthesis: the pass stays, and keeps where each of its pictures stands. Whatever is
+  // drawn over it is sorted by its foot, and each picture that stands in front of something it
+  // overlaps is drawn again in its turn (with the pictures in front of that one, so a town never
+  // comes out of its own order).
+  // A box is as the copy is seen, from the foot's own tile: left, top, right, bottom.
+  const picBox = (pc, lx, ly) => [lx - pc.ax, ly - pc.ay, lx - pc.ax + pc.width, ly - pc.ay + pc.height];
+  const standing = (cx, cy, b, foot, draw) => { const k = FLIP ? -1 : 1; return { x0: k * cx + b[0], y0: k * cy + b[1], x1: k * cx + b[2], y1: k * cy + b[3], foot: k * cy + foot, draw }; };
+  // the pictures kept: one list for the upright copies of the world and one for the turned
+  // (`picSum` tells one drawing's pictures from another's: the movers are drawn anew when the map under them has changed, paused or not)
+  function picsNew() { LIV.pics = [[], []]; LIV.picSum = sel | 0; for (const l of LIV.pics) { l.has = new Set(); l.sq = new Map(); } LIV.reachOld = true; }
+  const PIC_SQ = 96;
+  function picSquares(q, f) { for (let x = Math.floor(q.x0 / PIC_SQ); x <= Math.floor(q.x1 / PIC_SQ); x++) for (let y = Math.floor(q.y0 / PIC_SQ); y <= Math.floor(q.y1 / PIC_SQ); y++) f(x * 100003 + y); }
+  // (`flat`: a mark that is laid on the map and not stood up on it. A seat's mark and a cause's are kept
+  // with a foot in front of everything: a town drawn again must not hide the news over it.)
+  const PIC_NEWS = 1e9;
+  function picPut(cx, cy, box, foot, draw, flat) {
+    const l = LIV.pics[FLIP ? 1 : 0], q = standing(cx, cy, box, foot, flat ? draw : c => upright(c, cx, cy, () => draw(c), 400)), key = [q.x0, q.y0, q.x1, q.y1, foot].join();
+    if (l.has.has(key)) return;   // (seen in two copies of the world, it is still one picture)
+    l.has.add(key); q.n = l.length; l.push(q); LIV.picSum = Math.imul(LIV.picSum ^ Math.round(q.x0 * 8), 16777619) ^ Math.round(q.foot * 8);
+    picSquares(q, k => { const a = l.sq.get(k); if (a) a.push(q); else l.sq.set(k, [q]); });
+  }
+  // `things` (from `standing`) drawn back to front, behind every picture that stands in front of them
+  function standDraw(ctx, things, what) {
+    if (BENCH) (LIV.stood = LIV.stood || {})[what] = [];
+    if (!things.length) return;
+    const l = LIV.pics && LIV.pics[FLIP ? 1 : 0], hit = new Set();
+    const cover = t => picSquares(t, k => { for (const q of l.sq.get(k) || []) if ((q.foot > t.foot || q.foot === t.foot && q.n > t.n) && !hit.has(q) && q.x0 < t.x1 && q.x1 > t.x0 && q.y0 < t.y1 && q.y1 > t.y0) hit.add(q); });
+    if (l && l.length) { things.forEach(cover); hit.forEach(cover); }   // (a set walked while it grows walks what is added)
+    const all = things.concat([...hit]).sort((A, B) => A.foot - B.foot || (A.n === undefined ? -1 : A.n) - (B.n === undefined ? -1 : B.n));
+    if (BENCH) LIV.stood[what] = all.map(q => [q.n === undefined ? q.what || what : "", q.foot, q.x0, q.y0, q.x1, q.y1]);
+    for (const q of all) q.draw(ctx);
   }
   // a town's works of one kind as one block, a wall course taller for each mark more (three at most)
   function shopPic(kind, p, mode, night, count) {
@@ -753,7 +776,7 @@
       const b = Math.max(1.5, cw / 4), pips = cw >= PIPS_NEAR, st = Math.max(2, Math.round(b * 0.6)) + 3, pw = Math.max(1, Math.round(b / 2)), wide = Math.max(3 * b, pips ? 5 * st : 0);
       for (const [i] of LIV.armies) { const off = armyOff(i, pw, wide); put(i, -off - 2, -5 * b - 2, -off + wide + pw, 0); }
     }
-    if (debatesOn()) for (const b of F.bl) { const i = debateTown(b[0]), cy = (townUp(i) + 2) * u; put(i, -4 * u, -cy - 2.6 * u, 4 * u, -cy + 2.5 * u); }
+    if (debatesOn()) for (const b of F.bl) { const i = debateTown(b[0]), cy = houseUp(i); put(i, -4 * u, -cy - 2.6 * u, 4 * u, -cy + 2.5 * u); }
     if (picketsOn()) F.r.forEach((_, r) => { const n = picketCount(r); if (!n) return; const i = picketTown(r); if (i >= 0) { const y0 = (townDown(i) + 0.5) * u; put(i, -n * u, y0 - 2.6 * u, n * u + u, y0 + 2 * u); } });
     return out;
   }
@@ -764,10 +787,11 @@
     // the pole stands left of the tile as the copy is seen, and left of a town drawn there, so
     // the seat's mark and its town stay clear
     const q = Math.max(2, Math.round(b * 0.6)), st = q + 3, pw = Math.max(1, Math.round(b / 2));
+    const banners = [];
     for (const [i, m, p] of LIV.armies) {
-      const off = armyOff(i, pw, Math.max(3 * b, pips ? 5 * st : 0));
+      const wide = Math.max(3 * b, pips ? 5 * st : 0), off = armyOff(i, pw, wide);
       const x = i % W, y = (i / W) | 0, col = MODE_COL[polMode(p)] || C("fg");
-      upright(ctx, Math.round((x + 0.5) * cw + (FLIP ? off : -off)), Math.round(y * chh + chh / 2), () => {
+      const X0 = Math.round((x + 0.5) * cw + (FLIP ? off : -off)), Y0 = Math.round(y * chh + chh / 2), draw = ctx => {
         LIV.drawn[1]++;
         const ph = Math.round(5 * b), fw = Math.round(3 * b), fh = Math.round(2 * b);
         ctx.fillStyle = "#1d2021"; ctx.fillRect(-1, -ph - 1, pw + 2, ph + 2); ctx.fillRect(-1, -ph - 1, pw + fw + 2, fh + 2);
@@ -781,8 +805,11 @@
           ctx.fillStyle = "#1d2021"; ctx.fillRect(px - 1, py - 1, q + 2, q + 2);
           ctx.fillStyle = col; ctx.fillRect(px, py, q, q);
         }
-      }, 40 + 8 * b);
+      };
+      banners.push([X0, Y0, [-2, -5 * b - pw - 3, wide + pw + 1, 2], 0, draw]);
     }
+    standDraw(ctx, banners.map(([x, y, box, foot, draw]) => standing(x, y, box, foot, c => upright(c, x, y, () => draw(c), 40 + 8 * b))), "banner");
+    for (const q of banners) picPut(...q);   // (and what passes behind a banner passes behind it too)
   }
   // ?bench: what the living map holds, for tools/page/living.js
   if (BENCH) BENCH.worksPx = () => LIV.worksPx || null;
@@ -792,6 +819,8 @@
   if (BENCH) BENCH.townRows = sizes => townPlan(sizes.map(g => ({ g })), 10, 28, 7).map(x => x.slice(1));
   if (BENCH) BENCH.builtLeft = () => { const l = LIV.lay; if (!l) return null; let got = 0; LIV.towns.forEach((t, n) => { if (!l.towns[n]) return; got += l.towns[n].length; }); return { taken: l.taken, towns: got, land: l.land.length, moved: l.land.filter(x => x[5]).length, passed: l.passed }; };
   if (BENCH) BENCH.builtPass = () => { drawMap(); return (LIV.passed || []).slice(); };
+  // (?bench: what was last drawn over the map with the pictures drawn again among it, in order: [what it is, nothing for a picture, foot, box], and every picture kept)
+  if (BENCH) BENCH.stood = () => ({ drawn: LIV.stood || {}, pics: (LIV.pics || []).map(l => l.map(q => [q.foot, q.x0, q.y0, q.x1, q.y1])) });
   if (BENCH) BENCH.townStep = () => [TOWN_LANE, TOWN_ROW, livUnit()];
   if (BENCH) BENCH.townPlan = () => { drawMap(); return (LIV.plan || []).slice(); };
   if (BENCH) BENCH.living = () => {
@@ -1197,7 +1226,7 @@
       const cx = (i % W + 0.5) * cw, cy = (((i / W) | 0) + 0.5) * chh; if (!BENCH && !seen(cx, cy, 16 * u)) continue;
       const night = livingDark(sun, i) < -0.04, c = sprite(kind, p, mode, night), g = picGround(c);
       const one = c2 => c2.drawImage(c, lx - c.ax, ly - c.ay), my = ly + (g[0] - g[1]) / 4;
-      LIV.pics.push([cx, cy, lx + (g[0] + g[1]) / 2, my, c.width / 2, c.height, one]);
+      picPut(cx, cy, picBox(c, lx, ly), my, one);
       if (BENCH) LIV.plan.push([-1, "land", 0, 0, g[0], g[1], fwd * cx + lx, fwd * cy + ly, i]);
       builtPut(fwd * cy + my, cx, cy, 16 * u, () => { LIV.drawn[3]++; one(ctx); }, "land");
     }
@@ -1370,10 +1399,11 @@
   }
   const wetAt = (x, y) => { const i = Math.min(H - 1, Math.max(0, y | 0)) * W + ((((x | 0) % W) + W) % W); return !!GR && GR.h8[i] <= 0 && !GR.lake[i]; };
   // drawn on the sparks' canvas, which is drawn again a frame at a time: the map beneath is not
-  function tradeCaravans(ctx) {
+  // (the carts, the people, the pickets and the houses of debate each add themselves to `out`, and `livingMovers` draws them)
+  function tradeCaravans(out) {
     if (!tradeCarsOn()) return;
     const cars = tradeCars(); if (!cars.length) return;
-    const tier = moverTier(), u = livUnit(), p = Math.max(1, Math.round(u / 4)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, drawnCars = [];
+    const tier = moverTier(), u = livUnit(), p = Math.max(1, Math.round(u / 4)), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null;
     const g1 = Math.max(2, Math.round(cw / 4)), q = Math.max(1, Math.round(cw / 7)), lamp = "rgb(" + LIT.join(",") + ")";
     for (const [way, g, fwd, ph, kind, pace, , file] of cars) {
       let s = (TRADE.t * pace / way.len + ph) % 1; if (fwd) s = 1 - s;   // (each way runs from the second seat to the first)
@@ -1386,7 +1416,8 @@
         // a file behind the leader, each a grain (far) or a small wagon (nearer), on the road's own line
         const n = kind === 2 ? 1 : Math.max(1, Math.min(FILE_MOST, file || 1)), gap = (tier ? 3 * q + 1 : g1 + 1) / cw;
         for (let k = 0; k < n; k++) {
-          const [fx0, fy] = wayAt(way, d - dir * k * gap), fx = Math.round((((fx0 % W) + W) % W) * cw), py = Math.round(fy * chh);
+          const [fx0, fy] = wayAt(way, d - dir * k * gap), fx = Math.round((((fx0 % W) + W) % W) * cw), py = Math.round(fy * chh), g2 = tier ? 2 * q + 1 : g1;
+          out.push(standing(fx, py, [-g2, -g2, g2, g2], 0, ctx => {
           if (!tier) {
             ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(fx - (g1 >> 1), py - (g1 >> 1) + 1, g1, g1);
             ctx.fillStyle = night && !k ? lamp : kind === 2 ? C("fg") : col; ctx.fillRect(fx - (g1 >> 1), py - (g1 >> 1), g1, g1);
@@ -1402,6 +1433,7 @@
             ctx.fillStyle = night ? rgbs(hex(col), 0.5) : kind === 1 && !k ? "rgb(" + SPAL.K.join(",") + ")" : col; ctx.fillRect(fx - q, py - q, 2 * q, q);   // the load (a train's engine leads)
             if (night && !k) { ctx.fillStyle = lamp; ctx.fillRect(fx, py - q, 1, 1); }
           }
+          }));
         }
         continue;
       }
@@ -1411,15 +1443,14 @@
       const ddx = wdx * dir, ddy = wdy * dir, end = Math.abs(ddy) > Math.abs(ddx) * 1.2;
       const east = end ? ddy >= 0 : ddx >= 0, turn = east === FLIP;
       const c = carSprite(kind, p, col, night, end);
-      drawnCars.push([Math.round(sx), Math.round(sy), c.width, c.height]);
-      upright(ctx, Math.round(sx), Math.round(sy), () => {
+      const X0 = Math.round(sx), Y0 = Math.round(sy), half = Math.round(c.width / 2);
+      out.push(standing(X0, Y0, [-half, p - c.ay, half + 1, p - c.ay + c.height], 0, ctx => upright(ctx, X0, Y0, () => {
         if (kind === 2) { const L = Math.hypot(ddx * cw, ddy * chh) || 1; ctx.fillStyle = "rgba(255,255,255,0.3)"; for (let w = 1; w <= 4; w++) ctx.fillRect(Math.round(-ddx * cw / L * (c.width / 2 + w * 2 * p)) * (FLIP ? -1 : 1), Math.round(-ddy * chh / L * (c.width / 2 + w * 2 * p)) * (FLIP ? -1 : 1), p, p); }
         else { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-Math.round(c.width / 2) + p, p, c.width - p, p); }
         if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.ay + p);
         if (night) { ctx.fillStyle = lamp; ctx.fillRect(Math.round(c.width / 2) - p, -p, p, p); }
-      }, 24);
+      }, 24)));
     }
-    townsOver(ctx, drawnCars);
   }
   // the clock of the caravans: it runs while the game's clock runs, and holds still when paused
   function tradeTick(ms) { if (timer && !document.hidden && !still) TRADE.t += Math.min(0.2, ms / 1000) * CAR_SPEED[speed - 1]; }
@@ -1493,7 +1524,7 @@
     WAY.sprites.set(key, c); return c;
   }
   const walkersOn = () => LOOP && started && !!GR && !!F && GL === "terrain" && !chartOn() && !!SL[2] && cw >= ROADS_NEAR && movesPull().length > 0;
-  function livingWalkers(ctx) {
+  function livingWalkers(out) {
     if (!walkersOn()) return;
     const ws = moveWalkers(); if (!ws.length) return;
     const tier = moverTier(), sun = nightOn() && NIGHT.phase !== null ? sunDir() : null, step = Math.floor(TRADE.t * 3) % 2;
@@ -1507,8 +1538,10 @@
       // over open water they are a boat's load, not people standing on the sea
       if (wetAt(x, y)) {
         const b = tier ? q : g1;
-        ctx.fillStyle = INKS; ctx.fillRect(X0 - 2 * b, Y0, 4 * b, b);
-        ctx.fillStyle = night ? rgbs(hex(col), 0.5) : col; ctx.fillRect(X0 - b, Y0 - b, 2 * b, b);
+        out.push(standing(X0, Y0, [-2 * b, -b, 2 * b, b], 0, ctx => {
+          ctx.fillStyle = INKS; ctx.fillRect(X0 - 2 * b, Y0, 4 * b, b);
+          ctx.fillStyle = night ? rgbs(hex(col), 0.5) : col; ctx.fillRect(X0 - b, Y0 - b, 2 * b, b);
+        }));
         continue;
       }
       if (tier < 2) {
@@ -1518,14 +1551,16 @@
           const ox = Math.round((ghash(k * 31 + 5, (ph * 1000) | 0) - 0.5) * (tier ? 5 * q : 3 * g1)), oy = Math.round((ghash(k * 17 + 3, (ph * 977) | 0) - 0.5) * (tier ? 3 * q : 2 * g1));
           // (each figure of a knot keeps its own step, a pixel's bob on the caravans' clock, so a crowd walks and does not slide)
           const bob = tier && (Math.floor(TRADE.t * 3 + k * 0.37 + ph * 7) & 1) ? 1 : 0;
-          ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(X0 + ox, Y0 + oy - h + 1, w + 1, h);
-          ctx.fillStyle = night ? rgbs(hex(col), 0.5) : col; ctx.fillRect(X0 + ox, Y0 + oy - h - bob, w, h);
+          out.push(standing(X0 + ox, Y0 + oy, [-w, -h - 1, w + 1, h + 1], 0, ctx => {
+            ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(X0 + ox, Y0 + oy - h + 1, w + 1, h);
+            ctx.fillStyle = night ? rgbs(hex(col), 0.5) : col; ctx.fillRect(X0 + ox, Y0 + oy - h - bob, w, h);
+          }));
         }
         continue;
       }
       const east = wdx * (back ? -1 : 1) >= 0, turn = east === FLIP;
-      const c = walkSprite(step, p, col, night);
-      upright(ctx, X0, Y0, () => { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-Math.round(c.width / 2) + 1, 0, c.width - 1, 1); if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -Math.round(c.width / 2), -c.height + 1); }, 24);
+      const c = walkSprite(step, p, col, night), half = Math.round(c.width / 2);
+      out.push(standing(X0, Y0, [-half, 1 - c.height, half + 1, 1], 0, ctx => upright(ctx, X0, Y0, () => { ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-Math.round(c.width / 2) + 1, 0, c.width - 1, 1); if (turn) ctx.scale(-1, 1); ctx.drawImage(c, -half, -c.height + 1); }, 24)));
     }
   }
   // who came and went last year, by reason: [came, went, came by reason, went by reason]
@@ -1678,15 +1713,15 @@
     for (const [i, , , isSeat] of LIV.towns) if (world.region[i] === r) { if (!isSeat) return i; if (seat < 0) seat = i; }
     return seat;
   }
-  function livingPickets(ctx) {
+  function livingPickets(out) {
     if (!picketsOn()) return;
     const u = livUnit(), step = Math.floor(TRADE.t * 2), risen = new Set((F.cz || []).filter(c => c[2] === 2).map(c => c[0]));
     F.r.forEach((s, r) => {
       const n = picketCount(r), i = n ? picketTown(r) : -1; if (i < 0) return;
       const flag = risen.has(r), col = C(flag ? "red" : "orange");
-      upright(ctx, Math.round((i % W + 0.5) * cw), Math.round((((i / W) | 0) + 0.5) * chh), () => {
+      const X0 = Math.round((i % W + 0.5) * cw), Y0 = Math.round((((i / W) | 0) + 0.5) * chh), x0 = -Math.round(n * u * 0.9), y0 = Math.round((townDown(i) + 0.5) * u);
+      out.push(standing(X0, Y0, [x0 - 1, y0 - Math.round(2.5 * u) - 2, x0 + Math.round(n * 1.8 * u) + 2 * u, y0 + 2 * u + 1], y0 + 2 * u, ctx => upright(ctx, X0, Y0, () => {
         PICKETS.drawn++;
-        const x0 = -Math.round(n * u * 0.9), y0 = Math.round((townDown(i) + 0.5) * u);
         for (let f = 0; f < n; f++) {
           const fx = x0 + Math.round(f * 1.8 * u), up = (f + step) % 2 ? 0 : -Math.max(1, Math.round(u / 2));
           ctx.fillStyle = INKS; ctx.fillRect(fx - 1, y0 - 1, u + 2, 2 * u + 2);
@@ -1698,7 +1733,7 @@
           ctx.fillStyle = INKS; ctx.fillRect(fx - 1 + (flag ? u : 0), sy - 1, 2 * u + 2, u + 2);
           ctx.fillStyle = col; ctx.fillRect(fx + (flag ? u : 0), sy, 2 * u, u);
         }
-      }, 40 + 20 * u);
+      }, 40 + 20 * u)));
     });
   }
   // The debates at the seat (item 63). Thesis: a bill on a realm's table is fought over, and the
@@ -1720,16 +1755,18 @@
     for (const [i, , , isSeat] of LIV.towns) if (isSeat && world.region[i] === r) return i;
     const [x, y] = world.regions[r].cap; return y * W + x;
   }
-  function livingDebates(ctx) {
+  // how far over its tile the house's floor stands: clear of its town, and near, clear of the seat's own mark over the town
+  const houseUp = i => Math.round(townUp(i) * livUnit() + Math.max(2 * livUnit(), markCell() >= HOUSES_NEAR ? 1.1 * (LIV.seatFs || 0) + 2.4 * livUnit() + 2 : 0));
+  function livingDebates(out) {
     if (!debatesOn()) return;
     const u = livUnit(), step = Math.floor(TRADE.t * 2), aye = C("aqua"), no = C("red"), gold = C("yellow");
     for (const b of F.bl) {
       const i = debateTown(b[0]), ayes = debateAyes(b), side = Math.abs(b[2]) < DEBATE_STALL ? 0 : Math.sign(b[2]);
-      upright(ctx, Math.round((i % W + 0.5) * cw), Math.round((((i / W) | 0) + 0.5) * chh), () => {
+      // the house: an arc of benches over the town, the bill's friends on the left as a
+      // chamber is drawn, the floor between them
+      const X0 = Math.round((i % W + 0.5) * cw), Y0 = Math.round((((i / W) | 0) + 0.5) * chh), cy = -houseUp(i), rx = 3.4 * u, ry = 2 * u;
+      out.push(standing(X0, Y0, [-4 * u - 1, cy - Math.round(2.6 * u) - 1, 4 * u + 1, cy + Math.round(2.4 * u) + 1], cy + 2 * u, ctx => upright(ctx, X0, Y0, () => {
         DEBATES.drawn++;
-        // the house: an arc of benches over the town, the bill's friends on the left as a
-        // chamber is drawn, the floor between them
-        const cy = -Math.round((townUp(i) + 2) * u), rx = 3.4 * u, ry = 2 * u;
         for (let f = 0; f < DEBATE_BENCHES; f++) {
           const a = Math.PI * (1 - f / (DEBATE_BENCHES - 1)), fx = Math.round(Math.cos(a) * rx - u / 2), forIt = f < ayes;
           const up = side !== 0 && (side > 0) === forIt && (f + step) % 2 ? -Math.max(1, Math.round(u / 2)) : 0, fy = Math.round(cy - Math.sin(a) * ry) + up;
@@ -1743,8 +1780,14 @@
           ctx.fillStyle = gold; ctx.fillRect(sx, sy + Math.round(u * 0.6), u, Math.round(1.4 * u));
           ctx.fillStyle = rgbs(WALL, 1); ctx.fillRect(sx, sy, u, Math.round(u * 0.6));
         }
-      }, 40 + 20 * u);
+      }, 40 + 20 * u)));
     }
+  }
+  // everything that moves on the land, in one order with what is built on it (item 733)
+  function livingMovers(ctx) {
+    const out = [];
+    for (const [what, add] of [["cart", tradeCaravans], ["walker", livingWalkers], ["picket", livingPickets], ["house", livingDebates]]) { const n = out.length; add(out); if (BENCH) for (let k = n; k < out.length; k++) out[k].what = what; }
+    standDraw(ctx, out, "mover");
   }
   // what is on a seat's table, for the map's tooltip
   function debateLine(r) {

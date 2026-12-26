@@ -208,13 +208,21 @@
       if (MREC.bare) return;
       const fs = Math.max(8, Math.min(chh, cw0 * 1.5 * 1.8) * 0.95);
       ctx.font = "600 " + fs + "px " + C("mono");
+      // each realm's strength in arms, at its seat or its fronts (the living map, 0.101.0), before the
+      // marks: a building drawn again in front of a banner is still under the seat's own mark
+      if (LOOP && started && !wire && SL[3]) livingArmies(ctx);
+      const seatFont = ctx.font; LIV.seatFs = fs;
       if (SL[3]) world.regions.forEach((g, r) => {
         const [x, y] = g.cap, seatHere = F.seat && F.seat.region === r;
         if (!seen(x * cw, y * chh, 24)) return;
         // near enough that the seat's own town is drawn in its tile, the mark stands over the town
         // (over as the copy is seen: a turned copy's top is its bottom)
         const over = LOOP && started && markCell() >= HOUSES_NEAR, up = over ? townUp(y * W + x) * livUnit() + fs * 0.6 : 0, my = (y + 0.5) * chh + (FLIP ? up : -up);
-        if (over) { ctx.fillStyle = C("deep"); upright(ctx, x * cw + cw / 2, my, () => ctx.fillRect(-fs / 2 - 1, -fs / 2 - 1, fs + 2, fs + 2)); }
+        if (over) {
+          ctx.fillStyle = C("deep"); upright(ctx, x * cw + cw / 2, my, () => ctx.fillRect(-fs / 2 - 1, -fs / 2 - 1, fs + 2, fs + 2));
+          const ink = seatHere ? C("orange") : r === sel ? S("sel") : C("fg"), half = fs / 2 + 1;
+          picPut(x * cw + cw / 2, my, [-half, -half, half, half], PIC_NEWS, c => { c.save(); c.fillStyle = C("deep"); c.fillRect(-half, -half, fs + 2, fs + 2); c.font = seatFont; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = ink; c.fillText(seatHere ? "♛" : "◆", 0, 1); c.restore(); });
+        }
         else if (started) { ctx.fillStyle = C("deep"); ctx.fillRect(x * cw - 1, y * chh, cw + 2, chh); }
         ctx.fillStyle = seatHere ? C("orange") : r === sel ? S("sel") : C("fg");
         // (item 505: before a game, seen from far off, every region's seat at full ink is white
@@ -224,13 +232,12 @@
         ctx.globalAlpha = 1;
       });
       if (started && !wire && SL[1]) workMarks(ctx);
-      // each realm's strength in arms, at its seat or its fronts (the living map, 0.101.0)
-      if (LOOP && started && !wire && SL[3]) livingArmies(ctx);
       if (started) causeMarks(ctx, wire && overlay === "causes");
     };
     // (item 894: on a projected map the towns, the works and these marks are lists the card stamps, 36-stamps.js, and
     // the lamps of the dark side a sheet it reads. A chart keeps its marks among its lines.)
     const card = rec && stampsOn();
+    picsNew();
     // every copy of the world the box shows (one, on a flat map)
     forCopies(ctx, bw, bh, () => {
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -600,10 +607,15 @@
     if (SL[4]) for (const [r, kind, rung, from, str, face] of cz) {
       if (!full && rung === 0 && !F.r[r][14]) continue;      // off the chart, other realms' petitions are not news
       const k = seen[r] = (seen[r] || 0) + 1, [cx, cy] = at(r), px = cx + (full ? 0 : cw * 1.6) + (k - 1) * 9, py = cy - (full ? 0 : chh * 0.9), rad = (full ? 3.5 : 2.6) + 3 * str, col = C(RUNG_COL[rung]);
-      ctx.globalAlpha = 1; ctx.fillStyle = rung === 2 ? col : C("deep"); ctx.strokeStyle = col; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(px, py - rad); ctx.lineTo(px + rad, py); ctx.lineTo(px, py + rad); ctx.lineTo(px - rad, py); ctx.closePath(); ctx.fill(); ctx.stroke();
-      if (face === 1) { ctx.fillStyle = C("purple"); ctx.fillRect(px - 1.2, py - 1.2, 2.4, 2.4); }
-      else if (face === 2) { ctx.fillStyle = C("aqua"); ctx.fillRect(px - 1.2, py - 1.2, 2.4, 2.4); }
+      const one = c => {
+        c.globalAlpha = 1; c.fillStyle = rung === 2 ? col : C("deep"); c.strokeStyle = col; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(px, py - rad); c.lineTo(px + rad, py); c.lineTo(px, py + rad); c.lineTo(px - rad, py); c.closePath(); c.fill(); c.stroke();
+        if (face === 1) { c.fillStyle = C("purple"); c.fillRect(px - 1.2, py - 1.2, 2.4, 2.4); }
+        else if (face === 2) { c.fillStyle = C("aqua"); c.fillRect(px - 1.2, py - 1.2, 2.4, 2.4); }
+      };
+      one(ctx);
+      const hx = (px - cx) * (FLIP ? -1 : 1), hy = (py - cy) * (FLIP ? -1 : 1), hr = rad + 1;
+      if (LOOP && started && !full) picPut(cx, cy, [hx - hr, hy - hr, hx + hr, hy + hr], PIC_NEWS, one, true);
     }
     ctx.globalAlpha = 1;
   }
@@ -1073,7 +1085,7 @@
     // (item 843: the same holds with no caravan at all. An empty layer was painted, and on a projected
     // map sent to the card, twenty times a second. And while a projected map is being turned the
     // layer waits: it is drawn for the new angle when the turn rests.)
-    const hold = !fighting && !sparks.length ? [pjOn() ? (rec ? "card" : "") + (PJ.rest ? "turning" + (rec && stampFar() ? STAMP.at : "") : PJ.lon0 + ":" + PJ.lat0 + ":" + PJ.S) : "", cars, TRADE.t, TRADE.g, SL[2], vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, MOVES.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), (F.bl || []).map(b => b.slice(0, 4).join(":")).join(","), FLOAT.key, Math.min(FLOAT_RISE, TRADE.t - FLOAT.t0) >= FLOAT_RISE, SL.join("")].join("|") : "";
+    const hold = !fighting && !sparks.length ? [pjOn() ? (rec ? "card" : "") + (PJ.rest ? "turning" + (rec && stampFar() ? STAMP.at : "") : PJ.lon0 + ":" + PJ.lat0 + ":" + PJ.S) : "", cars, LIV.picSum, TRADE.t, TRADE.g, SL[2], vx, vy, zoom, bw, bh, dpr, theme, TRADE.key, MOVES.key, overlay, NIGHT.phase, F.r.map(s => s[18] || 0).join(","), (F.cz || []).filter(c => c[2] === 2).map(c => c[0]).join(","), (F.bl || []).map(b => b.slice(0, 4).join(":")).join(","), FLOAT.key, Math.min(FLOAT_RISE, TRADE.t - FLOAT.t0) >= FLOAT_RISE, SL.join("")].join("|") : "";
     if (hold && hold === sparkStill) return;
     sparkStill = hold;
     if (pjOn() && !rec) { PJ.dirty |= 8; pjStamp(3); }
@@ -1082,7 +1094,7 @@
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.clearRect(0, 0, bw, bh);
     }
     // the caravans (item 91), the walkers (item 418), the picket lines and the debates at the seats (item 63), under the fronts' smoke
-    TRADE.drawn = 0; TRADE.flow = 0; TRADE.at = []; PICKETS.drawn = 0; DEBATES.drawn = 0; FLOAT.drawn = 0; MOVES.drawn = 0; if (cars) over(c => { tradeFlow(c); tradeCaravans(c); livingWalkers(c); livingPickets(c); livingDebates(c); livingFloats(c); });
+    TRADE.drawn = 0; TRADE.flow = 0; TRADE.at = []; PICKETS.drawn = 0; DEBATES.drawn = 0; FLOAT.drawn = 0; MOVES.drawn = 0; if (cars) over(c => { tradeFlow(c); livingMovers(c); livingFloats(c); });
     if (!fighting && !sparks.length) { if (rec) stampList(draws); return; }
     // each front: the cells on one side of the border flare in that side's colour
     F.wars.forEach(w => w.fronts.forEach(([ra, rb]) => {
