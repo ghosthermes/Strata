@@ -426,7 +426,7 @@
     // both "remembered as the Quiet Years")
     const fallen = F.seat && F.seat.over && F.seat.reigns[F.seat.reigns.length - 1] === r;
     const name = fallen ? "the Fallen" : wars >= 2 && b[0] > a[0] ? "the Conqueror" : wars >= 2 ? "the Warlike" : built >= 5 ? "the Builder" : laws >= 3 ? "the Lawgiver" : b[3] >= 0.5 ? "the Hungry Years" : lean ? "the Lean Years" : b[4] >= 0.5 ? "the Angry Years" : b[2] > a[2] * 1.5 && b[3] < 0.3 ? "the Years of Plenty" : years < 10 ? "the Brief" : b[0] < a[0] ? "the Shrinking" : b[4] >= 0.4 ? "the Restless Years" : years >= 40 ? "the Long Peace" : "the Quiet Years";
-    const rows = [["Years", years], ["Regions", ch(a[0], b[0], int)], ["People", ch(a[1], b[1], int)], ["Tools a head", ch(a[2], b[2], x => x.toFixed(1))], ["Want", ch(a[3], b[3], pct)], ["Unrest", ch(a[4], b[4], pct)], ["Best line", int(peak)], ["Works finished", built], ["Laws enacted", laws], ["Wars declared", wars], ["Treasury paid out", int(spent)], ["Aims reached", aims + " of 3"], ["Blows taken", blows], ["The rulers' account", int(account)], ["The toll on the ruled", "−" + int(toll)], [tt("legacy", "Legacy") + " of this reign", "<b>" + signed(account - toll) + "</b>"]];
+    const rows = [["Years", years], ["Regions", ch(a[0], b[0], int)], ["People", ch(a[1], b[1], int)], ["Tools a head", ch(a[2], b[2], x => x.toFixed(1))], ["Want", ch(a[3], b[3], pct)], ["Unrest", ch(a[4], b[4], pct)], ["Best goal number", int(peak)], ["Works finished", built], ["Laws enacted", laws], ["Wars declared", wars], ["Treasury paid out", int(spent)], ["Aims reached", aims + " of 3"], ["Blows taken", blows], ["The rulers' account", int(account)], ["The toll on the ruled", "−" + int(toll)], [tt("legacy", "Legacy") + " of this reign", "<b>" + signed(account - toll) + "</b>"]];
     return { head: who + ", year " + from + (to < 0 ? " to now" : " to " + to), name, rows, fresh: false };
   }
   function reignSum(r) {
@@ -559,10 +559,10 @@
     return '<div class="fore">' + row.map((f, j) => {
       if (!f || !b) return "<span><i>…</i><i></i></span>";
       if (f.fell >= f.rolls) return '<span><i class="bad">order falls</i><i class="bad">' + f.fell + " in " + f.rolls + "</i></span>";
-      if (j === cur) return "<span><i>as now</i>" + (falls(f) || "<i>line " + Math.round(f.line) + "</i>") + "</span>";
-      if (b.fell >= b.rolls) return '<span><i class="good">order holds</i>' + (falls(f) || "<i>line " + Math.round(f.line) + "</i>") + "</span>";
+      if (j === cur) return "<span><i>as now</i>" + (falls(f) || "<i>goal " + Math.round(f.line) + "</i>") + "</span>";
+      if (b.fell >= b.rolls) return '<span><i class="good">order holds</i>' + (falls(f) || "<i>goal " + Math.round(f.line) + "</i>") + "</span>";
       const dl = Math.round(100 * (f.line - b.line) / Math.max(1e-6, Math.abs(b.line))), du = Math.round(100 * (f.unrest - b.unrest));
-      return "<span>" + (dl ? '<i class="' + (dl > 0 ? "good" : "bad") + '">line ' + sgn(dl) + "%</i>" : "<i>line same</i>") + (falls(f) || (du ? '<i class="' + (du < 0 ? "good" : "bad") + '">unrest ' + sgn(du) + "</i>" : "<i>unrest same</i>")) + "</span>";
+      return "<span>" + (dl ? '<i class="' + (dl > 0 ? "good" : "bad") + '">goal ' + sgn(dl) + "%</i>" : "<i>goal same</i>") + (falls(f) || (du ? '<i class="' + (du < 0 ? "good" : "bad") + '">unrest ' + sgn(du) + "</i>" : "<i>unrest same</i>")) + "</span>";
     }).join("") + "</div>";
   }
   // The books: what came in, what went out, and what is already promised.

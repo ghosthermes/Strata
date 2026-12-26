@@ -14,11 +14,11 @@ text = The lords take tribute in grain and labour from people who mostly feed th
 
 [capital]
 voice = Engine
-text = Capital owns the works and hires everyone else. The line climbs fastest of all: hold wages down, pour the profit into tools. But what the works turn out, low wages cannot buy back, and the unsold pile ends in a crash. Play the squeeze and try to ride each crash, or buy your peace with wages, unions and reform, and grow slower and last longer. This is the hardest seat to keep: even governed well, capital falls sooner than any other order.
+text = Capital owns the works and hires everyone else. Your goal number climbs fastest of all: hold wages down, pour the profit into tools. But what the works turn out, low wages cannot buy back, and the unsold pile ends in a crash. Play the squeeze and try to ride each crash, or buy your peace with wages, unions and reform, and grow slower and last longer. This is the hardest seat to keep: even governed well, capital falls sooner than any other order.
 
 [councils]
 voice = Engine
-text = The councils have no owners over them. Your line is free time and things of use, not profit. You are rich in organisation and poor in arms, surrounded by rulers who want you to fail. Play it for plenty and for defence, keep the delegates honest, and decide whether the revolution stops at your border.
+text = The councils have no owners over them. Your goal is free time and things of use. You are rich in organisation and poor in arms, surrounded by rulers who want you to fail. Play it for plenty and for defence, keep the delegates honest, and decide whether the revolution stops at your border.
 
 [directorate]
 voice = Engine

@@ -30,7 +30,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('the map key opens all five orders', ['order-tributary', 'order-capitalist', 'order-communal', 'the directorate', 'order-collapsed'].every(k => key.includes(k)), key);
   await p.hover('#card .chip .tt'); await p.waitForSelector('.tip', { timeout: 3000 }).catch(() => {});
   const tip = await p.$eval('.tip', x => x.textContent).catch(() => '');
-  check('an order chip opens a tooltip that says who takes the surplus', /line counts/.test(tip), tip.slice(0, 120));
+  check('an order chip opens a tooltip that says who takes the surplus', /goal number counts|goal number is/.test(tip), tip.slice(0, 120));
   await p.keyboard.press('Escape');
   const feeds = await p.$$eval('#card .feeds li', xs => xs.map(x => x.textContent));
   check('the contradictions are a list, each with its share of the limit (' + feeds.length + ')', feeds.length >= 2 && feeds.every(t => /\d+%\s*$/.test(t)) && /its limit/.test(await p.$eval('#card .order', x => x.textContent)), feeds);

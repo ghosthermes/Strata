@@ -109,9 +109,10 @@ text = Past 1.25 times its usual gap a class is split. It gains organisation mor
 
 [line]
 voice = Engine
-title = Your line
-text = The number your ruling class lives for. Everything that pushes it up also feeds unrest, clarity or strain.
-text = The lords count their estate: the granary, and what stands of the buildings and works raised from it. Capital counts the tools it owns per head. The Directorate counts output. The councils count use-value times free time.
+title = Your goal
+text = The number your ruling class most wants to raise. It stands second in the top bar, after the treasury. What raises it also raises unrest, clarity or strain, which can end your reign.
+text = Each kind of ruler has its own. Capital: the tools and machines for each person. The Directorate: what the realm makes for each person. The councils: what each person has to live on, raised by their free time. The lords: the treasury plus what is left of the buildings and works they raised.
+text = Only the lords' goal counts money in the treasury. For the others the treasury is what you spend to reach the goal.
 
 [tools]
 voice = Engine
@@ -183,7 +184,7 @@ text = What a person needs to live a year. In the class strips, red cells are pe
 [unsold goods]
 voice = Engine
 title = Unsold goods
-text = The bill a wage squeeze runs up. Pushing wages down gives capital more to reinvest, so your line climbs faster. But wages are also what buys the goods.
+text = The bill a wage squeeze runs up. Pushing wages down gives capital more to reinvest, so your goal number climbs faster. But wages are also what buys the goods.
 text = Held down, they leave goods unsold, and the pile grows about 7 points a year at Brutal. With wage pressure at None it drains about 3 points a year. The pile is one half of capital's first contradiction (the other is hands the plant will not hire). When that has stood at its limit two years, an overproduction crisis clears the pile: the deeper it is, the more people are thrown out of work, the more tools are wrecked, and the angrier the streets.
 
 [market]
@@ -270,7 +271,7 @@ title = Production methods
 text = How a building works: by hand, with tools, or powered. A higher method makes a housed hand turn out more, and the trade draws tools, and for powered work fuel too, for everything it makes. Short of those, the gain falls back toward working by hand.
 text = A method opens only once your realm has the tools a head for it (1.2 for tools, 5 for power): these are the forces of production, built by accumulation.
 text = You set the method for every building of your realm at once (one building at a time moved the realm too little to matter). Under capital there is no lever: capital's buildings work by the method its accumulation has reached, by hand while its plant is shallow, with tools as it deepens, powered once it is deep, and they draw that method's inputs.
-text = Under the councils half of what a better method gains is taken as a shorter day, the realm of freedom that begins where necessity ends (Capital III, chapter 48): free time counts in your line.
+text = Under the councils half of what a better method gains is taken as a shorter day, the realm of freedom that begins where necessity ends (Capital III, chapter 48): free time counts toward your goal number.
 text = Other rulers keep to their order's habit: the lords by hand, the councils and capital's realms with tools, the Directorate powered, a step lower while the realm is short of tools or fuel.
 
 [capital abroad]
@@ -602,13 +603,13 @@ text = The regions you rule: those of your polity that share your capital's mode
 [reign]
 voice = Engine
 title = Reign
-text = Your time as one ruling class. When a crisis changes the mode of production in your capital, the reign ends and you carry on as whoever took power, with a new line. A fall ends a reign, not the game: the legacy of every reign is kept.
+text = Your time as one ruling class. When a crisis changes the mode of production in your capital, the reign ends and you carry on as whoever took power, with a new goal. A fall ends a reign, not the game: the legacy of every reign is kept.
 
 [aim]
 voice = Engine
 title = Aims of a reign
-text = What your ruling class would call success: its line raised to a set multiple of what the reign was handed. There are three, each harder than the last: a good reign, a great reign, an age of its own.
-text = Reaching one is written into the chronicle and counts toward your legacy. Nothing ends when you reach one or fail to: there is no victory screen. The lords' aims are counted from the 100 every seat starts with, the others from the line at the first turn of the year.
+text = What your ruling class would call success: its goal number raised to a set multiple of what the reign was handed. There are three, each harder than the last: a good reign, a great reign, an age of its own.
+text = Reaching one is written into the chronicle and counts toward your legacy. Nothing ends when you reach one or fail to: there is no victory screen. The lords' aims are counted from the 100 every seat starts with, the others from the goal number at the first turn of the year.
 
 [legacy]
 voice = Engine
@@ -627,17 +628,17 @@ text = Every blow adds 3, and no more than two count in a year: a famine, a cris
 [use-value]
 voice = Engine
 title = Use-value
-text = What things are good for, as against what they sell for. The councils' line counts goods per person times free time.
+text = What things are good for, as against what they sell for. The councils' goal number counts goods per person, raised by free time.
 
 [free time]
 voice = Engine
 title = Free time
-text = Hours not spent working. Under the councils it counts toward the line as much as goods do.
+text = Hours not spent working. Under the councils it counts toward the goal number as much as goods do.
 
 [capital]
 voice = Engine
 title = Capital (the order)
-text = The order where owners hold the works and hire wage workers, keep what the work makes beyond the wage as profit, and put it back in to grow. Its line is that growth.
+text = The order where owners hold the works and hire wage workers, keep what the work makes beyond the wage as profit, and put it back in to grow. Its goal number is that growth.
 text = Its contradictions: goods the wages cannot buy pile up unsold while the works will not hire the hands it has thrown out, and owners and workers pull the surplus between them. When one stands at its limit two years running, a crisis clears it.
 
 [seat]
@@ -667,7 +668,7 @@ text = How a break ends depends on the order: under the lords, on the balance of
 [wage pressure]
 voice = Engine
 title = Wage pressure
-text = Capital's lever on wages, from None to Brutal. Harder pressure leaves more surplus to reinvest, so your line climbs faster.
+text = Capital's lever on wages, from None to Brutal. Harder pressure leaves more surplus to reinvest, so your goal number climbs faster.
 text = But wages are what buy the goods. Held down, unsold goods pile up, about 7 points a year at Brutal, until an overproduction crisis clears them. At None the pile drains about 3 points a year.
 
 [the lords]
@@ -679,24 +680,24 @@ text = The tributary ruling class. They own the land and take tribute from the v
 voice = Engine
 title = The Directorate
 text = A state bureaucracy that took power in a crisis and runs production by quota. It needs a threat from below to justify itself.
-text = It forms out of capital, when the owners hand power to their security contractors because labour threatens them, or out of the councils, when the cadre takes them over. Its line counts output. It can fall to a general rising that founds councils, give way to a liberal charter and capital, or break into warring bureaus.
+text = It forms out of capital, when the owners hand power to their security contractors because labour threatens them, or out of the councils, when the cadre takes them over. Its goal number counts output. It can fall to a general rising that founds councils, give way to a liberal charter and capital, or break into warring bureaus.
 
 [order-tributary]
 voice = Engine
 title = Tributary
-text = Lords hold the land and take a share of what the villages grow, in kind. The lords' line counts their estate: the granary, and what was raised from it. A history book would say feudal.
+text = Lords hold the land and take a share of what the villages grow, in kind. The lords' goal number counts their estate: the granary, and what was raised from it. A history book would say feudal.
 text = It is overturned by its own traders and workshop masters, who bring in capital, or by peasant leagues that seize the land in common. A famine can dissolve it into wastes.
 
 [order-capitalist]
 voice = Engine
 title = Capitalist
-text = Owners hold the plant and hire hands for wages. What is made is sold on the market, and the owners keep the profit. Capital's line counts the tools it owns per head.
+text = Owners hold the plant and hire hands for wages. What is made is sold on the market, and the owners keep the profit. Capital's goal number counts the tools and machines for each person.
 text = Its crises are goods unsold, profit too thin to renew the plant, and wages under the bread line. A crisis ends in reform, in workers' councils taking the plant, in a Directorate where the owners fear labour, or in collapse.
 
 [order-communal]
 voice = Engine
 title = Communal
-text = Councils hold the plant in common and plan what is made for use, with no owners and no sale for profit. The councils' line counts use-value times free time.
+text = Councils hold the plant in common and plan what is made for use, with no owners and no sale for profit. The councils' goal number counts what each person has to live on, raised by free time.
 text = Its troubles are scarcity, those who want the market back, and the cadre grown into a caste. The cadre can turn the councils into a Directorate, and market reformers can dismantle them.
 
 [order-collapsed]

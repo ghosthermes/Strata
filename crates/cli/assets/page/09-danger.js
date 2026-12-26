@@ -49,7 +49,7 @@
     if (s.pending && s.pending.answer < 0) h += dilHTML(s.pending, true);
     h += helps;
     const l0 = s.levers[0];
-    if (!atWar && !owing) h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line.") + "</div>";
+    if (!atWar && !owing) h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your goal number.") + "</div>";
     h += atWar || owing ? '<div class="row beginrow"><button id="tolev" aria-pressed="true">Open the ' + (atWar ? "War" : "Books") + ' page</button><button id="goon2">Carry on</button></div>'
       : '<div class="row"><button id="tolev">Go to ' + l0[0] + '</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't warn me about this again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
@@ -118,7 +118,7 @@
     if (s.pending) h += dilHTML(s.pending, true);
     if (decs.length) h += '<div class="muted">' + rich("Your decisions. Each shows what it will change. It is carried out tomorrow, across your realm:") + '</div><div class="decs">' + decs.map(([i, c, w]) => decBtn(i, c, w, s)).join("") + "</div>";
     const l0 = s.levers[0];
-    h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your line. Levers stay where you leave them.") + "</div>";
+    h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your goal number. Levers stay where you leave them.") + "</div>";
     h += '<div class="row"><button id="tolev">' + esc("Go to " + F.seat.levers[0][0]) + '</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
     }
     h += '<div class="remind"><span class="muted">' + rich("Carry on, and don't pause for this kind of news again for") + "</span> " + [10, 25, 50].map(y => '<button data-mute="' + y + '">' + y + " years</button>").join("") + "</div></div>";
