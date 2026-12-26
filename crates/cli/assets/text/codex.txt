@@ -1,0 +1,616 @@
+# The codex (item 1099): the whole game explained, opened from the main menu, the start card and the
+# in-game menu. Read as TEXT.codex by page/40-codex.js, in this order.
+#
+# How it differs from the glossary (text/glossary.txt): a glossary entry says what one word means,
+# on hover. A codex entry says how one part of the game works and what it leads to. The codex never
+# repeats a glossary entry: its last part lists the glossary's own words, and any glossary word in
+# a sentence here opens its entry.
+#
+# Fields: `part` opens a new part of the book at this entry; `title`; `text`, one paragraph a line,
+# the first being the whole entry in short; `step`, a numbered list; `do`, one thing the player can
+# do, `what: how`; `rule`, one exact rule, `what: figures`, folded under the entry, with every tuned
+# number named in braces and filled in from the engine (crates/cli/src/figures.rs); `table`, lists read out of
+# the engine, and `order`, whose (0 lords, 1 capital, 2 councils, 3 Directorate, 4 wastes); `page`, where it is on the screen; `see`, the keys it leads to.
+#
+# Write for someone who has never seen the game: say what a thing is before using its name, no
+# figures of speech, and check every rule and number against the engine before it goes in.
+
+[loop]
+part = Start here
+voice = Engine
+title = How it all fits together
+text = You run a country for the class that rules it. That class wants one number to go up. Most of what pushes the number up takes something from the people who do the work, and they are the ones who can overthrow you.
+step = Working people make everything: food, cloth, tools, arms.
+step = The ruling class takes part of it. Lords take a share of the harvest, owners take profit, and a state or a council sets some aside.
+step = What is taken pays for tools, buildings and soldiers. This is what raises your goal number and fills your treasury.
+step = If too much is taken, working people do not have enough to live on. The game calls this want.
+step = Want makes people angry (unrest), shows them who is taking from them (clarity) and brings them together (organisation).
+step = Organised people make demands. If you ignore one, it can grow from a petition to a strike, and some grow into a revolt.
+step = When one of your country's deep problems stays at its worst for two years, a crisis starts. You may come through it, or another class may take power.
+step = If you are overthrown, the game goes on. You now play as the class that took power, with a new goal.
+text = So there is no perfect setting. Take too little and your number stands still. Take too much and you bring on your own overthrow. Playing well means choosing how fast to push, and what to give back.
+rule = Want: working people are counted as short below {custom%} of what they are used to (capital), or {enough%} of what the country makes for each person (the others)
+rule = Unrest: comes from people who are short, clear and organised. Force hides up to 40% of it
+rule = A demand: becomes a strike at strength {climb_strike%} and a rising at {climb_rising%}
+rule = A crisis: starts when one cause stands at 100% for {hold_years} years in a row
+rule = The last year: once your rule is about to fall, you have one year and three possible answers
+see = goal, want, minds, crisis, overthrow
+
+[who]
+voice = Engine
+title = Who you are
+text = You play the class that rules a country, as a whole. You are not a king or a president, and nobody you see in the game is you. Leaders come and go, and you stay.
+text = The country you rule is called your realm. The kind of class that rules it sets your goal, your levers, the laws you can pass, and what can bring you down.
+text = There are four kinds of ruler you can choose: lords, capital, councils and a Directorate. A fifth kind of country, the wastes, is what is left where no order holds.
+text = Nobody wins Strata. A game goes on for as long as you want it to, and every reign adds to your legacy.
+do = Choose a country: any country on the map can be played, and the start card says how calm or troubled it is
+do = Choose a year: the world starts at year 0, 80, 160 or 240, and the later it is, the more has already happened
+rule = Money at the start: a treasury of {start_treasury}. 1,000 is what your seat's region makes in a year, so prices keep their meaning as the country grows
+rule = What you rule: every region of your country that lives under the same kind of ruler as your seat
+rule = A new reign: after an overthrow you keep the country and take over the new rulers' levers, laws and debts
+see = goal, lords, capital, councils, directorate, world
+
+[goal]
+voice = Engine
+title = Your goal and your legacy
+text = Your ruling class has one number it wants to raise. It stands second in the top bar. It is a measure of the country, and apart from the lords' it does not count the money in your treasury.
+text = Lords count what they own: the treasury, and the buildings and works they have raised. Capital counts the tools and machines for each person. A Directorate counts what the country makes for each person. Councils count what each person has to live on, raised by their free time.
+text = Early in a reign you can also choose a programme, which is a plan for what this reign is for. Each kind of ruler has three. One is about raising the goal number. The others are about laws, quiet years, land or feeding people. A programme has three aims, each harder than the last, and it also limits one of your levers.
+text = Legacy is the score of all your reigns together. It grows by a point a year, and by the aims, works, laws and regions you gain. It falls with want, unrest and disasters. So a reign that got rich while people starved can end below nothing.
+do = Pick a programme in the first two years: if you pick none, your aims are set by the goal number
+do = Watch the cost: a year with little want and little unrest is worth more legacy than a few extra points of goal number
+page = Realm
+rule = Lords: treasury plus the value of what you raised, which loses {estate_wear%} a year
+rule = Capital: tools for each person, times 100
+rule = Directorate: what is made for each person in a year, times 100
+rule = Councils: what each person has to live on, raised by free time
+rule = A quiet year: ends with want under {quiet_want%} and unrest under {quiet_unrest%}
+rule = A goal number aim: does not count in a year that ends with unrest at {line_unrest%} or more
+rule = Legacy gained: 1 a year. {legacy_aim_1}, {legacy_aim_2} and {legacy_aim_3} for the three aims. {legacy_work} for each work, {legacy_law} for each law, {legacy_region} for each region. Councils get {legacy_fed} for every 1,000 people fed or freed, in place of land
+rule = Legacy lost: each year, {toll_year} times want plus {toll_year} times unrest, so a year at 25% and 25% cancels its own point. Each disaster takes {toll_blow}, two a year at most
+table = programmes
+see = levers, want, minds, overthrow
+
+[clock]
+voice = Engine
+title = Time and the screen
+text = Time runs by itself, a day at a time. A year has twelve months of 30 days. At speed 3 a year takes a little over a minute.
+text = Different things happen at different times. Buildings, wages and prices are worked out every week. Laws and the demands of movements are worked out every month. At the end of the year the country's product is divided up, people move, want and unrest are counted again, and a crisis can start.
+text = The map is on the left. The buttons beside it open the pages of your realm. A sign on a button means that page needs a look.
+do = Stop and think: Space stops the clock, and you can still give orders while it is stopped
+do = Set the speed: keys 1 to 5
+do = Ask what a word means: point at any word with dots under it, and hold still to keep its box open
+do = Read Legends: it lists everything that has happened, year by year
+page = Realm, Legends
+rule = Speeds: a month lasts 36, 15, 6, 1.5 or 0.15 seconds
+rule = Every day: income arrives, levers move, wars are fought
+rule = Every week: building sites, wages in kind and markets. There are four weeks in a month
+rule = Every month: the law on the table, movements and strikes
+rule = End of the year: want, unrest, people moving, crises, questions, and your accounts
+see = loop, questions
+
+[classes]
+part = People
+voice = Engine
+title = Classes
+text = A class is people who make their living the same way: peasants, workers, owners, lords, officials. The game does not follow single people. It follows classes, what each one lives on, and what each one can do about it.
+text = Which classes exist depends on who rules. Under lords there are mostly peasants, with a few traders. Under capital there are mostly wage workers, with owners, small owners and sometimes landlords. Under councils there are commoners and the officials who plan for them.
+text = Buildings change the classes. When capital builds works, people who used to work for themselves become wage workers. When lords build, the traders of the towns grow. So what you build decides who you will have to deal with later.
+text = Inside a class some are better off than others. When the gap is wide the class is split, and it organises more slowly.
+do = Read a class: its card shows how many they are, what they live on, how organised they are, and which laws they want
+page = Politics, Classes
+rule = The gap inside a class: what its richest tenth has, divided by what its poorest tenth has
+rule = A split class: starts when the gap is 1.25 times its usual size. It then organises up to half as fast, and its richer end pulls its view of laws toward the class above
+rule = What widens it: concentrated ownership, schooling, debt, cartels and enclosure
+rule = What narrows it: union rights, an Anti-trust act, a land tax, cooperatives and rotation of office
+see = want, minds, building, laws
+
+[want]
+voice = Engine
+title = Want
+text = Want is the share of working people who do not have enough to live on. It is the figure behind most of your trouble, so look here first when things go wrong.
+text = Enough does not mean the least a person can survive on. It rises as the country gets richer, because people get used to more. Under capital, enough is 85% of what working people are used to. Under the others it is about 70% of what the country makes for each person.
+text = Want comes from four things. Your rulers take a large share. A large share is set aside for new tools and buildings. Goods are missing or too dear. Or people have no work.
+text = Famine is something else. It comes when the grain itself runs out, and it kills. The food figure in the top bar says how many months the grain in store would last.
+do = Take less: lower the tribute, the wage pressure or the plan investment
+do = Give some back: lords have Relief, councils have Equality
+do = Fix the shortage: look for a good with a high price, then build for it, subsidise it or open a border
+do = Store grain: granaries carry people through a bad harvest
+page = Realm, Classes
+rule = Capital: a household is short when it lives on less than {custom%} of what working people are used to
+rule = What people are used to: rises to a better income over {custom_years_up} years and falls to a worse one over {custom_years_down}
+rule = The other rulers: a household is short below {enough%} of what the country makes for each person
+rule = In a crisis: want is counted as the average of the last {want_memory} years
+rule = Very long want: after five years at 80% or more, what holds you in power is divided by a number that starts at 1, grows by {want_wear} each year and stops at 2.5
+rule = Famine: starts when {famine%} of the people are starving
+see = minds, market, levers, crisis
+
+[minds]
+voice = Engine
+title = Unrest, clarity and organisation
+text = Three figures say how close working people are to overthrowing you. Unrest is how angry they are. Clarity is how well they see who lives off their work. Organisation is how well they can act together.
+text = Anger alone changes little. Angry people who blame the weather, or who cannot act together, make trouble and go home. When all three are high, a crisis can put another class in power.
+text = Want raises all three. Clarity also rises when promises are broken or people are shot, and it falls with preaching and relief. Organisation grows faster where many people work together in buildings, so industry creates the people who can overthrow it.
+text = Police and soldiers hide unrest. They keep people quiet, and the anger still counts toward the next crisis.
+do = Lower unrest at its cause: reduce want before you pay for more police
+do = Look at the map: the Unrest view shows which regions are angriest
+page = Realm, Classes, Movements
+rule = Clarity: want raises it, and news and schooling multiply that. Propaganda wears it down, and does nothing for those who are short
+rule = Organisation: want raises it. Unions add 4 points a year at full strength, councils 5, religious sects 3, and less the higher it already is
+rule = Force: takes up to 9% of people's organisation each year
+rule = Buildings: with every trade housed people organise 25% faster than usual, and with none housed 25% slower
+rule = Unrest: adds up clear and organised people, those who are short but not organised, and famine (20 points). Force hides up to 40% of the total
+rule = Anger over what you did: fades by a quarter each year
+see = want, movements, crisis, overthrow, ideas
+
+[movements]
+voice = Engine
+title = Movements and strikes
+text = When people share a grievance they organise around one demand: cheaper bread, a lower take, peace, a school, a road, a law. The game calls this a cause. A cause that wants something from the whole country is a movement.
+text = A cause climbs in steps. First it is a petition, which only asks. With enough support it becomes a strike, which raises unrest and can leave buildings empty. A few kinds go on to a rising. Those are the ones about bread, what is taken, war and working hours.
+text = A cause lives as long as the reason for it. If you buy or arrest its leader, someone else takes it up later.
+do = Give them what they ask: it ends the cause. If they want a law, it goes on the table
+do = Remove the reason: feed people, end the war, build the road
+do = Pay off the leader: buys time for money, and can fail
+do = Send soldiers: can break it, and makes people angrier and clearer about you
+page = Movements
+rule = Growth: a cause gains 12 points a year, and up to 40 more the better its class is organised. A sharper grievance can double that
+rule = Fading: it loses 45 points a year once the reason is gone
+rule = Steps: a strike needs strength {climb_strike%}, a rising {climb_rising%}. Once one part of a movement comes out, the others need half as much
+rule = A strike: lasts {strike_months} months, then its people need {strike_regroup} months before the next. It empties up to {struck_strike%} of buildings, and a rising up to {struck_rising%}
+rule = A rising that burns out: loses {rising_costs%} of its strength and stays quiet for {rising_spent} months
+rule = Paying the leader: costs {buy_base}, plus up to {buy_more} by strength. The odds are 105% less up to 45 for strength and up to 40 for clarity, between 15% and 95%. It takes {buy_cut*} points off its strength, and the cause has no leader for {bought_headless} months
+rule = If the leader refuses: no offer is heard for {spurned} months
+rule = Sending soldiers: costs {send_base}, plus up to {send_more} by strength, even if it fails. The odds start at 55%, plus up to 60 for force, less the size and organisation of the crowd, less 10 for each step it has climbed. An empty treasury takes off 20. It takes {send_cut*} points off its strength
+rule = Backing a cause in another country: costs {sponsor}, and it grows 80% faster
+see = minds, laws, want
+
+[migration]
+voice = Engine
+title = People on the move
+text = Once a year people leave places where life is bad and go where it is better. They leave because of hunger, no work, no land, low wages or war.
+text = They go to neighbours first, and they prefer places where their own language is spoken. Border laws decide who may leave and who may enter. Under lords, villagers who are bound to the land cannot leave.
+text = People are what makes everything, so a region that loses them makes less. Skilled workers from a richer region bring what they know with them, and tools get better where they settle.
+do = Keep people: lower want and keep enough work
+do = Let people in or keep them out: pass a border law
+page = Region
+rule = The most that leave: {move_cap%} of a class in a year, outside war
+rule = From a war front: {refugees%} of working people a year
+rule = Staying put: the first {road%} of a better income moves nobody
+rule = A border between countries: halves the pull. So does a sea crossing, and so does another language
+rule = Papers at the border: let out {papers%} of those who would go
+rule = Skill: newcomers from a region with better tools raise the tools where they settle, by {carry%} of the gap for their share of the people
+see = want, land, tools
+
+[market]
+part = The economy
+voice = Engine
+title = Goods and prices
+text = The country makes eight goods: grain, fuel, ore, cloth, tools, arms, luxuries and data. Every region has its own market with its own prices.
+text = When there is too little of a good its price rises, and more people go to work making it. This happens by itself, and slowly. When people cannot buy the basics, want goes up.
+text = Each good does something for you. Grain and fuel keep people out of want. Ore and tools make the works produce more. Cloth keeps people calm. Arms strengthen your soldiers. Luxuries strengthen the rulers' hold. Data helps you watch the ruled.
+text = What a region can make depends on its land. Good soil gives grain, minerals give ore and fuel, and old ruins give data.
+do = Pay aid on a good: the treasury pays, more of it is made, and you get what the good is for
+do = Put a levy on a good: you take a share and sell it, and people go short of it
+do = Build for it: this is the lasting way to have more of something
+page = Market
+rule = What people need: for every 45 of grain, 12 of fuel and 10 of cloth
+rule = The harvest: in the north, August to October bring in 5.3 of the year's 12 parts of grain. January and February bring in 1.1
+rule = Levy: takes {levy%} of what is made, a hard levy {levy_hard%}. The treasury gets {levy_pays%} of its value, and {levy_pays_lords%} under lords
+rule = Aid: costs {aid%} of the value of what is made, heavy aid {aid_heavy%}
+see = building, trade, want, treasury
+
+[building]
+voice = Engine
+title = Buildings and jobs
+text = Work can be done at home or in buildings. People with a place in a building make more than twice as much as people working at home, so buildings are the main way to make a country richer.
+text = Each good has its own building: farm, fuel works, mine, weaving mill, forge, arsenal, atelier and archive. Owners, lords and councils put up a basic number by themselves. What you order comes on top of that.
+text = A building is paid for month by month until it is finished, and it uses tools, ore and fuel from the market. If those are short, building is slow.
+text = Works are a different kind of building, for the region as a whole: granary, road, port, workshop quarter, school, fort and waterworks. A region can have three of each.
+do = Order a building: open its row on the Build page and press + beside a region
+do = Match the building to the need: build where the good is short and the land suits it
+do = Expect the other effect: people who work under one roof organise faster
+page = Build
+rule = Room: {hands} people a level, {pit_hands} in fuel works and mines
+rule = At home or in a building: a person makes {at_home} at home and {housed} in a building, against an average of 1. The gap is wider for ore, luxuries and data
+rule = The usual amount: owners, lords and councils by themselves house {usual%} of each trade
+rule = Large works: each level past the usual adds {scale%}, up to {scale_max%}. Not under capital, whose tools already count it, nor under lords until the crafts are freed
+rule = Builders: {sites_base} sites at once, and one more for about every three regions. Up to {queue} orders can wait
+rule = Works: {works_most} of each kind in a region at most
+table = buildings, works
+see = market, tools, owners, classes
+
+[tools]
+voice = Engine
+title = Tools and progress
+text = Tools are everything people work with, from ploughs to machines. The figure is counted for each person. The more tools, the more each person makes.
+text = Tools come from what is invested, and they wear out every year. A country that invests nothing gets poorer.
+text = With enough tools for each person, better ways of working open up: first with tools, then with power. They make more, and they use up tools and fuel, so a shortage takes away the gain.
+text = Know-how also crosses borders. If your neighbours and trade partners have better tools, each thing you invest buys more, and schools add to that.
+do = Invest: Reinvestment, Investment and Plan investment all do this, and all leave less for people to live on now
+do = Choose a method: on the Build page, except under capital, where the owners decide
+page = Build
+rule = By hand: the usual output
+rule = With tools: {yield_tools+%} more in a building, from {method_tools} tools for each person
+rule = Powered: {yield_power+%} more in a building, from {method_power} tools for each person
+rule = Missing tools or fuel: each 10% that is short takes 8.5% of the gain
+rule = Schools: each one makes tools grow {school_tools%} of their stock faster each year
+rule = Know-how: where partners have better tools, investment can buy up to {leak%} more. A partner behind a tariff counts {partner_shut%}, and an enemy nothing
+see = levers, building, trade, capital
+
+[treasury]
+voice = Engine
+title = Treasury and debt
+text = The treasury is the money you can spend. It pays for buildings, laws, soldiers, aid and most answers to a question. Your share of what the country makes comes in a little every day, at the pace last year set.
+text = Saving a great deal does not pay. Above 300, part of the money is lost every year to the people around you. Lords store grain, and some of it rots.
+text = If the money runs out you borrow, up to about a year's income, at 6% a year. A bank law changes both numbers. If you go past the limit you cannot pay. The lenders take your buildings, and nobody lends to you for ten years.
+do = Check before you spend: the Books page shows what came in, what went out and what you have already promised
+do = Keep something back: many questions can only be answered well with money
+page = Books
+rule = Income: paid daily at the pace of last year, and settled when the year ends
+rule = Hoards: a twelfth of everything above {hoard} is lost each year, and twice that share once you are 1,200 above it. Lords lose none this way, but their grain rots
+rule = Debt by custom: up to {credit_months} months of income, at {interest%} a year
+rule = If you cannot pay: lenders take your buildings, and credit is closed for {shut_years} years
+rule = Banks calling in loans: happens in a slump where works owe {call_debt%} of a year's output
+see = levers, owners, war
+
+[owners]
+voice = Engine
+title = Who owns what
+text = Every building belongs to somebody: your realm, private owners, the old estates, or the people who work in it. The owner gets what it earns.
+text = Owning also gives a say in politics. A class that owns a lot has a lot of clout when a law is fought over.
+text = Private owners put part of their profit aside and build with it. You cannot order or stop those buildings.
+text = Where capital took over from lords, the old estates may still own land. They are paid rent for it. Rent comes out of profit and is not invested, so it slows your goal number.
+do = Sell your buildings: money now, and a smaller income later
+do = Buy private owners out: a larger income later, and owners who remember it for five years
+do = Pass a land law: it can take half the rent, or all of it
+page = Build, Books
+rule = The owners' fund: {pool%} of what they put back into business goes to new buildings of their own. It holds at most five years of that
+rule = Rent: the poorest land pays {abs_rent%} of what it yields, and better land pays the difference. Leases are renewed every {lease_years} years, at a higher price if the land was improved
+rule = Land laws: a land tax takes {land_tax%} of rent. Land to the nation takes all of it, and moves {nation_yearly%} of the estates' works to you each year
+rule = Buying owners out: takes {bought_out*} from their approval for {remember} years, or {bought_cheap*} if a law let you pay half
+see = laws, treasury, capital, building
+
+[trade]
+voice = Engine
+title = Trade and investment abroad
+text = Neighbouring regions sell each other what they have too much of. Goods do not cross between countries at war.
+text = A trade law decides how open your borders are. Free trade lets everything through. A tariff lets about a quarter through and pays you for it, and your own works make more behind it. You can also close the border completely.
+text = When owners cannot find a good profit at home, they invest in other countries. What they build there is theirs, and the profit goes home to them. This happens in your country too, if you grant other countries the right.
+text = A government that takes foreign buildings is remembered for twenty years, and the country that lost them is readier to go to war.
+do = Find an opening: the Market page shows where a price is much higher across a border
+do = Stop trading with one country: you can do this at once, without a law
+page = Market
+rule = Tariff: lets {tariff_open%} through, and your treasury takes {toll%} of it
+rule = Tolls by custom: let {tolls_open%} through and pay you nothing
+rule = Sheltered works: make {shelter%} more, while goods from abroad cost people more
+rule = Investment abroad: {aristocracy%} of what it earns reaches the workers at home as pay
+rule = Seizing it: other rulers seize foreign buildings once one country holds {seize_at%} of all levels, if they are the stronger. The owners' country remembers for {seized_years} years and is twice as ready to declare war
+see = market, war, laws, alarm
+
+[levers]
+part = Power
+voice = Engine
+title = Levers
+text = Levers are the settings you rule with day to day. Each kind of ruler has its own, and each has five steps.
+text = A lever moves slowly, about three months for one step. If the people who lose by it are well organised it can take three times as long. This goes both ways: working people slow down a squeeze, and your own class slows down a concession.
+text = Most levers move something from one side to the other. If more goes to your goal number, less goes to the people, and the other way round.
+text = The entry on each kind of ruler lists its levers and what they do.
+do = Read the colours: green is better for you, red is worse, yellow is a trade, orange raises your goal and the risk
+do = Move early: a lever set during a crisis arrives too late
+page = Books, Classes, Build, Movements
+rule = Time: the whole range takes {turn_days} days if nobody resists, and up to {turn_most} times as long if they do
+rule = Who resists: a squeeze is slowed by how organised and clear working people are. A concession is slowed by how organised your own class is
+rule = Limits: laws and your programme can close off some settings
+see = goal, want, lords, capital, councils, directorate
+
+[laws]
+voice = Engine
+title = Laws
+text = A law is a rule for the whole country. You propose it, and then the classes fight over it. The proposal moves forward each month if the classes in favour are stronger, and back if the ones against are.
+text = How much a class counts is called its clout. It comes from what the class owns, how far it lives above bread, how many it is and how well it is organised. Owners start strong. Working people catch up by organising.
+text = Most laws limit your own levers. A law on working hours, for example, forbids the hardest settings. You are bound by it until it is repealed.
+text = Classes you take into government count half as much again. If your government holds less than half of all clout, pushing a law works less well.
+do = Propose a law: costs 40, and only one at a time can be on the table
+do = Push it: costs 60 and helps it for a year
+do = Choose allies: take a class that wants what you want into government
+do = Get rid of a law: propose repealing it, which is a fight like any other
+page = Laws, Classes
+rule = Speed: {backing%} of the way a year if every class is fully for it. Pushing adds {push%} of the way a year
+rule = Cost: {propose_cost} to propose, {push_cost} to push for a year
+rule = Movements for a law: each adds up to {league_pull%} of the way a year, and all together no more than {league_cap%}
+rule = Clout: what a class owns counts {clout_property}, how it lives above bread {clout_means}, and its numbers {clout_numbers}. All three count more the better it is organised
+rule = Too small to count: a class with less than {marginal%} of all clout
+rule = Government: up to {bloc_max} classes besides your own, changed once every {bloc_wait} years. They count {bloc_weight} times
+rule = While it stands: a law repeats {standing%} of its effect each year. Repealing it undoes {repeal%} of what it did to people's mood
+rule = Approval: laws in force up to 50 either way, being short of bread up to -60, a movement you ignore up to -25, a broken promise -30, a place in government +20
+rule = A promise of a law: holds for {promise_years} years
+see = classes, movements, ideas, levers
+
+[ideas]
+voice = Engine
+title = What people believe
+text = People accept being ruled as long as they see the world the way their rulers do. The game calls this hegemony, and it shows how many people do.
+text = When it is high, more of your income is collected and you need fewer police. When it falls very low in a region, laws are half ignored there, income drops and police cost more.
+text = Each kind of ruler has its own set of beliefs, called a creed. Intellectuals spread them: priests, teachers, journalists, officials. They work in temples, newspapers, courts, schools, party offices and halls. When a new class takes power, the old teachers keep teaching the old beliefs for many years.
+text = Beliefs do not feed anyone. Propaganda does little for people who are in want. In a time of trouble people are much more open to new ideas, including your opponents'.
+do = Pay for intellectuals: they spread your creed, and they cost money every year
+do = Decide who may speak: laws on the press, the church and unions decide who else can teach
+do = Change the creed: a congress every five years can alter it, and some of the faithful may leave
+page = Hegemony
+rule = Income: you collect {collect_floor%} of what is owed at hegemony 0, and all of it at 100
+rule = Force: costs {force_top%} of its price at hegemony 0 and {force_floor%} at 100
+rule = A crisis of belief: hegemony under {organic%} in a region, with no other creed holding half of the people
+rule = Intellectuals: each costs {keep} a year. You can pay for as many as {keep_ceiling%} of your income covers. Their number grows {strata_grow%} a year, and shrinks {strata_shrink%} when they are not paid
+rule = Raising an institution: costs {raise} times the level it is raised to
+rule = After a change of rulers: {retire%} of the old ones retire each year
+rule = Censorship: triples propaganda and lets two fifths of the usual news through. An open line lets out half as much news again and no propaganda
+rule = A congress: every {congress_every} years, up to {amends} changes. A whole step away from what a class believes takes {amend_cost*} from its approval, and at {schism_steps} steps the faithful split off
+see = minds, laws, crisis
+
+[regions]
+voice = Engine
+title = Regions and local government
+text = A country is made of regions. You rule from one of them, called the seat. If the seat falls to another class, your reign ends. If another region falls, you lose that region.
+text = Every region has its own local government, held by whichever class is strong enough there. It keeps part of what the region pays you, usually 15%, and spends it there.
+text = Regions far from the seat, with another language or under a different order, are harder to hold. A region can revolt and leave.
+do = Act in one region: send grain, station soldiers, hear petitions or sell its stores
+do = Hold the offices yourself: more money for you, and more resentment there
+do = Let the offices go: less money for you, and local people run more of their own affairs
+do = Answer a revolt: soldiers are cheap and leave anger behind, a charter costs more and calms the region, or you can let it go
+page = Region, Realm
+rule = What a region keeps: {kept_custom%} by custom, {kept_held%} if you hold the offices, {kept_let_go%} if you let them go or gave a charter
+rule = What moves it: well organised local rulers keep more. Your own organisation, the people's consent and courts leave them less. It ends up between {kept_min%} and {kept_max%}, and moves {kept_rate%} of the way each year
+rule = Offices held by a class that opposes a law: undo up to {tier_defies%} of it there
+rule = Offices held by the people you rule: make force cost up to {tier_force%} more there
+table = acts
+see = minds, treasury, overthrow, war
+
+[questions]
+voice = Engine
+title = Questions and decisions
+text = Sometimes the game asks you a question. It comes from something that is really happening in your country, such as a strike, a bad harvest or a bank in trouble.
+text = Each answer shows its cost, and its chance of working if it is a risk. If you have not answered when the time is up, the last answer on the card is chosen for you.
+text = Decisions are the ones you start yourself, such as a feast, a purge or a congress. You pay once, it takes effect the next day, and you have to wait some years before doing it again.
+do = Take your time: you can close the card and look at your country before you answer
+do = Find a decision: press want or unrest in the top bar, or a trouble under What is brewing on the Realm page
+page = Realm
+rule = How often: at least {question_gap} years apart, and then {question_chance%} a year while something raises one. Disasters lower that, and more than {calm_from} calm years raise it. Urgent ones do not wait
+rule = Your answer stands: for {answer_stands} years the same question is answered the same way without asking you
+rule = After-effects: {linger%} of what an answer did is repeated for {linger_years} more years
+rule = Disasters: each one adds {reel_blow%} to how shaken the country is, and {reel_keep%} of that is left a year later
+see = movements, treasury, crisis
+
+[strain]
+part = Crisis and overthrow
+voice = Engine
+title = Contradictions
+text = A contradiction is two things a country needs that work against each other. It is the main idea of the whole game. Capital needs low wages to make a profit, and it needs workers with money to buy its goods. It cannot have both, however well you play.
+text = Every kind of ruler lives with a few of these. They get worse because of what the ruler does to succeed. The game measures this as strain, and it can build up for years while everything looks calm.
+text = You can ease a contradiction, move the pressure from one to another, or buy time. While the same class rules, you cannot remove it. In the end that is what changes one kind of society into another.
+do = Know your own: the entry on each kind of ruler lists its contradictions
+do = Watch which one leads: the Realm page puts the strongest first
+page = Realm
+rule = Five layers: every region is read as land, production, the division of what is made, power, and ideas. Each has two sides that pull against each other
+rule = Which ones break a ruler: production, division and power. Land and ideas push on those three
+rule = 100%: is the point past which it cannot go on. A figure can go on to 150%
+rule = The leading contradiction: is the highest one, with production counting most, then the division of what is made, power, land and ideas
+see = crisis, lords, capital, councils, directorate
+
+[crisis]
+voice = Engine
+title = Crises
+text = A crisis is the moment a country's deep problems come to a head. It is the main way a ruling class loses power, and you can see it coming for years.
+text = Each kind of ruler has its own causes of crisis. Lords, capital and the councils have three each. Each cause is shown as a percentage. When any one of them stays at 100% for two years in a row, a crisis starts. A Directorate is different: its problems add up, and past a certain point there is a chance of a crisis every year.
+text = Not every crisis ends a reign. Lords can come out of one harsher, or by lowering the tribute. Capital loses jobs and tools and often carries on. The councils can settle one by argument. What mostly decides it is how strong and united each side is when it comes.
+do = See it coming: the Realm page shows the risk of a crisis, its strongest causes, and what would happen if it came now
+do = Work on the highest cause: it is the one closest to starting the crisis, so easing the others will not stop it
+do = Prepare for the ending: a united ruling class and enough police or soldiers make it likelier that you stay
+page = Realm
+rule = Start: one cause at 100% for {hold_years} years running
+rule = Capital's losses: 8 to 18 in 100 lose their jobs and 4% to 16% of tools are lost, more the bigger the unsold pile. The pile falls to 35% of what it was
+rule = Capital afterwards: ownership closes {conc_crisis%} of the way to a single owner
+rule = Lords who win: tribute rises 8% and the villages are bound harder. Lords who give ground: tribute falls 15%
+rule = Long want: makes it likelier that the rulers fall, whoever they are
+see = strain, minds, overthrow, lords, capital, councils, directorate
+
+[overthrow]
+voice = Engine
+title = When you are overthrown
+text = When your seat is about to fall, you get one last year and one last choice. After that another class rules, and you play on as that class.
+text = Everything in the country stays as it was: the people, the buildings, the wars and the memories. The new rulers have a new goal, new levers and problems of their own. The reign you lost keeps its place in your legacy.
+text = Losing power is part of the game. Many of the most interesting countries are ones that have changed hands several times.
+do = Fight: costs 120, and the chance of winning is shown. United rulers and armed men raise it, and unrest lowers it
+do = Negotiate: costs 60. The next rulers inherit half your treasury and a calmer country
+do = Step aside: costs nothing, and people are less angry afterwards
+page = Realm
+rule = The odds of a fight: {last_base%}, plus up to {last_org*} for how organised your class is, plus up to {last_force*} for force, less up to {last_unrest*} for unrest. Never under 5% or over 75%
+rule = If you win: people's organisation falls to {last_hold_org%} of what it was, they are angrier, and your rule is safe from another fall for {last_hold_years} years
+rule = If you lose: {last_fall_tools-%} of tools are lost and the next rulers start with {last_fall_treasury}
+rule = Negotiate: the next rulers start with 100 plus {last_share%} of what is left, up to {last_cap} more. Unrest falls to {last_bargain_unrest%} of what it was
+rule = Step aside: unrest falls to {last_aside_unrest%} of what it was
+see = goal, crisis, lords, capital, councils, directorate
+
+[lords]
+part = The kinds of ruler
+voice = Engine
+title = Lords
+text = Lords own the land. Peasants work it and hand over part of the harvest, called tribute. Your goal number is the lords' estate: the treasury plus what is left of what you built.
+text = First problem: villages that hand over the harvest have no reason to use better tools, so tools stand idle. Second: tribute puts villages in want. Third: villages and towns organise against the lords and their armed men.
+text = In a crisis the game compares the two sides. If the lords are twice as strong, they tighten their grip and the villages pay more. If the sides are close, they give ground and the tribute falls. If the villages are stronger and in want, the lords fall.
+text = Lords can also turn into landlords who rent out the land. Then capital takes over without a revolt.
+do = Tribute: the share of the harvest you take. It fills the treasury and puts villages in want
+do = Retainers: armed men. They make the lords stronger in a crisis, and they cost part of the tribute
+do = Relief: grain handed back to the villages. It works best in a famine
+page = Books, Movements, Classes
+rule = First cause, idle tools: 100% at about {idle_limit%} of tools standing idle, sooner where traders are rich and organised
+rule = Second cause, want: 100% when {want_limit%} of the villages are short. A famine adds 30 points
+rule = Third cause, villages against lords: how many villagers are clear and organised, against how united the lords are and how much force they have
+rule = Who wins: villages and towns divided by lords and armed men. Under {tighten} the lords tighten. From {tighten} to {give_way} they give ground. From {give_way} they fall, if the villages are in want
+rule = Turning into landlords: when the lords give ground and either idle tools started the crisis or {landlord_road%} of the land is enclosed
+rule = After a fall to capital: former villagers keep plots that shrink away over {plots_years} years
+order = 0
+table = levers, decisions, laws
+see = capital, councils, wastes, strain, owners
+
+[capital]
+voice = Engine
+title = Capital
+text = Owners hold the works and hire people for wages. What the work makes beyond the wage is profit, and part of the profit buys more machines. Your goal number is tools and machines for each person.
+text = First problem: low wages mean people cannot buy what the works make, so goods pile up unsold, and more people are out of work. Second: machines grow faster than the work that makes the profit, so the rate of profit falls, or wages fall too low to live on. Third: large works bring workers together, and they organise.
+text = A crisis under capital is a crash. Many people lose their jobs, tools are lost, debts are wiped out and the unsold goods are cleared. After that capital often starts again, with fewer and larger owners.
+text = If workers are strong enough, a crisis can end in reforms or in workers' councils. If the owners are afraid of them, they may hand power to a Directorate.
+do = Wage pressure: lower wages, faster growth, more unsold goods and more anger
+do = Pace of work: more made for the same wage. It wears people out and brings them together
+do = Reinvestment: how much profit goes into machines. The more it is, the less your treasury gets
+do = Security: police. They hold unrest down and cost part of what is made
+do = Discount rate: how cheap borrowing is. You only have it with a Central bank
+page = Classes, Build, Movements, Books
+rule = First cause, unsold goods and no work: 100% at {idle_limit%}, sooner where workers are organised. Unemployment past 15% counts double
+rule = Second cause, profit or pay: 100% when profit only just replaces worn out machines, or when {famine%} of workers cannot live on their wages
+rule = Third cause, workers against owners: how many workers are clear and organised, against how united the owners are and how much force the state has
+rule = The unsold pile: grows about 7 points a year at the hardest wage pressure and shrinks about 3.5 at none. It also grows when wages are too low to buy what is made
+rule = Large owners: a cartel forms when a few own {cartel_at%} of a region's works and ends under {cartel_end%}. Living costs up to {cartel_price%} more, and owners invest up to {cartel_holds%} less
+rule = Pace of work: {pace_shed%} of what a harder pace gains is taken by dismissing people
+order = 1
+table = levers, decisions, laws
+see = councils, directorate, strain, tools, trade, owners
+
+[councils]
+voice = Engine
+title = Councils
+text = Working people run the works together through elected councils and plan what to make. There are no owners and no profit. Your goal number is what each person has to live on, raised by their free time.
+text = First problem: new tools have to come out of what people live on, and a country that stops building while people go short is in trouble. Second: some people want the market back when their needs are not met. Third: the officials who run the plan, called the cadre, can turn into a privileged group. The game calls that a caste.
+text = In a crisis the assemblies are weighed against the caste and the market. If the assemblies are stronger, it is settled in the open and the councils stay. If the officials win, a Directorate takes over. If the market wins, capital returns.
+text = Neighbours ruled by owners do not leave councils in peace, so expect threats from outside as well.
+do = Plan investment: more for new tools, less to live on this year
+do = Working hours: fewer hours give free time, which raises your goal, and less is made
+do = Equality: an even share keeps officials close to everyone else. An uneven one makes them a caste
+page = Build, Classes
+rule = First cause, no new tools: 100% when building has stood still for years while {want_limit%} are short
+rule = Second cause, want: 100% when {want_limit%} are short. A famine adds 30 points
+rule = Third cause: people who want the market back, plus the caste, against people who are clear and organised
+rule = The assemblies' strength: the commoners' organisation times their clarity. Soldiers away at war count less
+rule = The market's strength: people who want it back, up to twice as strong when hostile neighbours surround you
+rule = Who wins: the assemblies, while they are the strongest. A stronger caste takes over only if people are in want or you are half surrounded. A stronger market side takes over only if people are in want
+order = 2
+table = levers, decisions, laws
+see = directorate, capital, alarm, strain, want
+
+[directorate]
+voice = Engine
+title = The Directorate
+text = A state office runs everything by quota. It comes to power when owners give up their rule out of fear of the workers, or when the officials of the councils take over. Your goal number is what the country makes for each person.
+text = Its problems add up. Unrest, too few police, quarrels among the rulers, famine, long want, and no growth all count together. Past a certain point there is a chance of a crisis every year.
+text = It can end in a general rising that founds councils, in a return to capital, or in offices fighting each other over the ruins.
+do = Quotas: more is made at once. People and machines wear out, and worn-out people organise
+do = Security: police who make it hard to organise. The cost comes off what people live on
+do = Investment: more for new works, less for the officials
+page = Classes, Movements, Build
+rule = The sum: 1.2 times unrest, up to 40 for too little force, up to 50 for quarrels among the rulers, 30 in a famine, up to 25 for long years with no growth, and more for very long want
+rule = The risk: over 75 there is a 6% chance of a crisis each year
+rule = Quotas over the norm: 10 points over wears out about 1% of the works each year
+rule = What helps it stay: force and united rulers. Its chance falls with people who are clear and organised
+order = 3
+table = levers, decisions, laws
+see = councils, capital, strain, minds
+
+[wastes]
+voice = Engine
+title = The wastes
+text = The wastes are what is left when a country falls apart and no class can hold it. Armed bands take what they can, and people make little more than they need for the day.
+text = It happens after a famine, or in a crisis that nobody wins. It does not last for ever. A warlord can make people pay tribute, which starts a new rule of lords. Or people can join together and found councils.
+do = Take: how much the band takes from the people. It is your only lever
+page = Books
+rule = How long: at least 12 years, and then a 12% chance each year that something new starts
+rule = What starts: a warlord's tribute is the most likely, unless many people are clear and organised. Then it is councils
+rule = Wear: 5% of tools are lost each year
+order = 4
+table = levers, decisions, laws
+see = lords, councils, crisis
+
+[war]
+part = The world
+voice = Engine
+title = War
+text = You decide whether to fight, what for, and when to stop. You do not move armies. Battles are decided by how many people, tools and arms each side has, how well organised it is, and how angry its people are.
+text = After a war is declared there are six months in which either side can still back down. Then the fighting starts along the border. The side that is ahead occupies regions, and only the peace decides who keeps them.
+text = A war costs you at home. Soldiers stop working, they have to be paid, and people get tired of it. If working people no longer want to fight and can see who sent them, the soldiers may turn on their own rulers.
+do = Choose what the war is for: you can only win what you named, or less
+do = Set the call-up: more soldiers now, fewer people at work
+do = Decide who pays: borrow, or put the cost on peasants, workers or owners
+do = Choose a plan: hold, attack or wear the enemy down
+page = War
+rule = Before a war: {crisis_months} months in which either side can still give in
+rule = An army: people, times how much of what is made goes to force and arms, times the square root of tools. Councils add how organised their people are. Unrest takes off up to half, and going short of arms up to 35%
+rule = The call-up: 0.9, 1.8, 3, 4.8 or 7.2 in 100 working people. Strength is 55%, 80%, 100%, 125% or 145% of the usual, and people tire at 50%, 75%, 100%, 135% or 180% of the usual speed
+rule = Short of fuel: up to {fuel_short%} weaker. Short of ore: up to {ore_short%} weaker
+rule = Occupied land: makes {occupied%} of the usual, and the army there takes {requisition%} of its income
+rule = A new plan: costs {plan_months} months at {plan_change%} strength
+rule = Wearing them down: the enemy fights at {attrition%} strength and tires twice as fast
+rule = Soldiers turning: possible when working people's will to fight is {turn_will} or less, soldiers are {turn_soldiers%} of the people and clarity is {turn_clarity%} or more. The chance is {turn_odds%} a year, and twice that when you are losing
+see = peace, treasury, minds, overthrow
+
+[peace]
+voice = Engine
+title = Peace and reputation
+text = A war ends with a peace in which the winner asks for something: a province, money, rights to invest, a change of rulers. The larger the demand, the further ahead you have to be.
+text = Each side has a will to fight, from 0 to 100. It falls with time, losses, unrest and unpaid soldiers. A side that reaches 0 gives in.
+text = Taking things by war costs you your good name. The game calls it infamy. From 2 infamy, neighbours may join whoever you are fighting. It takes about twenty years to lose one point.
+text = A beaten country can become your subject. It keeps its rulers, pays you every year and fights in your wars, until it is strong enough to break away.
+do = Offer peace early: a side that is losing gets worse terms every year
+do = Fight a feared neighbour: others are likely to join you against it
+page = War
+rule = What each demand weighs: humbling {w_humble}, investment rights {w_rights}, money {w_pay}, a province {w_province}, a subject {w_subject}, a change of rulers {w_regime}, taking a small country whole {w_annex}
+rule = What you can ask: up to your war score, plus a point for each point the enemy's will is under 60. Land and the larger demands need a score of {land_front}
+rule = Will to fight: starts at 100. Each year of war takes 6, unrest up to 40, unpaid soldiers 20, each province lost 15, and a bad front up to 30
+rule = Truce: {truce} years, or {humbled_truce} if one side was humbled. Being humbled takes {humbled_org*} points from the rulers' organisation
+rule = A subject: pays {tribute_subject%} of its income. Once its army is {subject_break%} of its overlord's there is a {subject_odds%} chance each year that it breaks away
+rule = Infamy: 1 for a province, a subject or a change of rulers, 1 for each region of a country taken whole, half for investment rights. Each year of holding enemy land adds {hold_infamy} a region, of raiding {raid_infamy}, and of terror {terror_infamy}
+rule = At {league_at} infamy: a {league_odds%} chance each year of war that a neighbour joins your enemy, and {league_odds%} more for each point above. One point fades in {infamy_fades} years
+see = war, treasury, alarm
+
+[alarm]
+voice = Engine
+title = Why neighbours fear you
+text = Lords, owners and a Directorate do not leave a neighbour alone whose working people live better than their own, because their own people can see it. This matters most if you play the councils.
+text = The better your people live compared with theirs, the more alarmed they are. They arm, they trade with you less, and they are readier to go to war.
+text = If you are surrounded by strong and hostile neighbours, part of what you make has to go to arms. When it gets bad enough they close their borders to you, and what you lack can no longer be bought.
+do = Build up your defence: forts and a well organised people loosen the ring
+do = Watch your officials: a country under siege makes them more powerful
+page = War, Realm
+rule = Full alarm: when the councils' people live {lead_full%} better than the neighbour's
+rule = A fully alarmed neighbour: spends up to {alarm_arms%} of all it makes on more arms, cuts up to {alarm_embargo%} of trade, is up to {alarm_odds} times as ready to declare war, and has a {alarm_join%} chance each year of joining a war against you
+rule = Being surrounded: councils pay up to {arms_levy%} of all they make for arms. From the halfway mark, owners next door close their borders
+rule = Forts: the soldiers of a region are 20% stronger for each fort there
+see = councils, war, trade
+
+[land]
+voice = Engine
+title = Land and weather
+text = The ground was made before the people. Moving plates raised the mountains, the mountains catch the rain, and rain and warmth make the soil good or poor. Metals, coal and oil lie where the rocks would really have them.
+text = This decides what each region is good for. Good soil feeds many people. Mountains hold ore. Rivers, roads and coasts decide where goods can travel.
+text = Land can be asked for too much. When there are more people than the harvest can feed, famine follows.
+do = Look before you build: the map views show soil, rain, water and what lies in the ground
+do = Help a poor region: a waterworks means fewer deaths among people in want, and a granary carries them through a bad harvest
+page = Region
+rule = Famine: starts when {famine%} of the people are starving. It adds up to {starve_death%} deaths a year among those who starve
+rule = Waterworks: each one cuts deaths among people in want by {water_cut%}
+rule = Enclosure under lords: common land becomes large farms, slowly by custom and five times as fast with a law, up to {enclosed_max%} of a region. The lords get more from it, and the families who lose their land look for work
+rule = Room to build: good soil and fish limit farms, metal limits mines, coal and wood limit fuel works
+see = building, market, want, migration
+
+[world]
+voice = Engine
+title = The world and the other countries
+text = Every world is new. The game makes the land, then runs its history from year 0 to the year you start in. No country, war or revolution is written in advance.
+text = The other countries live by the same rules as you. They have treasuries, build, pass laws, borrow, fight and get overthrown. When a neighbour falls apart, the same kinds of causes brought it down that could bring you down.
+text = They learn from each other as well. A strike in one country can start one next door, and a country that shows another way to live is an example or a threat.
+do = Watch your neighbours: open a country on the map to see who rules it and how it is doing
+do = Share a world: in the menu, Save and load can copy a link that opens the same world for a friend
+page = Region, Legends
+rule = Other rulers' money: they start with {start_treasury} as well, keep {reserve_months} months of income in hand and put {build_share%} of it aside for building, up to {fund_years} years of it
+rule = Other rulers' laws: they propose what their own class wants, and give in to movements that press hard enough
+rule = Other rulers' wars: they follow the same call-up, pay, will to fight and infamy as yours
+rule = Same world: the same number, start year and choices give exactly the same history
+see = who, land, war, alarm
