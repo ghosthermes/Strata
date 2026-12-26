@@ -272,6 +272,8 @@ accord_draws = 2.4
 accord_reach = 0.03
 # How many times harder, and sooner, where a plan or an assembly directs the trade
 accord_plan = 1.5
+# The share of that draw in a realm nobody plays, whose rulers leave the bargain to merchants
+accord_rulers = 0.1
 # What an agreement does to how a class stands toward the realm: owners whose every trade it lays
 # open, and buyers whose whole basket it makes cheaper
 accord_anger = 0.3

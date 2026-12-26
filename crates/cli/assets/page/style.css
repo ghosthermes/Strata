@@ -1695,3 +1695,10 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
   body:not(.choosing) .top > .ticker .cfticker { box-sizing: border-box; height: 0.82em; margin: 0; padding: 1px 4px; align-items: center; }
   body:not(.choosing) .top > .ticker .cfticker svg.cf { width: auto; height: 100%; }
 }
+
+/* customs by good and trade agreements (items 715, 716), in the rows of the world market's board */
+.cuk { margin-top: 0.6em; }
+.cuk .wmrow > .rbadge { min-width: 5.5em; text-align: right; }
+.curow { padding: 0.2em 0 0.4em 1.4em; }
+.curow .steps button { font-family: var(--font-data); font-size: 0.8em; }
+.wmrow .gi2 { color: var(--yellow-t); min-width: 2.2em; white-space: nowrap; text-shadow: 1px 1px 0 #000; }

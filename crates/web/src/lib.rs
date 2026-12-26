@@ -1288,6 +1288,38 @@ pub extern "C" fn set_hand(g: i32, level: i32) {
     })
 }
 
+/// Set the customs step on a good (item 715): -2 a double bounty on what leaves, -1 a bounty, 0
+/// leave it, 1 a duty on what comes in, 2 a double duty. 1 if the trade law in force opens it.
+#[no_mangle]
+pub extern "C" fn set_customs(g: i32, step: i32) -> u32 {
+    GAME.with(|gm| gm.borrow_mut().as_mut().map_or(0, |game| (g >= 0 && game.sim.set_customs(g as usize, step)) as u32))
+}
+
+/// Sign a trade agreement with realm `q`, naming good `g` (item 716). 1 if they signed.
+#[no_mangle]
+pub extern "C" fn sign_accord(q: u32, g: u32) -> u32 {
+    GAME.with(|gm| {
+        gm.borrow_mut().as_mut().map_or(0, |game| {
+            let y = game.year + 1;
+            game.sim.player_accord(q as usize, g as usize, y) as u32
+        })
+    })
+}
+
+/// Break the agreement with realm `q` before its term: it remembers. 1 if there was one.
+#[no_mangle]
+pub extern "C" fn break_accord(q: u32) -> u32 {
+    GAME.with(|gm| {
+        gm.borrow_mut().as_mut().map_or(0, |game| {
+            let y = game.year + 1;
+            match game.sim.player_polity() {
+                Some(me) if (q as usize) < game.sim.polities.len() => game.sim.break_accord(me, q as usize, y) as u32,
+                _ => 0,
+            }
+        })
+    })
+}
+
 /// Set the production method of one building across the realm (item 228): 0 by hand, 1 with
 /// tools, 2 powered. A building of -1 sets every building's.
 #[no_mangle]
@@ -1647,7 +1679,43 @@ pub extern "C" fn world_market_json() -> *const u8 {
             }
         }
         x.sort_by_key(|e| e.0);
-        let _ = write!(o, "\"x\":{}}}", list(x.iter(), |(q, v)| format!("[{},{}]", q, list(v.iter(), |y| num(*y, 1)))));
+        let _ = write!(o, "\"x\":{}", list(x.iter(), |(q, v)| format!("[{},{}]", q, list(v.iter(), |y| num(*y, 1)))));
+        if let Some(me) = me {
+            use strata_sim::{accords, customs, goods, history, society::Mode};
+            // (what crossed at its price, in the treasury's units, as the engine books a toll)
+            let base: f64 = sim.regions.iter().filter(|r| r.polity == me).map(|r| r.output).sum();
+            let coin = 1000.0 / base.max(1.0);
+            let modes: Vec<Mode> = (0..np).map(|p| if sim.polities[p].alive { sim.polity_mode(p) } else { Mode::Collapsed }).collect();
+            // customs by good (715): [lowest and highest step the law opens, the step on each good,
+            // what came in and went out of each a year, [the share a duty lets in, one step and
+            // two], the toll, [what a bounty widens and pays, one step and two]]
+            if customs::on() {
+                let law = sim.trade_policy(me, &modes);
+                let (lo, hi) = customs::range(law);
+                let set: Vec<i8> = (0..N).map(|g| sim.seat.as_ref().and_then(|s| s.customs[g]).unwrap_or(customs::FULL).clamp(lo, hi)).collect();
+                let x = &sim.polities[me].purse;
+                let b = [customs::bounty(-1), customs::bounty(-2)];
+                let _ = write!(o, ",\"cu\":[{},{},{},{},{},[{},{}],{},[{},{},{},{}]]", lo, hi, list(set.iter(), |s| s.to_string()), list(x.came.iter(), |v| num(v * coin, 1)), list(x.went.iter(), |v| num(v * coin, 1)), num(customs::lets_in(1), 3), num(customs::lets_in(2), 3), num(goods::TOLL, 3), num(b[0].0, 2), num(b[0].1, 2), num(b[1].0, 2), num(b[1].1, 2));
+            }
+            // agreements (716): in force [realm, the goods as bits, until, 0 signed, 1 forced on
+            // this realm, 2 forced on theirs]; and on offer, realm by realm: [realm, [[the good
+            // named, their answer (`accord_answer`), all it would carry, what more this realm
+            // would sell a year, what more it would buy]]]
+            if accords::on() {
+                let _ = write!(o, ",\"ac\":{}", list(sim.accords.iter().filter(|x| x.a == me || x.b == me), |x| format!("[{},{},{},{}]", if x.a == me { x.b } else { x.a }, x.goods, x.until, if !x.forced { 0 } else if x.b == me { 1 } else { 2 })));
+                let year = game.year + 1;
+                let offer = |sim: &history::Sim, q: usize| {
+                    let gain = sim.door_gain(me, q);
+                    list((0..N).filter(|&g| gain[0][g] + gain[1][g] > 0.0), |g| {
+                        let goods = sim.accord_goods(g, &gain);
+                        let sum = |k: usize| (0..N).filter(|i| goods & (1 << i) != 0).map(|i| gain[k][i]).sum::<f64>();
+                        format!("[{},{},{},{},{}]", g, sim.accord_answer(q, me, goods, &gain, year), goods, num(sum(0) * coin, 1), num(sum(1) * coin, 1))
+                    })
+                };
+                let _ = write!(o, ",\"of\":{},\"am\":[{},{}]", list(sim.neighbours_of(me).into_iter().filter(|&q| sim.accord_between(me, q).is_none()), |q| format!("[{},{}]", q, offer(sim, q))), accords::MOST, accords::TERM);
+            }
+        }
+        o.push('}');
         put(o)
     })
 }
@@ -2033,12 +2101,13 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     // whole (a small realm), ask them to be her subject, offer to be theirs, the
                     // regions they hold, the tribute they would pay a year, the tribute she would,
                     // whether their orders differ (regime change), their order, hers, investment
-                    // rights for her capital in their land, for theirs in hers]
+                    // rights for her capital in their land, for theirs in hers; the goods an open door would
+                    // carry over their border for her, and over hers for them, as bits (716)]
                     if mine != 0 {
                         let (me, them) = if mine > 0 { (w.a[0], w.b[0]) } else { (w.b[0], w.a[0]) };
                         let pl = sim.player_polity().unwrap_or(me);
                         let held = sim.regions.iter().filter(|r| r.polity == them).count();
-                        format!("[{},{},{},{},{},{},{},{},{},{},{}]", (held <= strata_sim::war::ANNEX_MOST) as u8, (sim.overlord_of(pl).is_none() && sim.overlord_of(them) != Some(pl)) as u8, (me == pl && sim.overlord_of(pl) != Some(them)) as u8, held, num(sim.tribute_of(them), 0), num(sim.tribute_of(pl), 0), sim.orders_differ(pl, them) as u8, sim.polity_mode(them).index(), sim.polity_mode(pl).index(), sim.rights_open(pl, them) as u8, sim.rights_open(them, pl) as u8)
+                        format!("[{},{},{},{},{},{},{},{},{},{},{},{},{}]", (held <= strata_sim::war::ANNEX_MOST) as u8, (sim.overlord_of(pl).is_none() && sim.overlord_of(them) != Some(pl)) as u8, (me == pl && sim.overlord_of(pl) != Some(them)) as u8, held, num(sim.tribute_of(them), 0), num(sim.tribute_of(pl), 0), sim.orders_differ(pl, them) as u8, sim.polity_mode(them).index(), sim.polity_mode(pl).index(), sim.rights_open(pl, them) as u8, sim.rights_open(them, pl) as u8, if sim.door_open(pl, them) { sim.door_goods(pl, them) } else { 0 }, if sim.door_open(them, pl) { sim.door_goods(them, pl) } else { 0 })
                     } else {
                         "null".to_string()
                     },
@@ -2122,7 +2191,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
         // [what a subject weighs at the table, what annexing weighs, the share of income paid,
         // the most regions a realm annexed whole may hold, arms against the overlord's at which
         // a subject nobody plays throws it off]
-        let _ = write!(o, "\"subj\":{},\"subjk\":[{},{},{},{},{},{},{}],", list((0..sim.polities.len()).filter_map(|s| sim.overlord_of(s).map(|ov| (s, ov))), |(s, ov)| format!("[{},{},{}]", s, ov, num(sim.tribute_of(s), 0))), strata_sim::war::W_SUBJECT, strata_sim::war::W_ANNEX, strata_sim::war::SUBJECT_TRIBUTE, strata_sim::war::ANNEX_MOST, strata_sim::war::SUBJECT_BREAK, strata_sim::war::W_REGIME, strata_sim::war::W_RIGHTS);
+        let _ = write!(o, "\"subj\":{},\"subjk\":[{},{},{},{},{},{},{},{}],", list((0..sim.polities.len()).filter_map(|s| sim.overlord_of(s).map(|ov| (s, ov))), |(s, ov)| format!("[{},{},{}]", s, ov, num(sim.tribute_of(s), 0))), strata_sim::war::W_SUBJECT, strata_sim::war::W_ANNEX, strata_sim::war::SUBJECT_TRIBUTE, strata_sim::war::ANNEX_MOST, strata_sim::war::SUBJECT_BREAK, strata_sim::war::W_REGIME, strata_sim::war::W_RIGHTS, strata_sim::war::W_DOOR);
         // (W4) and her levers: [.., call-up -2..2, who pays -2..2, whether the levers are in force]
         let purse = me_p.map(|p| (sim.polities[p].purse.call, sim.polities[p].purse.pays)).unwrap_or((0, 0));
         let _ = write!(o, "\"mobil\":[{},{},{},{},{},{},{}],", strata_sim::war::MOBIL_HANDS, strata_sim::war::MOBIL_ARMS, num(called, 2), num(sim.war_upkeep(), 1), purse.0, purse.1, strata_sim::war::levers_rule() as u8);

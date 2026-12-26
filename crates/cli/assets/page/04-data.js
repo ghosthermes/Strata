@@ -5,6 +5,8 @@
   const read = () => { if (BENCH) BENCH.frameBytes = X.out_len(); return JSON.parse(new TextDecoder().decode(new Uint8Array(X.memory.buffer, X.out_ptr(), X.out_len()))); };
   // where each good came from and went at the last market (items 525 and 529), or null before a game
   const flowPull = () => { try { X.flows_json(); const j = read(); return j && j.g ? j : null; } catch (e) { return null; } };
+  // the orders of the customs house and the trade agreements (items 715, 716)
+  const tradeOrder = { customs: (g, step) => X.set_customs(g, step), sign: (q, g) => X.sign_accord(q, g), unsign: q => X.break_accord(q) };
   // who holds each region's offices and what they keep (item 930), a row a region
   const tiersPull = () => { X.tiers_json(); return read() || []; };
   // the reign's programme, taken (item 821): true if the engine took the order. And, for the page's

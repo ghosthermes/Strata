@@ -9,7 +9,7 @@
 // Run after `cargo run --release --bin strata -- game`:  node tools/page/market.js
 const path = require('path');
 const { chromium } = require('playwright');
-const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?bench#world=7&era=160&seat=2';
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?bench#world=7&era=160&seat=14';
 
 let failed = 0;
 const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if (!good) failed++; };
@@ -44,7 +44,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(await p.$$eval('.wmk .wmstand .wmrow', x => x.length) === 8, 'the board ranks the realm in all eight goods');
   // openings: each is a real gap across a door that is not open, and names a choice that exists
   ok(W.openings.every(o => o.gap >= 0.15 && (o.kind === 'make' ? o.who === 'hand' : o.door > 0 && W.borders.some(x => x[0] === o.q))), `every opening is a gap of 15 in 100 or more across a door that is not open (${W.openings.length})`);
-  const btns = await p.$$eval('.wmk .wmrow button[data-deal]', xs => xs.map(x => [x.dataset.deal, !!(x.dataset.border || x.dataset.lawopen || x.dataset.handopen)]));
+  const btns = await p.$$eval('.wmk .wmrow button[data-deal]', xs => xs.map(x => [x.dataset.deal, !!(x.dataset.border || x.dataset.lawopen || x.dataset.handopen || x.dataset.accord || x.dataset.cuopen)]));
   ok(btns.every(x => x[1]), `every opening's button is a choice the game already has (${btns.length} buttons)`);
   // the board moves nothing: the engine's figures are the same after it is drawn many times
   const before = await p.evaluate(() => JSON.stringify(STRATA_BENCH.worldMarket().j));
@@ -53,7 +53,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   // an opening taken is kept, and answers when a year has passed
   if (btns.length) {
     await p.click('.wmk .wmrow button[data-deal]'); await p.waitForTimeout(400);
-    await p.keyboard.press('Escape');
+    if (await p.evaluate(() => !document.getElementById('card').hidden)) await p.keyboard.press('Escape');
     const d = await p.evaluate(() => STRATA_BENCH.worldMarket().deals);
     ok(d.length === 1 && !d[0].done && d[0].p0 > 0, 'an opening acted on is kept with the price it was taken at');
     await p.evaluate(() => strataPanel.open('realm', 'market')); await p.waitForTimeout(300);

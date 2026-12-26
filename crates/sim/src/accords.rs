@@ -275,7 +275,11 @@ impl Sim {
                 // (a plan or an assembly turns a whole trade over to a contract at once; masters
                 // follow it one by one)
                 let whole = if matches!(self.polity_mode(p), Mode::Communal | Mode::Directorate) { b.accord_plan } else { 1.0 };
-                drives[p][g] += whole * b.accord_draws * (sold[g].abs() / (b.accord_reach * made / whole).max(1e-6)).min(1.0);
+                // (Your state places its orders behind the bargain. Other rulers leave it to their
+                // merchants, who turn fewer hands over; with the full draw everywhere, workers left
+                // the works for the fields in every realm that signed, and council realms halved.)
+                let hand = if self.played(p) { 1.0 } else { b.accord_rulers };
+                drives[p][g] += hand * whole * b.accord_draws * (sold[g].abs() / (b.accord_reach * made / whole).max(1e-6)).min(1.0);
             }
         }
         // (two bargains over one good do not draw twice what one can)

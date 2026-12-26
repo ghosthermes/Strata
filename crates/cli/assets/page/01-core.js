@@ -273,7 +273,8 @@ const TEXT = /*TEXT*/null;
     want_memory: 1, want_wear: 0, want_worn_most: 0, want_turns: 0, causes_pass: 0, water_saves: 0.006,
     reign_arc: 0, toleration_org: 0, last_fight_base: 0.1, last_fight_org: 0.45, last_fight_repression: 0.35, last_fight_unrest: 0.35, last_hold_org: 0.7, last_hold_unrest: 0.1, last_hold_years: 6, last_fall_tools: 0.9, last_fall_treasury: 40, last_bargain_share: 0.5, last_bargain_cap: 300, last_bargain_reeling: 0.4, last_bargain_unrest: 0.85, last_aside_unrest: 0.7, last_aside_reeling: 0.7, prog_works: 0.8, prog_bills: 1.25, prog_crisis: 0.6, prog_quiet_want: 0.15, prog_quiet_unrest: 0.25, prog_line_unrest: 2,
     plots_yield: 0, plots_years: 10, plots_custom: 1,
-    binding_plan_tools: 0.14, tier_keeps: 0, tier_org: 0, tier_defies: 0, tier_force: 0, tier_hold: 0, tier_law: 0, tier_held_org: 0, tier_charter: 0 };
+    binding_plan_tools: 0.14, tier_keeps: 0, tier_org: 0, tier_defies: 0, tier_force: 0, tier_hold: 0, tier_law: 0, tier_held_org: 0, tier_charter: 0,
+    customs_by_good: 0, duty_lets_in: 0.5, bounty_widens: 0.8, bounty_pays: 0.3, bounty_outlet: 1, duty_draws: 0, bounty_draws: 0, customs_side: 0, customs_clout: 0, accords: 0, accord_widens: 2, accord_draws: 0, accord_reach: 0.03, accord_plan: 1.5, accord_rulers: 0.1, accord_anger: 0, accord_cheer: 0 };
   // the figures this engine runs on that differ from the sheet as written, and what was asked
   // of it: {} is the sheet as written
   const triesFor = sheet => { const t = {}; if (sheet) for (const k of BAL_NAMES) if (typeof sheet[k] === "number" && isFinite(sheet[k]) && sheet[k] !== WRITTEN[k]) t[k] = sheet[k]; return Object.assign(t, BALANCE_TRIED); };
@@ -446,7 +447,7 @@ const TEXT = /*TEXT*/null;
   // history on the same engine, so each save carries the engine's fingerprint and a checksum of the
   // world as it stood; after replaying, the checksum says whether history really came out the same.
   const worldSum = () => (RAW.checksum() >>> 0).toString(16).padStart(8, "0");
-  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_hand", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border", "answer_cause", "sponsor_cause", "propose_repeal", "order_building", "cancel_site", "hurry_site", "answer_offer", "propose_peace", "throw_off", "declare_for", "set_bloc", "promise_law", "sell_building", "buy_building", "set_method", "remake", "stop_remake", "raise_apparatus", "set_line", "set_intel_target", "call_congress", "start_drive", "set_call", "set_pays", "set_war_plan", "back_down", "programme"];
+  const OPS = ["step", "set_lever", "decide", "answer", "propose", "push_bill", "withdraw_bill", "declare_war", "call_ally", "make_peace", "set_trade", "set_hand", "set_carry_on", "stand_for", "act", "build", "halt_work", "set_border", "answer_cause", "sponsor_cause", "propose_repeal", "order_building", "cancel_site", "hurry_site", "answer_offer", "propose_peace", "throw_off", "declare_for", "set_bloc", "promise_law", "sell_building", "buy_building", "set_method", "remake", "stop_remake", "raise_apparatus", "set_line", "set_intel_target", "call_congress", "start_drive", "set_call", "set_pays", "set_war_plan", "back_down", "programme", "set_customs", "sign_accord", "break_accord"];
   let LOG = [], seatAt = -1, bootSeat = -1, bootGen = 1, fallen = false;
   // The clock's smallest tick is a day. RAN: the days of the month reached just after something
   // other than the front and the treasury has moved (building sites weekly, causes on the 9th,
