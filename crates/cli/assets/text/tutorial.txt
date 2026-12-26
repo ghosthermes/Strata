@@ -1,114 +1,116 @@
 # The tutorial's boxes (item 547), read as TEXT.tutorial.<key> by page/27-tutorial.js.
 # Each box is shown once, the first time its part of the screen is used. Keep them short:
-# `title` heads the box and the first `text` line is all its prose, two or three plain sentences.
+# `title` heads the box and the first `text` line is all its prose, two to four plain sentences:
+# what the thing is, what it does, what the player can do with it. Write for someone who has never
+# seen the game: use a game word only after saying what it means, and no figures of speech.
 # Every later `text` line is a badge, written `what: what it does`.
 
 [clock]
 voice = Engine
 title = The clock
-text = The days pass on their own while the clock runs. Stop it whenever you want time to read. You can still pull levers and give orders, and they come into force as the days pass.
+text = Days pass by themselves while the clock runs. Stop it whenever you want time to read. You can still give orders, and they start to take effect when the clock runs again.
 text = ❚❚ or Space: stop and run
-text = 1 to 5: speed
+text = 1 to 5: speed, 5 is fastest
 
 [ticker]
 voice = Engine
-title = Your realm in figures
-text = These figures are read again as the days pass. Rest the pointer on one to see what moves it.
-text = Hold still: its box locks, so you can move into it
-text = Underlined word: opens another
+title = Your main numbers
+text = These describe your realm, the country you run. The second number is your goal: what your ruling class wants most. Want is the share of working people without enough to live on, and unrest is how angry they are. High unrest brings strikes and revolts.
+text = Point at a number: what it means
+text = Hold still: its box stays open
 
 [region]
 voice = Engine
 title = A region
-text = You chose this region on the map. Its page shows who lives there, what stands there and what it sells. You can build in a region you rule.
+text = This page is about the region you clicked: who lives there, what has been built and what is bought and sold. If the region belongs to your realm, you can order buildings here.
 
 [pages]
 voice = Engine
 title = Pages
-text = Each mark on the left edge opens a page. Politics holds four: press it again for the next. A sign on a mark says what waits there.
-text = !: trouble, or a question
-text = A number: movements
-text = •: a bill on the table
+text = Each button here opens a page about one part of your realm, such as its money, buildings or wars. Politics has four pages: press it again for the next. A sign on a button means that page needs a look.
+text = !: a problem, or a question for you
+text = A number: movements making demands
+text = •: a law is being fought over
 
 [lever]
 voice = Engine
 title = A lever
-text = A lever has five settings. A new setting comes into force over days or months, and the classes it costs drag on it. The strip under the buttons forecasts each setting.
-text = Green: better for your line
-text = Yellow: a trade
-text = Orange: better line, shakier order
-text = Red: worse, or the order falls
+text = A lever is a policy with five settings. Press one and your realm moves to it over days or months, slower if the people who lose by it resist. The colours compare each setting with your present one, five years ahead.
+text = Green: better
+text = Yellow: some better, some worse
+text = Orange: goal number up, more risk of overthrow
+text = Red: worse, or you are overthrown
 
 [mapmode]
 voice = Engine
 title = Map views
-text = Each view colours the same land by one figure, such as want, unrest or trade. Rest the pointer on the map in any view to read the figure.
+text = Each view colours the map to show one thing, such as want, unrest or trade, so you can compare regions. Pick a view from the list, then point at a region to read its details.
 
 [strata]
 voice = Engine
-title = The strata
-text = The map is drawn in five layers, from the ground up to events. Each button peels one layer away or lays it back.
+title = Map layers
+text = The map is drawn in five layers: the land, people and buildings, roads and trade, borders and names, and events such as wars. Each button hides one layer or shows it again. This changes only what you see.
 
 [decision]
 voice = Engine
-title = The clock stopped
-text = A card like this one stops the clock. Where it offers answers, each shows what it costs and what it changes. You can close the card and look around first.
+title = The game is paused
+text = Something has happened in your realm, and the clock has stopped so you can read about it. If the card offers answers, each one lists its cost and its effects. You can also close the card and look around before you choose.
 
 [waiting]
 voice = Engine
-title = A decision waits
-text = This button opens the decision you left. Where it can wait, it counts the months left to answer.
+title = A decision is waiting
+text = Press this button to open a decision you have not made yet. If it shows months, that is how long you have. After that, the last answer on the card is chosen for you.
 
 [alerts]
 voice = Engine
-title = What needs you
-text = Troubles in your realm today. Press one to go to its page.
+title = Problems right now
+text = This lists what most needs your attention, such as high unrest or a shortage. Press one to open the page that deals with it.
 
 [yearcard]
 voice = Engine
-title = The year closes
-text = This card sets the figures at the year's start beside those at its end. Press it to close it.
-text = Green: went your way
-text = Red: went against you
-text = Menu: switch the card off
+title = The year in numbers
+text = This card compares your main numbers at the start of the year with the same numbers at the end. It closes by itself, or when you press it.
+text = Green: got better for you
+text = Red: got worse for you
+text = Menu: turn this card off
 
 [legends]
-voice = Record
+voice = Engine
 title = Legends
-text = This is the chronicle of the world, year by year. The three buttons narrow it to your realm, to everywhere or to the region you chose.
+text = This is a list of what has happened so far, year by year. The three buttons choose whose history you see: your realm's, everyone's, or that of the region you selected on the map.
 
 [build]
 voice = Engine
 title = Building
-text = A building takes its cost from the treasury each month until it stands. How far it has come shows here and on the Build page.
+text = You have ordered something to be built. You pay for it bit by bit until it is finished, so keep money in the treasury. This list shows how far along it is, and so does the Build page.
 
 [laws]
 voice = Engine
 title = Laws
-text = Press a law to open it and put it on the table, for 40. Each month the classes for it move it forward and the classes against it hold it back. Only one bill can be on the table.
-text = ●: in force
-text = Clout: how much a class weighs
-text = Push: costs 60, speeds the bill for a year
+text = To pass a law, open it and put it on the table. That costs 40. Each month the classes who want it move it forward and those who oppose it push it back, until it passes or fails. Only one at a time.
+text = ●: this law is in force
+text = Clout: how much say a class has
+text = Push: pay 60 to help it for a year
 
 [market]
 voice = Engine
 title = The Market
-text = Each row is a good, with its price here and in the world. A good that runs short grows dearer. Press the last button in a row to levy the good or aid the trade that makes it.
-text = Levy: earns money, leaves less to buy
-text = Aid: costs money, more of it is made
+text = Each row is one good, with its price here and in the world. When there is too little of it, the price goes up. The last button in the row sets a levy or aid.
+text = Levy: you take a share to sell, so people have less to buy
+text = Aid: you pay to have more made
 text = In and out: where each good comes from and goes
 
 [classes]
 voice = Engine
 title = Classes
-text = Each class has a card: how many they are, what they live on, and which laws they are for and against. Press a law's name to open it.
-text = Clout: its weight when a law is fought
-text = Organisation: how well it acts together
-text = Clarity: how well it sees who rules it
+text = A class is people who make their living the same way, such as peasants or owners. Each card shows how many they are, what they live on, and which laws they want or oppose.
+text = Clout: their say over laws
+text = Organisation: how well they can act together
+text = Clarity: how well they see who lives off their work
 
 [war]
 voice = Engine
 title = War
-text = You declare wars, name what they are for and make peace. The armies need no orders. A declaration opens six months of crisis before any fighting.
+text = Here you declare war, choose what it is for, and make peace. Armies fight on their own. After a declaration, either side has six months to back down before fighting starts.
 text = Call-up: how many leave work to fight
-text = Infamy: grows with what you declare for. From 2, neighbours may join your enemy
+text = Infamy: rises when you declare war to take something. From 2, neighbours may join your enemy
