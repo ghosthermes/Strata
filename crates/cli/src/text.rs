@@ -12,6 +12,7 @@ pub const FILES: &[(&str, &str)] = &[
     ("seats", include_str!("../assets/text/seats.txt")),
     ("help", include_str!("../assets/text/help.txt")),
     ("tutorial", include_str!("../assets/text/tutorial.txt")),
+    ("codex", include_str!("../assets/text/codex.txt")),
 ];
 
 /// The voices of the flavour guide. Every entry names one.
@@ -22,7 +23,13 @@ pub struct Entry {
     pub voice: String,
     pub title: Option<String>,
     pub text: Vec<String>,
+    /// The codex's own fields (`EXTRA`), each a list of lines in order. Empty in every other file.
+    pub extra: Vec<(&'static str, Vec<String>)>,
 }
+
+/// What only a codex entry carries: the part of the book it opens, its numbered steps, what the
+/// player can do, the pages it is found on, the order whose laws it lists, and the entries it leads to.
+const EXTRA: &[&str] = &["part", "step", "do", "page", "laws", "see"];
 
 /// One file's entries, in order. Panics with the file and line on anything malformed, so a slip
 /// in the words stops the build rather than reaching the page.
@@ -37,7 +44,7 @@ pub fn parse(name: &str, src: &str) -> Vec<Entry> {
         if let Some(k) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
             assert!(!k.is_empty() && !k.chars().all(|c| c.is_ascii_digit()), "{}: a key must not be empty or all digits", at());
             assert!(out.iter().all(|e| e.key != k), "{}: key [{k}] is used twice", at());
-            out.push(Entry { key: k.to_string(), voice: String::new(), title: None, text: Vec::new() });
+            out.push(Entry { key: k.to_string(), voice: String::new(), title: None, text: Vec::new(), extra: Vec::new() });
             continue;
         }
         let (field, value) = line.split_once(" = ").unwrap_or_else(|| panic!("{}: expected `name = value`", at()));
@@ -49,7 +56,13 @@ pub fn parse(name: &str, src: &str) -> Vec<Entry> {
             }
             "title" => e.title = Some(value.to_string()),
             "text" => e.text.push(value.to_string()),
-            _ => panic!("{}: unknown field `{field}`", at()),
+            _ => {
+                let k = EXTRA.iter().copied().find(|k| name == "codex" && *k == field).unwrap_or_else(|| panic!("{}: unknown field `{field}`", at()));
+                match e.extra.iter_mut().find(|x| x.0 == k) {
+                    Some(x) => x.1.push(value.to_string()),
+                    None => e.extra.push((k, vec![value.to_string()])),
+                }
+            }
         }
     }
     for e in &out {
@@ -88,13 +101,24 @@ pub fn json() -> String {
                 .map(|e| {
                     let title = e.title.as_ref().map(|t| format!(",\"title\":{}", jstr(t))).unwrap_or_default();
                     let text: Vec<String> = e.text.iter().map(|t| jstr(t)).collect();
-                    format!("{}:{{\"voice\":{}{},\"text\":[{}]}}", jstr(&e.key), jstr(&e.voice), title, text.join(","))
+                    let extra: String = e.extra.iter().map(|(k, v)| format!(",\"{k}\":[{}]", v.iter().map(|t| jstr(t)).collect::<Vec<_>>().join(","))).collect();
+                    format!("{}:{{\"voice\":{}{},\"text\":[{}]{}}}", jstr(&e.key), jstr(&e.voice), title, text.join(","), extra)
                 })
                 .collect();
             format!("{}:{{{}}}", jstr(name), entries.join(","))
         })
         .collect();
-    format!("{{{}}}", files.join(","))
+    format!("{{{},\"laws\":{}}}", files.join(","), laws())
+}
+
+/// Every law for the codex, as `[[order, question, name, what it does], ..]`, read out of the
+/// engine's own data: a law added there is in the codex the same day, in the same words.
+fn laws() -> String {
+    let rows: Vec<String> = strata_sim::laws::laws()
+        .iter()
+        .flat_map(|l| l.modes.iter().map(move |&m| format!("[{},{},{},{}]", m as usize, jstr(&l.group), jstr(&l.label), jstr(&l.text))))
+        .collect();
+    format!("[{}]", rows.join(","))
 }
 
 #[cfg(test)]
@@ -104,5 +128,30 @@ mod tests {
         let j = super::json();
         assert!(j.starts_with("{\"glossary\":{"));
         assert!(!j.contains('<'), "a < reached the page unescaped");
+    }
+
+    /// A codex entry that points at another must point at one that exists, or the reader meets a
+    /// door that is not there; and every entry says what it leads to.
+    #[test]
+    fn the_codex_leads_somewhere() {
+        let src = super::FILES.iter().find(|f| f.0 == "codex").unwrap().1;
+        let all = super::parse("codex", src);
+        let field = |e: &super::Entry, k: &str| e.extra.iter().find(|x| x.0 == k).map(|x| x.1.clone()).unwrap_or_default();
+        assert!(!field(&all[0], "part").is_empty(), "the first entry opens the first part");
+        for e in &all {
+            assert!(e.title.is_some(), "[{}] has no title", e.key);
+            let see = field(e, "see").join(", ");
+            assert!(!see.is_empty(), "[{}] leads nowhere", e.key);
+            for k in see.split(", ") {
+                assert!(k != e.key && all.iter().any(|x| x.key == k), "[{}] leads to [{k}], which is not an entry", e.key);
+            }
+            for d in field(e, "do") {
+                assert!(d.contains(": "), "[{}]: `do` is `what: how`: {d}", e.key);
+            }
+            for m in field(e, "laws") {
+                let m: usize = m.parse().expect("laws = the order's number");
+                assert!(strata_sim::laws::laws().iter().any(|l| l.modes.iter().any(|&x| x as usize == m)), "[{}]: no laws for order {m}", e.key);
+            }
+        }
     }
 }

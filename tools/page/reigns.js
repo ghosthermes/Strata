@@ -52,7 +52,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   let L = await ledger();
   check('a game played leaves one reign in the ledger', L.length === 1 && L[0].seed === first.seed && L[0].seat >= 0 && typeof L[0].legacy === 'number' && !!L[0].as && !!L[0].realm, L);
   check('months passing wrote over the same row', L.length === 1 && L[0].to >= L[0].from, L);
-  check('the title menu offers Your reigns', (await ids()).join() === 'continue,newgame,loadgame,reigns,titleset,titlesound,titleabout', await ids());
+  check('the title menu offers Your reigns', (await ids()).join() === 'continue,newgame,loadgame,reigns,titlecodex,titleset,titlesound,titleabout', await ids());
   const badges = await p.$$eval('#reigns .badge', xs => xs.map(x => x.textContent));
   check('with its count and best legacy', badges[0] === '1 reign' && /^best legacy [+−]?[\d,]+$/.test(badges[1]), badges);
   await p.click('#reigns'); await p.waitForSelector('[data-reign]');

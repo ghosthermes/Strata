@@ -28,7 +28,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.click('#menubtn'); await p.waitForTimeout(200);
   await p.click('#m-main'); await p.waitForTimeout(400);
   s = await shown();
-  check('Main menu opens the title menu, Continue first', s.title && s.ids.join() === 'continue,newgame,loadgame,titleset,titlesound,titleabout', s);
+  check('Main menu opens the title menu, Continue first', s.title && s.ids.join() === 'continue,newgame,loadgame,titlecodex,titleset,titlesound,titleabout', s);
   const kept = await p.evaluate(() => ({ meta: JSON.parse(localStorage.getItem('strata-save-meta')), f: (({ y, mo, d }) => ({ y, mo, d }))(__strata.frame()) }));
   check('the kept game carries its realm and date', kept.meta && kept.meta.realm && kept.meta.y === kept.f.y + 1 && kept.meta.mo === kept.f.mo, kept);
   // come back: a new page on the same device

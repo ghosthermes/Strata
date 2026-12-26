@@ -34,6 +34,7 @@
     c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich(saveNote ? "This game is not being kept on this device. Save and load has its code to copy." : "Your game is kept on this device at the end of every month.") + '</div><div class="decs">' +
       '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
       '<button id="m-main"><span>Main menu</span><small>this game stays under Continue until a new one has run a month</small></button>' +
+      '<button id="m-codex"><span>Codex</span><small>how the whole game works, and what every word means</small></button>' +
       '<button id="m-theme"><span>Theme</span></button>' +
       '<button id="m-view"><span>View</span><small>globe or flat map, interface size, layout, motion</small></button>' +
       '<button id="m-sound"><span>Sound</span></button>' +
@@ -47,6 +48,7 @@
     $("m-resume").onclick = () => { c.hidden = true; };
     $("m-save").onclick = saveCard;
     $("m-about").onclick = aboutCard;
+    $("m-codex").onclick = () => codexCard();
     $("m-log").onclick = plogCopyCard;
     $("m-theme").onclick = themeCard;
     $("m-view").onclick = viewCard;
