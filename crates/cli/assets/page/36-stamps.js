@@ -112,8 +112,8 @@ void main() { o = vB.z < 0.5 ? vK : texelFetch(uA, ivec2(clamp(floor(vT), vB.xy,
   // place an upright mark stands at (null for one laid on the land); (e, f) and `mx` are the shift and the mirror.
   const stampCtx = {
     fillStyle: "#000", strokeStyle: "#000", globalAlpha: 1, lineWidth: 1, font: "", textBaseline: "alphabetic", textAlign: "start", lineJoin: "miter", at: null, e: 0, f: 0, mx: 1, kept: [], pts: [],
-    save() { this.kept.push([this.fillStyle, this.strokeStyle, this.globalAlpha, this.lineWidth, this.font, this.textBaseline, this.lineJoin, this.at, this.e, this.f, this.mx]); },
-    restore() { const k = this.kept.pop(); if (k) [this.fillStyle, this.strokeStyle, this.globalAlpha, this.lineWidth, this.font, this.textBaseline, this.lineJoin, this.at, this.e, this.f, this.mx] = k; },
+    save() { this.kept.push([this.fillStyle, this.strokeStyle, this.globalAlpha, this.lineWidth, this.font, this.textBaseline, this.lineJoin, this.at, this.e, this.f, this.mx, this.textAlign]); },
+    restore() { const k = this.kept.pop(); if (k) [this.fillStyle, this.strokeStyle, this.globalAlpha, this.lineWidth, this.font, this.textBaseline, this.lineJoin, this.at, this.e, this.f, this.mx, this.textAlign] = k; },
     translate(x, y) { this.e += this.mx * x; this.f += y; },
     scale(x) { if (x < 0) this.mx = -this.mx; },   // (a mirror is the only scale they use)
     box(x, y, w, h, ink, slot) {
