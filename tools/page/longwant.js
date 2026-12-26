@@ -35,9 +35,9 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++
     if (borne && worn) break;
   }
   ok(borne && borne.says === 'want at 80%: ' + borne.years + ' years', 'the first years are counted: ' + JSON.stringify(borne));
-  ok(worn && worn.years > worn.given && worn.says === 'want at 80%: ' + worn.years + " years, the order's hold −" + Math.round(worn.off * 100) + '%', 'past what is borne, the hold lost is shown: ' + JSON.stringify(worn));
+  ok(worn && worn.years > worn.given && worn.says === 'want at 80%: ' + worn.years + " years, your hold on power −" + Math.round(worn.off * 100) + '%', 'past what is borne, the hold lost is shown: ' + JSON.stringify(worn));
   const text = await p.evaluate(() => { const d = document.querySelector('#pane-realm .risk .rread'); d.open = true; return d.innerText; });
-  ok(/worn \d+% off what holds the order up/.test(text), 'the reading says what the years do');
+  ok(/weakened your hold on power by \d+%/.test(text), 'the reading says what the years do');
   if (process.argv[2]) await p.locator('#pane-realm .risk').first().screenshot({ path: process.argv[2] });
   ok(!errs.length, 'no script errors ' + errs.join(' | '));
   await b.close(); process.exit(fails ? 1 : 0);

@@ -45,35 +45,35 @@ text = The second hardest-turning rotor in a region. It often becomes the princi
 [reeling]
 voice = Engine
 title = Reeling
-text = How far your realm is still shaken by what has lately landed on it: a crisis, a revolt, a massacre, an overturning, a province lost. Each blow adds two fifths, and a third of it wears off every year.
-text = A people that has just risen or buried its dead has spent itself. While the realm reels, new questions come to you less often and causes gather more slowly. Nothing already under way is held back, and nothing structural: a crash still comes when the books say so.
+text = How shaken your realm still is by recent disasters: a crisis, a revolt, a massacre, new rulers or a lost province. Each one adds two fifths, and a third wears off every year.
+text = While it is high, fewer new questions come to you and movements grow more slowly. It does not stop anything already under way, and it does not hold off a crisis.
 
 [long calm]
 voice = Engine
 title = Long calm
-text = The years since anything last landed on your realm. Past the sixth, claimants gather: every further year of calm, up to eight, brings questions to you more often and lets causes gather faster.
-text = A realm at peace with itself is where people have time to want things.
+text = Years since the last disaster in your realm. After the sixth, each further year, up to eight of them, brings you questions more often and lets movements grow faster.
 
 [strain]
 voice = Engine
 title = Strain
-text = Stored pressure: how far a region's numbers sit from where they can last. Strain is what breaks into strikes, revolts and crises.
-text = It can sit quiet for years and then go all at once. See what feeds strain under each ruling order. When it breaks, what follows depends on the mood: the clear and organised can only lead an anger that is there, so a calm realm usually rides a crisis out.
+text = How close a region is to a crisis. Strain builds up from lasting problems such as want, unsold goods or anger at the rulers.
+text = It can build for years without anything happening and then turn into strikes, revolts or a crisis. What builds it depends on who rules: see what feeds strain.
+text = What a crisis leads to depends on the people. If they are calm, or not organised, the rulers usually stay in power.
 
 [what feeds strain]
 voice = Engine
 title = What feeds strain
-text = Each order breaks on its own contradictions, so it depends on who rules.
-text = Under lords, crises come from the order's three contradictions, shown under Rupture risk: tools the tribute leaves idle; villages in want; the organised villages against the lords and their men. When one has stood at its limit two years running, it breaks, and the balance of class power decides how it ends.
-text = Under capital, crises come the same way from its own three: goods unsold and hands the plant will not hire; profit too thin to renew the plant, or wages under the bread line; the organised and clear-sighted against the owners and the state. When one has stood at its limit two years running, it breaks.
-text = Under a Directorate: unrest it cannot hold down, thin security, bureaus that no longer pull together, and plant that has stopped growing while people are in want.
-text = Under councils: unmet needs with nothing being built to meet them, people who want the market back, anger in the assemblies, and a cadre grown into a caste.
-text = Under any order, want at 80% or more for over five years wears out what holds the order up, a little more each year. Crises read want over three years, so one bad harvest alone does not set them off.
+text = The causes of a crisis. Each kind of ruler has its own.
+text = Lords have three: more tools than the villages can use under tribute; villages going short; organised villages against the lords and their armed men. When one cause stays at its limit for two years in a row, a crisis starts. The balance of class power decides how it ends.
+text = Capital has three: unsold goods, and people nobody will hire; profits too low to replace worn-out machines, or wages too low to live on; organised workers against the owners and the state. When one stays at its limit for two years in a row, a crisis starts.
+text = A Directorate: unrest, too few police and guards, officials who no longer work together, and no new tools being built while people go short.
+text = The councils: no new tools being built while people go short, people's needs not met, people who want the market back, and officials turning into a privileged caste.
+text = Under any ruler, want at 80% or more for over five years weakens the hold on power, a little more each year. Crises count want over three years, so one bad harvest alone does not start one.
 
 [resonance]
 voice = Engine
 title = Resonance
-text = Motion: how hard the rotors are turning together this year. It usually follows a rupture rather than warning of one. For warning, watch strain.
+text = How much a region is changing this year. It usually rises after a crisis. To see one coming, look at strain.
 
 [hunger]
 voice = Engine
@@ -91,14 +91,15 @@ text = How angry the exploited class is this year. Anger alone overthrows no one
 [clarity]
 voice = Engine
 title = Clarity
-text = How clearly the exploited class sees where its hardship comes from. Hunger, repression and broken promises raise it. Relief and preaching lower it.
+text = How well the working people of a region understand who causes their hardship. Together with organisation, it is what lets them overthrow their rulers.
+text = Hunger, repression and broken promises raise it. Relief and preaching lower it.
 
 [organisation]
 voice = Engine
 title = Organisation
-text = How well the exploited class can act together: unions, councils, secret societies. Clarity plus organisation is what ends reigns.
-text = It grows where people go short, and faster where they are gathered. With half of every trade housed in buildings, the usual pace, they organise at their order's old rate; with every trade under a roof, a quarter faster; with all of it done at home, a quarter slower. Whoever raised the buildings, you or an earlier ruler, gathered them.
-text = Unions, sects and councils add to it, and add less the fuller it already is.
+text = How well the working people of a region can act together, through unions, councils or secret societies. Together with clarity, it is what lets them overthrow their rulers.
+text = It grows where people go short, and faster where they work together in buildings. With half of every trade working in buildings, it grows at the usual rate. With all of them in buildings it grows a quarter faster, and with everyone working at home a quarter slower. It does not matter who put the buildings up.
+text = Unions, religious sects and councils add to it. They add less the higher it already is.
 
 [class gap]
 voice = Engine
@@ -185,14 +186,16 @@ text = What a person needs to live a year. In the class strips, red cells are pe
 [unsold goods]
 voice = Engine
 title = Unsold goods
-text = The bill a wage squeeze runs up. Pushing wages down gives capital more to reinvest, so your goal number climbs faster. But wages are also what buys the goods.
-text = Held down, they leave goods unsold, and the pile grows about 7 points a year at Brutal. With wage pressure at None it drains about 3 points a year. The pile is one half of capital's first contradiction (the other is hands the plant will not hire). When that has stood at its limit two years, an overproduction crisis clears the pile: the deeper it is, the more people are thrown out of work, the more tools are wrecked, and the angrier the streets.
+text = Goods that nobody can afford to buy. Under capital, low wages raise your goal number faster, but workers are also the customers, so goods pile up.
+text = At Brutal wage pressure the pile grows by about 7 points a year. At None it shrinks by about 3 points a year.
+text = The pile is half of the first cause of a crisis under capital. The other half is people nobody will hire. When that cause has stood at its limit for two years, a crisis clears the pile. The bigger the pile, the more people lose their work, the more tools are wrecked and the angrier people get.
 
 [market]
 voice = Engine
 title = Market
-text = Every region splits its labour over eight goods. What a sector turns out depends on the land: fertile ground for grain, minerals for ore and fuel, ruins for data. Classes buy their needs from their incomes, the state buys arms, investment buys tools.
-text = When a good runs short its price climbs and labour drifts toward it. Neighbours trade surplus for shortage, but never across a war. Unmet basic needs become hunger and unrest.
+text = Where the eight goods are bought and sold. When there is too little of a good, its price goes up and more people go to work making it.
+text = What a region can make depends on its land: fertile ground gives grain, minerals give ore and fuel, ruins give data. People buy what they need from what they earn, the state buys arms, and investment buys tools.
+text = Neighbours sell each other what they have too much of, but never across a war. When people cannot get the basics, want and unrest go up.
 
 [world market]
 voice = Engine
@@ -459,7 +462,8 @@ text = Owners remember a buy-out for five years in their approval. Other rulers 
 [balance of class power]
 voice = Engine
 title = The balance of class power
-text = Under lords, what decides how a crisis ends. Below: how organised the villages are, and the towns with them. Above: how organised the lords are, and how many armed men they keep. The figure is below divided by above.
+text = Under lords, this decides how a crisis ends. It compares the strength of the villages and towns with the strength of the lords: under 1 the lords are stronger.
+text = Below: how organised the villages are, and the towns with them. Above: how organised the lords are, and how many armed men they keep. The figure is below divided by above.
 text = Under 0.5 the lords are twice as strong and tighten their grip: more tribute, villages bound to the soil, their leagues broken, tools let run down. That is the second serfdom, and it holds for a time and fetters everything.
 text = Between 0.5 and 1 neither can win outright and the lords give ground: the tribute is lowered. And if tools the tribute leaves idle are what broke the order, the lords turn landlords and let the land to tenants who farm for the market: the order passes to capital without a rising.
 text = At 1 and over, where the villages are also in want or the crisis condenses, the order gives way to whatever the villages and towns can make of it. And lords who would tighten on a failing harvest find nothing left to wring out: that ends the order too.
@@ -677,9 +681,10 @@ text = Their clarity (seeing where hardship comes from) and organisation (acting
 
 [rupture risk]
 voice = Engine
-title = Rupture risk
-text = How close the order in a region is to breaking: Calm, Tense or Breaking. A contradiction that stands at its limit two years running breaks into a crisis; the meter shows the sharpest one against its limit, and the box names what is nearest.
-text = How a break ends depends on the order: under the lords, on the balance of class power; under the councils, on the assemblies against the caste and the market. Outside your seat, a region that breaks may rise and leave your realm.
+title = Risk of a crisis
+text = How close a region is to a crisis that could overthrow its rulers: Calm, Tense or Breaking.
+text = The box lists the strongest causes. Under lords, capital and the councils, a crisis starts when any one cause stays at 100% for two years in a row.
+text = How a crisis ends depends on who rules. Under lords, the balance of class power decides. Under the councils, the assemblies decide, if they are stronger than the officials and those who want the market back. A region away from your seat may revolt and leave your realm.
 
 [wage pressure]
 voice = Engine
@@ -730,7 +735,7 @@ text = Workers' councils that hold the means of production in common and plan fo
 [caste]
 voice = Engine
 title = Caste
-text = What a cadre becomes when it answers to itself rather than to the assemblies: its own shops, its own flats, its children in its offices. It grows as the cadre pulls together, faster when it is paid more than everyone else.
+text = Officials who have become a privileged group of their own, with their own shops, flats and jobs for their children, and no longer answer to the assemblies. It grows as the cadre pulls together, faster when it is paid more than everyone else.
 text = A caste is a grievance in its own right, so it shows as unrest in a realm where nobody is hungry, and it feeds strain. Rotating offices, recalls, a congress, an open plan and a more even share all break it up, at some cost to the plan.
 
 [cadre]
@@ -873,27 +878,31 @@ text = The Right to combine makes the movement's halls legal; the Combination ac
 [hegemony]
 voice = Engine
 title = Hegemony
-text = Rule is consent armoured by coercion. Hegemony is the consent of everyone outside the ruling class, counted by people: how far the ruled read their world through the ruling creed, and how far their own creed agrees with it on the laws in force.
-text = Consent is cheap rule: the more of it, the more of the take is collected and the further the pay of soldiers and police goes.
-text = Under thirty-five in a hundred, with no rival creed holding the reading of half the ruled, a region is in an organic crisis: the old cannot rule and the new cannot be born. Less of the take is collected there, force costs more, and laws are partly evaded.
+text = How far the people you rule accept your rule, counted over everyone outside the ruling class.
+text = It is high when people see the world through the rulers' creed, and when their own creed agrees with the laws in force.
+text = The higher it is, the more of your income is collected and the less soldiers and police cost.
+text = Under 35 in 100, if no rival creed has won half of the people, the region is in an organic crisis. Less income is collected there, soldiers and police cost more, and laws are partly ignored.
 
 [consent]
 voice = Engine
 title = Consent
-text = A class reads part of its world through the ruling creed, the more the less clearly it sees who rules it, and the rest through its own creed. Consent is the first part, plus the second as far as the two creeds agree on the laws in force.
-text = A class that holds the ruling creed consents in full.
+text = How far one class accepts your rule.
+text = A class that does not clearly see who rules it judges the world by the rulers' creed, and that part counts as consent. The rest of its view comes from its own creed, and counts as consent as far as that creed agrees with the rulers' creed on the laws in force.
+text = A class that shares the rulers' creed consents in full.
 
 [the hour]
 voice = Engine
 title = The hour
-text = Ideas count most when the base is cracking. The hour runs from settled through stirring to open, raised by the forces left idle by the relations of production, or by a crisis past halfway to breaking.
-text = In a settled hour what people read mostly reproduces what is; in an open one it can decide which order comes next, for the ruler and the opposition alike.
+text = How open people are to new ideas right now: settled, stirring or open.
+text = It opens when tools and people stand idle under the present rulers, or when a crisis is more than halfway to starting.
+text = In a settled hour, ideas mostly support things as they are. In an open one, they can decide who rules next, for you and for your opponents.
 
 [compliance]
 voice = Engine
 title = Compliance
-text = How far a law is obeyed where it stands: from three tenths, rising with its fit, how far the balance of class forces backs it, and with the region's hegemony.
-text = A law passed against the strongest classes in a region that does not consent is partly evaded: what it does to wages, tribute and the ruled works at its compliance, while its bind on your own levers holds in full. Courts bring the laws toward full compliance.
+text = How far people in a region obey a law. The lowest is three tenths.
+text = It rises when the law suits the region, when the strongest classes support it, and with the region's hegemony. Courts raise it toward full.
+text = A law that is only partly obeyed has only part of its effect on wages, tribute and the people. Its limits on your own levers always apply in full.
 
 [intellectuals]
 voice = Engine
