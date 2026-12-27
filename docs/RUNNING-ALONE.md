@@ -358,7 +358,7 @@ ends. The game itself does not depend on it.
 | The hub and every design doc it lists | Yes | Save each: see below |
 | The flavour guide and its Never list | Yes | `docs/voice-never.txt` and `docs/voice-scan.py` hold the rules that gate text |
 | Promo images and old itch packages | Yes (project files) | Download the folder: see below |
-| Project memory (who decided what, when) | Yes | `docs/memory/decisions.md` holds the settled ones. The working notes were copied to a private folder on 26 December |
+| Project memory (who decided what, when) | Yes | `docs/memory/decisions.md` holds the settled ones. The engine and rules notes, cleaned, are in `docs/memory/notes/`; the rest were copied to a private folder on 26 December |
 
 To keep copies, while you still can:
 
