@@ -946,7 +946,7 @@ text = Brighter where anger is organised. Under 10% a region is quiet, from 25% 
 [view-hunger]
 voice = Engine
 title = Want
-text = Brighter where people live on less than counts as enough. Under 5% a region is provided for, from 20% it is in want, from 40% destitute. The lettering gives each stretch its figure, averaged by people. Borders keep each order's colour.
+text = Brighter where more working people do not have enough to live on. Under 5% a region is provided for, from 20% it is in want, from 40% destitute. The lettering gives each stretch its figure, averaged by people. Borders keep each order's colour.
 
 [view-strain]
 voice = Engine
