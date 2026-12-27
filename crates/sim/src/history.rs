@@ -30,7 +30,7 @@ pub fn role(k: ClassKind) -> Role {
 
 #[derive(Clone, Debug)]
 pub struct Polity {
-    /// What it is called now: the word for its ruling order, and its own word.
+    /// What it calls itself now: a title of its ruling order, and its own word (`titles.rs`).
     pub name: String,
     /// Its own word, which it keeps through every change of ruling order.
     pub word: String,
@@ -735,7 +735,7 @@ impl Sim {
                 .clamp(0.1, 1.0);
             let word = names::word(&mut rng);
             polities.push(Polity {
-                name: format!("{} {}", Mode::Tributary.polity_word(), word),
+                name: crate::titles::founding(Mode::Tributary, &word),
                 word,
                 founded: 0,
                 capital_region: g.id,
@@ -2359,14 +2359,14 @@ impl Sim {
         for k in dissolved {
             let (name, kind) = (self.regions[i].insts[k].name.clone(), self.regions[i].insts[k].kind);
             let why = match kind {
-                InstKind::Union if mode == Mode::Directorate => "outlawed by the Directorate".to_string(),
-                InstKind::Union => "broken by repression".to_string(),
-                InstKind::Sect => "abandoned: its followers drifted away as hunger eased".to_string(),
-                InstKind::RationLaw => "repealed once the famines passed".to_string(),
-                InstKind::Militia => "disbanded in the quiet years".to_string(),
+                InstKind::Union if mode == Mode::Directorate => "was outlawed by the Directorate".to_string(),
+                InstKind::Union => "was broken by repression".to_string(),
+                InstKind::Sect => "was abandoned as hunger eased".to_string(),
+                InstKind::RationLaw => "was repealed once the famines passed".to_string(),
+                InstKind::Militia => "was disbanded in the quiet years".to_string(),
                 _ => "faded away".to_string(),
             };
-            let text = format!("Year {}: The {} in {} was {}.", year, name, self.regions[i].name, why);
+            let text = format!("Year {}: The {} in {} {}.", year, name, self.regions[i].name, why);
             self.event(year, Some(i), EventKind::InstitutionDissolved, text, vec![]);
         }
 
@@ -3166,7 +3166,8 @@ impl Sim {
             }
             let cap = if me == Some(p) { seat.unwrap_or(self.capital_of(p)) } else { self.capital_of(p) };
             self.polities[p].capital_region = cap;
-            let word = self.regions[cap].mode.polity_word();
+            // (two realms of one order may not share a word, whatever each calls itself)
+            let word = self.regions[cap].mode.name();
             let mut name = format!("{} {}", word, self.polities[p].word);
             if taken.contains(&name) {
                 // Two realms of one order with one word: the later takes its capital's full name
@@ -3180,8 +3181,9 @@ impl Sim {
                     name = format!("{} {}", word, self.polities[p].word);
                 }
             }
-            taken.insert(name.clone());
-            self.polities[p].name = name;
+            taken.insert(name);
+            let title = self.title_for(&self.polities[p].name, cap, &self.polities[p].word);
+            self.polities[p].name = crate::titles::full(title, &self.polities[p].word);
         }
     }
 
@@ -3254,7 +3256,7 @@ impl Sim {
         self.event(year, Some(i), EventKind::Transition, text, vec![lead]);
         let others: Vec<usize> = (0..self.regions.len()).filter(|&j| j != i && self.regions[j].polity == pol).collect();
         // a realm keeps its own word through a change of order; a province that leaves takes its region's
-        let name = if was_capital && new_mode != Mode::Collapsed { format!("{} {}", new_mode.polity_word(), self.polities[pol].word) } else { format!("{} {}", new_mode.polity_word(), self.regions[i].short) };
+        let name = crate::titles::founding(new_mode, if was_capital && new_mode != Mode::Collapsed { &self.polities[pol].word } else { &self.regions[i].short });
         if others.is_empty() {
             if new_mode == Mode::Collapsed {
                 self.polities[pol].word = self.regions[i].short.clone();
@@ -3319,7 +3321,7 @@ impl Sim {
         }
         if !held.is_empty() {
             let seat = *held.iter().max_by(|&&a, &&b| self.regions[a].pop.partial_cmp(&self.regions[b].pop).unwrap()).unwrap();
-            let rump = format!("{} {}", mode.polity_word(), self.regions[seat].short);
+            let rump = crate::titles::founding(mode, &self.regions[seat].short);
             self.polities.push(Polity { name: rump.clone(), word: self.regions[seat].short.clone(), founded: year, capital_region: seat, alive: true, purse: crate::rulers::Purse::founded() });
             let q = self.polities.len() - 1;
             for &j in &held {

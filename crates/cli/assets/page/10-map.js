@@ -326,7 +326,7 @@
     let items; const faint = c => "color-mix(in srgb, " + c + " 30%, transparent)", ends = (c, lo, hi) => [[faint(c), lo], [c, hi]];
     if (overlay === "realm") items = [[S("own"), "your realm"]];
     else if (overlay === "causes") items = [[C("yellow"), "petition"], [C("orange"), "strike"], [C("red"), "rising"]];
-    else if (overlay === "mode") items = MODES.map((m, i) => [MODE_COL[i], m]);
+    else if (overlay === "mode") items = OUTSIDE.map((m, i) => [MODE_COL[i], m]);
     else if (overlay === "principal") items = world.rotors.map((m, i) => [ROT_COL[i], m]);
     else if (overlay === "unrest") items = ends(S("instab-unrest"), "quiet", "near rising");
     else if (overlay === "hunger") items = ends(S("instab-hunger"), "provided for", "destitute");
@@ -346,16 +346,18 @@
   }
   // ---------- atlas lettering (slice 4, memo section 3) ----------
   // Each realm's name in spaced pixel capitals at the heart of its land, as a political atlas
-  // sets a state's name, in its order's colour (yours in ivory). The order's word (Combine,
-  // Directorate...) is left to the colour. Zoomed in, region names join them under each seat.
+  // sets a state's name, in its order's colour (yours in ivory). Its title (Planning
+  // Commission of...) is left to the colour. Zoomed in, region names join them under each seat.
   // Your realm and the larger realms are placed first; a name that would land on another is
   // left out, so the map never fills with lettering.
-  const POL_WORD = /^(Fiefs|Combine|Free Commune|Directorate|Wastes)\s+/;
   // A realm's own ruling order, read from its name: the engine names every realm by the order its
   // seat lives under (tests/realms.rs holds it to that), so a lord's protectorate inside a Combine
   // is still the Combine's, and the Combine is still capital however feudal its provinces.
-  const POL_MODE = { Fiefs: 0, Combine: 1, "Free Commune": 2, Directorate: 3, Wastes: 4 };
-  const polMode = p => { const m = POL_WORD.exec(F.pn[p] || ""); return m ? POL_MODE[m[1]] : -1; };
+  // (item 1146: "Planning Commission of Yotiok": a title of its order, and the realm's own word)
+  const titleOrder = t => world.titles.findIndex(m => m.includes(t));
+  const polTitle = n => String(n || "").split(" of ").reduce((a, _, i, all) => { const t = all.slice(0, i + 1).join(" of "); return titleOrder(t) >= 0 ? t : a; }, "");
+  const polOwnWord = n => { const t = polTitle(n); return t ? String(n).slice(t.length + 4) : String(n || ""); };
+  const polMode = p => titleOrder(polTitle(F.pn[p]));
   let geoDrawn = 0; if (BENCH) BENCH.geo = () => ({ geo: world.geo, drawn: geoDrawn, zoom });
   // (item 979: an order's ink is mixed for a dark window; set over daylit grass or snow the blue and the
   // red sank into it. Over the ground a realm's name takes some of the page's own light, enough to
@@ -417,7 +419,7 @@
       });
     }
     else for (const [p, e] of order) {
-      const name = String(F.pn[p] || "").replace(POL_WORD, "").toUpperCase(); if (!name) continue;
+      const name = polOwnWord(F.pn[p]).toUpperCase(); if (!name) continue;
       let bx = e.lx, bY = e.ly;
       if (bx === undefined) {
         const cx = e.sx / e.n, cy = e.sy / e.n; let bd = 1e9;

@@ -1968,6 +1968,8 @@ pub extern "C" fn world_json() -> *const u8 {
         let _ = write!(o, "\"cultures\":{},", list(w.cultures.iter(), |c| esc(&c.name)));
         let _ = write!(o, "\"rotors\":{},", list(ROTOR_NAMES.iter(), |n| esc(n)));
         let _ = write!(o, "\"goods\":{},", list(strata_sim::goods::NAMES.iter(), |n| esc(n)));
+        // (item 1146) what realms call themselves, order by order: the page reads a realm's order and its own word from its name
+        let _ = write!(o, "\"titles\":{},", list(strata_sim::titles::TITLES.iter(), |m| list(m.iter().flatten(), |t| esc(t))));
         let _ = write!(o, "\"works\":{},", list(strata_sim::works::DEFS.iter(), |d| format!("[{},{},{},{},{},{},{}]", esc(d.name), d.months, num(d.cost, 0), esc(d.effects), esc(d.help), esc(d.wants.name()), esc(d.pays.name()))));
         let _ = write!(o, "\"buildings\":{},", list(strata_sim::plant::DEFS.iter(), |d| format!("[{},{},{},{},{}]", esc(d.name), esc(d.home), d.months, num(d.cost, 1), esc(d.help))));
         {

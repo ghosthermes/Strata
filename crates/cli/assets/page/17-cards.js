@@ -24,7 +24,7 @@
   const eraBadges = y => {
     const e = ERAS[y], [orders, hu, un, wars] = e.usual;
     return badge(e.hard[0], e.hard[1], "How hard a start this usually is, against the other eras") +
-      orders.map(([m, x]) => '<span class="chip" style="background:' + MODE_WORD[m] + '" title="' + esc("The share of the map this order holds at year " + y + " in most worlds") + '">' + MODES[m] + " " + Math.round(x * 100) + "%</span>").join(" ") + " " +
+      orders.map(([m, x]) => '<span class="chip" style="background:' + MODE_WORD[m] + '" title="' + esc("The share of the map this order holds at year " + y + " in most worlds") + '">' + OUTSIDE[m] + " " + Math.round(x * 100) + "%</span>").join(" ") + " " +
       (hu === null ? badge("want to come", "orange", "Nothing has been lived yet: the first harvests are thin") : badge(pct(hu), hu > 0.3 ? "orange" : "", "Want across the world, in most worlds", "hunger")) +
       (wars ? badge(String(wars), "", (wars === 1 ? "1 war" : wars + " wars") + " under way, in most worlds", "war") : "");
   };
@@ -37,7 +37,8 @@
   // unrewarding reading". Synthesis: the few lines that made this realm what it is (how it came
   // to be as it is, land won and lost, risings, famines, wars and peaces), one sentence each
   // under a year and a badge, at most five, and the rest only counted.
-  const REALM_WORDS = "(?:Fiefs|Combine|Free Commune|Directorate|Wastes)";
+  // (item 1146: a realm's title, any order's; made when first asked for, since the world brings the titles)
+  let realmWords = null; const REALM_WORDS = () => realmWords = realmWords || "(?:" + world.titles.flat().join("|") + ") of";
   // What kind of overturning (item 483, the outside review of 16 Dec: "a bourgeois revolution, a
   // military coup, a general uprising, and a socialist revolution shouldn't necessarily share the
   // same event classification"). The engine already tells them apart: each change of order is one
@@ -46,11 +47,11 @@
   const TURN_WORDS = [[/overthrew the lords/, "Burghers' revolution", 1], [/seized the land in common/, "Peasant rising", 2], [/workers' councils took/, "Workers' revolution", 2], [/fused into a Directorate/, "Directorate formed", 3],
     [/general rising overthrew/, "General rising", 2], [/liberal charter/, "Liberal charter", 1], [/cadre turned the councils/, "Cadre takeover", 3], [/market reformers/, "Market restoration", 1],
     [/warlord imposed tribute/, "Warlord's tribute", 0], [/federated into a commune/, "Commune founded", 2], [/dissolved into hunger|sprawl fell apart|warring bureaus|commune broke apart/, "Collapse", 4]];
-  const TURN_PAIR = { "Fiefs>Combine": 0, "Fiefs>Free Commune": 1, "Combine>Free Commune": 2, "Combine>Directorate": 3, "Directorate>Free Commune": 4, "Directorate>Combine": 5, "Free Commune>Directorate": 6, "Free Commune>Combine": 7, "Wastes>Fiefs": 8, "Wastes>Free Commune": 9 };
+  const TURN_PAIR = { "0>1": 0, "0>2": 1, "1>2": 2, "1>3": 3, "3>2": 4, "3>1": 5, "2>3": 6, "2>1": 7, "4>0": 8, "4>2": 9 };
   const TURN_COL = ["yellow", "blue", "red", "purple", "gray"];
   function turnKind(text) {
     let t = TURN_WORDS.find(w => w[0].test(text));
-    if (!t) { const m = text.match(new RegExp("The (" + REALM_WORDS.slice(3, -1) + ") .*? became the (" + REALM_WORDS.slice(3, -1) + ") ")); if (m) t = m[2] === "Wastes" ? TURN_WORDS[10] : TURN_WORDS[TURN_PAIR[m[1] + ">" + m[2]]]; }
+    if (!t) { const m = text.match(new RegExp("The (" + REALM_WORDS() + ") .*? became the (" + REALM_WORDS() + ") ")), at = k => titleOrder(m[k].slice(0, -3)); if (m) t = at(2) === 4 ? TURN_WORDS[10] : TURN_WORDS[TURN_PAIR[at(1) + ">" + at(2)]]; }
     if (t) return [t[1], TURN_COL[t[2]]];
     // an order put in from outside or from above, and a war's front turning on its rulers
     const to = (text.match(/(?:gave way to|to) (tributary|capitalist|communal|directorate|collapsed)\b/) || [])[1], col = to ? TURN_COL[MODES.indexOf(to)] || "purple" : "purple";
@@ -58,13 +59,13 @@
     if (/victors put their own order in|and imposed \w+ relations/.test(text)) return ["Order imposed by war", col];
     if (/front turned/.test(text)) return ["Front turned", "orange"];
     // a province that takes up the order its capital already has, and stays (history.rs)
-    const own = text.match(/took up the order of the (Fiefs|Combine|Free Commune|Directorate)\b/);
-    if (own) return ["Joined in full", TURN_COL[["Fiefs", "Combine", "Free Commune", "Directorate"].indexOf(own[1])]];
+    const own = text.match(new RegExp("took up the order of the (" + REALM_WORDS() + ") "));
+    if (own) return ["Joined in full", TURN_COL[titleOrder(own[1].slice(0, -3))]];
     return ["Change of order", "purple"];
   }
   function realmStory(p, idx) {
-    const base = F.pn[p].replace(new RegExp("^" + REALM_WORDS + " "), ""), named = new RegExp("\\b" + REALM_WORDS + " " + base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b");
-    const anyRealm = new RegExp("\\b" + REALM_WORDS + " "), mine = new Set(idx), seat = F.seat.region;
+    const base = polOwnWord(F.pn[p]), named = new RegExp("\\b" + REALM_WORDS() + " " + base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b");
+    const anyRealm = new RegExp("\\b" + REALM_WORDS() + " "), mine = new Set(idx), seat = F.seat.region;
     // the first sentence, without its date, and not too long to take in at a glance
     const line = t => { let o = strip(t).replace(/^Years? [\d–-]+:\s*/, ""); const m = o.match(/^.*?[.!?](?=\s+[A-Z]|$)/); if (m) o = m[0]; if (o.length > 160) { o = o.slice(0, 160); o = o.slice(0, o.lastIndexOf(" ")) + "…"; } return o; };
     // the held-out half of a change-of-order line, said as one sentence with the realm it left
@@ -78,8 +79,8 @@
       if (k === 0 && (nm || r === seat)) b = [nm ? "Founded" : "Seat founded", "yellow", 9, true];   // (504: under another realm's name, it is the seat's founding)
       else if (k === 11 && here) b = [...turnKind(text), r === seat ? 8 : 6, r === seat];
       else if (k === 14 && nm) {
-        // (item 504) "The Combine A became the Directorate A. X held out for the old order as the
-        // Combine B." is one chronicle line about two realms: to A it is its change of order, by
+        // (item 504) "The Free Enterprise of A became the Workers' State of A. X held out for the old order as the
+        // Free Enterprise of B." is one chronicle line about two realms: to A it is its change of order, by
         // its kind, and to B the day it was founded by holding out. Neither "broke away".
         const turned = /^(?:Years? [\d–-]+:\s*)?The .*? became the /.test(strip(text)) && !/ broke away from /.test(text), [first, rest] = text.split(/ became the (.*)/s), heldAs = (text.match(/held out for the old order as the (.*?)\.?$/) || [])[1] || "";
         if (turned && named.test(heldAs)) b = ["Held out", "yellow", 9, true, heldOut(text)];
@@ -218,7 +219,7 @@
     const polMode = {};
     for (const x of F.r) { const m = polMode[x[1]] || (polMode[x[1]] = MODES.map(() => 0)); m[x[0]] += x[2]; }
     const counts = MODES.map((m, i) => Object.values(polMode).filter(w => w.indexOf(Math.max(...w)) === i).length);
-    const have = MODES.map((m, i) => counts[i] ? '<span class="chip" style="background:' + MODE_WORD[i] + '">' + tt(MODE_TT[i], counts[i] + " " + m) + "</span>" : "").join(" ");
+    const have = MODES.map((m, i) => counts[i] ? '<span class="chip" style="background:' + MODE_WORD[i] + '">' + tt(MODE_TT[i], OUTSIDE[i] + " " + counts[i]) + "</span>" : "").join(" ");
     overlay = "mode"; $("overlay").value = "mode"; drawMap();
     $("card").hidden = false; $("card").classList.add("start");
     const pols = [...new Set(F.r.map(x => x[1]))], nPol = pols.length, un = F.r.reduce((a, x) => a + x[4], 0) / F.r.length;
@@ -265,13 +266,13 @@
     const keepOpen = $("card").querySelector("details.setup"), setupOpen = !!(keepOpen && keepOpen.open);
     $("card").innerHTML = '<div data-mode="' + sr[0] + '">' +
       '<div class="pinned"><h2>Choose who you play</h2>' +
-      '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + "</b>" + modeChip(sr[0], MODES[sr[0]]) + ' <span class="muted">' + tt("seat", "seat") + " " + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
+      '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + "</b>" + modeChip(sr[0], OUTSIDE[sr[0]]) + ' <span class="muted">' + tt("seat", "seat") + " " + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
       '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + '-t)">' + hard.name + '</b> <span class="muted">' + hard.tag + "</span>" + (hard.text ? "<div>" + rich(hard.text) + "</div>" : "") + '<div class="badges">' + hard.figs + holds + "</div></div></div>" +
       '<div class="band"><h3>When you arrive</h3><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '" title="' + esc(ERAS[y].why) + '"><span class="en">' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + '</small><span class="badges">' + eraBadges(y) + '</span></button>').join("") + "</div>" +
       '<div class="badges world"><span class="lbl">this world, year ' + F.y + "</span> " + badge(nPol + " realms") + have + " " + badge(mood[0], mood[1]) + "</div></div>" +
       '<div class="band"><h3>Who rules here</h3>' + order +
-      '<div class="goal">' + rich("You rule as ") + rulerTT(F.seat.ruler) + ". <b>" + esc(slogan()) + "</b> " + rich("Your goal is to raise one number, " + F.seat.line + ": " + F.seat.lineHelp.replace(/^./, c => c.toLowerCase()) + " What raises it also builds the anger and pressure that can overthrow you.") + "</div>" +
-      '<details class="playstyle"><summary>How a ' + esc(MODES[F.seat.mode] || "") + " seat plays</summary>" + rich(PLAYSTYLE[F.seat.mode] || "") + "</details></div>" +
+      '<div class="goal">' + rich("You rule as the ") + "<b>" + esc(F.pn[F.seat.polity]) + "</b>. <b>" + esc(slogan()) + "</b> " + rich("Your goal is to raise one number, " + F.seat.line + ": " + F.seat.lineHelp.replace(/^./, c => c.toLowerCase()) + " What raises it also builds the anger and pressure that can overthrow you.") + "</div>" +
+      '<details class="playstyle"><summary>How ' + esc(OUTSIDE[F.seat.mode] || "") + " play</summary>" + rich(PLAYSTYLE[F.seat.mode] || "") + "</details></div>" +
       '<div class="band">' + realmStory(sr[1], idx) + "</div>" +
       '<details class="setup band"' + (setupOpen ? " open" : "") + "><summary>Settings</summary>" +
       '<div class="grp"><h4>This world</h4><div class="row"><label class="muted" title="The same number is the same world.">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><button data-copylink="1" title="A link that opens this world, in this era, with this realm picked">Copy link</button><span class="muted copymsg"></span><button id="loadbtn">Load a game</button></div></div>' +

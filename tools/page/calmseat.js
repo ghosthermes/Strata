@@ -65,7 +65,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     const st = await p.evaluate(() => [document.querySelector('#speed [aria-current]').dataset.s, document.querySelector('#clock').dataset.run]);
     check('its keys do nothing there', st[0] === '3' && st[1] === '0', st);
     const line = await p.$eval('#card .badges.world', x => x.innerText.replace(/\s+/g, ' '));
-    const realms = +(line.match(/(\d+) realms/) || [])[1], parts = [...line.matchAll(/(\d+) (tributary|capitalist|communal|directorate|collapsed)/g)].map(m => +m[1]);
+    const realms = +(line.match(/(\d+) realms/) || [])[1], parts = [...line.matchAll(/(?:feudal lords|capitalists|communists|warlords) (\d+)/g)].map(m => +m[1]);
     check('the counts by order add up to the realms', realms > 0 && parts.reduce((a, x) => a + x, 0) === realms, line);
     await p.click('#begin'); await p.waitForTimeout(400);
     check('the clock is back once the game begins', await p.evaluate(() => document.querySelector('#clock').getClientRects().length) > 0, null);

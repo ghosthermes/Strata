@@ -29,7 +29,7 @@
     if (overlay === "concentration" && !(s[24] >= 0.005)) return null;
     if (VIEW_FIG[overlay]) { const [c, f] = VIEW_FIG[overlay], k = bandOf(overlay, s[c]); return [k, VIEW_BANDS[overlay][k][1], overlay === "concentration" ? C("yellow") : S("instab-" + overlay), f(s[c])]; }
     switch (overlay) {
-      case "mode": return [s[0], cap1v(MODES[s[0]]), MODE_COL[s[0]], ""];
+      case "mode": return [s[0], cap1v(OUTSIDE[s[0]]), MODE_COL[s[0]], ""];
       case "principal": return [s[5], cap1v(world.rotors[s[5]]), ROT_COL[s[5]], ""];
       case "culture": { const c = world.regions[r].cul; return [c, world.cultures[c], culCol(c), ""]; }
       case "hegemony": {

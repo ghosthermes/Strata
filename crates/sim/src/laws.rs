@@ -1505,7 +1505,7 @@ impl Sim {
         }
         self.polities[p].purse.enacted.push(l);
         let cap = self.polities[p].capital_region;
-        let text = format!("Year {}: In {}, {} carried {}.", year, self.polities[p].name, ruler_name(self.regions[cap].mode), law.named());
+        let text = format!("Year {}: In the {}, {} carried {}.", year, self.polities[p].name, ruler_name(self.regions[cap].mode), law.named());
         self.event(year, Some(cap), EventKind::Organisation, text, vec![]);
     }
 }

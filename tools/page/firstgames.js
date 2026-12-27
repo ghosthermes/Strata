@@ -39,7 +39,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.keyboard.press('Space'); await p.waitForTimeout(200);
   c = await clock();
   check('once a day is lived it only says paused', c[1] === 'paused' && c[0] !== '1', c);
-  // the stranger's game, a few months before the Combine Duaning gave in
+  // the stranger's game, a few months before the realm of Duaning gave in
   await p.click('#savebtn'); await p.waitForTimeout(200);
   await p.fill('#savecode', RUN.code); await p.click('#saveload');
   await p.waitForFunction(() => /^Y 108/.test(document.querySelector('#year').innerText), null, { timeout: 120000 });
@@ -55,7 +55,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     if (st.run !== '1') await p.click('#play').catch(() => {});
     await p.waitForTimeout(250);
   }
-  if (/Peace with the Combine Duaning/.test(war)) {
+  if (/Peace with the .* of Duaning/.test(war)) {
     check('the war ends on its card', true, '');
     check('a region taken from a realm of another order is land taken', /\nWon\n/.test(war) && /Taken\s*\n?\s*Dokont/.test(war) && !/No land changed hands/.test(war), war.slice(0, 400));
   } else {
