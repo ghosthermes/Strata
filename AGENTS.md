@@ -23,6 +23,7 @@ tools/gate.sh
 python3 docs/voice-scan.py --strict             # every new line of game text
 ```
 GitHub Actions minutes are spent until about 2027-01-01. Run the gates locally before merging until then.
+Run only the few tests that catch the worst breakage for what you touched (Ghosthermes, 2026-12-27; docs/memory/decisions.md).
 
 ## Rules every change follows
 - No rotor or engine-core coding until Ghosthermes approves a deeply drafted design.
@@ -45,5 +46,6 @@ Threads may merge their own PRs on green. Playtests wait until a large bulk of t
 Routine code and tests: proxy model `worker`. Design drafts and final review: `judge`.
 
 ## Memory
-Update docs/memory/state.md at the end of every session. Append settled matters to decisions.md.
+Update docs/memory/state.md at the end of every session: where things stand, a few lines, no history.
+How an item was built goes at the end of docs/memory/built.md, which is for searching, not for reading whole. Append settled matters to decisions.md.
 This repo is public. Nothing private goes in it.
