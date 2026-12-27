@@ -20,6 +20,10 @@ text = Four seats to rule from: lords, capital, a Directorate, the councils. Eac
 voice = Engine
 text = Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.
 
+[new 0.204]
+voice = Engine
+text = New in 0.204: menus without the small print, comfort settings first on the View card with a map safe for colour-blind eyes, larger small text, the crisis box and event cards in plain words, and a slogan for each ruler. Your saves carry on as they were.
+
 [new 0.203]
 voice = Engine
 text = New in 0.203: the tutorials are rewritten in plain words, and "your line" is now "your goal", with a note on what the number counts. Words only: your saves carry on as they were.
