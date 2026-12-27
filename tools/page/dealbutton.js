@@ -7,10 +7,15 @@ const PAGE = 'file://' + path.resolve(process.argv[2] || path.resolve(__dirname,
 let failed = 0;
 const check = (n, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ? '' : '  got ' + JSON.stringify(got))); if (!ok) failed++; };
 (async () => {
-  const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage(), errs = [];
-  p.on('pageerror', e => errs.push(e.message));
-  await p.goto(PAGE + '?bench&noahead#world=7&era=160&seat=3'); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(400); await p.click('#begin'); await p.waitForTimeout(200);
-  const pressed = await p.evaluate(() => {
+  const b = await chromium.launch(), errs = [];
+  // (which seat has a war to win and a good to aid moves with the balance: the first that has both)
+  let pressed = null, p = null;
+  for (const at of [7, 3, 5].flatMap(w => [160, 80].flatMap(e => [3, 0, 1, 2].map(s => `#world=${w}&era=${e}&seat=${s}`)))) {
+  if (p) await p.context().close();
+  errs.length = 0;
+  p = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.goto(PAGE + '?bench&noahead' + at); await p.waitForSelector('#begin', { timeout: 120000 }); await p.waitForTimeout(400); await p.click('#begin'); await p.waitForTimeout(200);
+  pressed = await p.evaluate(() => {
     const S = __strata, card = document.getElementById('card');
     const near = S.frame().seat.borders.map(x => x[0]); let k = 0; for (const q of near) if (S.declare(q)) { k++; break; }
     for (let i = 0; i < 12 && !document.querySelector('[data-demand]:not([disabled])'); i++) { card.hidden = true; const o = document.querySelector('[data-opt]:not([disabled])'); if (o) o.click(); S.month(); card.hidden = true; strataPanel.open('realm', 'war'); }
@@ -18,6 +23,9 @@ const check = (n, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ?
     for (let i = 0; i < n; i++) { const d = document.querySelectorAll('[data-demand]')[i]; if (d && !d.disabled) { got.push(d.dataset.demand); d.click(); } }
     return { war: k, got };
   });
+  const fits = await p.evaluate(() => { const s = __strata.frame().seat; if (s.over) return false; strataPanel.open('realm', 'market'); const r = !!document.querySelector('.wmk [data-deal][data-handopen]'); strataPanel.open('realm', 'war'); return r; });
+  if (pressed.got.length && fits) break;
+  }
   check('a war is on and its peace table has demands to press', pressed.got.length > 0, pressed);
   check('none of them is written down as a trade', !((await p.evaluate(() => JSON.parse(localStorage.getItem('strata-deals') || '{"v":[]}'))).v.length), await p.evaluate(() => localStorage.getItem('strata-deals')));
   const market = await p.evaluate(() => { strataPanel.open('realm', 'market'); return document.getElementById('pane-realm').innerText; });

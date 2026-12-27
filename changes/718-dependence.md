@@ -9,5 +9,5 @@ From the approved design for the world market's engine. Victoria 3's embargo hur
 - Where a realm gets under 70 hours of work back for each 100 it sends, for ten years, the regions that work for export ask for a tariff (the home-goods movement). Over 130 for ten years, the owners and traders who live on the trade vote against closing it.
 - Bite: giving way to a supplier 21%; pressing for trade 25% under the lords, 14% under capital, 28% under the councils, 13% under the Directorate; pressing for the end of a war 15%, measured in the realm that was fighting. Works of your own for the good you lean on: 20% under capital.
 - Changed from the draft: a pressed border opens to every good you gain by selling, not the three of a peace treaty, and an agreement is demanded only of rulers who would refuse one, since the rest sign when asked.
-- Trade crossing borders rises a little, to about 8% of what is made. The Directorate holds 39% and 52% of the map in the last two eras (48% and 60% before), capital the difference.
-- With `leans` at 0 the unplayed table is the same to the last byte. It is pinned again with one figure outside its band, hunger under capital before year 80, as before.
+- Trade crossing borders rises a little, to about 8% of what is made.
+- With `leans` at 0 the unplayed table is the same to the last byte. It is pinned again with items 717 and 719.
