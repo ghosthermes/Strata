@@ -42,8 +42,9 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     ok(after.plan[0] === 1 && after.plan[1] > 0, `plan Offensive, turning round for ${after.plan[1]} months`);
     ok(await p.locator('[data-callup="1"][aria-pressed="true"]').count() === 1, 'the page shows General pressed');
     const before = await p.evaluate(() => window.__strata.frame().mobil[2]);
-    await p.evaluate(() => { for (let m = 0; m < 7; m++) window.__strata.month(); });
-    const called = await p.evaluate(() => window.__strata.frame().mobil[2]);
+    // (the world is a new one each run, and a war that ends inside the seven months sends the hands home
+    // again: the most called up is what is read)
+    const called = await p.evaluate(() => { let top = 0; for (let m = 0; m < 7; m++) { window.__strata.month(); top = Math.max(top, window.__strata.frame().mobil[2]); } return top; });
     ok(called > 1.3, `the call-up rises toward General (${before} to ${called})`);
     const sec = await p.$('[data-callup]'); if (sec) await sec.scrollIntoViewIfNeeded();
   }
