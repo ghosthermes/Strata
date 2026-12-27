@@ -10,6 +10,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) failed+
 const src = fs.readFileSync(path.resolve(__dirname, '../../crates/cli/assets/text/glossary.txt'), 'utf8'), want = {};
 let key = null;
 for (const l of src.split('\n')) { const k = l.match(/^\[(.+)\]$/), t = l.match(/^text = (.*)$/); if (k) want[key = k[1]] = []; else if (t) want[key].push(t[1]); }
+want.line[0] = 'Your goal: ' + want.line[0].replace(/^./, c => c.toLowerCase());   // (item 1102: under the ruler's slogan the first line says that it is the goal)
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 } }), errs = [];
   p.on('pageerror', e => errs.push(e.message));
