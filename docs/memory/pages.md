@@ -1,7 +1,8 @@
-# claude.ai pages to export before January 1
+# claude.ai pages, exported 21 December 2026
 
-These hold design detail the repo does not. Open each, copy to Markdown, save beside this file.
-Ghosthermes reads this list. The pages are private to the owner's account.
+These hold design detail the repo does not. They were copied to Markdown on 21 December and are kept
+privately by Ghosthermes, outside this repository. The pages themselves open only for the owner's account.
+Pages made after 21 December are not in that copy.
 
 - Strata hub, the index of every page below (artifact 9AymSvcrS6rmUm78n4qj4M)
 - Backlog (RmkxWJxJY7TDRPokvwPc7d) and the revised roadmap (R6jTsS1s9Zrw981LMJ6FCz)
@@ -17,5 +18,6 @@ Ghosthermes reads this list. The pages are private to the owner's account.
 - Risk critique (TotEJzXhZ6HndPSor4Yp2c) and the study doc (CzopfrWhzE74tr65ZyyR48)
 - Sound bench (BnPBQMM9cDL96jzquX6tCa)
 
-The Strata Claude project also keeps about forty topic notes (strata-m4, strata-trades, strata-war-design and others).
-Before January, ask that project to write each one out as docs/memory/notes/<name>.md in a PR.
+The Strata Claude project also kept 144 topic notes. They were copied out on 26 December 2026 and are kept
+privately with the pages. They are working notes, not settled design: much of it was still being learned.
+What is settled is in `decisions.md`, `docs/HOW-IT-WORKS.md` and the code.
