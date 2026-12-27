@@ -1440,7 +1440,6 @@ svg.ic { filter: var(--mark-drop); }
 
 /* (item 808) a set's share of the hours players have logged, on its button */
 #stksets button small.fig { margin: 0; font-size: 0.8em; opacity: 0.85; }
-.stkrank { margin: 0.2em 0 0; font-size: 0.85em; }
 
 /* The core strip (item 458): the five layers of what the open window shows, down its left edge.
    A band is a well; its colour is the layer's step, from the palette's own tones (data only);
