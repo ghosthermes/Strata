@@ -19,5 +19,6 @@ Pages made after 21 December are not in that copy.
 - Sound bench (BnPBQMM9cDL96jzquX6tCa)
 
 The Strata Claude project also kept 144 topic notes. They were copied out on 26 December 2026 and are kept
-privately with the pages. They are working notes, not settled design: much of it was still being learned.
+privately with the pages. 47 of them, the engine and rules notes, are also in `docs/memory/notes/`, with quotes and
+private links taken out. They are working notes, not settled design: much of it was still being learned.
 What is settled is in `decisions.md`, `docs/HOW-IT-WORKS.md` and the code.
