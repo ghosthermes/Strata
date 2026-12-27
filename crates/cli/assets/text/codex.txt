@@ -53,7 +53,7 @@ see = goal, lords, capital, councils, directorate, world
 [goal]
 voice = Engine
 title = Your goal and your legacy
-text = Your ruling class has one number it wants to raise. It stands second in the top bar. It is a measure of the country, and apart from the lords' it does not count the money in your treasury.
+text = Your ruling class has one number it wants to raise. It stands second in the top bar, and it is named by that class's slogan. It is a measure of the country, and apart from the lords' it does not count the money in your treasury.
 text = Lords count what they own: the treasury, and the buildings and works they have raised. Capital counts the tools and machines for each person. A Directorate counts what the country makes for each person. Councils count what each person has to live on, raised by their free time.
 text = Early in a reign you can also choose a programme, which is a plan for what this reign is for. Each kind of ruler has three. One is about raising the goal number. The others are about laws, quiet years, land or feeding people. A programme has three aims, each harder than the last, and it also limits one of your levers.
 text = Legacy is the score of all your reigns together. It grows by a point a year, and by the aims, works, laws and regions you gain. It falls with want, unrest and disasters. So a reign that got rich while people starved can end below nothing.
@@ -443,7 +443,7 @@ see = goal, crisis, lords, capital, councils, directorate
 part = The kinds of ruler
 voice = Engine
 title = Lords
-text = Lords own the land. Peasants work it and hand over part of the harvest, called tribute. Your goal number is the lords' estate: the treasury plus what is left of what you built.
+text = Lords own the land. Peasants work it and hand over part of the harvest, called tribute. Your goal number, "Enlarge the estate!", is what the lords own: the treasury plus what is left of what you built.
 text = First problem: villages that hand over the harvest have no reason to use better tools, so tools stand idle. Second: tribute puts villages in want. Third: villages and towns organise against the lords and their armed men.
 text = In a crisis the game compares the two sides. If the lords are twice as strong, they tighten their grip and the villages pay more. If the sides are close, they give ground and the tribute falls. If the villages are stronger and in want, the lords fall.
 text = Lords can also turn into landlords who rent out the land. Then capital takes over without a revolt.
@@ -464,7 +464,7 @@ see = capital, councils, wastes, strain, owners
 [capital]
 voice = Engine
 title = Capital
-text = Owners hold the works and hire people for wages. What the work makes beyond the wage is profit, and part of the profit buys more machines. Your goal number is tools and machines for each person.
+text = Owners hold the works and hire people for wages. What the work makes beyond the wage is profit, and part of the profit buys more machines. Your goal number, "Accumulate capital!", is tools and machines for each person.
 text = First problem: low wages mean people cannot buy what the works make, so goods pile up unsold, and more people are out of work. Second: machines grow faster than the work that makes the profit, so the rate of profit falls, or wages fall too low to live on. Third: large works bring workers together, and they organise.
 text = A crisis under capital is a crash. Many people lose their jobs, tools are lost, debts are wiped out and the unsold goods are cleared. After that capital often starts again, with fewer and larger owners.
 text = If workers are strong enough, a crisis can end in reforms or in workers' councils. If the owners are afraid of them, they may hand power to a Directorate.
@@ -487,7 +487,7 @@ see = councils, directorate, strain, tools, trade, owners
 [councils]
 voice = Engine
 title = Councils
-text = Working people run the works together through elected councils and plan what to make. There are no owners and no profit. Your goal number is what each person has to live on, raised by their free time.
+text = Working people run the works together through elected councils and plan what to make. There are no owners and no profit. Your goal number, "Enough for all!", is what each person has to live on, raised by their free time.
 text = First problem: new tools have to come out of what people live on, and a country that stops building while people go short is in trouble. Second: some people want the market back when their needs are not met. Third: the officials who run the plan, called the cadre, can turn into a privileged group. The game calls that a caste.
 text = In a crisis the assemblies are weighed against the caste and the market. If the assemblies are stronger, it is settled in the open and the councils stay. If the officials win, a Directorate takes over. If the market wins, capital returns.
 text = Neighbours ruled by owners do not leave councils in peace, so expect threats from outside as well.
@@ -508,7 +508,7 @@ see = directorate, capital, alarm, strain, want
 [directorate]
 voice = Engine
 title = The Directorate
-text = A state office runs everything by quota. It comes to power when owners give up their rule out of fear of the workers, or when the officials of the councils take over. Your goal number is what the country makes for each person.
+text = A state office runs everything by quota. It comes to power when owners give up their rule out of fear of the workers, or when the officials of the councils take over. Your goal number, "Raise output!", is what the country makes for each person.
 text = Its problems add up. Unrest, too few police, quarrels among the rulers, famine, long want, and no growth all count together. Past a certain point there is a chance of a crisis every year.
 text = It can end in a general rising that founds councils, in a return to capital, or in offices fighting each other over the ruins.
 do = Quotas: more is made at once. People and machines wear out, and worn-out people organise
