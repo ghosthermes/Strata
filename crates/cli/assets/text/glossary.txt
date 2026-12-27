@@ -835,37 +835,37 @@ text = They own the land and take tribute from the villages that work it.
 
 [the directorate]
 voice = Engine
-title = The Directorate
+title = State capitalists (directorate)
 text = A state bureaucracy that runs production by quota.
 text = It took power in a crisis, and it needs a threat from below to justify itself.
 text = It forms out of capital, when the owners hand power to their security contractors because labour threatens them, or out of the councils, when the cadre takes them over. Its goal number counts output. It can fall to a general rising that founds councils, give way to a liberal charter and capital, or break into warring bureaus.
 
 [order-tributary]
 voice = Engine
-title = Tributary
+title = Feudal lords (tributary)
 text = Lords hold the land and take a share of what the villages grow.
-text = They take it in kind. The lords' goal number counts their estate: the granary, and what was raised from it. A history book would say feudal.
+text = They take it in kind. The lords' goal number counts their estate: the granary, and what was raised from it.
 text = It is overturned by its own traders and workshop masters, who bring in capital, or by peasant leagues that seize the land in common. A famine can dissolve it into wastes.
 
 [order-capitalist]
 voice = Engine
-title = Capitalist
+title = Capitalists
 text = Owners hold the plant and hire hands for wages.
 text = What is made is sold on the market, and the owners keep the profit. Capital's goal number counts the tools and machines for each person.
 text = Its crises are goods unsold, profit too thin to renew the plant, and wages under the bread line. A crisis ends in reform, in workers' councils taking the plant, in a Directorate where the owners fear labour, or in collapse.
 
 [order-communal]
 voice = Engine
-title = Communal
+title = Communists (communal)
 text = Councils hold the plant in common and plan for use.
 text = There are no owners and no sale for profit. The councils' goal number counts what each person has to live on, raised by free time.
 text = Its troubles are scarcity, those who want the market back, and the cadre grown into a caste. The cadre can turn the councils into a Directorate, and market reformers can dismantle them.
 
 [order-collapsed]
 voice = Engine
-title = Collapsed
+title = Warlords (collapsed)
 text = No order holds. Warbands take what they can.
-text = Little is made beyond the day's need. Realms in this state are called Wastes.
+text = Little is made beyond the day's need.
 text = A warlord can impose tribute on the ruins, or scavenger crews can federate into a commune.
 
 [the councils]

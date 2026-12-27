@@ -29,7 +29,7 @@ async function seat(b, order, era, name, world) {
 (async () => {
   const b = await chromium.launch();
   // ---- a council seat ----
-  const { p, errs, found } = await seat(b, 'communal');
+  const { p, errs, found } = await seat(b, 'communists');
   ok(found, 'the start card offers a council seat');
   const T = await p.evaluate(() => STRATA_BENCH.tendency());
   ok(T && T.rows.length === 4, 'four tendencies are read');
@@ -72,7 +72,7 @@ async function seat(b, order, era, name, world) {
   // ---- an owning seat beside a commune: sit in an owning realm on a commune's border ----
   let done = false;
   for (const era of [null, '160', '240']) {
-    const c = await seat(b, 'communal', era);
+    const c = await seat(b, 'communists', era);
     const who = c.found ? await c.p.evaluate(() => { const F = window.__strata.frame(), n = F.near.find(n => n[1] === 0 || n[1] === 1 || n[1] === 3); return n ? F.pn[n[0]] : ''; }) : '';
     await c.p.context().close();
     if (!who) continue;

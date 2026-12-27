@@ -39,15 +39,6 @@ impl Mode {
             Mode::Collapsed => "collapsed",
         }
     }
-    pub fn polity_word(self) -> &'static str {
-        match self {
-            Mode::Tributary => "Fiefs",
-            Mode::Capitalist => "Combine",
-            Mode::Communal => "Free Commune",
-            Mode::Directorate => "Directorate",
-            Mode::Collapsed => "Wastes",
-        }
-    }
     pub fn index(self) -> usize {
         match self {
             Mode::Tributary => 0,

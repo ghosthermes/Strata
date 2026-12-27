@@ -42,6 +42,7 @@ pub mod standing;
 pub mod superstructure;
 pub mod society;
 pub mod tiers;
+pub mod titles;
 pub mod trades;
 pub mod triangles;
 pub mod war;

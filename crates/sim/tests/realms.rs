@@ -19,7 +19,7 @@ fn realms_keep_their_books_straight() {
                 }
                 let cap = &sim.regions[pol.capital_region];
                 assert_eq!(cap.polity, p, "world {seed} year {y}: {} does not hold its capital", pol.name);
-                assert!(pol.name.starts_with(cap.mode.polity_word()), "world {seed} year {y}: {} is ruled as {}", pol.name, cap.mode.name());
+                assert!(strata_sim::titles::read(&pol.name).is_some_and(|t| t.0 == cap.mode), "world {seed} year {y}: {} is ruled as {}", pol.name, cap.mode.name());
                 assert!(seen.insert(pol.name.clone()), "world {seed} year {y}: two realms are called {}", pol.name);
             }
         }

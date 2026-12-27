@@ -64,7 +64,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     if (st.over) break;
     await step(st);
   }
-  if (/Peace with the Combine Joxqu/.test(war)) check('the war ends on its card', true, '');
+  if (/Peace with the .* of Joxqu/.test(war)) check('the war ends on its card', true, '');
   else {
     console.log('--   the recorded war does not come on this engine (it ends another way or not at all): the card is read from a stated end');
     await p.evaluate(() => { const b = document.querySelector('#pause'); if (document.querySelector('#clock').dataset.run === '1' && b) b.click(); });

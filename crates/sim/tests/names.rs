@@ -19,8 +19,7 @@ fn a_realm_is_named_for_its_order_when_a_seat_is_taken() {
         };
         sim.take_seat(i, 61);
         let p = sim.regions[i].polity;
-        let word = sim.regions[i].mode.polity_word();
-        assert!(sim.polities[p].name.starts_with(word), "seed {seed}: seat in {} ({:?}) but the realm is the {}", sim.regions[i].name, sim.regions[i].mode, sim.polities[p].name);
+        assert!(strata_sim::titles::read(&sim.polities[p].name).is_some_and(|t| t.0 == sim.regions[i].mode), "seed {seed}: seat in {} ({:?}) but the realm is the {}", sim.regions[i].name, sim.regions[i].mode, sim.polities[p].name);
         seen += 1;
     }
     assert!(seen >= 2, "only {seen} worlds had a province of another order");

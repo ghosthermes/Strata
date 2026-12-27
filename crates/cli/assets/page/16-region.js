@@ -41,7 +41,7 @@
     if (sel < 0 || !F.sel) { p.dataset.mode = ""; p.innerHTML = '<div class="muted">Choose a region on the map.</div>'; return; }
     const g = world.regions[sel], s = F.r[sel], d = F.sel;
     p.dataset.mode = s[0];   // the region's own order, not yours (slice 5)
-    let h = '<div data-always="1"><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_WORD[s[0]] + '">' + MODES[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div>" + foreignRow(s[1], !!s[14]) + remakeRow(sel, s) + movesRow(sel) + enclosureRow(sel) + learnRow(sel) + tiersRow(sel) + "</div>";
+    let h = '<div data-always="1"><h2>' + esc(g.name) + '</h2><div class="muted" style="margin-top:0.3em"><span class="chip" style="background:' + MODE_WORD[s[0]] + '">' + OUTSIDE[s[0]] + "</span> " + esc(F.pn[s[1]]) + (s[14] ? " · yours" : "") + " · " + esc(world.cultures[g.cul]) + " speech</div>" + foreignRow(s[1], !!s[14]) + remakeRow(sel, s) + movesRow(sel) + enclosureRow(sel) + learnRow(sel) + tiersRow(sel) + "</div>";
     h += '<div class="stats">' + [[Math.round(s[2]).toLocaleString(), "people"], [s[3].toFixed(2), "tools per head"], [pct(s[4]), "unrest"], [pct(s[8]), "ruling class income"], [s[13].toFixed(2), "strain"], [s[12].toFixed(2), "resonance"], [pct(s[15]), "want"], [s[6].toFixed(2), "clarity"], [s[7].toFixed(2), "organisation"]].map(([b, l]) => "<div><b>" + b + "</b><span>" + rich(l) + "</span></div>").join("") + "</div>";
     if (d.acts && d.acts.length && started) h += '<div class="acts"><div class="decs">' + world.acts.map(([name, cost, rest, fx, help], k) => { const w = d.acts[k], poor = F.seat.funds < cost; return '<button data-act="' + k + '"' + (w > 0 || poor ? " disabled" : "") + ' title="' + esc(help) + '"><span>' + esc(name) + "</span><small>" + esc(fx) + "</small><small>" + (cost > 0 ? "costs " + cost : "free") + " · " + (w > 0 ? "ready in " + w + " mo" : "rests " + rest + " mo") + "</small></button>"; }).join("") + "</div></div>";
     const rr = readRegion(sel);
@@ -143,8 +143,8 @@
   function mineLine() {
     if (HELD.world !== world) { HELD.world = world; HELD.set = new Set(); }
     const realm = new Set(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0)); for (const i of realm) HELD.set.add(i);
-    // (a realm's name changes its first word with its order: "Fiefs Ouva", then "Combine Ouva")
-    const me = F.seat && !F.seat.over && F.pn[F.seat.polity] ? F.pn[F.seat.polity].replace(/^\S+ (?=\S)/, "") : "";
+    // (a realm's title changes and its own word does not)
+    const me = F.seat && !F.seat.over && F.pn[F.seat.polity] ? " of " + polOwnWord(F.pn[F.seat.polity]) : "";
     return e => realm.has(e[1]) || (e[2] === 19 && (e[1] < 0 || HELD.set.has(e[1]))) || ((e[2] === 20 || e[2] === 21 || e[2] === 24) && !!me && e[3].includes(me));
   }
   function renderLegends() {
@@ -317,7 +317,7 @@
     holdStill($("pane-" + tab), () => {
       renderTicker();
       renderAlerts();
-      if (F.seat) $("who").innerHTML = '<span class="chip" style="background:' + MODE_WORD[F.seat.mode] + '">' + rulerTT(F.seat.ruler) + "</span>";
+      if (F.seat) $("who").innerHTML = '<span class="chip" style="background:' + MODE_WORD[F.seat.mode] + '">' + tt(MODE_TT[F.seat.mode], OUTSIDE[F.seat.mode]) + "</span>";
       // (item 851: with the clock running the map is drawn at the next frame, not inside the beat, so the
       // beat's own work and the map's fall on two frames and neither is held as long; paused, at once)
       if (timer) mapSoon(); else drawMap();

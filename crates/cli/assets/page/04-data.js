@@ -17,6 +17,9 @@
   const demandStage = () => { const r = RAW.test_demand(); pull(); return !!r; }, demandRefuse = () => { X.answer(1); X.step(); X.step(); pull(); };
 
   const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
+  // (item 1146) what each order is called from outside. It leads where class is the point (map keys,
+  // counts, another realm's chip); on a realm's own screens its own name leads and this stands under it
+  const OUTSIDE = ["feudal lords", "capitalists", "communists", "state capitalists", "warlords"];
   const MODE_COL = [C("yellow"), C("blue"), C("red"), C("purple"), C("gray")];
   // (item 995: the same five as words wear them)
   const MODE_WORD = ["yellow", "blue", "red", "purple", "gray"].map(k => "var(--" + k + "-t)");
