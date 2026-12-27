@@ -34,7 +34,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.keyboard.press('Escape');
   const feeds = await p.$$eval('#card .feeds li', xs => xs.map(x => x.textContent));
   check('the contradictions are a list, each with its share of the limit (' + feeds.length + ')', feeds.length >= 2 && feeds.every(t => /\d+%\s*$/.test(t)) && /its limit/.test(await p.$eval('#card .order', x => x.textContent)), feeds);
-  const why = await p.$$eval('#eras .why', xs => xs.map(x => x.textContent.length));
+  const why = await p.$$eval('#eras button', xs => xs.map(x => x.title.length));   // (item 1119: in each era's tip)
   check('each era says why it is milder or harder', why.length === 4 && why.every(n => n > 40), why);
   const pin = await p.evaluate(() => { const d = document.querySelector('#card > div'); d.scrollTop = 1e5; const r = document.querySelector('#card .who b').getBoundingClientRect(), c = d.getBoundingClientRect(); return [d.scrollTop > 100, r.top >= c.top && r.bottom <= c.bottom]; });
   check('the realm picked stays in sight when the card is scrolled', pin[0] && pin[1], pin);

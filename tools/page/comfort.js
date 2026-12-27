@@ -21,6 +21,8 @@ const see = (h, M) => { const c = [1, 3, 5].map(i => lin(parseInt(h.slice(i, i +
     const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' }), p = await ctx.newPage(), errs = [];
     p.on('pageerror', e => errs.push(e.message));
     await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 });
+    const eras = await p.evaluate(() => { const f = document.querySelector('.beginrow').getBoundingClientRect().top; return [...document.querySelectorAll('#eras button')].map(x => x.getBoundingClientRect().bottom <= f); });
+    check('all four starts are in view above Begin (1119)', eras.length === 4 && eras.every(Boolean), eras);
     const calm = () => p.evaluate(() => document.body.classList.contains('calm'));
     check('a system set to reduce motion gets Calm', await calm(), 0);
     check('the start card has a name', !!(await p.getAttribute('#card', 'aria-label')), 0);
@@ -40,6 +42,9 @@ const see = (h, M) => { const c = [1, 3, 5].map(i => lin(parseInt(h.slice(i, i +
       const c = await p.evaluate(() => { const c = document.getElementById('card'); return { name: c.getAttribute('aria-label'), h: c.querySelector('h2').textContent.trim(), notes: [...c.querySelectorAll('.decs button small, .muted.small')].filter(x => x.offsetWidth).map(x => x.textContent), prose: [...c.querySelectorAll('div.muted:not([id])')].filter(x => x.offsetWidth && x.textContent.length > 60).map(x => x.textContent), unnamed: [...c.querySelectorAll('input, select, textarea')].filter(x => !x.labels.length && !x.getAttribute('aria-label')).map(x => x.id) }; });
       check((id || 'the menu') + ': named, no small print, every box named', c.name === c.h && !c.notes.length && !c.prose.length && !c.unnamed.length, c);
     }
+    const heads = await p.evaluate(() => { document.getElementById('card').hidden = true; strataPanel.open('realm', 'build'); const h = [...document.querySelectorAll('#pane-realm h3')].filter(x => x.offsetParent).map(x => x.textContent.replace('?', '')); strataPanel.close(); return h; });
+    const own = heads.findIndex(x => /former owners|owners' building/.test(x)), yard = heads.findIndex(x => /^Buildings/.test(x));
+    check('the Build page shows its buildings before the owners\' pool (1118)', yard >= 0 && (own < 0 || yard < own), heads);
     await open('');
     await p.click('#m-pause'); await open('m-view');
     check('the View card opens on Comfort', await p.$eval('#card h3', x => x.textContent) === 'Comfort' && await p.$$eval('#vw-comfort .row', x => x.length) >= 6, 0);
