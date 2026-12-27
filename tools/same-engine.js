@@ -4,12 +4,14 @@ const fs = require("fs");
 const wasm = process.argv[2] || "target/wasm32-unknown-unknown/release/strata_web.wasm";
 WebAssembly.instantiate(fs.readFileSync(wasm), {}).then(({ instance }) => {
   const x = instance.exports;
-  for (const seed of [11, 77, 4242, 909]) {
-    x.new_game_at(seed, -1, 0);
-    console.log(seed, "map", (x.map_print() >>> 0).toString(16).padStart(8, "0"));
-    for (let y = 1; y <= 120; y++) {
-      for (let m = 0; m < 12; m++) x.step();
-      if (y % 10 === 0) console.log(seed, y, (x.checksum() >>> 0).toString(16).padStart(8, "0"));
+  const sum = (n) => (n >>> 0).toString(16).padStart(8, "0");
+  for (const [seed, start] of [[11, 0], [77, 80], [4242, 160], [909, 240]]) {
+    x.new_game_at(seed, -1, start);
+    console.log(seed, "map", sum(x.map_print()));
+    console.log(seed, start, sum(x.checksum()));
+    for (let y = 1; y <= 40; y++) {
+      for (let d = 0; d < 360; d++) x.step();
+      console.log(seed, start + y, sum(x.checksum()));
     }
   }
 });

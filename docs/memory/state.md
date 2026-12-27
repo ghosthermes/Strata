@@ -33,8 +33,9 @@
 - Ghosthermes asked for a pass on this every five hours, each with a micro update to the itch build when something is ready and the checks pass, cut from the released Wuliuan line and never from Drumian work.
 
 ## Code review (2026-12-26, items 1120 to 1130)
-- The whole codebase was reviewed at Ghosthermes' ask; the backlog sheet holds each finding. Done: 1120 (Ghosthermes on a card, 2026-12-27: "Let the game run on"; the clock no longer stops itself from year 400), 1124, 1125. Waiting on Ghosthermes: 1121 (native and browser play different histories: `ln`, `powf`, `exp`, `powi` in `skills.rs` and `triangles.rs`).
-- `tools/same-engine.sh` counts 12 days as a year, so a pass covers 4 years from era 0, not 120 (item 1122). Moving those lines to `det.rs` makes the engines agree but changes the browser's histories, so old saves would come back different.
+- The whole codebase was reviewed at Ghosthermes' ask; the backlog sheet holds each finding. Done: 1120 (Ghosthermes on a card, 2026-12-27: "Let the game run on"; the clock no longer stops itself from year 400), 1121 and 1122 (one history in every build, below), 1124, 1125.
+- Item 1121 (Ghosthermes on a card, 2026-12-27: "Approve as drafted"): `crates/sim/src/libm.rs` is a frozen copy of the browser's `log`, `exp` and `pow`, used by six lines in `skills.rs` and `triangles.rs`. Never edit it or swap those lines to `det.rs`: every save is replayed through it. New code uses `det.rs`; `tests/own_maths.rs` checks.
+- Item 1122: `step()` is one day and a year is 360. `tools/same-engine.sh` plays four worlds from years 0, 80, 160 and 240 for 40 years each.
 
 ## Wording
 - Items 1100 and 1101 (2026-12-27, after an itch comment; Ghosthermes: "it doesn't have a story, it's a neutral simulation"): event texts report what the simulation is doing and why, with no invented scene. `because` on a pending event (`because_words`, `crates/web/src/lib.rs`) gives the figures that raised it. The Line is shown as Censorship; `line_effects` and `level_effects` in `superstructure.rs` read the real effect of each setting and institution without changing the world.

@@ -25,6 +25,7 @@ pub mod history;
 pub mod json;
 pub mod land;
 pub mod laws;
+pub mod libm;
 pub mod migration;
 pub mod names;
 pub mod org;
