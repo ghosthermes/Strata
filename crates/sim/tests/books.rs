@@ -27,6 +27,8 @@ fn the_players_hand_on_goods_stops_at_her_borders() {
         assert!(sim.set_hand(g, if g % 2 == 0 { -2 } else { 2 }));
     }
     let held: Vec<usize> = sim.regions.iter().map(|r| r.polity).collect();
+    // (an agreement her realm came with draws hands to what it names, beside her hand: item 716)
+    sim.accords.clear();
     // (an agreement or a duty may end as the year closes, after its last market)
     let (signed, duties) = (sim.accords.clone(), sim.polities.iter().map(|p| p.purse.customs).collect::<Vec<_>>());
     sim.step(start + 1);
@@ -122,6 +124,8 @@ fn a_subsidy_the_treasury_cannot_pay_is_not_paid() {
     sim.seat.as_mut().unwrap().sites.clear();
     // (and so are its rulers' remakings of provinces, item 167)
     sim.remakes.clear();
+    // (nor any agreement drawing hands to a good: item 716)
+    sim.accords.clear();
     assert!(sim.set_hand(GRAIN, 2) && sim.set_hand(LUX, -1));
     // (the first week's market: since 0.91 the markets are reckoned weekly, and the levy of the
     // first week pays the subsidy of the second)
