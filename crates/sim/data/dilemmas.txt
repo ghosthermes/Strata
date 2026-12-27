@@ -554,7 +554,7 @@ cooldown = 10
 voice = ex vanguard
 title = The general strike
 text = All work in {region} has stopped, apart from what the strike committee allows. The strikers are waiting for your answer.
-option = Meet the strike committee | 0 | w +0.14, ex.org +0.05, ruling.org -0.06 | The ruling power met the strike committee of {region} and gave ground.
+option = Meet the strike committee | 0 | w +0.14, ex.org +0.05, ruling.org @general_met_grip | The ruling power met the strike committee of {region} and gave ground.
 option = Declare it an insurrection | 90 | militia +0.2, ex.org -0.14, pop -0.005, info +0.128, w -0.04 | The general strike at {region} was declared an insurrection, and troops were sent in.
 option = Sit it out | 0 | tools -0.03, ex.org +0.03 | The ruling power sat out the general strike at {region}.
 
@@ -685,7 +685,7 @@ again = 2 | More families are camped outside {region}. The last were marched bac
 again = 3 | More families are camped outside {region}. The last were left to find their own way, and the huts they built by the road are still lived in.
 option = House them | 150 | hunger -0.2, v +0.04 | The granaries of {region} were opened to the newcomers camped at its gates.
 option = Set them to work | 0 | v @arrivals_work_v, w @arrivals_work_wage | The newcomers at {region} were taken on at whatever the works would pay.
-option = Turn them back | 20 | sendback +0.8, v +0.09, militia +0.2 | The newcomers at {region} were marched back to the border.
+option = Turn them back | 20 | sendback +0.8, v @turned_back_v, hunger @turned_back_hunger, militia +0.2 | The newcomers at {region} were marched back to the border.
 option = Let them find their own way | 0 | | The newcomers at {region} were left to find work and bread as they could.
 
 [hedges]

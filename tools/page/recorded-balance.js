@@ -68,4 +68,8 @@ module.exports = '&balance=' + [
   'forge_gain:0',
   'arrivals_work_v:0.14',
   'union_known_wage:0.14',
+  'general_met_grip:-0.06',
+  'turned_back_v:0.09',
+  'turned_back_hunger:0',
+  'pace_low:0.8',
 ].join(',');

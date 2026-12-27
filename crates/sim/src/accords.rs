@@ -262,6 +262,7 @@ impl Sim {
             return drives;
         }
         let b = sheet();
+        let plan = |p: usize| if self.played(p) { b.accord_own_plan } else { b.accord_plan };
         for x in &self.accords {
             // what went from `a` to `b` last week, less what came back
             let mut sold = [0.0; N];
@@ -280,7 +281,7 @@ impl Sim {
                 let made: f64 = self.regions.iter().filter(|r| r.polity == p).map(|r| r.market.supply[g]).sum();
                 // (a plan or an assembly turns a whole trade over to a contract at once; masters
                 // follow it one by one)
-                let whole = if matches!(self.polity_mode(p), Mode::Communal | Mode::Directorate) { b.accord_plan } else { 1.0 };
+                let whole = if matches!(self.polity_mode(p), Mode::Communal | Mode::Directorate) { plan(p) } else { 1.0 };
                 // (Your state places its orders behind the bargain. Other rulers leave it to their
                 // merchants, who turn fewer hands over; with the full draw everywhere, workers left
                 // the works for the fields in every realm that signed, and council realms halved.)
@@ -289,9 +290,9 @@ impl Sim {
             }
         }
         // (two bargains over one good do not draw twice what one can)
-        for d in drives.iter_mut() {
+        for (p, d) in drives.iter_mut().enumerate() {
             for v in d.iter_mut() {
-                *v = v.min(crate::goods::PUSH[2] * b.accord_plan);
+                *v = v.min(crate::goods::PUSH[2] * plan(p));
             }
         }
         drives
