@@ -312,6 +312,7 @@
     legendBanners(fresh);
     feedThreads(fresh);
     for (const i of was) if (F.seat && !F.seat.queued.includes(i)) toast("<b>Done:</b> " + esc(world.decisions[i][0]) + " " + fxHTML(world.decisions[i][3] || []), "ok");
+    outcomeStep();
     // a war of yours that has ended is told on its own card, how it ended and where it stood (item 517)
     const warEnd = warEnds(warsWas, landBefore);
     if (F.seat && F.seat.over && !fallen) { fallen = true; pause(); render(); plogNote("FELL"); fallCard(); return; }
@@ -400,7 +401,7 @@
           alarm[d[0]] = { on: false, y: -99 }; held.push(d); return false;
         });
         if (grave.length) story.wy = F.y;
-        for (const d of dg[0]) if (!grave.includes(d) && !held.includes(d)) toast("<b>" + esc(d[2]) + ".</b> " + rich(d[3](dg[1])), "warn");
+        for (const d of dg[0]) if (!grave.includes(d) && !held.includes(d)) toast("<b>" + esc(d[2]) + ".</b> " + rich(d[3](dg[1]) + pressSaid(d[0])), "warn");
         if (grave.length) { noteStop(); pause(); render(); dangerCard(grave, dg[1]); }
       }
     }
@@ -412,7 +413,7 @@
   function fxHTML(list) {
     return '<span class="fx">' + list.map(f => {
       const m = f.match(/^(.*) ([+−])(.*)$/); if (!m) return '<span class="decree">' + esc(f) + "</span>";
-      const k = keyOf(m[1]), up = m[2] === "+", bad = BAD_UP.has(m[1]) ? up : !up && BAD_DOWN.has(m[1]);
+      const k = G["fx " + m[1]] ? "fx " + m[1] : keyOf(m[1]), up = m[2] === "+", bad = BAD_UP.has(m[1]) ? up : !up && BAD_DOWN.has(m[1]);
       return '<span class="' + (bad ? "up" : "down") + '">' + (k ? tt(k, m[1]) : esc(m[1])) + " " + m[2] + m[3] + "</span>";
     }).join("") + "</span>";
   }
