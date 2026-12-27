@@ -236,45 +236,45 @@ text = An opening is a price gap of 15% or more across a border that is not open
 [customs]
 voice = Engine
 title = Customs, good by good
-text = Duties and bounties on single goods. A trade law opens them.
-text = Protectionism lets you lay duties; Mercantilism lets you lay duties and pay bounties. Every good starts at Duty×2 when the law passes. Only goods that crossed your borders in the last year are listed.
-text = Duty×2 lets a quarter in and shelters the works in full. Duty lets half in, shelters by half, and earns the treasury twice as much, because twice as much crosses and pays. Leave opens the border for that good and takes nothing.
-text = A duty on one good among open ones draws hands to that trade. Duties on all eight draw none: each trade pays the others' tolls. The owners of sheltered works gain weight and back the law, and the people who pay more for the good turn against it.
-text = A bounty pays the merchants who carry the good abroad out of your treasury. More leaves, the works that make it run fuller, and there is less of it at home.
+text = Taxes on goods that cross your border, set good by good. You need a trade law.
+text = Protectionism lets you set duties. Mercantilism also lets you pay bounties. Every good starts at Duty×2 when the law passes. Only goods that crossed your borders in the last year are listed.
+text = Duty×2 lets in a quarter and protects your own works fully. Duty lets in half, protects them half as much, and earns the treasury twice as much, because twice as much crosses. Leave lets everything in and earns nothing.
+text = A duty on one good brings more workers to that trade. Duties on all eight bring none, because every trade then pays the others' duties. The owners you protect gain weight and back the law. The people who pay more turn against it.
+text = A bounty pays merchants from your treasury to sell the good abroad. More of it leaves, the works that make it are busier, and there is less of it at home.
 
 [trade agreement]
 voice = Engine
 title = Trade agreement
 text = You name a good, they name one, and both cross freely for ten years.
-text = Whatever either trade law says. A realm keeps three at most.
-text = Other rulers sign when the goods they would sell are worth more than what their own owners would lose. They sign nothing with a realm that alarms them, or one that seized their capital or broke an agreement in the last twenty years.
-text = Hands go over to the good you sell under it. The owners of a trade it opens to cheaper goods lose weight and hold it against you; those who buy the goods are glad of it.
-text = A war ends it. A peace can force one: an open door lets the winner's goods over the loser's border free of duty, and leaves the winner's border as it was.
+text = It works whatever either trade law says. A realm can have three at most.
+text = Other rulers sign when what they would sell is worth more than what their own owners would lose. They refuse a realm that alarms them, and one that seized their capital or broke an agreement in the last twenty years.
+text = More people go to work on the good you sell. Owners who now face cheaper goods from abroad lose weight and blame you. The people who buy those goods are glad.
+text = A war ends it. A peace can force one: with an open door the winner's goods enter the loser's realm free of duty, and the winner's own border stays as it was.
 
 [carrying]
 voice = Engine
 title = Who carries the trade
-text = Merchants move goods from cheap to dear and keep the gap.
-text = Both ends pay: the makers sell for less, the buyers pay more.
-text = The gain on a lane is split by the ports at its two ends, or by the roads where it goes over land. Three ports against one is three quarters of it. With none against one, the other side carries everything.
-text = Under the lords the gain goes to your traders. Under capital it is paid out as the works pay, in wages and in profit. Under councils and a Directorate it goes to your treasury.
+text = Merchants buy goods where they are cheap, sell them where they are dear, and keep the difference.
+text = Those who make the goods get less and those who buy them pay more.
+text = The gain on a route is split by how many ports each end has, or roads where it goes over land. Three ports against one get three quarters. One against none gets everything.
+text = Under the lords the gain goes to your traders. Under capital it goes to wages and profit. Under the councils and a Directorate it goes to your treasury.
 
 [standing]
 voice = Engine
 title = Standing in the world
 text = Your place among the realms that make this good.
-text = By share of all the world makes. The rungs are first on your borders, among the first ten, among the first three.
-text = A realm with a tenth or more of the world's make asks more than the price from every realm that makes less. A fifth against a buyer who makes none asks 40% more. A trust at the works that sell asks more again.
-text = Whoever owns those works is paid, and your treasury where they are yours. The people who buy pay it at the stalls.
+text = It goes by your share of all the world makes: first on your borders, in the first ten, in the first three.
+text = A realm that makes a tenth or more of the world's supply can charge extra to every realm that makes less. With a fifth, it charges 40% more to a buyer who makes none. If a trust runs the works that sell, it charges more again.
+text = The owners of those works get the money, or your treasury where they are yours. The people who buy the good pay it.
 
 [leaning]
 voice = Engine
 title = Leaning on a supplier
-text = A realm that buys a quarter of its grain, fuel, ore or tools from another leans on it.
-text = Its rulers are half as ready to go to war there, and they sign that realm's trade agreements without counting what they gain.
-text = The supplier may press it for an agreement, an open border or the end of a war. The odds rise with the share it supplies: 50 in 100 at a quarter, 90 at three quarters. If it refuses, nothing crosses between the two for five years, and the supplier's own exporters lose that market too.
-text = Other rulers press you by the same rule. Works of your own for the good, or a second supplier, take the threat away.
-text = Hours back per 100 weigh the work in what you buy against the work in what you sell. After ten years under 70, those who work for export ask for a tariff. After ten years over 130, those who live on the trade vote against closing it.
+text = A realm that buys a quarter of its grain, fuel, ore or tools from one other realm depends on it.
+text = Its rulers are half as likely to start a war there, and they sign that realm's trade agreements whatever they gain.
+text = The supplier may demand an agreement, an open border or the end of a war. The chance that the buyer gives in rises with the share supplied: 50 in 100 at a quarter, 90 at three quarters. If it refuses, nothing crosses between the two for five years, and the supplier's own exporters lose that market too.
+text = Other rulers can press you in the same way. To be safe, make more of the good yourself or buy it from a second realm.
+text = Hours back per 100 compares the work in what you buy with the work in what you sell. After ten years under 70, those who work for export ask for a tariff. After ten years over 130, those who live by trade vote against closing it.
 
 [zealot]
 voice = Engine
@@ -792,19 +792,19 @@ text = A province under another order is still in your realm, but no law you pas
 [tiers of government]
 voice = Engine
 title = Tiers of government
-text = The centre, the provinces, the local bodies. Each is held by the class strong enough to hold it.
-text = The centre rules from the seat. Every other region has a provincial government, and every region has a local body. A province is held by what its classes own, a local body more by how many they are and how well organised.
-text = The offices keep part of what their region pays, and spend it there. The law allows 15% by custom, 5% where the offices are held from the centre and 30% where they are let go. Organised holders keep more; strong rulers at the seat, consent and courts leave them less. A people of another speech than the seat's keeps more.
+text = The centre, the provinces and the local bodies. The strongest class in each holds it.
+text = The centre rules from the seat. Every other region has a provincial government, and every region has a local body. What a class owns counts most in a province. Numbers and organisation count more in a local body.
+text = They keep part of what their region pays and spend it there: 15% by custom, 5% if you hold them from the centre, 30% if you let them go. They keep more if whoever holds them is organised or the people speak another language than the seat's. They keep less under strong rulers, with consent and with courts.
 
 [who runs the localities]
 voice = Engine
 title = Who runs the localities
 text = How much of its take a region keeps.
 text = By custom 15%.
-text = Held from the centre: 5%. The centre sends 1 intellectual to every region, and where it has too few to send, custom comes back in part. Another class than the rulers that held an office loses organisation each year.
-text = Let go: 30%. The treasury gets less. What stays is spent in the region, by whoever holds its offices.
-text = A charter gives one region the 30% whatever the law says. It is granted to settle a rising, or to a local body the ruled have won. A chartered province that leaves takes a year of what it kept and its own guard.
-text = The law sets where the share starts. Organised holders still keep more, and strong rulers still take more.
+text = Held from the centre: 5%. You send 1 intellectual to every region. Where you have too few, the region keeps more again. A class that loses an office to you loses organisation each year.
+text = Let go: 30%. Your treasury gets less, and whoever holds the region's offices spends that share there.
+text = A charter gives one region the 30% whatever the law says. You grant one to settle a rising, or to a local body the people have won. If a chartered province leaves, it takes a year of what it kept and its own guard.
+text = Organised holders still keep more than this, and strong rulers still take more.
 
 [the exploited]
 voice = Engine
@@ -1005,8 +1005,8 @@ text = Enclosed land feeds a few more people and pays the lords far more tribute
 voice = Engine
 title = Own plots
 text = Land the villagers keep for a while after the lords fall to capital.
-text = What they grow there is part of their living, and it comes off what the owners eat and build.
-text = The plots go in even steps over ten years. After that the wage has to cover everything.
+text = What they grow there feeds them in part, and leaves less for the owners to spend and invest.
+text = The plots disappear evenly over ten years. After that the wage has to cover everything.
 
 [know-how]
 voice = Engine
