@@ -6,7 +6,8 @@
     const th = {};
     const keep = Object.entries(threads).filter(([, t]) => t.open ? F.y - (t.y || 0) <= 25 : F.y - (t.y || 0) <= 10).sort((a, b) => (b[1].y || 0) - (a[1].y || 0)).slice(0, 16);
     for (const [k, t] of keep) th[k] = Object.assign({}, t, { beats: t.beats.slice(-4) });
-    return { th, sc: seenCause, sr: seenRisk, st: seenThreat, sb: seenBrew, ad: afterDue, oy: omenYear, s: story, ml: moodLog };
+    return { th, sc: seenCause, sr: seenRisk, st: seenThreat, sb: seenBrew, ad: afterDue, oy: omenYear, s: story, ml: moodLog,
+      mu: { n: newsMute, a: Object.fromEntries(Object.entries(alarm).filter(([, a]) => a.mute > F.y).map(([k, a]) => [k, a.mute])) } };
   }
   // (item 993: a code may come from anyone. The page draws these parts, so each is taken only as the
   // kind of thing the game itself writes; a script put where a year belongs ran in the page.)
@@ -25,6 +26,9 @@
     seenCause = obj(m.sc); seenRisk = obj(m.sr); seenThreat = obj(m.st); seenBrew = obj(m.sb);
     afterDue = Array.isArray(m.ad) ? m.ad.filter(a => a && here(a.reg) && num(a.y) && num(a.unrest) && num(a.hunger)).map(a => Object.assign({}, a, { key: String(a.key), what: String(a.what) })) : []; omenYear = +m.oy || -99;
     moodLog = Array.isArray(m.ml) ? m.ml.filter(x => Array.isArray(x) && x.length === 4 && num(x[0]) && num(x[1]) && (x[3] === null || num(x[3]))).map(x => [x[0], x[1], String(x[2]), x[3]]).slice(-24) : [];
+    // (item 1125: "don't warn me about this again for 25 years" was forgotten by the next load)
+    newsMute = Object.fromEntries(Object.entries(obj(obj(m.mu).n)).filter(([k, y]) => (k === "rising" || /^\d+$/.test(k)) && num(y)));
+    for (const [k, y] of Object.entries(obj(obj(m.mu).a))) if (num(y) && DANGER.some(d => d[0] === k)) alarm[k] = { on: false, y: -99, mute: y };
     if (m.s && num(m.s.quiet)) story = { quiet: m.s.quiet, told: obj(m.s.told) };
   }
   // ---------- save codes (item 285) ----------
@@ -322,9 +326,9 @@
     const name = started && F.seat ? F.pn[F.r[F.seat.region][1]] + ", year " + (F.y + 1) : "";
     c.innerHTML = started
       ? '<div><h2>Save and load</h2><div class="row"><input type="text" id="slotname" maxlength="40" value="' + esc(name) + '" aria-label="Name of the save"><button id="slotnew">Save as new</button></div><div class="muted" id="slotmsg"></div>' + list +
-        '<h3>Share</h3><div class="row"><button data-copylink="1">Copy this world\'s link</button>' + (F.seat && F.seat.reigns.length ? '<button data-copyreign="' + (F.seat.reigns.length - 1) + '">Copy your reign as text</button>' : "") + '<span class="muted copymsg"></span></div><div class="muted">' + rich("The link opens this world, in this era, with your realm picked: a friend plays it from the start. The reign is its figures and its chronicle, as plain text.") + "</div>" +
-        '<h3>Save code</h3><div class="muted">' + rich("This game as text, for another device or a backup. It works on version " + VERSION + ". The game is also kept on this device at the end of every month.") + '</div><textarea id="savecode" rows="3" style="' + box + '" spellcheck="false"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="savecopy">Copy code</button><button id="saveload">Load the code in the box</button><button id="goon">Close</button></div></div>'
-      : '<div><h2>Load a game</h2><div class="muted" id="slotmsg"></div>' + list + '<h3>Save code</h3><div class="muted">' + rich("Or paste a save code into the box, then load it.") + '</div><textarea id="savecode" rows="3" style="' + box + '" spellcheck="false" placeholder="STRATA.…"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="saveload">Load the code in the box</button><button id="goon">Back</button></div></div>';
+        '<h3>Share</h3><div class="row"><button data-copylink="1">Copy this world\'s link</button>' + (F.seat && F.seat.reigns.length ? '<button data-copyreign="' + (F.seat.reigns.length - 1) + '">Copy your reign as text</button>' : "") + '<span class="muted copymsg"></span></div>' +
+        '<h3>Save code</h3><textarea id="savecode" aria-label="Save code" rows="3" style="' + box + '" spellcheck="false"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="savecopy">Copy code</button><button id="saveload">Load the code in the box</button><button id="goon">Close</button></div></div>'
+      : '<div><h2>Load a game</h2><div class="muted" id="slotmsg"></div>' + list + '<h3>Save code</h3><textarea id="savecode" aria-label="Save code" rows="3" style="' + box + '" spellcheck="false" placeholder="STRATA.…"></textarea><div class="muted" id="savemsg"></div><div class="row"><button id="saveload">Load the code in the box</button><button id="goon">Back</button></div></div>';
     $("savecode").value = code;
     if ($("slotnew")) $("slotnew").onclick = () => { const m = slotSave($("slotname").value, -1); saveCard(); $("slotmsg").textContent = m || "Kept."; };
     c.querySelectorAll(".slot button").forEach(b => b.onclick = () => {

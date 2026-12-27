@@ -55,9 +55,9 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
     ok(/This year the weather has cost \d+% of the harvest/.test(line), `a region that lost ${Math.round(lost[r] * 100)}% of its harvest says so: "${line.trim()}"`);
   } else ok(true, 'no region has lost grain yet this year (nothing to read)');
   // the setting hides it, and is kept
-  await p.click('#menubtn'); await p.waitForTimeout(200);
+  await p.click('#menubtn'); await p.click('#m-view'); await p.waitForTimeout(200);
   const box = await p.$('#m-wx');
-  ok(!!box, 'the menu offers the weather on the map');
+  ok(!!box, 'the View card offers the weather on the map');
   if (box) {
     await box.uncheck(); await p.waitForTimeout(200);
     ok(!(await wx()).on, 'unticked, the weather is gone from the map');

@@ -1011,10 +1011,9 @@
     pause();
     const M = SND.Music, c = $("card"), rank = kitRank(); c.hidden = false; c.classList.remove("start", "title"); c.classList.add("stk");
     const btn = (attr, on, t, small) => "<button " + attr + ' aria-pressed="' + !!on + '"><span>' + esc(t) + "</span>" + (small ? "<small>" + esc(small) + "</small>" : "") + "</button>";
-    c.innerHTML = '<div><h2>Soundtrack</h2><div class="muted">' + rich("Every note is made as it plays. Pick a song and what plays it. War, want, unrest and plenty change the music by themselves as the realm meets them.") + "</div>" +
+    c.innerHTML = '<div><h2>Soundtrack</h2>' +
       '<div class="stkgrid"><div><div class="decs stksongs">' + SONG_ORDER.map(k => btn('data-song="' + k + '"', stkSong === k, M.PIECES[k].name, M.PIECES[k].what)).join("") + "</div></div>" +
       '<div><div class="row" id="stksets">' + rank.order.map(k => '<button data-set="' + k + '" aria-pressed="' + (k === M.set) + '"' + (rank.share(k) > 0 ? ' title="' + esc(Math.round(rank.share(k) * 100) + "% of the hours players have logged") + '"' : "") + ">" + M.icon(k) + "<span>" + esc(M.SETS[k].name) + "</span>" + (rank.share(k) >= 0.005 ? '<small class="fig">' + Math.round(rank.share(k) * 100) + "%</small>" : "") + "</button>").join("") + "</div>" +
-      (rank.known ? '<div class="muted stkrank">' + esc("In order of the hours players have logged on each.") + "</div>" : "") +
       '<div class="fig" id="stknow"></div><div class="muted" id="stkwhere"></div><ul id="stklayers"></ul></div></div>' +
       '<div class="row"><button id="stkstop">Stop</button><button id="stkback" aria-pressed="true">Back</button></div></div>';
     const press = (sel, hit) => { for (const b of c.querySelectorAll(sel)) b.setAttribute("aria-pressed", hit(b)); };

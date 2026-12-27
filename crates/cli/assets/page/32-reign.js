@@ -86,7 +86,7 @@
     const reign = s.reigns[s.reigns.length - 1], years = reign ? Math.max(0, nowYear() - reign[1]) : 0;
     // the aim: the next one of the reign's programme (821), and the choice while it is open
     const G = s.prog;
-    if (G && G[1] && G[0] < 0) rows.push(row("data-progopen", "Take a programme", "until " + (reign[1] + 1) + " closes", null, "", "The ruling class may take one of three programmes for this reign. A programme sets the reign's three aims, eases one thing and holds one lever. Left alone, the reign is scored on its goal number."));
+    if (G && G[1] && G[0] < 0) rows.push(row('data-progopen="" class="due"', "Take a programme", "until " + (reign[1] + 1) + " closes", null, "", "The ruling class may take one of three programmes for this reign. A programme sets the reign's three aims, eases one thing and holds one lever. Left alone, the reign is scored on its goal number."));
     if (G && G[3][0][2] > 0) {
       const k = G[3].findIndex(a => a[3] < 0), A = s.aims, nm = A ? A.names : ["a good reign", "a great reign", "an age of its own"], worth = A ? A.worth : [15, 30, 60];
       if (k >= 0) { const a = G[3][k]; rows.push(row("data-progopen", cap1(nm[k]), n0(a[1]) + " of " + n0(a[2]), a[1] / Math.max(1e-9, a[2]), C("yellow"), "The next aim of this reign: " + a[0] + ". Reaching it adds " + worth[k] + " to your legacy." + (G[0] <= 0 ? " An aim for your goal number does not count in a year that closes with unrest at a half or over." : ""))); }
@@ -100,8 +100,8 @@
       const top = c[6].slice().sort((a, b) => b[1] - a[1])[0], core = window.strataCore, read = core && core.read(F.r.map((r, i) => r[14] ? i : -1).filter(i => i >= 0));
       const k = !read ? -1 : read.pick >= 0 ? read.pick : [1, 2, 3].reduce((a, b) => read.t[b] > read.t[a] ? b : a, 1);
       const name = k >= 0 ? core.layers()[k] : top && top[0], at = Math.min(1, k >= 0 ? read.t[k] : top ? top[1] : 0);
-      const level = Math.max(riskLevel(c), at >= 1 ? 2 : at >= 0.8 ? 1 : 0), col = [C("green"), C("orange"), C("red")][level], word = ["Calm", "Tense", "Breaking"][level];
-      if (name) rows.push(row('data-ev="strain:' + c[0] + '"', word + " · " + name, pct(at), at, col, word + ". Nearest its limit: " + name + ", at " + pct(at) + "." + (k >= 0 && top ? " In the seat's own region: " + top[0] + ", at " + pct(Math.min(1, top[1])) + "." : "") + (c[9] && at < 1 ? " Heading for its limit: " + c[9] + ", in about two years at this pace." : "") + " Press for what can be done."));
+      const level = Math.max(riskLevel(c), at >= 1 ? 2 : at >= 0.8 ? 1 : 0), col = [C("green"), C("orange"), C("red")][level];
+      if (name) rows.push(row('data-ev="strain:' + c[0] + '"', name, pct(at), at, col, "Nearest its limit: " + name + ", at " + pct(at) + "." + (k >= 0 && top ? " In the seat's own region: " + top[0] + ", at " + pct(Math.min(1, top[1])) + "." : "") + (c[9] && at < 1 ? " Heading for its limit: " + c[9] + ", in about two years at this pace." : "") + " Press for what can be done."));
     }
     // what is gathering
     const open = Object.values(threads).filter(t => t.open && !/^strain:/.test(t.key) && F.y - t.y <= 12 && (t.reg < 0 || (F.r[t.reg] && F.r[t.reg][14]) || /^war:/.test(t.key))).sort((a, b) => b.y - a.y)[0];
@@ -230,7 +230,7 @@
   // (816) who rules now, on the card that ends a reign
   function reignAccessionHTML(s) {
     const m = s.mode;
-    return '<div class="accession" style="--o:' + (MODE_COL[m] || C("gray")) + '"><h3>' + esc(REIGN_WHO[m] + (m === 0 || m === 2 ? " now rule" : " now rules")) + '</h3><div class="vtiles"><span class="vtile"><small>You are</small><b>' + esc(s.ruler) + '</b></span><span class="vtile"><small>Your goal</small><b>' + esc(s.line) + '</b></span><span class="vtile"><small>Aims</small><b>' + "by its programme" + "</b></span></div>" + (s.lineHelp ? '<div class="muted">' + rich(s.lineHelp) + "</div>" : "") + reignProgHTML(s) + "</div>";
+    return '<div class="accession" style="--o:' + (MODE_COL[m] || C("gray")) + '"><h3>' + esc(REIGN_WHO[m] + (m === 0 || m === 2 ? " now rule" : " now rules")) + '</h3><div class="vtiles"><span class="vtile"><small>You are</small><b>' + esc(s.ruler) + '</b></span><span class="vtile"><small>Your goal</small><b>' + esc(SLOGANS[m] || s.line) + '</b></span><span class="vtile"><small>Aims</small><b>' + "by its programme" + "</b></span></div>" + (s.lineHelp ? '<div class="muted">' + rich(s.lineHelp) + "</div>" : "") + reignProgHTML(s) + "</div>";
   }
   // (811) the line of reigns: the seat's reigns as one column: a band a reign, as deep as its years, in its order's ink
   function reignLineHTML(s) {

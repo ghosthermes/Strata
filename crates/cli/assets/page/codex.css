@@ -33,3 +33,18 @@
 .codex .cxsee { display: flex; flex-wrap: wrap; gap: 0.4em; align-items: baseline; }
 .codex .cxwords p { color: var(--fg); }
 @media (max-width: 760px) { .codex .cxbody { grid-template-columns: minmax(0, 1fr); grid-template-rows: 11em minmax(0, 1fr); } .codex .cxlist { border-right: 0; border-bottom: 1px solid var(--line); } }
+.codex .cxlist summary { cursor: pointer; list-style: none; font-family: var(--font-display); font-size: 1em; padding: 0.4em 0.3em; color: var(--fg); }
+.codex .cxlist details[open] > summary { color: var(--yellow-t); }
+.codex .cxplate h2 { font-size: 1.8em; color: var(--yellow-t); margin: 0 0 0.3em; }
+.codex .cxplate figure.woodcut { margin: 0 0 0.7em; }
+.codex .cxplate figure.woodcut img { max-width: none; object-fit: fill; image-rendering: auto; }
+.codex .cxplate p.lead { font-size: 1.25em; line-height: 1.35; min-height: 2.7em; margin: 0; }
+.codex .cxtri { position: relative; height: 7em; margin: 0.2em 0 0.5em; }
+.codex .cxtri svg { pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; }
+.codex .cxtri path { fill: color-mix(in srgb, var(--red) 9%, transparent); stroke: var(--line2); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.codex .cxtri button { position: absolute; translate: -50% -50%; white-space: nowrap; }
+.codex .cxtri button:nth-of-type(1) { left: 50%; top: 17.5%; }
+.codex .cxtri button:nth-of-type(2) { left: 15%; top: 82.5%; }
+.codex .cxtri button:nth-of-type(3) { left: 85%; top: 82.5%; }
+.codex .cxmore > summary { cursor: pointer; margin-bottom: 0.8em; color: var(--fg2, var(--fg)); }
+.codex .cxtri button[aria-pressed=true] { border-color: var(--yellow); color: var(--yellow-t); }

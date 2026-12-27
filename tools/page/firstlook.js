@@ -2,7 +2,7 @@
 // 0.145.0 (16 Dec 2026). Run after `cargo run --release --bin strata -- game`:
 //   node tools/page/firstlook.js
 // Checks: no play log is written until the player says yes on the card, and none after a no; a
-// copy with no store says it sends nothing; the top row is headed with the realm picked and its
+// copy with no store offers no play log switch; the top row is headed with the realm picked and its
 // figures carry units; the orders open their own entries on the card and in the map's key; the
 // seat's contradictions are a list; no story line is only "Overturned"; each era says why; the
 // realm picked stays in sight when the card is scrolled; settings stand in two groups; nothing on
@@ -34,14 +34,14 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await p.keyboard.press('Escape');
   const feeds = await p.$$eval('#card .feeds li', xs => xs.map(x => x.textContent));
   check('the contradictions are a list, each with its share of the limit (' + feeds.length + ')', feeds.length >= 2 && feeds.every(t => /\d+%\s*$/.test(t)) && /its limit/.test(await p.$eval('#card .order', x => x.textContent)), feeds);
-  const why = await p.$$eval('#eras .why', xs => xs.map(x => x.textContent.length));
+  const why = await p.$$eval('#eras button', xs => xs.map(x => x.title.length));   // (item 1119: in each era's tip)
   check('each era says why it is milder or harder', why.length === 4 && why.every(n => n > 40), why);
   const pin = await p.evaluate(() => { const d = document.querySelector('#card > div'); d.scrollTop = 1e5; const r = document.querySelector('#card .who b').getBoundingClientRect(), c = d.getBoundingClientRect(); return [d.scrollTop > 100, r.top >= c.top && r.bottom <= c.bottom]; });
   check('the realm picked stays in sight when the card is scrolled', pin[0] && pin[1], pin);
   const grp = await p.$$eval('#card details.setup .grp h4', xs => xs.map(x => x.textContent));
   check('settings stand in two named groups (' + grp.join(', ') + ')', grp.length === 2, grp);
   const none = await p.$eval('#card details.setup', x => x.textContent);
-  check('a copy with no store says it sends nothing', /sends nothing/.test(none) && !/send play logs/.test(none), none.slice(-160));
+  check('a copy with no store offers no play log switch', !/play log/i.test(none), none.slice(-160));
   // every realm's story: no badge that is only "Overturned", and the kinds are named
   const kinds = new Set(); let bare = 0;
   for (let k = 0; k < 34; k++) {

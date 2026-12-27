@@ -61,9 +61,9 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   ok(moved > want * 0.6 && moved < want * 1.6, `three seconds of play turn the sun about 3/240 of a day (${moved.toFixed(4)})`);
   ok(c.phase === a.phase && c.built === a.built, 'paused, the sun holds and nothing is drawn again');
   // the setting turns it off
-  await p.click('#menubtn'); await p.waitForTimeout(200);
+  await p.click('#menubtn'); await p.click('#m-view'); await p.waitForTimeout(200);
   const has = await p.$('#m-day');
-  ok(!!has, 'the menu offers day and night');
+  ok(!!has, 'the View card offers day and night');
   if (has) {
     await p.selectOption('#m-day', '0'); await p.waitForTimeout(200);
     ok(!(await night()).on, 'set off, the night is gone');
