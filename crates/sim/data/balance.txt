@@ -145,6 +145,8 @@ port_draws_people = 0.055
 arrivals_work_wage = -0.04
 # And what it adds to the employed's table (0.14 until item 716, when it read just under 10%)
 arrivals_work_v = 0.3
+# A union drive at the works, Recognise the union: what it adds to the wage (0.14 until item 716: 9%)
+union_known_wage = 0.19
 
 # ---- The reign arc (items 820 to 822) ----
 # 1: the fall of the seat's order waits on the last act, and the questions marked `arc` are asked.
@@ -273,7 +275,7 @@ accord_widens = 2
 accord_draws = 2.4
 accord_reach = 0.03
 # How many times harder, and sooner, where a plan or an assembly directs the trade
-accord_plan = 1.5
+accord_plan = 1.9
 # The share of that draw in a realm nobody plays, whose rulers leave the bargain to merchants
 accord_rulers = 0.1
 # What an agreement does to how a class stands toward the realm: owners whose every trade it lays

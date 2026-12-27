@@ -64,4 +64,5 @@ module.exports = '&balance=' + [
   'accords:0',
   'forge_gain:0',
   'arrivals_work_v:0.14',
+  'union_known_wage:0.14',
 ].join(',');

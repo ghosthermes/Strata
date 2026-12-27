@@ -7,5 +7,5 @@ From the design "The world market's engine half", approved by Ghosthermes on 26 
 - A duty on one good among open ones draws hands to that trade. A bounty is paid from the treasury, sends more abroad and fills the works that make it.
 - The owners of sheltered works gain weight and back the law. The people who pay more for the good turn against it.
 - Other rulers use it too: under the old orders, and under capital where the ruling classes carried a trade law, they keep the full duty on their largest import.
-- Bite: a duty 16% under the lords and 24% under capital, a bounty 17% and 16%.
+- Bite: a duty 20% under the lords and under capital, a bounty 21% and 18%.
 - A game saved before this plays on by the old rule (`customs_by_good`). The unplayed table is pinned again.

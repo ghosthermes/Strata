@@ -136,7 +136,7 @@ text = Organisers at {region} are signing up shift after shift. Within a season 
 again = 0 | The union at {region} is recognised. Its organisers are now signing up the shops and yards that the first agreement left out, and they ask that it cover them too.
 again = 1 | Organisers are signing up the shifts at {region} again. The names are new. The men blacklisted the last time are said to be paying for the leaflets.
 again = 2 | The drive at {region} went unanswered and did not stop. Most of the shifts are signed up now, and the organisers ask for recognition.
-option = Recognise the union | 0 | union +0.2, w +0.14, info -0.08 | The owners at {region} recognised the union.
+option = Recognise the union | 0 | union +0.2, w @union_known_wage, info -0.08 | The owners at {region} recognised the union.
 option = Blacklist the organisers | 50 | ex.org -0.12, info +0.064, w -0.02 | Organisers at {region} found their names on a blacklist.
 option = Say nothing | 0 | ex.org +0.05 | The union drive at {region} went on unanswered.
 
