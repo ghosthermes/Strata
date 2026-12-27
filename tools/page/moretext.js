@@ -3,7 +3,7 @@
 // Run after `cargo run --release --bin strata -- game`:  node tools/page/moretext.js [shot]
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
-const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?turbo#world=7&era=160&seat=6';
+const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html') + '?turbo#world=7&era=160&seat=';
 let failed = 0;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) failed++; };
 // the entries as they are written: [key] then `text = ` lines
@@ -13,7 +13,8 @@ for (const l of src.split('\n')) { const k = l.match(/^\[(.+)\]$/), t = l.match(
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 } }), errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 }); await p.click('#begin'); await p.waitForTimeout(500);
+  const sit = async n => { await p.goto('about:blank'); await p.goto(PAGE + n); await p.waitForSelector('#begin', { timeout: 60000 }); await p.click('#begin'); await p.waitForTimeout(500); };
+  await sit(6);
   const long = Object.keys(want).filter(k => want[k].length > 2), short = [];
   for (const k of long) {
     await p.evaluate(k => { let e = document.getElementById('mt-word'); if (e) e.remove(); e = document.createElement('span'); e.id = 'mt-word'; e.className = 'tt'; e.tabIndex = 0; e.dataset.t = k; e.textContent = k; e.style.cssText = 'position:absolute;left:600px;top:200px;z-index:60;background:#000'; document.getElementById('frame').appendChild(e); }, k);
@@ -24,11 +25,16 @@ for (const l of src.split('\n')) { const k = l.match(/^\[(.+)\]$/), t = l.match(
   }
   ok(long.length > 10 && !short.length, `all ${long.length} entries of three paragraphs or more are told whole` + (short.length ? ', but not ' + short.join(', ') : ''));
   // (item 954) a "?" note of several paragraphs folds the same way: the first stands, the rest is under "more"
-  const rail = await p.$$eval('#rail button, [data-tab]', x => x.filter(e => e.offsetParent).length);
+  // (the long notes hang on a bill, a war or a kind of building: which seat has one moves with every change of balance)
   let note = null;
-  for (let i = 0; i < rail && !note; i++) {
-    await p.evaluate(i => { const e = [...document.querySelectorAll('#rail button, [data-tab]')].filter(e => e.offsetParent)[i]; if (e) e.click(); }, i); await p.waitForTimeout(250);
-    note = await p.evaluate(() => { const e = [...document.querySelectorAll('.qm')].find(e => e.offsetParent && /who is for a law|governing bloc|owners' building|will to fight/.test(e.dataset.t)); if (!e) return null; e.scrollIntoView({ block: 'center' }); e.id = 'mt-note'; return e.dataset.t; });
+  for (const n of [6, 1, 3, 9, 11, 13, 14, 17]) {
+    if (note) break;
+    if (n !== 6) await sit(n);
+    const rail = await p.$$eval('#rail button, [data-tab]', x => x.filter(e => e.offsetParent).length);
+    for (let i = 0; i < rail && !note; i++) {
+      await p.evaluate(i => { const e = [...document.querySelectorAll('#rail button, [data-tab]')].filter(e => e.offsetParent)[i]; if (e) e.click(); }, i); await p.waitForTimeout(250);
+      note = await p.evaluate(() => { const e = [...document.querySelectorAll('.qm')].find(e => e.offsetParent && /who is for a law|governing bloc|owners' building|will to fight/.test(e.dataset.t)); if (!e) return null; e.scrollIntoView({ block: 'center' }); e.id = 'mt-note'; return e.dataset.t; });
+    }
   }
   if (note) { await p.waitForTimeout(200); await p.hover('#mt-note'); await p.waitForSelector('.tip details.more', { state: 'attached', timeout: 4000 }).catch(() => {}); }
   const folded = await p.evaluate(() => { const t = [...document.querySelectorAll('.tip')].pop(); return t ? t.querySelectorAll('details.more p').length : 0; });

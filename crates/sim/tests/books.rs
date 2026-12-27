@@ -27,6 +27,8 @@ fn the_players_hand_on_goods_stops_at_her_borders() {
         assert!(sim.set_hand(g, if g % 2 == 0 { -2 } else { 2 }));
     }
     let held: Vec<usize> = sim.regions.iter().map(|r| r.polity).collect();
+    // (an agreement or a duty may end as the year closes, after its last market)
+    let (signed, duties) = (sim.accords.clone(), sim.polities.iter().map(|p| p.purse.customs).collect::<Vec<_>>());
     sim.step(start + 1);
     let me = sim.player_polity().unwrap();
     // (since 0.32 every ruler has a hand of its own, by habit: one good at most, at the first
@@ -41,8 +43,10 @@ fn the_players_hand_on_goods_stops_at_her_borders() {
                 continue;
             }
             for g in 0..N {
-                // (a hand the treasury cannot pay pushes nothing, so only this way round)
-                assert!(r.market.push[g] == 0.0 || theirs[g] != 0, "{}: the push on good {g} is not its own ruler's hand", r.name);
+                // (a hand the treasury cannot pay pushes nothing, so only this way round. Since
+                // items 715 and 716 the ruler's own customs and agreements draw hands too.)
+                let own = theirs[g] != 0 || sim.polities[r.polity].purse.customs != [0; N] || duties.get(r.polity).is_some_and(|d| *d != [0; N]) || signed.iter().chain(&sim.accords).any(|x| (x.a == r.polity || x.b == r.polity) && x.goods & (1 << g) != 0);
+                assert!(r.market.push[g] == 0.0 || own, "{}: the push on good {g} is not its own ruler's hand", r.name);
             }
         }
     }

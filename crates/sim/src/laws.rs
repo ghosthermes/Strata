@@ -515,6 +515,13 @@ impl Sim {
             let mut own = r.owned();
             // (capital held from abroad gives no class here its weight: `abroad.rs`)
             own[crate::owners::CAPITAL] = (own[crate::owners::CAPITAL] - r.owned_abroad().iter().map(|a| a.1).sum::<f64>()).max(0.0);
+            // (item 715: works behind a duty give whoever owns them more weight)
+            if let Some(c) = self.customs.get(r.polity).filter(|c| c.exposed != 0 || c.set.iter().any(|s| *s > 0)) {
+                let more = r.sheltered_by_owner(&c.set, c.exposed);
+                for k in 0..own.len() {
+                    own[k] += crate::balance::sheet().customs_clout * more[k];
+                }
+            }
             for (k, x) in own.iter().enumerate() {
                 if let Some(c) = holder(k) {
                     add(c, 0, r.output.max(0.0) / out_tot * x);
@@ -720,6 +727,10 @@ let text = format!("Year {}: {} was withdrawn at {}.", year, bill_words(&laws()[
         // one law to a question: the law this one answers goes off the books first
         if let Some(old) = self.rival_in_force(l) {
             self.strike_law(old, year);
+        }
+        // (a new trade law starts with the full duty on every good: item 715)
+        if let Some(s) = self.seat.as_mut().filter(|_| laws()[l].trade.is_some()) {
+            s.customs = [None; crate::goods::N];
         }
         let Some(s) = &self.seat else { return };
         let i = s.region;
@@ -963,6 +974,20 @@ let text = format!("Year {}: {} was withdrawn at {}.", year, bill_words(&laws()[
         let taken: f64 = s.taken_from.iter().filter(|t| last - t.1 < crate::owners::REMEMBER && crate::owners::holder(s.mode(), t.0) == Some(kind)).map(|t| if t.2 { crate::owners::BOUGHT_CHEAP } else { crate::owners::BOUGHT_OUT }).sum();
         if taken > 0.0 {
             parts.push(("its works bought out", -taken.min(0.5)));
+        }
+        // (item 716: an agreement is judged as a bill is, by those whose trades it opened and by
+        // those who buy what comes in)
+        if let Some(c) = self.player_polity().and_then(|p| self.customs.get(p)).filter(|c| c.exposed != 0) {
+            match (0..crate::owners::N_OWNERS).find(|&k| crate::owners::holder(s.mode(), k) == Some(kind)) {
+                Some(k) if c.rivalled[k] > 0.0 => parts.push(("its trades opened by an agreement", -crate::balance::sheet().accord_anger * c.rivalled[k])),
+                Some(_) => {}
+                None => {
+                    let x = crate::accords::of_basket(c.exposed);
+                    if x > 0.0 {
+                        parts.push(("cheaper goods by an agreement", crate::balance::sheet().accord_cheer * x));
+                    }
+                }
+            }
         }
         if self.bloc_classes().contains(&kind) {
             parts.push(("a seat in the bloc", 0.2));

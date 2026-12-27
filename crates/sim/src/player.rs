@@ -385,6 +385,9 @@ pub struct Seat {
     pub stand_years: i32,
     /// Trade stance toward one neighbour, where it differs from the general one.
     pub border: BTreeMap<usize, u8>,
+    /// The customs step on each good (`customs.rs`, item 715): none where she has not set it,
+    /// and the law's own full duty stands.
+    pub customs: [Option<i8>; crate::goods::N],
     /// Income reckoned for the year now closing; what is paid each month; what has been paid this year.
     pub earned: f64,
     pub rate: f64,
@@ -579,6 +582,7 @@ impl Sim {
             standing: BTreeMap::new(),
             stand_years: crate::dilemmas::STANDS,
             border: BTreeMap::new(),
+            customs: [None; crate::goods::N],
             earned: 0.0,
             rate: 0.0,
             paid: 0.0,
@@ -603,6 +607,10 @@ impl Sim {
         let inherited: Vec<usize> = std::mem::take(&mut self.polities[p].purse.enacted).into_iter().filter(|&l| crate::laws::laws()[l].modes.contains(&mode) && crate::laws::inherit_on()).collect();
         self.polities[p].purse.bill = None;
         if let Some(s) = self.seat.as_mut() {
+            // (and the duties that came with their trade law: item 715)
+            if crate::customs::on() && inherited.iter().any(|&l| matches!(crate::laws::laws()[l].trade, Some(1) | Some(3))) {
+                s.customs = self.polities[p].purse.customs.map(Some);
+            }
             s.enacted = inherited.clone();
             s.inherited = inherited;
         }

@@ -203,6 +203,22 @@ title = The world market
 text = Goods cross one border at a time, and every region has its own prices. The world's price of a good is the average of every realm's, weighed by what each asks for. At 15% over it a good is dear here, at 15% under, cheap.
 text = An opening is a price gap of 15% or more across a border that is not open. Standing is your share of all the world makes of a good. It has three rungs: first among your neighbours, in the world's first ten, in its first three.
 
+[customs]
+voice = Engine
+title = Customs, good by good
+text = A trade law opens its steps here. Protectionism lets you lay duties; Mercantilism lets you lay duties and pay bounties. Every good starts at Duty×2 when the law passes. Only goods that crossed your borders in the last year are listed.
+text = Duty×2 lets a quarter in and shelters the works in full. Duty lets half in, shelters by half, and earns the treasury twice as much, because twice as much crosses and pays. Leave opens the border for that good and takes nothing.
+text = A duty on one good among open ones draws hands to that trade. Duties on all eight draw none: each trade pays the others' tolls. The owners of sheltered works gain weight and back the law, and the people who pay more for the good turn against it.
+text = A bounty pays the merchants who carry the good abroad out of your treasury. More leaves, the works that make it run fuller, and there is less of it at home.
+
+[trade agreement]
+voice = Engine
+title = Trade agreement
+text = You name a good, they name one, and both cross freely for ten years, whatever either trade law says. A realm keeps three at most.
+text = Other rulers sign when the goods they would sell are worth more than what their own owners would lose. They sign nothing with a realm that alarms them, or one that seized their capital or broke an agreement in the last twenty years.
+text = Hands go over to the good you sell under it. The owners of a trade it opens to cheaper goods lose weight and hold it against you; those who buy the goods are glad of it.
+text = A war ends it. A peace can force one: an open door lets the winner's goods over the loser's border free of duty, and leaves the winner's border as it was.
+
 [zealot]
 voice = Engine
 title = Zealot
@@ -292,6 +308,7 @@ text = A law. Free trade opens every border; Mercantilism lets exports out freel
 text = Only a trade law keeps a customs house. Behind a tariff, mercantilism or a shut border your works turn out 20% more, and the stalls pay the toll on what still comes from abroad.
 text = With no trade law, custom rules by who rules you: lords take tolls, capital keeps every door open, the Directorate shuts out the market, the councils trade freely with their own kind. Custom takes no revenue and shelters nothing.
 text = Under capital free trade is the custom: a tariff law or mercantilism can be passed, and repealing it opens the doors again. The lords can pass any of the four. The councils and the Directorate have no trade laws yet: their plan trades by custom. Other realms pass trade laws too, by what their classes believe.
+text = Under Protectionism and Mercantilism each good has its own duty, which you set on the Market page.
 text = A border carries only what its warier side allows. Embargoing one neighbour is yours to do at once; trade inside your own realm is never taxed. The Open Gates and Home Goods movements want a trade law, and conceding to them puts it on the table.
 
 [hand on goods]

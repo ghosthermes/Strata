@@ -22,7 +22,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const b = await chromium.launch();
   const p = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto(FILE + '?turbo#world=7&era=80'); await p.waitForSelector('#begin', { timeout: 90000 });
+  await p.goto(FILE + '?turbo#world=1015&era=80'); await p.waitForSelector('#begin', { timeout: 90000 });
   check('before a game there is no agenda in view', await p.evaluate(() => { const a = document.getElementById('agenda'); return !a || a.hidden || !a.getClientRects().length; }), null);
   await p.click('#begin'); await p.waitForTimeout(400);
   for (let i = 0; i < 3 && !(await p.$eval('#card', x => x.hidden)); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(150); }

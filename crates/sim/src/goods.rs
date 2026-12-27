@@ -49,7 +49,7 @@ pub fn short_of(m: &Market, income: f64, heat: f64) -> [f64; 3] {
     }
     out
 }
-const BASKET: f64 = 0.67;
+pub(crate) const BASKET: f64 = 0.67;
 /// Output units to goods: set so an average region with average land just meets its demand.
 const YIELD: f64 = 1.3;
 /// Months in a year.
@@ -104,6 +104,11 @@ pub struct Market {
     /// the year's output reads both.
     pub favoured: Option<usize>,
     pub sheltered: bool,
+    /// How far a duty shelters each good's works (1 in full), what that comes to over all the
+    /// labour here, and what bounties on exports add to what is turned out (`customs.rs`).
+    pub duty: [f64; N],
+    pub shelter: f64,
+    pub outlet: f64,
     /// The state's hand on each good this month, as a strength: above zero a subsidy (1 is
     /// what a favoured good gets), below zero a levy. Zero everywhere the player does not rule.
     pub push: [f64; N],
@@ -177,7 +182,8 @@ pub fn favoured_yield(m: &Market) -> f64 {
         Some(ORE) => 1.18,
         Some(FUEL) => 1.06,
         _ => 1.0,
-    }) * if m.sheltered { 1.2 } else { 1.0 }
+    }) * if m.sheltered { 1.0 + 0.2 * m.shelter } else { 1.0 }
+        * (1.0 + m.outlet)
         * ((1.0 + 0.2 * m.push[TOOLS]) * (1.0 + 0.18 * m.push[ORE]) * (1.0 + 0.06 * m.push[FUEL]))
 }
 
@@ -443,6 +449,13 @@ impl Sim {
                     supply[g] *= yields[g] / mean;
                 }
             }
+            // (a duty on some goods shelters their works and not the rest: output already carries
+            // the average, and each good gets its own share of it, item 715)
+            if m.sheltered && m.duty != [1.0; N] {
+                for g in 0..N {
+                    supply[g] *= (1.0 + 0.2 * m.duty[g]) / (1.0 + 0.2 * m.shelter);
+                }
+            }
             // (south of the equator the year turns the other way: `land.rs`)
             let south = r.land.as_ref().map_or(false, |l| l.south);
             supply[GRAIN] *= HARVEST[(month + if south { 6 } else { 0 }) % 12] * weather;
@@ -559,7 +572,19 @@ impl Sim {
         // shelter go with the law, in every realm; custom shuts a border and takes nothing.
         let policy: Vec<Option<u8>> = (0..self.polities.len()).map(|p| self.trade_policy(p, &modes)).collect();
         let shelter: Vec<bool> = policy.iter().map(|x| matches!(x, Some(1..=3))).collect();
+        // Which goods, and how far (item 715, `customs.rs`): with the switch off every good is
+        // under the full duty wherever a law keeps a customs house at all.
+        let by_good = crate::customs::on();
+        let steps: Vec<[i8; N]> = (0..self.polities.len())
+            .map(|p| match policy[p] {
+                Some(1) | Some(3) if by_good => self.customs_of(p, policy[p]),
+                Some(_) => [crate::customs::FULL; N],
+                None => [0; N],
+            })
+            .collect();
         let mut tariff = vec![0.0; self.polities.len()];
+        // (what came in and went out over each realm's borders this week, at its price)
+        let mut crossed = vec![([0.0; N], [0.0; N]); self.polities.len()];
         let arb = arbitrage();
         // Each border's terms (who trades, how open, at what prices) are set before the two
         // passes and do not change between them: worked out once (M8 slice 1), then the goods
@@ -581,6 +606,7 @@ impl Sim {
                     // (mercantilism shuts only the way in: see below)
                     let wary = |x: u8| if x == 3 { 0 } else { x };
                     let mut stance = wary(sa_).max(wary(sb_));
+                    let mut ringed = false;
                     // Blockade: an owning order shuts its border on a commune it has ringed.
                     // (The player's own border stays hers to set.)
                     if foreign {
@@ -589,9 +615,13 @@ impl Sim {
                         };
                         if shut(ra, rb) || shut(rb, ra) {
                             stance = 2;
+                            ringed = true;
                         }
                     }
-                    if stance == 2 {
+                    // the goods each side's border is open to by agreement, whatever its law says
+                    // (item 716); a blockade stops them all the same
+                    let (fa, fb) = if foreign && !ringed && !self.accords.is_empty() { (self.opened(ra.polity, rb.polity), self.opened(rb.polity, ra.polity)) } else { (0, 0) };
+                    if stance == 2 && fa | fb == 0 {
                         continue;
                     }
                     let (pola, polb) = (ra.polity, rb.polity);
@@ -607,18 +637,29 @@ impl Sim {
                         1.0
                     };
                     // (and as open as the week's weather leaves the roads or the sea: `weather.rs`)
-                    let open = (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * if stance == 1 { if ca == 1 || cb == 1 { TARIFF_OPEN } else { TOLLS_OPEN } } else { 1.0 } * built * embargo).min(0.95) * self.wx.way(a, b, sea);
+                    // (a tariff's door is each good's own, item 715; a custom's toll is one for all)
+                    let door: [f64; N] = std::array::from_fn(|g| {
+                        let side = |s: u8, c: u8, p: usize, free: u8| if free & (1 << g) != 0 { 1.0 } else if s == 2 { 0.0 } else if s != 1 { 1.0 } else if c == 1 { crate::customs::lets_in(steps[p][g]) } else { TOLLS_OPEN };
+                        if stance >= 1 { side(sa_, ca, pola, fa).min(side(sb_, cb, polb, fb)) } else { 1.0 }
+                    });
+                    let way = self.wx.way(a, b, sea);
+                    let wide: [f64; N] = std::array::from_fn(|g| if (fa | fb) & (1 << g) != 0 { door[g] * crate::balance::sheet().accord_widens } else { door[g] });
+                    let open = wide.map(|d| (if foreign { 0.3 } else { 0.6 } * if sea { 1.2 } else { 1.0 } * d * built * embargo).min(0.95) * way);
                     let (da, db) = (ra.market.demand, rb.market.demand);
                     let (pa, pb) = (ra.market.price, rb.market.price);
-                    lanes.push((a, b, sea, foreign, stance, sa_, sb_, ca, cb, pola, polb, open, da, db, pa, pb));
+                    lanes.push((a, b, sea, foreign, door, fa, fb, sa_, sb_, ca, cb, pola, polb, open, da, db, pa, pb));
                 }
             }
         }
+        let drives: Vec<[f64; N]> = (0..self.polities.len()).map(|p| if by_good && matches!(policy[p], Some(1) | Some(3)) { self.customs_drive(p, steps[p], broke[p]) } else { [0.0; N] }).collect();
+        // (and an agreement draws hands to what a realm sells under it: `Sim::accord_drives`)
+        let drives = self.accord_drives(drives);
         // (what each lane carried, both passes, kept for the map: `Sim::carried`)
         let mut carried = vec![[0.0; N]; lanes.len()];
         for _pass in 0..2 {
-            for (li, &(a, b, _sea, foreign, stance, sa_, sb_, ca, cb, pola, polb, open, da, db, pa, pb)) in lanes.iter().enumerate() {
+            for (li, &(a, b, _sea, foreign, door, fa, fb, sa_, sb_, ca, cb, pola, polb, open, da, db, pa, pb)) in lanes.iter().enumerate() {
                     for g in 0..N {
+                        let open = open[g];
                         let (sa, sb) = (avail[a][g] - da[g], avail[b][g] - db[g]);
                         let mut q = if sa > 0.0 && sb < 0.0 { open * sa.min(-sb) } else if sb > 0.0 && sa < 0.0 { -open * sb.min(-sa) } else { 0.0 };
                         // and the merchants carry from where it is cheap to where it is dear
@@ -633,15 +674,30 @@ impl Sim {
                         }
                         // a mercantile realm lets a quarter in, where the border is otherwise open
                         let into_a = q < 0.0;
-                        if foreign && stance == 0 && ((into_a && sa_ == 3) || (!into_a && sb_ == 3)) {
-                            q *= TARIFF_OPEN;
+                        let (free_a, free_b) = (fa & (1 << g) != 0, fb & (1 << g) != 0);
+                        if foreign && door[g] == 1.0 && !(if into_a { free_a } else { free_b }) && ((into_a && sa_ == 3) || (!into_a && sb_ == 3)) {
+                            q *= if (if into_a { ca } else { cb }) == 3 { crate::customs::lets_in(steps[if into_a { pola } else { polb }][g]) } else { TARIFF_OPEN };
                         }
+                        // (a bounty: the realm it leaves pays the carrier, and more is carried,
+                        // as far as there is any left to carry)
+                        let (out, from) = if into_a { (polb, b) } else { (pola, a) };
+                        if foreign && steps[out][g] < 0 && (if into_a { cb } else { ca }) == 3 && !broke[out] {
+                            let (widens, pays) = crate::customs::bounty(steps[out][g]);
+                            q = q.signum() * (q.abs() * widens).min(avail[from][g].max(0.0)).max(q.abs());
+                            paid[out] += pays * q.abs() * 0.5 * (pa[g] + pb[g]);
+                        }
+                        let value = q.abs() * 0.5 * (pa[g] + pb[g]);
                         let toll = TOLL * q.abs() * 0.5 * (pa[g] + pb[g]);
-                        if ca == 1 || (ca == 3 && into_a) {
+                        if (ca == 1 || (ca == 3 && into_a)) && steps[pola][g] > 0 && !free_a {
                             tariff[pola] += toll;
                         }
-                        if cb == 1 || (cb == 3 && !into_a) {
+                        if (cb == 1 || (cb == 3 && !into_a)) && steps[polb][g] > 0 && !free_b {
                             tariff[polb] += toll;
+                        }
+                        if foreign {
+                            let into = if into_a { pola } else { polb };
+                            crossed[into].0[g] += value;
+                            crossed[out].1[g] += value;
                         }
                         avail[a][g] -= q;
                         avail[b][g] += q;
@@ -687,7 +743,15 @@ impl Sim {
             let mine = Some(r.polity) == me;
             // (the old free favour, for `STRATA_HANDS=off` only)
             let favoured = if mine || crate::rulers::hands() { None } else { rulers_priority(modes[r.polity], hungry[r.polity]) };
-            let push: [f64; N] = std::array::from_fn(|g| hand_strength(hands[r.polity][g], broke[r.polity]));
+            let mut push: [f64; N] = std::array::from_fn(|g| hand_strength(hands[r.polity][g], broke[r.polity]));
+            // (a duty or a bounty on one good more than on the rest draws hands to it, as a
+            // subsidy does, as far as the good crosses at all: `Sim::customs_drive`)
+            let drive = &drives[r.polity];
+            for g in 0..N {
+                if drive[g] != 0.0 {
+                    push[g] += drive[g];
+                }
+            }
             let prod = productivity(r);
             // labour moves toward what is wanted: fast where profit or a plan steers it,
             // slowly where custom does
@@ -720,10 +784,13 @@ impl Sim {
             };
             // (a subsidy is paid on what is made, and a levy takes a share of it: both are part
             // of what the hour fetches)
+            // (and so is a bounty, on the share of it that is sold abroad)
+            let aided: [f64; N] = std::array::from_fn(|g| if steps[r.polity][g] < 0 && !broke[r.polity] { crate::customs::bounty(steps[r.polity][g]).1 } else { 0.0 });
+            let sent: [f64; N] = std::array::from_fn(|g| (-r.market.abroad[g] / r.market.supply[g].max(1e-6)).clamp(0.0, 1.0));
             let ret: [f64; N] = std::array::from_fn(|g| {
                 let h = hands[r.polity][g];
                 let paid = if h > 0 && !broke[r.polity] { 1.0 + SUBSIDY[h as usize] } else if h < 0 { 1.0 - TAKE[(-h) as usize] } else { 1.0 };
-                r.market.price[g] * prod[g] * paid
+                r.market.price[g] * prod[g] * paid * (1.0 + aided[g] * sent[g])
             });
             let mean_ret = (0..N).map(|g| need[g] * ret[g]).sum::<f64>() / need_sum.max(1e-6);
             let mut total = 0.0;
@@ -753,7 +820,9 @@ impl Sim {
             let unmet: f64 = need_here.iter().map(|(g, need)| need * m.shortage[*g]).sum::<f64>() / BASKET;
             let (lux, tools, grain) = (m.shortage[LUX], m.shortage[TOOLS], m.shortage[GRAIN]);
             // the share of the basket that comes from abroad, and pays the customs house
-            let abroad_need: f64 = need_here.iter().map(|(g, need)| need * (m.abroad[*g].max(0.0) / m.demand[*g].max(1e-6)).min(1.0)).sum::<f64>() / BASKET;
+            // (each good as far as a duty stands on it: item 715)
+            let duty: [f64; N] = if shelter[r.polity] { steps[r.polity].map(crate::customs::shelters) } else { [0.0; N] };
+            let abroad_need = r.abroad_need(&duty);
             // (a cartel sells over the price of production: the same wage buys less, item 514)
             r.market.living_cost = cost * (1.0 + crate::triangles::MONOPOLY_PRICE * crate::triangles::trust(r));
             // bread first: empty stalls are hunger whatever the wage says
@@ -832,6 +901,11 @@ impl Sim {
             // a tariff shelters the works at home, and the people pay for it at the stalls
             r.market.favoured = favoured;
             r.market.sheltered = shelter[r.polity];
+            r.market.duty = duty;
+            r.market.shelter = if duty == [1.0; N] { 1.0 } else { (0..N).map(|g| r.market.alloc[g] * duty[g]).sum() };
+            // (works with a market abroad run fuller than the home market alone would let them:
+            // the glut is sold off, and the treasury pays for the selling)
+            r.market.outlet = if aided == [0.0; N] { 0.0 } else { crate::balance::sheet().bounty_outlet * (0..N).map(|g| aided[g] * sent[g] * r.market.alloc[g]).sum::<f64>() };
             r.deprivation = (r.deprivation + r.market.want - was).clamp(0.0, 1.0);
             r.sway(DT * (0.02 * grain + 0.01 * unmet));
             // investment that finds no tools to buy is not investment
@@ -863,9 +937,17 @@ impl Sim {
                 x.treasury -= (1000.0 * paid[p] / base.max(1.0)).min(x.funds().max(0.0));
             }
         }
+        self.customs = (0..self.polities.len()).map(|p| if by_good && matches!(policy[p], Some(1) | Some(3)) { self.customs_felt(p, steps[p]) } else { self.customs_felt(p, [0; N]) }).collect();
+        let week = 1.0 / CALLS as f64;
         for p in 0..self.polities.len() {
+            let x = &mut self.polities[p].purse;
+            for g in 0..N {
+                x.came[g] += week * (crossed[p].0[g] * CALLS as f64 - x.came[g]);
+                x.went[g] += week * (crossed[p].1[g] * CALLS as f64 - x.went[g]);
+            }
+            x.customs = self.customs[p].set;
             if Some(p) != me {
-                self.polities[p].purse.hand = hands[p];
+                x.hand = hands[p];
             }
         }
     }
