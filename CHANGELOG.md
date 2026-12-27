@@ -3,6 +3,24 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.208.0
+
+A page and wording patch on 0.207.0: no rule, world or save changes.
+
+### What each action does, and why it worked or failed (item 1160)
+
+- **The game says what happened and why:** when a lever's order comes into force, a law passes or is lost, a movement is answered or an answer to an event is carried out, a message says what changed. A law names who pulled for and against it and by how much; a pension or repression that fails gives the chance it had and what stood in the way (item 1160).
+- **Plain words in the tooltips:** the entries are rewritten so that each says first what the thing is, then what it does to you. Every figure is kept.
+- **Buttons explain themselves:** a grey button says what is missing, and the coloured effects on an answer (news, land, the front) open their own tooltip.
+- **Two more first-look boxes:** Movements and the Books.
+
+### The Market page in plain words (item 1147)
+
+- An opening says what stands in its way (their border rules, your trade law, an embargo, a war) and how much still crosses, and how much cheaper or dearer the good is on the other side.
+- The world market's tiles say what they count, and the fourth now counts your goods in the world's top ten.
+- Trade laws say what they do to your works, your treasury and your people. With no trade law the page says what happens at your borders and what you miss.
+- Your share of each good the world makes is a list to open, so what you can act on comes first. No rule or figure changes.
+
 ## 0.207.0
 
 A page and wording patch on 0.206.0: no rule, world or save changes.
