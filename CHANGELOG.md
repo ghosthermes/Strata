@@ -3,6 +3,45 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.204.0
+
+A page and wording patch on 0.203.0. The government tiers, trade agreements and the codex are not in it.
+
+### The experience sprint: menus, settings and comfort (items 1110 to 1117)
+
+- **1110, no subtitles.** The menus, the start card and the Theme, View, Sound and save cards lose the small lines under their buttons. What a player may still need is in a tooltip.
+- **1111, the View card.** It opens with Comfort (interface size, dyslexia font, colour-blind safe map, layout, motion, effects), then Map, which now holds day and night and the weather.
+- **1112, calm motion.** The game follows the system's reduced-motion setting until the player picks. "Pause on crises" is kept between visits.
+- **1113, a colour-blind safe map.** One switch gives the four kinds of realm inks that stay apart in every kind of sight, in any theme.
+- **1114, names for screen readers.** Every card, the map and the save box say what they are.
+- **1115, what comes first.** The pause menu leads with Back to the game. The Realm page asks its question first, then shows the risk and what feeds it. A programme not yet taken stands out.
+- **1116, sizes.** No small text under 10 pixels, no button under 24.
+- **1117, tips.** A card drawn again under a still pointer opens no tip. One used to open over Begin.
+- Page only: no rule, world or save changes. Test `tools/page/comfort.js`.
+
+### The crisis box, the glossary and event cards in plain words (items 958 and 959)
+
+Second round after the itch.io comments of 25 December.
+
+- **958, the crisis box.** "Rupture risk" is shown as "Risk of a crisis". It says when a crisis starts, names each cause in plain words and says whether you would stay in power. "The reading" is now "Explain this".
+- **958, the glossary.** 16 entries are rewritten, among them strain, clarity, organisation, the market, hegemony and consent. The first line says what the thing is.
+- **959, event cards.** 23 cards now say what has happened and what is being asked. Titles, answers, costs and effects are unchanged.
+- Words only: no rule, world, save or pinned figure changes.
+
+### A slogan for each ruler (item 1102)
+
+- The number a ruling class most wants to raise is named by its slogan: Enlarge the estate! (the lords), Accumulate capital! (capital), Enough for all! (the councils), Raise output! (the Directorate), Fill the hoard! (the warband).
+- The slogan heads the number's tooltip, and stands on the start card and on the card for a new ruling class. The words under it still say plainly that this is your goal and what it counts.
+- Words only: no rule, world or save changes.
+
+### A warning you silenced stays silent (item 1125)
+
+"Don't warn me about this again for 25 years" was forgotten the next time the game was opened, so the same card stopped the clock again. The choice is now kept with the save. Older saves open as they did.
+
+### Play logs wait for your answer on the instruments figure (item 1124)
+
+Players who agreed to play logs before 0.200.0 were never told that a log also holds how long each set of instruments played. The figure now stays on the device until they answer the card, and the card names it. This applies to the copy played on itch.io.
+
 ## 0.203.0
 
 A wording-only patch on 0.202.0. The government tiers and the rest of the work on main since then are not in it.

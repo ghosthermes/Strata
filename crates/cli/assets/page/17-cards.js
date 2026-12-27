@@ -108,7 +108,7 @@
     pick.sort((a, b) => a.y - b.y);
     const n = (k, one, many, col) => tally[k] ? badge(tally[k] + " " + (tally[k] === 1 ? one : many), col) : "";
     const counts = [n("war", "war declared", "wars declared", "orange"), n("won", "region won", "regions won", "green"), n("lost", "region lost", "regions lost", "red"), n("rose", "rising won", "risings won", "orange"), n("crushed", "rising crushed", "risings crushed", "red"), n("famine", "famine", "famines", "red"), n("bad", "bad harvest", "bad harvests", "yellow"), n("strikes", "strike", "strikes", "")].join("");
-    return '<div class="story"><h3>The story so far</h3><ol class="tl">' + pick.map(c => "<li" + legAttrs(c.ek, events[c.ek]) + ">" + badge("Y " + c.y) + badge(c.label, c.col) + " <span>" + rich(line(c.text)) + "</span>" + (openEv.has(c.ek) ? legFig(c.ek) : "") + "</li>").join("") + "</ol>" + (counts ? '<div class="badges">' + counts + "</div>" : "") + "</div>";
+    return '<div class="story"><h3>The story so far</h3><ol class="tl" role="group" aria-label="The story so far">' + pick.map(c => "<li" + legAttrs(c.ek, events[c.ek]) + ">" + badge("Y " + c.y) + badge(c.label, c.col) + " <span>" + rich(line(c.text)) + "</span>" + (openEv.has(c.ek) ? legFig(c.ek) : "") + "</li>").join("") + "</ol>" + (counts ? '<div class="badges">' + counts + "</div>" : "") + "</div>";
   }
   // the map-mode button says the mode in force, whoever set it (509); called from the map's draw
   function modeSync() { const b = document.getElementById("modebtn"); if (!b || b.dataset.m === overlay) return; const o = document.querySelector('#overlay option[value="' + overlay + '"]'); if (!o) return; b.dataset.m = overlay; b.removeAttribute("title"); b.classList.add("tth"); b.dataset.t = viewKey(overlay); b.innerHTML = '<i class="sw" data-m="' + overlay + '"></i><b>' + esc(o.textContent) + '</b><span aria-hidden="true">▾</span>'; }
@@ -173,9 +173,9 @@
     const c = $("card"); c.hidden = false; c.classList.add("start", "title");
     titleAt = settingsCard;
     c.innerHTML = '<div><h2>Settings</h2><div class="decs">' +
-      '<button id="set-theme"><span>Theme</span><small>colours of the whole screen, the map included</small></button>' +
-      '<button id="set-view"><span>View</span><small>the world as a globe or a flat map, a softer night, interface size, layout and motion</small></button>' +
-      '<button id="set-sound"><span>Sound</span><small>volume, the bassline, and what is heard</small></button></div>' +
+      '<button id="set-theme"><span>Theme</span></button>' +
+      '<button id="set-view"><span>View</span></button>' +
+      '<button id="set-sound"><span>Sound</span></button></div>' +
       '<div class="row">' + tutToggle() + '</div><div class="row"><button id="set-back" aria-pressed="true">Back</button></div></div>';
     $("set-theme").onclick = themeCard; $("set-view").onclick = viewCard; $("set-sound").onclick = soundCard;
     $("set-back").onclick = titleCard;
@@ -267,19 +267,16 @@
       '<div class="pinned"><h2>Choose who you play</h2>' +
       '<div class="pick"><button id="prevpol" aria-label="Previous realm">◀︎</button><div class="who"><b>' + esc(F.pn[sr[1]]) + "</b>" + modeChip(sr[0], MODES[sr[0]]) + ' <span class="muted">' + tt("seat", "seat") + " " + esc(r.name) + " · " + (pols.indexOf(sr[1]) + 1) + " of " + nPol + '</span></div><button id="nextpol" aria-label="Next realm">▶︎</button></div>' +
       '<div class="readout hard" style="border-color:var(--' + hard.col + ')"><b style="color:var(--' + hard.col + '-t)">' + hard.name + '</b> <span class="muted">' + hard.tag + "</span>" + (hard.text ? "<div>" + rich(hard.text) + "</div>" : "") + '<div class="badges">' + hard.figs + holds + "</div></div></div>" +
-      '<div class="muted small">' + rich("Choose any realm on the map, or use the arrows. Each realm's land is washed in the colour of its mode of production.") + "</div>" +
-      '<div class="band"><h3>When you arrive</h3><div class="muted small">' + rich("One world, run forward by the engine to the year you pick. Its realms, wars and overturnings come out of the simulation, and nothing is placed by hand. The badges say what most worlds look like by then.") + '</div><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span class="en">' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + '</small><span class="badges">' + eraBadges(y) + '</span><span class="why">' + esc(ERAS[y].why) + "</span></button>").join("") + "</div>" +
+      '<div class="band"><h3>When you arrive</h3><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '" title="' + esc(ERAS[y].why) + '"><span class="en">' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + '</small><span class="badges">' + eraBadges(y) + '</span></button>').join("") + "</div>" +
       '<div class="badges world"><span class="lbl">this world, year ' + F.y + "</span> " + badge(nPol + " realms") + have + " " + badge(mood[0], mood[1]) + "</div></div>" +
       '<div class="band"><h3>Who rules here</h3>' + order +
       '<div class="goal">' + rich("You rule as ") + rulerTT(F.seat.ruler) + ". <b>" + esc(slogan()) + "</b> " + rich("Your goal is to raise one number, " + F.seat.line + ": " + F.seat.lineHelp.replace(/^./, c => c.toLowerCase()) + " What raises it also builds the anger and pressure that can overthrow you.") + "</div>" +
       '<details class="playstyle"><summary>How a ' + esc(MODES[F.seat.mode] || "") + " seat plays</summary>" + rich(PLAYSTYLE[F.seat.mode] || "") + "</details></div>" +
       '<div class="band">' + realmStory(sr[1], idx) + "</div>" +
-      '<details class="setup band"' + (setupOpen ? " open" : "") + "><summary>Settings <small>this world, theme, view, sound" + (plogCan() ? ", play log" : "") + "</small></summary>" +
-      '<div class="grp"><h4>This world</h4><div class="row"><label class="muted">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><button data-copylink="1" title="A link that opens this world, in this era, with this realm picked">Copy link</button><span class="muted copymsg"></span><button id="loadbtn">Load a game</button></div><div class="muted small">' + esc("The number makes the map and its whole history: the same number is the same world. Change it, or press New world for one at random.") + "</div></div>" +
+      '<details class="setup band"' + (setupOpen ? " open" : "") + "><summary>Settings</summary>" +
+      '<div class="grp"><h4>This world</h4><div class="row"><label class="muted" title="The same number is the same world.">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><button data-copylink="1" title="A link that opens this world, in this era, with this realm picked">Copy link</button><span class="muted copymsg"></span><button id="loadbtn">Load a game</button></div></div>' +
       '<div class="grp"><h4>Options</h4><div class="row"><button id="themebtn">Theme</button><button id="viewbtn">View</button><button id="soundbtn">Sound</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
-      '<div class="muted small">' + esc("Theme: " + Object.keys(PACKS).length + " colour packs for the screen and the map. View: globe or flat map, interface size, a softer night, less motion. Sound: volume and what is heard.") + "</div>" +
-      '<div class="row"><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + tutToggle() + (plogCan() ? '<label class="muted"><input type="checkbox" id="plogon" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div>" +
-      '<div class="muted small">' + esc(PL.net ? "Play logs go to the developer while this box is ticked: a line of figures for each year, your choices, the save code and how smoothly the game ran, with the name of your graphics card, a random number for this browser and no name. Untick it and nothing is sent." : PL.db ? "Play logs go to the developer only if this box is ticked: a line of figures for each year, your choices and the save code, with no name." : "This copy sends nothing to anyone: no play log, no tracking. Your games are kept on this device.") + "</div></div></details>" +
+      '<div class="row"><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + tutToggle() + (plogCan() ? '<label class="muted" title="' + esc(PL.net ? "To the developer: a line of figures for each year, your choices, the save code, how smoothly the game ran, the name of your graphics card and a random number for this browser. No name. Untick it and nothing is sent." : "To the developer: a line of figures for each year, your choices and the save code. No name.") + '"><input type="checkbox" id="plogon" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div></div></details>" +
       '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + '<button id="codexbtn" title="How the whole game works, in short entries, and what every word means.">Codex</button></div></div>';
     const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); reseat(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
     $("prevpol").onclick = () => turn(-1); $("nextpol").onclick = () => turn(1);
@@ -291,7 +288,7 @@
     $("begin").onclick = () => { feedThreads([]); started = true; madeRest(); $("card").hidden = true; $("card").classList.remove("start"); overlay = "realm"; $("overlay").value = "realm"; render(); clockLook(); claimSave(); eraKept = era; save(); plogStart("new"); clockOff(); };
     $("reseed").onclick = () => { const typed = Math.min(1e9, Math.max(1, Math.floor(+$("seed").value) || 1));   // (a whole number up to a thousand million: what a world's link can carry)
       seed = typed !== seed ? typed : rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
-    $("pauseon").onchange = e => { pauseOn = e.target.checked; };
+    $("pauseon").onchange = e => { pauseOn = e.target.checked; save(); };
     $("loadbtn").onclick = saveCard;
     $("aboutbtn").onclick = aboutCard;
     $("codexbtn").onclick = () => codexCard();

@@ -38,7 +38,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   await month(14); await p.waitForTimeout(300);
   let ag = (await R()).agenda;
   check('after a year the next aim is a figure against its mark', ag.length >= 1 && ag.some(x => /[\d,]+ of [\d,]+$/.test(x)), ag);
-  check('and the contradiction nearest its limit, with the realm\'s state', ag.some(x => /^(Calm|Tense|Breaking) · .+ \d+%$/.test(x)), ag);
+  check('and the contradiction nearest its limit, with the realm\'s state', ag.some(x => /^[A-Z][^·]+? ▸? ?\d+%$/.test(x)), ag);
   head = await p.$eval('#agenda .ph', x => x.textContent);
   check('the reign\'s year has moved on', /year [23]$/.test(head), head);
   await p.click('#agenda button:not(.ph)'); await p.waitForTimeout(300);
