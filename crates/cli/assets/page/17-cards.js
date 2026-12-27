@@ -270,7 +270,7 @@
       '<div class="band"><h3>When you arrive</h3><div class="eras" id="eras">' + [0, 80, 160, 240].map(y => '<button data-era="' + y + '" aria-pressed="' + (era === y) + '"><span class="en">' + ERAS[y].name + "</span><small>Year " + y + " · " + ERAS[y].tag + '</small><span class="badges">' + eraBadges(y) + '</span><span class="why">' + esc(ERAS[y].why) + "</span></button>").join("") + "</div>" +
       '<div class="badges world"><span class="lbl">this world, year ' + F.y + "</span> " + badge(nPol + " realms") + have + " " + badge(mood[0], mood[1]) + "</div></div>" +
       '<div class="band"><h3>Who rules here</h3>' + order +
-      '<div class="goal">' + rich("You rule as ") + rulerTT(F.seat.ruler) + rich(". Your goal is to raise one number, " + F.seat.line + ": " + F.seat.lineHelp.replace(/^./, c => c.toLowerCase()) + " What raises it also builds the anger and pressure that can overthrow you.") + "</div>" +
+      '<div class="goal">' + rich("You rule as ") + rulerTT(F.seat.ruler) + ". <b>" + esc(slogan()) + "</b> " + rich("Your goal is to raise one number, " + F.seat.line + ": " + F.seat.lineHelp.replace(/^./, c => c.toLowerCase()) + " What raises it also builds the anger and pressure that can overthrow you.") + "</div>" +
       '<details class="playstyle"><summary>How a ' + esc(MODES[F.seat.mode] || "") + " seat plays</summary>" + rich(PLAYSTYLE[F.seat.mode] || "") + "</details></div>" +
       '<div class="band">' + realmStory(sr[1], idx) + "</div>" +
       '<details class="setup band"' + (setupOpen ? " open" : "") + "><summary>Settings</summary>" +

@@ -41,6 +41,8 @@ fn value(name: &str) -> Option<f64> {
         "move_cap" => migration::CAP, "refugees" => migration::REFUGEES, "road" => migration::ROAD, "papers" => migration::PAPERS_EXIT, "carry" => skills::CARRY,
         // the market and buildings
         "levy" => goods::TAKE[1], "levy_hard" => goods::TAKE[2], "levy_pays" => goods::LEVY_PAYS, "levy_pays_lords" => goods::LEVY_PAYS_LORDS, "aid" => goods::SUBSIDY[1], "aid_heavy" => goods::SUBSIDY[2],
+        "duty_lets_in" => customs::lets_in(1), "bounty_one" => customs::bounty(-1).0 - 1.0, "bounty_one_pays" => customs::bounty(-1).1, "bounty_two" => customs::bounty(-2).0 - 1.0, "bounty_two_pays" => customs::bounty(-2).1,
+        "accord_years" => accords::TERM, "accord_most" => accords::MOST, "door_goods" => accords::DOOR_GOODS, "w_door" => war::W_DOOR,
         "tariff_open" => goods::TARIFF_OPEN, "tolls_open" => goods::TOLLS_OPEN, "toll" => goods::TOLL, "shelter" => goods::SPITE,
         "hands" => plant::HANDS, "pit_hands" => plant::HANDS * plant::PIT, "usual" => plant::HOUSED0, "at_home" => plant::COTTAGE, "housed" => plant::HOUSED,
         "scale" => plant::SCALE, "scale_max" => plant::SCALE_MAX, "sites_base" => b.sites_base, "queue" => plant::QUEUE, "works_most" => works::MAX_LEVEL,

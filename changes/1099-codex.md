@@ -9,3 +9,4 @@ Ghosthermes, 26 December: "the only one who truly understands strata right now i
 - Whole lists come the same way: each kind of ruler's levers with their five settings, decisions and laws; every programme with its aims; every building and work with its cost and time; the acts for one region.
 - The last part lists every word of the glossary, A to Z. A search field looks through both.
 - Words only: no rule, world, save or pinned figure changes.
+- Kept in step with what came after it: Censorship and its settings by name (item 1100), duties and bounties by good (715), trade agreements and the open door (716), and the slogan of each ruler (1102).
