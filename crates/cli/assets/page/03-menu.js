@@ -22,7 +22,7 @@
     const sw = v => ["bg", "yellow", "blue", "red", "purple", "gray", "hunger", "growth"].map(k => '<i style="background:' + v[k] + '"></i>').join("");
     // two shelves (item 466): the press packs, printed matter; the terminal packs, screens
     const shelf = g => '<h3>' + g + '</h3><div class="packs">' + Object.entries(PACKS).filter(e => e[1][2] === g).map(([n, [d, v]]) => '<button class="pack" data-pack="' + esc(n) + '" aria-pressed="' + (n === theme) + '" style="background:' + v.panel + ";color:" + v.fg + ";border-color:" + (n === theme ? v.fg : v.line2) + '"><span class="sw">' + sw(v) + '</span><span class="pn"><b style="color:' + v.fg + '">' + esc(n) + '</b><small style="color:' + v.dim + '">' + esc(d) + "</small></span></button>").join("") + "</div>";
-    c.innerHTML = '<div><h2>Theme</h2><div class="muted">' + rich("Colours for the whole screen and the map. Every pack is light on dark. Kept on this device.") + "</div>" + shelf("Press") + shelf("Terminal") +
+    c.innerHTML = '<div><h2>Theme</h2>' + shelf("Press") + shelf("Terminal") +
       '<div class="row"><button id="th-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
     c.querySelectorAll(".packs").forEach(p => p.onclick = e => { const b = e.target.closest("[data-pack]"); if (!b) return; applyTheme(b.dataset.pack); recolour(); save(); borderCells = null; shDirty = true; fit(); render(); themeCard(); });
     $("th-back").onclick = () => { if (started) c.hidden = true; else startCard(); };
@@ -31,19 +31,17 @@
     if (!started) return;
     pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
-    c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + ", engine " + ENGINE + ". " + rich(saveNote ? "This game is not being kept on this device. Save and load has its code to copy." : "Your game is kept on this device at the end of every month.") + '</div><div class="decs">' +
-      '<button id="m-resume"><span>Back to the game</span></button><button id="m-save"><span>Save and load</span><small>copy this game out as a code, or load one</small></button>' +
-      '<button id="m-main"><span>Main menu</span><small>this game stays under Continue until a new one has run a month</small></button>' +
-      '<button id="m-theme"><span>Theme</span></button>' +
-      '<button id="m-view"><span>View</span><small>globe or flat map, interface size, layout, motion</small></button>' +
-      '<button id="m-sound"><span>Sound</span></button>' +
-      '<button id="m-log"><span>Copy my play log</span><small>a code of this game to paste in a comment</small></button>' +
-      '<button id="m-about"><span>About</span></button>' +
+    c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + "" + (saveNote ? ". " + rich("This game is not being kept on this device. Save and load has its code to copy.") : "") + '</div><div class="decs menu">' +
+      // (item 1115, order as Victoria 3's pause menu: the way back, the game's papers, the settings, the ways out)
+      '<button id="m-resume" aria-pressed="true"><span>Back to the game</span></button>' +
+      '<div class="mrow"><button id="m-save"><span>Save and load</span></button></div>' +
+      '<div class="mrow"><button id="m-theme"><span>Theme</span></button><button id="m-view"><span>View</span></button><button id="m-sound"><span>Sound</span></button></div>' +
+      '<div class="mrow"><button id="m-main"><span>Main menu</span></button>' +
       // (item 882) Ghosthermes, 23 Dec: "a quit game button that would quit to desktop for downloaded copies".
       // Only where the game is a file on the player's own disk. A browser lets a page shut its own tab
       // only in some cases, so the game is kept first and, where the tab stays, a line says so.
-      (location.protocol === "file:" ? '<button id="m-quit" title="Keeps this game, then closes this tab."><span>Quit</span></button>' : "") + "</div>" +
-      '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + '<label class="muted"><input type="checkbox" id="m-lvup" ' + (lvupOn ? "checked" : "") + "> year's end card</label>" + tutToggle() + (LOOP ? '<label class="muted">day and night <select id="m-day">' + [[0, "off"], [2, "a day in 2 min"], [4, "a day in 4 min"], [8, "a day in 8 min"]].map(([v, t]) => '<option value="' + v + '"' + (v === dayMin ? " selected" : "") + ">" + t + "</option>").join("") + "</select></label>" + '<label class="muted"><input type="checkbox" id="m-wx" ' + (wxOn ? "checked" : "") + "> weather on the map</label>" : "") + (plogCan() ? '<label class="muted"' + (PL.net && plogOn && plogPid() ? ' title="This browser\'s play log number: ' + plogPid() + '. To have your logs removed, note it before you turn logs off and quote it in a comment on the itch.io page."' : "") + '><input type="checkbox" id="m-plog" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div></div>";
+      (location.protocol === "file:" ? '<button id="m-quit" title="Keeps this game, then closes this tab."><span>Quit</span></button>' : "") + '</div><div class="mrow quiet"><button id="m-log" title="A code of this game, to paste in a comment."><span>Copy my play log</span></button><button id="m-about"><span>About</span></button></div></div>' +
+      '<div class="row"><label class="muted"><input type="checkbox" id="m-pause" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + '<label class="muted"><input type="checkbox" id="m-lvup" ' + (lvupOn ? "checked" : "") + "> year's end card</label>" + tutToggle() + (plogCan() ? '<label class="muted"' + (PL.net && plogOn && plogPid() ? ' title="This browser\'s play log number: ' + plogPid() + '. To have your logs removed, note it before you turn logs off and quote it in a comment on the itch.io page."' : "") + '><input type="checkbox" id="m-plog" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div></div>";
     $("m-resume").onclick = () => { c.hidden = true; };
     $("m-save").onclick = saveCard;
     $("m-about").onclick = aboutCard;
@@ -51,10 +49,8 @@
     $("m-theme").onclick = themeCard;
     $("m-view").onclick = viewCard;
     $("m-sound").onclick = soundCard;
-    $("m-pause").onchange = e => { pauseOn = e.target.checked; };
+    $("m-pause").onchange = e => { pauseOn = e.target.checked; save(); };
     if ($("m-plog")) $("m-plog").onchange = e => { if (PL.net) plogSet(e.target.checked); else { plogOn = e.target.checked; plogPick = true; save(); if (plogOn) plogFlush(true); } };
-    if ($("m-day")) $("m-day").onchange = e => { dayMin = +e.target.value; save(); if (nightOn()) nightBuild(); drawMap(); };
-    if ($("m-wx")) $("m-wx").onchange = e => { wxOn = e.target.checked; save(); WX.key = ""; drawMap(); };
     $("m-lvup").onchange = e => { lvupOn = e.target.checked; save(); if (!lvupOn) { const l = $("lvup"); l.hidden = true; l._held = l._next = null; } };
     if ($("m-quit")) $("m-quit").onclick = () => {
       leaveKept(); plogNote("QUIT");

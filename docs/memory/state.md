@@ -24,6 +24,10 @@
 ## The ground
 - Generator 6 (item 768, approved by Ghosthermes 2026-12-22): ranges as massifs, continents made in passes, land off the folds. New worlds and the tests run on it (world::GEN and PINNED are 6); generators 1 to 5 stay frozen for saves. Region means held at generator 5's by K6_* in ground.rs. Change note changes/768-generator-6.md. Items 769 to 779 are free for terrain work. `cargo run --release --example terraindump -p strata-sim` (GEN, SEEDS, OUT) writes a world's height, biomes and plates as pictures.
 
+## Experience and comfort
+- Items 1110 to 1117 (2026-12-27, Ghosthermes: "there doesn't need to be all this damn subtitling! leave much more to the imagination"): a label in a menu or setting stands alone, and what a player needs goes in a `title`, which the page turns into its own tip. Comfort settings lead the View card (`page/19-living.js`, `#vw-comfort`); `VIEW.cb` swaps in `SAFE_INK` (`page/01-core.js`) through `packOf`; `--least` in `style.css` is the floor for small text. Test `tools/page/comfort.js`, note `changes/1110-experience-sprint.md`. Next free here 1118 and 1119.
+- Ghosthermes asked for a pass on this every five hours, each with a micro update to the itch build when something is ready and the checks pass, cut from the released Wuliuan line and never from Drumian work.
+
 ## Wording
 - Items 950 to 955 (2026-12-24, PR 207 and the one after it): the words a player reads, new and old, tightened and checked against the engine. A glossary entry's first `text` line is what the thing is; later lines fold under "more" (`openTip`, `page/05-glossary.js`), and a "?" note of several paragraphs folds the same way (`qm`). A law card names what the law does. Text in `crates/sim` changes no world and no save, but some phrases are read by tests and by `TURN_WORDS` in `page/17-cards.js`. Test `tools/page/moretext.js`. Items 956 to 959 are free for more of it.
 - When a figure in the engine changes, search `crates/cli/assets` for the old one: fifty had gone stale by 2026-12-24.

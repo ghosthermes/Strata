@@ -420,9 +420,7 @@
     const back = $("vw-back"); if (!back) return;
     const row = document.createElement("div"); row.className = "row"; row.id = "vw-juice";
     row.innerHTML = '<span class="muted">Effects</span>' + [[2, "Full"], [1, "Soft"], [0, "Off"]].map(([v, t]) => '<button data-juice="' + v + '" aria-pressed="' + (JU.lvl === v) + '">' + t + "</button>").join("");
-    const note = document.createElement("div"); note.className = "muted small";
-    note.textContent = "Figures roll and take fresh ink when they move, by how far they moved, and some bars flow or burn with what they measure. Calm motion counts as Soft. Your system's reduced-motion setting stops the rolling, the chips and the living bars.";
-    back.parentNode.before(row, note);
+    $("vw-comfort").append(row);
     row.querySelectorAll("[data-juice]").forEach(b => b.onclick = () => { JU.lvl = +b.dataset.juice; try { localStorage.setItem("strata-juice", String(JU.lvl)); } catch (e) {} viewCard(); });
   };
   window.__strata.juice = () => ({ lvl: JU.lvl, k: juK(), still, alive: JU.parts.length, rolling: JU.rolls.size, running: !!JU.raf, lastSound: JU.lastSound, lastLever: JU.lastLever, ...JU.n });

@@ -1841,8 +1841,10 @@
   // (24-projection.js, Raven 12 Dec: a preview alone was "kinda useless"); the night can be
   // softer; and the interface takes a text size, a denser layout and a calm mode with less
   // motion. Kept on this device.
-  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1, corona: 2, res: 4, old: 0 };
+  var VIEW = { soft: 0, uis: 1, dense: 0, calm: 0, proj: "", geo: 1, lamp: 1, corona: 2, res: 4, old: 0, cb: 0 };
   try { Object.assign(VIEW, JSON.parse(localStorage.getItem("strata-view") || "{}")); } catch (e) {}
+  // (item 1112: a system set to reduce motion gets Calm until the player picks for themselves)
+  if (!VIEW.calmPick && !VIEW.calm && matchMedia("(prefers-reduced-motion: reduce)").matches) VIEW.calm = 1;
   function viewApply() {
     snug();
     document.body.classList.toggle("dense", !!VIEW.dense); document.body.classList.toggle("calm", !!VIEW.calm);
@@ -1855,8 +1857,7 @@
   // everything but the map, so the slider is the same setting with every step between. The page is
   // set anew when the slider is let go, not under the hand, since the slider grows with the page.
   const sizeSaid = v => Math.round(v * 100) + "%";
-  const sizeRow = () => '<div class="row vslide"><span class="muted">' + esc("Interface size") + '</span><input type="range" id="vw-uis" min="80" max="' + Math.round(uiMost() * 100) + '" step="5" value="' + Math.round(uiSize() * 100) + '" aria-label="' + esc("Interface size") + '" aria-valuetext="' + sizeSaid(uiSize()) + '"><output for="vw-uis">' + sizeSaid(uiSize()) + '</output><button id="vw-uis0"' + (+VIEW.uis === 1 ? " hidden" : "") + ">Reset</button></div>" +
-    '<div class="muted small">' + esc("Text, buttons and windows. The map keeps its size. A wider window can go larger.") + "</div>";
+  const sizeRow = () => '<div class="row vslide"><span class="muted">' + esc("Interface size") + '</span><input type="range" id="vw-uis" min="80" max="' + Math.round(uiMost() * 100) + '" step="5" value="' + Math.round(uiSize() * 100) + '" aria-label="' + esc("Interface size") + '" aria-valuetext="' + sizeSaid(uiSize()) + '"><output for="vw-uis">' + sizeSaid(uiSize()) + '</output><button id="vw-uis0"' + (+VIEW.uis === 1 ? " hidden" : "") + ">Reset</button></div>";
   function sizeWire() {
     const i = $("vw-uis"), b = $("vw-uis0"), say = v => { i.nextElementSibling.textContent = sizeSaid(v); i.setAttribute("aria-valuetext", sizeSaid(v)); };
     const set = v => { VIEW.uis = v; viewApply(); fit(); render(); drawMap(); i.value = Math.round(uiSize() * 100); say(uiSize()); b.hidden = v === 1; i.scrollIntoView({ block: "nearest" }); };
@@ -1871,23 +1872,34 @@
     // menu's Settings (item 700) opens this card before any world is made. It is always here now:
     // picked with no world, the choice waits on the device and pjFrame takes it up when a world is
     // laid out. Only an old save's flat map, which has no sphere under it, greys the row.)
-    const flat = !blank && !!W && !LOOP, noGL = !!(PJ && PJ.fail);
+    const flat = !blank && !!W && !LOOP, noGL = !!(PJ && PJ.fail), dysNow = document.body.classList.contains("dysfont");
+    const row = (name, set, tip) => '<div class="row"><span class="muted"' + (tip ? ' title="' + esc(tip) + '"' : "") + ">" + esc(name) + "</span>" + set + "</div>";
     c.innerHTML = '<div><h2>View</h2>' +
-      // (first on the card, so that it is in sight however large the page has been made)
-      '<h3>Size and sharpness</h3>' + sizeRow() + resRow() +
-      '<h3>Projection</h3><div class="row" id="vw-proj">' + PROJS.map(([k, t]) => '<button data-proj="' + k + '" aria-pressed="' + ((VIEW.proj || "") === k) + '"' + (flat || noGL ? " disabled" : "") + ">" + t + "</button>").join("") + "</div>" +
-      '<div class="muted small">' + esc(noGL ? "This browser cannot draw the other projections (it lacks WebGL 2)." : flat ? "This save is from before the world was round. Its map stays flat." : !LOOP || !W ? "The map takes this shape when a game opens. Kept on this device." : "Towns, names and clicks follow the shape chosen. Also in the map's list of views. Kept on this device.") + "</div>" +
-      '<details class="rread"><summary>What each one does</summary><div class="muted">' + esc("The play map's own keeps every tile the same size and has no edge. The globe shows the world round. The plain rectangle and the Mercator are an atlas's: one grid, poles stretched wide.") + "</div></details>" +
-      '<div class="row"><span class="muted">' + esc("Globe's corona") + "</span>" + opt("corona", 0, "Off") + opt("corona", 1, "Faint") + opt("corona", 2, "As made") + opt("corona", 3, "Blazing") + opt("corona", 4, "Aether") + "</div>" +
-      '<div class="row"><span class="muted">' + esc("Globe's drawing") + "</span>" + opt("old", 0, "New") + opt("old", 1, "Old") + "</div>" +
-      '<div class="muted small">' + esc("The new drawing leaves more to the graphics card. If the globe looks wrong or runs worse, try the other.") + "</div>" +
-      (world && world.geo ? '<h3>Names on the map</h3><div class="row">' + opt("geo", 1, "Realms, seas, ranges and rivers") + opt("geo", 0, "Realms only") + "</div>" : "") +
-      '<h3>Day and night</h3><div class="row">' + opt("soft", 0, "Full dark") + opt("soft", 1, "Softer") + '</div><div class="row"><span class="muted">Pointer light</span>' + opt("lamp", 1, "On") + opt("lamp", 0, "Off") + '</div><div class="muted small">' + esc("How long a day lasts, or no night at all, is set in the menu.") + "</div>" +
-      '<h3>Interface</h3><div class="row"><span class="muted">Layout</span>' + opt("dense", 0, "Roomy") + opt("dense", 1, "Dense") + "</div>" +
-      '<div class="row"><span class="muted">Motion</span>' + opt("calm", 0, "As made") + opt("calm", 1, "Calm") + "</div>" +
+      // (item 1110. Raven, 26 Dec 2026: "there doesn't need to be all this damn subtitling! leave much
+      // more to the imagination". A row is its name and its settings. The one line left says why a
+      // row is greyed. Item 1111: what makes the game easier to see, read and sit with stands together
+      // and first, so it is in sight however large the page has been made; then the map.)
+      '<h3>Comfort</h3><div id="vw-comfort">' + sizeRow() +
+      row("Dyslexia font", '<button data-dys="0" aria-pressed="' + !dysNow + '">Off</button><button data-dys="1" aria-pressed="' + dysNow + '">On</button>') +
+      row("Colour-blind safe", opt("cb", 0, "Off") + opt("cb", 1, "On")) +
+      row("Layout", opt("dense", 0, "Roomy") + opt("dense", 1, "Dense")) +
+      row("Motion", opt("calm", 0, "As made") + opt("calm", 1, "Calm")) + "</div>" +
+      "<h3>Map</h3>" + resRow() +
+      '<div class="row" id="vw-proj"><span class="muted">Projection</span>' + PROJS.map(([k, t]) => '<button data-proj="' + k + '" aria-pressed="' + ((VIEW.proj || "") === k) + '"' + (flat || noGL ? " disabled" : "") + ">" + t + "</button>").join("") + "</div>" +
+      (noGL || flat ? '<div class="muted small">' + esc(noGL ? "This browser cannot draw the other projections (it lacks WebGL 2)." : "This save is from before the world was round. Its map stays flat.") + "</div>" : "") +
+      row("Globe's corona", opt("corona", 0, "Off") + opt("corona", 1, "Faint") + opt("corona", 2, "As made") + opt("corona", 3, "Blazing") + opt("corona", 4, "Aether")) +
+      row("Globe's drawing", opt("old", 0, "New") + opt("old", 1, "Old"), "If the globe looks wrong or runs slowly, try the other.") +
+      (world && world.geo ? row("Names", opt("geo", 1, "Realms, seas, ranges and rivers") + opt("geo", 0, "Realms only")) : "") +
+      (LOOP || !W ? '<div class="row"><label class="muted vlab" for="m-day">Day and night</label><select id="m-day">' + [[0, "off"], [2, "a day in 2 min"], [4, "a day in 4 min"], [8, "a day in 8 min"]].map(([v, t]) => '<option value="' + v + '"' + (v === dayMin ? " selected" : "") + ">" + t + "</option>").join("") + "</select></div>" : "") +
+      row("Night", opt("soft", 0, "Full dark") + opt("soft", 1, "Softer")) +
+      row("Pointer light", opt("lamp", 1, "On") + opt("lamp", 0, "Off")) +
+      (LOOP || !W ? '<div class="row"><label class="muted"><input type="checkbox" id="m-wx" ' + (wxOn ? "checked" : "") + "> weather</label></div>" : "") +
       '<div class="row"><button id="vw-back" aria-pressed="true">' + (started ? "Back to the game" : "Back") + "</button></div></div>";
-    c.querySelectorAll("[data-vw]").forEach(b => b.onclick = () => { const k = b.dataset.vw; VIEW[k] = +b.dataset.v; viewApply(); if (k === "old") oldMapSet(VIEW.old); fit(); render(); drawMap(); viewCard(); });
+    c.querySelectorAll("[data-vw]").forEach(b => b.onclick = () => { const k = b.dataset.vw; VIEW[k] = +b.dataset.v; if (k === "calm") VIEW.calmPick = 1; viewApply(); if (k === "cb") { applyTheme(theme); recolour(); borderCells = null; shDirty = true; } if (k === "old") oldMapSet(VIEW.old); fit(); render(); drawMap(); viewCard(); });
     c.querySelectorAll("[data-proj]").forEach(b => b.onclick = () => { projPick(b.dataset.proj); viewCard(); });
+    c.querySelectorAll("[data-dys]").forEach(b => b.onclick = () => { if (dysNow !== (b.dataset.dys === "1")) $("dys").click(); viewCard(); });
+    if ($("m-day")) $("m-day").onchange = e => { dayMin = +e.target.value; save(); if (W && nightOn()) nightBuild(); if (W) drawMap(); };
+    if ($("m-wx")) $("m-wx").onchange = e => { wxOn = e.target.checked; save(); WX.key = ""; if (W) drawMap(); };
     sizeWire(); resWire();
     $("vw-back").onclick = () => { if (started) c.hidden = true; else startCard(); };
   }

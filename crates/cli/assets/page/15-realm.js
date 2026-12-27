@@ -248,8 +248,6 @@
     const head = h, parts = [() => head];
     parts.push(() => s.pending ? dilHTML(s.pending, false) : "");
     parts.push(() => riskHTML(s));
-    parts.push(() => provincesHTML(s));
-    parts.push(() => brewingHTML());
     parts.push(() => { meterJuice = true; meterTop = null;
     let h = '<div class="feeding"><h3>The contradictions you are feeding' + qm("The contradictions you are feeding", "Worst of your realm. When strain is high and clarity meets organisation, expect a crisis. Every lever that raises your goal number also feeds these. When they break, your reign ends and you go on as whoever takes power. Hover or tap a name for what makes it and where it is worst.") + '</h3><div class="meters">' +
       meter(tt("hunger", "want"), avg(15), S("instab-hunger"), pct(avg(15)) + spark(trendOf(6), false, true, "Want"), ['data-figopen="hunger"', "what makes it"]) +
@@ -265,6 +263,11 @@
     // the box takes the colour of whatever is worst, in the theme's own hue for it
     meterJuice = false; if (meterTop) h = h.replace('<div class="feeding">', () => '<div class="feeding" style="--acc:' + meterTop[1] + ";--acc-t:" + wordInk(meterTop[1]) + '">');
     return h; });
+    // (item 1115. Raven, 26 Dec 2026: "layout visual and functional hierarchies can always be polished".
+    // The page reads in the order a choice is made: the question open now, how near a crisis is, what
+    // feeds it with the page that moves each beside it, then what is brewing, then who runs what.)
+    parts.push(() => brewingHTML());
+    parts.push(() => provincesHTML(s));
     // Each lever sits on the page of the thing it moves (Victoria 3 keeps wages with the
     // buildings and taxes with the budget). Thesis: one Levers tab is easy to find. Counter-case
     // (the player's): a control apart from what it moves is a form to fill in. So: no tab.
