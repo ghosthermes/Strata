@@ -121,7 +121,7 @@
     if (!j.drives || !seat) return "";
     const rows = j.drives.map(([name, help, through, years, posts, cost, why, until], k) => {
       if (why === "not under this order") return "";
-      const act = until >= 0 ? badge("runs to " + until, "aqua", "Running: it holds " + posts + " posts until the end of " + until) : why ? "<small>" + esc(why) + "</small>" : '<button data-drive="' + k + '"' + (F.seat.treasury < cost ? " disabled" : "") + ">Begin · " + cost + "</button>";
+      const act = until >= 0 ? badge("runs to " + until, "aqua", "Running: it holds " + posts + " posts until the end of " + until) : why ? "<small>" + esc(why) + "</small>" : '<button data-drive="' + k + '"' + (F.seat.treasury < cost ? ' disabled title="Your treasury is too low."' : "") + ">Begin · " + cost + "</button>";
       return '<div class="strow" title="' + esc(help + " Runs through the " + ((j.an && j.an[through]) ? j.an[through][0] : "apparatus") + ". It works only in regions that have one, and more strongly the higher its level") + '"><span>' + esc(name) + " <small>" + years + " years · " + posts + " posts</small></span><span>" + act + "</span></div>";
     }).join("");
     return rows ? "<h3>Drives" + qm("Drives", "Campaigns that run for a few years. Each costs money once, keeps some of your intellectuals busy, and works only where the institution it runs through stands.") + "</h3>" + rows : "";

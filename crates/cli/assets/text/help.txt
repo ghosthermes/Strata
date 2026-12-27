@@ -10,51 +10,51 @@
 
 [deals]
 voice = Engine
-text = What the realm holds draws its dividend to your treasury and gives the owners no weight; what capital holds is capital's profit and capital's clout when a bill is fought.
-text = Selling is money now against that dividend for ever. Buying out pays the owners into their pool, and they build with it elsewhere; and they remember it for five years against you, three times as hard if you paid them half under the Public enterprise act.
+text = Income from what the realm owns goes to your treasury and gives the owners no clout. Income from what capital owns is capital's profit, and gives capital clout when a law is decided.
+text = If you sell, you get money now and lose that income for good. If you buy, the owners use your money to build elsewhere. They approve of you less for five years, three times as much if you paid them half under the Public enterprise act.
 
 [pools]
 voice = Engine
-text = Owners put a quarter of what they plough back into a pool of their own and raise buildings with it, of whatever your realm is short of or pays dear for. Under capital it is capital's; under the lords the estates', on the land only.
-text = What they raise is theirs, not your treasury's, and you cannot order or strike it. Under capital each building now needs fewer hands as owners deepen their plant: the hands it sheds are the reserve army.
+text = Owners save a quarter of what they reinvest and build whatever your realm is short of or pays most for. Under capital this money is capital's. Under the lords it is the estates', and they build on the land only.
+text = What they build is theirs, and you cannot order or cancel it. Under capital each building needs fewer workers as owners buy more machines. Those who lose their place join the unwaged.
 
 [abroad]
 voice = Engine
-text = When capital at home cannot find work at the going rate of profit, part of it goes abroad as foreign investment. It asks the neighbours for investment rights and builds only where they are granted (a subject grants them without being asked): of whatever a region is short of, where profit runs high, and what those buildings draw is paid home, a fifth of it into your workers' wages.
-text = Capital decides this, not the ruler: your realm asks and grants by the same rule as every other. Under the lords foreign capital stands as a concession; councils and a Directorate take it when they come, and the realm it belonged to remembers for twenty years and is readier to make war.
+text = When owners at home cannot earn the usual rate of profit, some of their money goes abroad. They ask the neighbours for investment rights and build only where they get them (a subject must agree). They build what a region is short of, where profit is high. The income comes home, a fifth of it into your workers' wages.
+text = The owners decide this, not you. Under the lords what they build stays theirs. The councils and a Directorate seize it when they take power, and the realm that lost it remembers for twenty years and is more likely to go to war.
 
 [league]
 voice = Engine
-text = A class with clout and organisation presses for the one law its creed wants most, and closes ranks behind a law it backs when a bill on the table would strike it. A movement grows with its class's clout and organisation while its reason stands, and fades when the law is won or lost.
-text = At full strength it moves a bill by 15 a year, for or against, and all of them together by no more than 40. Ignoring one costs nothing yet. Movements from below that want a law are on the Movements page.
+text = A class with clout and organisation asks for the one law its creed wants most, and defends a law it likes when you try to replace it. The movement grows with the class's clout and organisation while its reason lasts, and fades when the law is won or lost.
+text = At full strength it moves a law by 15 a year, for or against, and all of them together by no more than 40. Ignoring one costs nothing yet. Movements of the people you rule that want a law are on the Movements page.
 
 [clout]
 voice = Engine
-text = A bill moves each year by the pull of every class for it, less the pull of those against, plus what you push. A class pulls by its clout and by how strongly it leans, and an ally in your bloc by half as much again.
-text = Clout comes from what a class holds (its share of the realm's buildings and land; what the realm itself holds is commanded by the ruling class), from what it has above bread, and from its numbers, as far as they are organised and see who rules them.
-text = A class reads a law through its own creed, and, as far as it does not yet see who rules it, through the creed of the order it lives under. A class with under a twentieth of the clout is marginal: its view is not counted. A cause that wants the law adds its weight.
+text = A law moves each year by the pull of every class for it, less the pull of those against, plus your support. A class pulls by its clout and by how much it likes the law. One in your bloc pulls half as much again.
+text = Clout comes from what a class owns, what it has beyond what it needs to live, and how many of its people are organised and see who rules them. What the realm itself owns counts for the ruling class.
+text = A class judges a law by its own creed, and by the rulers' creed as far as it does not yet see who rules it. A class with under a twentieth of the clout is not counted. A movement that wants the law adds its weight.
 
 [approval]
 voice = Engine
-text = How a class stands toward the realm, from -100 to +100. It comes from material things and what was done to it: the laws in force, read through its creed; how many of it go short of bread; a movement of its own that has no bill; a promise broken; a seat in the bloc.
-text = A class outside the bloc that disapproves organises faster. An ally that falls to -50 walks out of the bloc.
+text = What a class thinks of your rule, from -100 to +100. It depends on the laws in force and whether its creed likes them, how many of the class are in want, a movement of its own with no law on the table, a broken promise, and a seat in the bloc.
+text = A class outside the bloc that disapproves organises faster. One in the bloc leaves at -50.
 
 [bloc]
 voice = Engine
-text = The order's ruling class always governs.
-text = You may take up to two more classes into the bloc, as a government is formed, and change it once every two years. A class in the bloc weighs half again on every bill, for or against, and does not organise against you out of anger.
-text = Legitimacy is the bloc's share of the realm's clout: under half, a year's push carries a bill less far.
-text = Under the councils the commoners govern beside the delegates from the first day: the councils are theirs.
+text = The ruling class always governs.
+text = You may take up to two more classes into the bloc, and change it once every two years. A class in the bloc counts half again as much on every law, for or against, and anger does not make it organise against you.
+text = Legitimacy is the bloc's share of the realm's clout. Under half, your support moves a law less far.
+text = Under the councils the commoners govern beside the delegates from the first day.
 
 [will]
 voice = Engine
-text = How long a side can make its people carry the war. It starts at 100. Six come off for every year of war carried: every realm carries every war it has not slept off (a year at war adds a year, a year of peace sheds half of one). The front adds up to 15 for the side ahead and takes up to 30 from the side behind. Each province lost takes 15, unrest at home takes up to 40, and unpaid soldiers take 20.
-text = Each class also tires by its own: 4 points for every hundredth of its people dead, and 2.5 for every hundredth under arms. The side's will weighs its classes by their say: their people, by half again their organisation, and the ruling class twice over.
-text = Each order draws its army by its own levy: the peasants march for the lords, the unwaged and the workers fill capital's ranks, the commune raises one militia. The soldiers' work stops where they worked, on the land or in the works, and officers die at four tenths the rate of their men.
-text = The side that runs low writes first: at 50 or less it offers a peace with nothing changing hands unless your war score is +50 or better, and at 25 or less, with the front against it, it offers a province, though never its last. A side at 60 or more that is breaking your front names its price.
-text = At zero a side gives in, and nobody is asked. The side declared on gives what the war was for. The side that declared gives a province. Either is humbled. Where a province is due and the winner neither holds one nor stands at +50, the war goes on. A realm that gives up its last region is gone, yours included. If both sides reach zero together, both armies go home and nothing changes hands.
+text = How long a side can keep its people in the war. It starts at 100. Each year of war takes 6, and a year of peace gives back half a year. The front adds up to 15 for the side ahead and takes up to 30 from the side behind. Each province lost takes 15, unrest at home up to 40, unpaid soldiers 20.
+text = Each class also loses will by itself: 4 points for every hundredth of its people dead, and 2.5 for every hundredth in the army. Larger and better organised classes count for more, and the ruling class counts twice.
+text = Who is sent depends on who rules: peasants under the lords, the unwaged and the workers under capital, everyone in a commune. Their work stops while they are away. Officers die at four tenths the rate of their men.
+text = The side that runs low writes first. At 50 or less it offers a peace where nothing changes hands, unless your war score is +50 or better. At 25 or less, with the front against it, it offers a province, though never its last. A side at 60 or more that is breaking your front names its price.
+text = At zero a side gives in. If it was declared on, it gives what the war was for. If it declared, it gives a province. Either way it is humbled. If the winner holds no province and is not at +50, the war goes on. A realm that gives up its last region is gone, yours included. If both sides reach zero together, both go home and nothing changes hands.
 
 [cost]
 voice = Engine
-text = Each year at war costs lives in the provinces on the front, and it costs upkeep. If you borrow for the war, the treasury pays the upkeep, and an empty treasury costs a quarter of your army's strength. Unrest across your realm grows with the years of war carried, after a short rally at the start. The ruled of the losing side grow clearer about who sent them.
-text = Upkeep is 12 a year for the first region under your flag and 6 for each other one, because soldiers are raised in all of them. That count takes in regions that fly your flag but keep another order, which the Regions figure at the top leaves out.
+text = Each year of war costs lives in the provinces at the front, and money for the army. If you borrow for the war, the treasury pays, and an empty treasury costs you a quarter of your army's strength. Unrest grows with the years of war, after a short rally at the start. The people on the losing side see more clearly who sent them.
+text = The army costs 12 a year for the first region under your flag and 6 for each other one. That includes regions with your flag but another order, which the Regions figure at the top leaves out.

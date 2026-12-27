@@ -535,7 +535,7 @@
     const t = document.createElement("div"); t.className = "toast " + (tone || "") + (open ? " opens" : ""); t.innerHTML = html; if (col) t.style.setProperty("--kind", "var(--" + col + ")");
     const gone = ev => { ev.preventDefault(); t.remove(); if (open && ev.type === "click") open(); };
     t.addEventListener("click", gone); t.addEventListener("contextmenu", gone);
-    $("toasts").appendChild(t); onClock(t, tone === "legend" ? 9000 : 3600, () => t.remove());
+    $("toasts").appendChild(t); onClock(t, tone === "legend" ? 9000 : Math.max(3600, Math.min(9000, t.textContent.length * 60)), () => t.remove());
     // on a phone the banners sit over the map and must not reach down over the tabs; when there
     // are too many, the oldest goes, unless it is the one being read
     const most = matchMedia("(orientation: portrait)").matches ? 2 : 3, box = $("toasts");

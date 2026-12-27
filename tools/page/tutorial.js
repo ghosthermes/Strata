@@ -184,11 +184,16 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
       await w.waitForTimeout(400);
     }
     check('the first look at ' + want + ' brings its box, short and clear of the clock and the page\'s head', r && r.step === want && r.words < 340 && r.over.length === 0, r);
+    if (process.argv[2]) await w.screenshot({ path: process.argv[2] + '/first-' + want + '.png' });
     await w.click('#tut-ok').catch(() => {}); await w.waitForTimeout(1400);
   };
   const tab = s => async () => { if (!(await w.$('#paneltabs [data-rail="realm:' + s + '"]'))) { await w.click('#rail [data-rail="politics"]'); await w.waitForTimeout(300); } await w.click('#paneltabs [data-rail="realm:' + s + '"]'); };
   await onPage('market', () => w.click('#rail [data-rail="realm:market"]'));
   await onPage('war', () => w.keyboard.press('F7'));
+  await onPage('budget', () => w.click('#rail [data-rail="realm:budget"]'));
+  // (item 1160) Movements waits until your realm has one to answer. Asked before the laws: they share a page
+  const moved = await w.evaluate(() => { for (let k = 0; k < 240; k++) { window.__strata.month(); document.querySelector('#card').hidden = true; if (window.__strata.frame().seat.causes.length) return true; } return false; });
+  if (moved) await onPage('causes', tab('causes'));
   await onPage('laws', tab('laws')); await onPage('classes', tab('classes'));
   await w.click('#paneltabs [data-rail="realm:laws"]'); await w.waitForTimeout(600);
   check('and not a second time', await w.evaluate(() => document.querySelector('#tutor').hidden || document.querySelector('#tutor').dataset.step !== 'laws'));

@@ -139,13 +139,22 @@
     if (REIGN.bill !== undefined && REIGN.bill !== null && law !== REIGN.bill) {
       const l = s.laws.find(x => x[0] === REIGN.bill), said = l ? events.slice(-40).filter(e => e[2] === 19 && F.y - e[0] <= 1 && e[3].includes(l[1])).map(e => e[3]).join(" ") : "";
       if (l && (REIGN.rep ? l[7] : !l[7]) && !/ was withdrawn at /.test(said)) {
-        const txt = "The " + (REIGN.rep ? "repeal of the " : "") + l[1] + " has left the table without passing. What was spent on it is gone.";
+        const txt = "The " + (REIGN.rep ? "repeal of the " : "") + l[1] + " has left the table without passing. What was spent on it is gone." + (REIGN.sides || "");
         REIGN.n.said++;
         beat("bill:" + l[0], txt, { title: l[1], reg: s.region, go: "laws", close: true });
         toast('<span class="bh" style="color:var(--orange-t)">A bill is lost</span>' + rich(txt), "legend", "orange", () => { subSel.realm = "laws"; showTab("realm"); });
       }
     }
     reignActStep();
+    // (item 1160) a law that passed was told only by the law list: say so, with who carried it and what it holds
+    if (REIGN.bill !== undefined && REIGN.bill !== null && law !== REIGN.bill) {
+      const l = s.laws.find(x => x[0] === REIGN.bill);
+      if (l && (REIGN.rep ? !l[7] : l[7])) {
+        const holds = REIGN.rep ? "" : bindWords(s, l[8]).join("; ");
+        toast('<span class="bh" style="color:var(--green-t)">' + (REIGN.rep ? "A law is repealed" : "A law has passed") + "</span>" + rich("The " + l[1] + (REIGN.rep ? " is no longer in force." : " is in force.") + (holds ? " It now holds " + holds + "." : "") + (REIGN.sides || "")), "legend", "green", () => { subSel.realm = "laws"; showTab("realm"); });
+      }
+    }
+    if (s.bill) REIGN.sides = billSides(s);
     REIGN.bill = law; REIGN.rep = !!(s.bill && s.bill.repeal);
     const h = reignAgendaHTML();
     if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }

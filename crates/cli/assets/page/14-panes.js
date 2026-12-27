@@ -224,7 +224,7 @@
         cut = wcStrike(x, key + "|" + F.y);   // a strike or a rising, cut from its figures (item 460)
       } else clock = chip("Quiet", "green") + "<span>Nobody is organised around this now.</span>";
       if (mine && cs.length) can = actBtns(reg, [2, 1]);
-      { const sib = (s.causes || []).filter(x => x[1] === ck).length; links = '<button data-sub-go="causes">' + esc(WIDE.has(ck) ? (MOVE_NAME[ck] || "The movement") + ": " + (sib > 1 ? "all " + sib + " chapters" : "its one chapter") : "All movements and causes") + "</button>"; }
+      { const sib = (s.causes || []).filter(x => x[1] === ck).length; links = '<button data-sub-go="causes">' + esc(WIDE.has(ck) ? (MOVE_NAME[ck] || "The movement") + ": " + (sib > 1 ? "all " + sib + " branches" : "its one branch") : "All movements and causes") + "</button>"; }
     } else if (kind === "strain") {
       const x = (F.risks || []).find(r => r[0] === reg);
       if (x && mine) {

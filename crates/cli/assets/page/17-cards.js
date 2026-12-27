@@ -427,7 +427,7 @@
     if (e.target.id === "pushbill") { if (X.push_bill()) { pull(); render(); } return; }
     if (e.target.id === "dropbill") { if (X.withdraw_bill()) { pull(); render(); } return; }
     const bb = e.target.closest("[data-bloc]"); if (bb && !bb.disabled) { const [k, on] = bb.dataset.bloc.split(",").map(Number); if (X.set_bloc(k, on)) { toast("The " + esc(CLASSES[k]) + (on ? " were taken into the bloc." : " were let go from the bloc."), "ok"); pull(); render(); } else toast("The bloc cannot change now: once every two years, and two classes beside the rulers at most.", "warn"); return; }
-    const pb = e.target.closest("[data-promise]"); if (pb && !pb.disabled) { if (X.promise_law(+pb.dataset.promise)) { toast("Promised. Its chapters will wait five years for the bill.", "ok"); pull(); render(); } else toast("That cannot be promised now.", "warn"); return; }
+    const pb = e.target.closest("[data-promise]"); if (pb && !pb.disabled) { if (X.promise_law(+pb.dataset.promise)) { toast("Promised. Its people will wait five years for the law. If it is not on the table by then, they organise against you.", "ok"); pull(); render(); } else toast("That cannot be promised now.", "warn"); return; }
     const spb = e.target.closest("[data-sponsor]"); if (spb && !spb.disabled) { if (X.sponsor_cause(+spb.dataset.sponsor)) { pull(); render(); } return; }
     const fo = e.target.closest("[data-figopen]"); if (fo) { figCard(fo.dataset.figopen); return; }
     const evb = e.target.closest("[data-ev]"); if (evb) { eventCard(evb.dataset.ev); return; }

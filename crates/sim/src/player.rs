@@ -66,31 +66,31 @@ pub const DISCOUNT: &str = "Discount rate";
 pub fn levers(mode: Mode) -> Vec<LeverDef> {
     match mode {
         Mode::Tributary => vec![
-            lv("Tribute", 0.05, 0.35, 0.14, 1.0, "Share of the harvest taken from the villages. Fills the granary; hunger follows."),
-            lv("Retainers", 0.0, 0.9, 0.3, 1.0, "Share of the take spent on armed men. Repression rises; the granary fills slower."),
-            lv("Relief", 0.0, 0.5, 0.25, -1.0, "Share of the take handed back to the villages, in full in a famine and at seven tenths in other years. Softens famine; costs the granary."),
+            lv("Tribute", 0.05, 0.35, 0.14, 1.0, "Share of the harvest you take from the villages. Raise it and the granary fills faster, but more villagers go short."),
+            lv("Retainers", 0.0, 0.9, 0.3, 1.0, "Share of what you take that pays armed men. Raise it and strikes and risings are easier to put down, but the granary fills slower."),
+            lv("Relief", 0.0, 0.5, 0.25, -1.0, "Share of what you take that goes back to the villages: all of it in a famine, seven tenths of it in other years. Raise it and fewer go short, but the granary fills slower."),
         ],
         Mode::Capitalist => vec![
-            lv("Wage pressure", 0.0, 1.0, 0.0, 1.0, "Push wages down. Profits and investment rise; strikes and clarity follow, and a squeeze on demand."),
-            lv("Reinvestment", 0.1, 0.9, 0.5, -1.0, "Share of profit put back into the works. Capital grows; the owners' coffers fill slower."),
-            lv("Security", 0.0, 0.2, 0.08, 1.0, "Share of output spent on police and contractors. Repression rises; profits fall."),
+            lv("Wage pressure", 0.0, 1.0, 0.0, 1.0, "How hard you hold wages down. Raise it and profit and building grow, but people go short, strike more, and can buy less of what is made."),
+            lv("Reinvestment", 0.1, 0.9, 0.5, -1.0, "Share of profit spent on new tools and machines. Raise it and Capital grows faster, but the treasury fills slower."),
+            lv("Security", 0.0, 0.2, 0.08, 1.0, "Share of what is made that pays police and guards. Raise it and strikes and risings are easier to break, but profit falls."),
             // (M7 Capital, item 512: the first of Marx's countertendencies, Capital III ch. 14)
-            lv("Pace of work", 0.8, 1.2, 1.0, 1.0, "How hard the day is driven. Each hand turns out more for the same wage; more die at the work, labour worn faster costs more to keep, and fewer hands are wanted."),
+            lv("Pace of work", 0.8, 1.2, 1.0, 1.0, "How hard people work in a day. Raise it and each makes more for the same wage, but more die at work, tired workers cost more to keep, and fewer are hired."),
             // (item 510, the credit design's decision 4: a Central bank sets what money costs;
             // without one the lever is held at its rest, `lever_bounds`)
-            lv(DISCOUNT, 0.005, 0.07, 0.03, -1.0, "What the Central bank charges for money, a year. The works borrow on it and so does the treasury. Cheap money is more plant and more debt; dear money is less of both."),
+            lv(DISCOUNT, 0.005, 0.07, 0.03, -1.0, "What the Central bank charges for a loan, a year. Lower it and the works and your treasury can borrow and build more, and owe more. Raise it for less of both."),
         ],
         Mode::Directorate => vec![
-            lv("Quotas", 0.75, 1.3, 1.0, 1.0, "How hard the shifts run. Output rises at once; exhaustion and anger build, and above the norm the plant wears out and the worn-out organise."),
-            lv("Security", 0.05, 0.35, 0.16, 1.0, "Share of output for the enforcement bureaus. It comes off the table: people go hungrier and angrier, and find it harder to organise."),
-            lv("Investment", 0.5, 1.5, 1.0, -1.0, "How much of the surplus goes into new plant rather than the cadre's pockets."),
+            lv("Quotas", 0.75, 1.3, 1.0, 1.0, "How hard people work. Raise it and output goes up at once, but people tire and get angry. Above the usual setting machines wear out faster and tired workers organise."),
+            lv("Security", 0.05, 0.35, 0.16, 1.0, "Share of what is made that pays police and guards. Raise it and people find it harder to organise, but they have less to live on and get angrier."),
+            lv("Investment", 0.5, 1.5, 1.0, -1.0, "How much of the surplus buys new tools and machines. Raise it and output grows faster, but officials keep less for themselves."),
         ],
         Mode::Communal => vec![
-            lv("Plan investment", 0.0, 0.35, 0.14, 1.0, "Share of output set aside for new tools and commons. The more of it, the less on the table this year."),
-            lv("Working hours", 0.7, 1.1, 0.95, 1.0, "How long the councils work. Fewer hours means more free time and less output."),
-            lv("Equality", 0.0, 1.0, 0.6, -1.0, "How evenly the product is shared. Low equality pays the cadre more, and the cadre grows apart."),
+            lv("Plan investment", 0.0, 0.35, 0.14, 1.0, "Share of what is made that goes into new tools and shared buildings. Raise it and later years make more, but people have less to live on this year."),
+            lv("Working hours", 0.7, 1.1, 0.95, 1.0, "How long people work. Raise it and more is made. Lower it and people have more free time, which also counts toward your goal number."),
+            lv("Equality", 0.0, 1.0, 0.6, -1.0, "How evenly what is made is shared. Lower it and officials are paid more, and in time they become a group with privileges."),
         ],
-        Mode::Collapsed => vec![lv("Take", 0.05, 0.5, 0.2, 1.0, "What the warband takes from the scavengers.")],
+        Mode::Collapsed => vec![lv("Take", 0.05, 0.5, 0.2, 1.0, "Share the warband takes from the people who scavenge. Raise it and the hoard grows faster, but more people go short.")],
     }
 }
 
