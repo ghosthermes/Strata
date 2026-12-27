@@ -37,9 +37,10 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     await p.click('#begin'); await p.waitForTimeout(400);
     const fr = await box('#frame'), map0 = await box('#map');
     // (item 554) the risk block leads with gauges and badges; its prose is folded, and stays as the player left it
+    // (260 letters until the plain words of items 958 and 959, which are longer: three causes and a crisis just past now come to 330)
     await p.evaluate(() => strataPanel.open('realm', 'overview')); await p.waitForTimeout(250);
     const risk = await p.evaluate(() => { const r = document.querySelector('#pane-realm .risk'); if (!r) return null; const d = r.querySelector('details.rread'); return { fig: !!r.querySelector('.riskhead > .fig'), badges: r.querySelectorAll('.rbadge').length, open: d && d.open, words: d ? d.querySelector('div').textContent.length : 0, shown: [...r.children].filter(x => x.tagName !== 'DETAILS').map(x => x.textContent).join(' ').length }; });
-    check(w + ': the risk block leads with a figure and badges, its prose folded', !!risk && risk.fig && risk.badges >= 1 && risk.open === false && risk.words > 60 && risk.shown < 260, risk);
+    check(w + ': the risk block leads with a figure and badges, its prose folded', !!risk && risk.fig && risk.badges >= 1 && risk.open === false && risk.words > 60 && risk.shown < 340, risk);
     if (risk) { await p.click('#pane-realm details.rread > summary'); await p.waitForTimeout(200); await p.evaluate(() => window.__strata.month()); await p.waitForTimeout(300);
       check(w + ': unfolded, it stays unfolded when the month turns', await p.evaluate(() => { const d = document.querySelector('#pane-realm details.rread'); return !!d && d.open; }), null); }
 
