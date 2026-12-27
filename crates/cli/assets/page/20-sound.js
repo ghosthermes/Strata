@@ -421,7 +421,7 @@
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     const ck = (id, on, t) => '<label class="muted"><input type="checkbox" id="' + id + '" ' + (on ? "checked" : "") + "> " + t + "</label>";
     const sl = (id, v, t, max) => '<label class="muted">' + t + ' <input type="range" id="' + id + '" min="0" max="' + (max || 100) + '" value="' + Math.round(v * 100) + '"></label>';
-    c.innerHTML = '<div><h2>Sound</h2><div class="muted">' + rich("Every sound is made as it plays. Its key follows your realm: a better year raises it, a worse one lowers it, and want turns it minor. Each order has its own voice and its own tune. The theme at the title menu takes after the years played on this device. Nothing is told by sound alone. Kept on this device.") + "</div>" +
+    c.innerHTML = '<div><h2>Sound</h2>' +
       '<div class="row">' + ck("snd-on", sndSet.on, "sound") + sl("snd-vol", sndSet.vol, "volume") + "</div>" +
       '<div class="row">' + sl("snd-mus", sndSet.mus, "all music") + "</div>" +
       // each element on its own, with its own level (item 454)

@@ -1707,3 +1707,26 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
 .curow { padding: 0.2em 0 0.4em 1.4em; }
 .curow .steps button { font-family: var(--font-data); font-size: 0.8em; }
 .wmrow .gi2 { color: var(--yellow-t); min-width: 2.2em; white-space: nowrap; text-shadow: 1px 1px 0 #000; }
+
+/* ---------- the experience sprint (items 1111 to 1116, 27 Dec 2026) ---------- */
+/* the least size a word is set in: a fixed share of the page's own letter, so it grows with Interface
+   size. Small marks were set in shares of shares and came out at 9 px in itch.io's frame (item 1116). */
+@property --least { syntax: "<length>"; inherits: true; initial-value: 11px; }
+.frame { --least: 0.71em; }
+.fore, .fore i, .fore .linkish, .chmarks i, .goods .chmarks i, .ytile .chmarks i, .goods th, .goods td .muted, .goods th .tt, .book tr.tot td, .book td.muted, .goods td.hc button, table.goods.ctl td.hc button,
+.srow small .fig, .srow small .muted, .creedq .muted, .gaprow .muted, .gapby .badge, .stratum .chip, .sides .chip, .sides .qm, .sides i, .lawqh .lawn, .lawqh span, .lawqh b .tt, .lawrow .rbadge, .qm, .rfeeds > small, .pins .fig, .meter .linkish.go,
+.strow:has(> .lean):has(> .lineset) > b small, .strow small, .lineset button, .lineset button[data-line] small, .badges.does .badge, .badges.does .muted { font-size: max(var(--least), 0.72em); }
+/* the congress's steps: letters that can be told apart, and room for a finger (24 px by 24) */
+.lineset.amend button { font-family: var(--font-data); min-width: 25px; min-height: 25px; padding: 0 0.2em; }
+.card .row label input[type=checkbox], .card label input[type=checkbox] { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+.card .row > label { min-height: 24px; display: inline-flex; align-items: center; gap: 0.4em; }
+/* the settings' rows: names in one column, settings in the next */
+#vw-comfort { display: grid; gap: 0.55em; } #vw-comfort > .row, #vw-comfort ~ .row { margin: 0; }
+.card .row:not(.vslide) > .muted:first-child:not(label), .card .row > .vlab { flex: none; width: 9em; }
+#vw-proj { padding-left: 9.5em; } #vw-proj > .muted:first-child { margin-left: -9.5em; }
+/* the pause menu: one way back, large; the rest in rows by what they are for */
+.decs.menu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55em; } .decs.menu > button { justify-content: center; text-align: center; font-size: 1.1em; padding: 0.55em; }
+.decs.menu .mrow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.55em; } .decs.menu .mrow > button { text-align: center; justify-content: center; }
+.decs.menu .mrow.quiet > button { background: none; border-color: transparent; box-shadow: none; color: var(--dim); }
+/* a choice with a day on it, not yet made, is the first thing the eye should find (item 1115) */
+.agenda button.due { color: var(--fg); background: linear-gradient(90deg, var(--yellow) 0 3px, color-mix(in srgb, var(--yellow) 24%, transparent) 3px, color-mix(in srgb, var(--yellow) 8%, transparent)); padding-left: 0.7em; } .agenda button.due .ins { color: var(--fg); }

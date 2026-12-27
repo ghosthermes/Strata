@@ -135,7 +135,7 @@
   // lay the beds for this screen: the Updates from the top down, basement under them
   function rockLay() {
     const el = ROCK.el, cw = el.clientWidth, ch = el.clientHeight; if (!cw || !ch) return false;
-    const v = PACKS[theme][1], P = Math.max(3, Math.ceil(Math.sqrt(cw * ch / 190000))), W = Math.ceil(cw / P), H = Math.ceil(ch / P), M = ROCK.M, amp = 4;
+    const v = packOf(theme), P = Math.max(3, Math.ceil(Math.sqrt(cw * ch / 190000))), W = Math.ceil(cw / P), H = Math.ceil(ch / P), M = ROCK.M, amp = 4;
     const ups = rockUpdates().reverse(), n = ups.length, hU = n ? Math.max(40, Math.min(Math.round(H * 0.27), Math.floor(H * 0.82 / n))) : 0, beds = [];
     let y = 0;
     ups.forEach((u, i) => { if (y < H) beds.push({ name: u.name, u, sprite: u.sprite, tone: ROCK_TONES[(n - 1 - i) % ROCK_TONES.length], tex: (n - 1 - i) % 3, y0: y, y1: y + hU, cur: i === 0 }); y += hU; });

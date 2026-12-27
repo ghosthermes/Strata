@@ -37,6 +37,17 @@ const TEXT = /*TEXT*/null;
   // mix the sheet gave it, growth their green, a loss their red), and their class ramp stays
   // mixed in the sheet. In a press pack a loss is the hunger ink, not the councils' red.
   for (const n in PACKS) { const v = PACKS[n][1]; if (!v.hunger) { v.hunger = mixh(v.yellow, v.orange, 0.38); v.growth = v.green; v.loss = v.red; } else v.loss = v.hunger; }
+  // ---------- map colours for every eye (item 1113) ----------
+  // Measured over the ten packs with Machado's matrices: to an eye that does not part red from green
+  // capital's blue and the Directorate's purple are one colour in most of them (0.9 to 6 apart in
+  // Oklab, where 2 can just be told side by side). Thesis: Signal is the pack for that. Counter: a
+  // player should not have to give up the look to read the map, and Signal's own pair is 9.6 apart.
+  // Synthesis: a setting that lays these five order inks into whichever pack is on. They were
+  // searched for, not picked: every pair stands at least 16 apart to all four kinds of sight, since
+  // they part by lightness as well as by hue. tools/page/comfort.js holds them to it.
+  const SAFE_INK = { yellow: "#efd07b", blue: "#71add5", red: "#ea6c3e", purple: "#ac23c4", gray: "#585552" };
+  let safeOn = false; try { safeOn = JSON.parse(localStorage.getItem("strata-view") || "{}").cb === 1; } catch (e) {}
+  const packOf = n => safeOn ? Object.assign({}, PACKS[n][1], SAFE_INK) : PACKS[n][1];
   const PACK_OPT = ["class-0", "class-1", "class-2", "class-3"];
   // Each pack's material (item 385, Raven: "keeping theme variance in mind!"): the strength of its
   // grain and the size of its texel (the mimeograph's paper is coarser), how much light falls on
@@ -63,7 +74,7 @@ const TEXT = /*TEXT*/null;
   // carry meaning: tributary crossed hatch, capital's ruled grid, the communes' banner stripe, the
   // Directorate's ruled lines, the wastes' scattered rubble); the grain is the pack's own material.
   function paintTextures() {
-    const m = MAT[theme] || MAT.Gruvbox, v = PACKS[theme][1], dpr = window.devicePixelRatio || 1, t = Math.max(1, Math.round(dpr)), css = t / dpr;
+    const m = MAT[theme] || MAT.Gruvbox, v = packOf(theme), dpr = window.devicePixelRatio || 1, t = Math.max(1, Math.round(dpr)), css = t / dpr;
     const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
     const tile = (w, h, at, sc = 1) => {
       const k = t * sc, c = document.createElement("canvas"); c.width = w * k; c.height = h * k;
@@ -113,14 +124,14 @@ const TEXT = /*TEXT*/null;
   // two were then one colour. So a gain's words stand a clear step lighter than a loss's.
   const READS_GOOD = 6.8;
   const wordInk = (c, reads = READS) => {
-    const v = PACKS[theme][1], seat = mixh(mixh(v.panel, v.line2, 0.3), v.fg, (MAT[theme] || MAT.Gruvbox).lift / 250); let h = hexOf(c);
+    const v = packOf(theme), seat = mixh(mixh(v.panel, v.line2, 0.3), v.fg, (MAT[theme] || MAT.Gruvbox).lift / 250); let h = hexOf(c);
     const c0 = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); let l = (Math.max(...c0) + Math.min(...c0)) / 2;
     const h0 = h; while (contrast(h, seat) < reads && l < 0.98) h = lighter(h0, l += 0.01);
     return h;
   };
   let theme = "Pigment";
   const applyTheme = name => {
-    if (!PACKS[name]) return; theme = name; cKept.clear(); const v = PACKS[name][1], m = MAT[name] || MAT.Gruvbox, st = document.documentElement.style;
+    if (!PACKS[name]) return; theme = name; cKept.clear(); safeOn = typeof VIEW === "undefined" || !VIEW ? safeOn : VIEW.cb === 1; const v = packOf(name), m = MAT[name] || MAT.Gruvbox, st = document.documentElement.style;
     for (const k of PACK_OPT) st.removeProperty("--" + k);
     for (const k in v) st.setProperty("--" + k, v[k]);
     // (item 995) the words' twins; the quiet inks are only for words, so they are lifted in place

@@ -230,10 +230,8 @@
     mtViewCard();
     const back = $("vw-back"); if (!back) return;
     const row = document.createElement("div"); row.className = "row"; row.id = "vw-meter";
-    row.innerHTML = '<span class="muted">Frame meter</span>' + [[0, "Off"], [1, "On"]].map(([v, t]) => '<button data-meter="' + v + '" aria-pressed="' + (!!VIEW.meter === !!v) + '">' + t + "</button>").join("");
-    const note = document.createElement("div"); note.className = "muted small";
-    note.textContent = "Times each frame on this machine and shows the last second at the map's lower left. Its report can be copied. Nothing is sent.";
-    back.parentNode.before(row, note);
+    row.innerHTML = '<span class="muted" title="Frames a second, at the map\'s lower left. Its report can be copied. Nothing is sent.">Frame meter</span>' + [[0, "Off"], [1, "On"]].map(([v, t]) => '<button data-meter="' + v + '" aria-pressed="' + (!!VIEW.meter === !!v) + '">' + t + "</button>").join("");
+    back.parentNode.before(row);
     row.querySelectorAll("[data-meter]").forEach(b => b.onclick = () => { VIEW.meter = +b.dataset.meter; viewApply(); mtSet(VIEW.meter); viewCard(); });
   };
   if (VIEW.meter) mtSet(true);

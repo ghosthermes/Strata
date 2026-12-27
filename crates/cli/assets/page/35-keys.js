@@ -34,6 +34,9 @@
     document.addEventListener("focusin", e => { if (!KEYS.on || e.target === card || e.target.id === "side") return; const t = e.target, sig = sigOf(t); KEYS.last = t; KEYS.sig = [t.tagName, sig, [...$("frame").querySelectorAll(t.tagName)].filter(x => sigOf(x) === sig && x.offsetWidth).indexOf(t)]; });
     // (put down on purpose, as Space does: then it stays down)
     document.addEventListener("focusout", () => queueMicrotask(() => { if (KEYS.last && KEYS.last.isConnected && document.activeElement === document.body) KEYS.last = null; }));
+    // (item 1114) a window says its own title when it opens; a card's heading may change while it is open
+    const named = () => { const h = card.querySelector("h2, h3"); if (h && h.textContent.trim()) card.setAttribute("aria-label", h.textContent.trim()); else card.removeAttribute("aria-label"); };
+    new MutationObserver(named).observe(card, { childList: true }); named();
     const floor = () => {
       const c = card.classList, modal = !card.hidden && !c.contains("float") && (!c.contains("start") || c.contains("title"));
       if (modal === KEYS.modal) return;

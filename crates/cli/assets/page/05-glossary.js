@@ -262,6 +262,9 @@
     if (at && fr0.contains(at)) at.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", clientX: e.clientX, clientY: e.clientY }));
   }, { passive: true });
   new MutationObserver(() => { if (!$("card").hidden) return; shutXY = ptrXY; if (tips.some(d => d && d._trigger && !d._trigger.getClientRects().length)) closeFrom(0); }).observe($("card"), { attributes: true, attributeFilter: ["hidden"] });
+  // (item 1117: the same when a card is drawn again under a still pointer. A press on a start put
+  // that start's odds under it, and their tip opened, locked and covered Begin.)
+  new MutationObserver(() => { if (!$("card").hidden) shutXY = ptrXY; }).observe($("card"), { childList: true });
   fr0.addEventListener("pointerover", e => {
     if (e.pointerType !== "mouse" || Date.now() - lastTouch < 700) return;
     if (shutXY) { if (Math.hypot(shutXY[0] - e.clientX, shutXY[1] - e.clientY) < 3) return; shutXY = null; }

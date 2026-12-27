@@ -20,8 +20,7 @@
   const resPct = k => Math.round(100 / k) + "%";
   const resSaid = v => RES_STOPS[v] ? resPct(RES_STOPS[v]) : "By itself, " + resPct(sharpK());
   // the slider's row on the View card, under the interface's size
-  const resRow = () => '<div class="row vslide"><span class="muted">' + esc("Map resolution") + '</span><input type="range" id="vw-res" min="0" max="' + RES_AUTO + '" step="1" value="' + VIEW.res + '" aria-label="' + esc("Map resolution") + '" aria-valuetext="' + esc(resSaid(VIEW.res)) + '"><output for="vw-res">' + esc(resSaid(VIEW.res)) + '</output><button id="vw-res0"' + (VIEW.res === RES_AUTO ? " hidden" : "") + ">Reset</button></div>" +
-    '<div class="muted small">' + esc("Lower draws the map in larger, harder dots and runs faster. Names and panels stay sharp. By itself goes to 50% after eight slow seconds.") + "</div>";
+  const resRow = () => '<div class="row vslide"><span class="muted" title="Lower runs faster.">' + esc("Map resolution") + '</span><input type="range" id="vw-res" min="0" max="' + RES_AUTO + '" step="1" value="' + VIEW.res + '" aria-label="' + esc("Map resolution") + '" aria-valuetext="' + esc(resSaid(VIEW.res)) + '"><output for="vw-res">' + esc(resSaid(VIEW.res)) + '</output><button id="vw-res0"' + (VIEW.res === RES_AUTO ? " hidden" : "") + ">Reset</button></div>";
   function resWire() {
     const i = $("vw-res"), b = $("vw-res0"), set = v => {
       VIEW.res = v; viewApply(); i.value = v; i.setAttribute("aria-valuetext", resSaid(v)); i.nextElementSibling.textContent = resSaid(v); b.hidden = v === RES_AUTO; sharpNow();
