@@ -13,7 +13,7 @@
     propose_repeal: i => { const l = lawOf(i); return "<b>On the table:</b> repeal of the " + esc(l[1]) + ". " + lawPace(-l[6]); },
     push_bill: () => "<b>Pushed.</b> For a year your support moves the law " + (F.seat.bill && F.seat.bill.push > 0 ? Math.round(F.seat.bill.push * 100) + " points a year faster" : "faster") + ".",
     withdraw_bill: () => "<b>Withdrawn.</b> What you spent on it is not paid back.",
-    cancel_site: k => { const x = F.build.sites[k]; return siteOf(k) + " struck off. " + (x && x[2] > 0 ? "What was already built is lost." : "Nothing had been paid for it."); },
+    cancel_site: k => { const x = F.build.sites[k]; return siteOf(k) + " cancelled. " + (x && x[2] > 0 ? "What was already built is lost." : "Nothing had been paid for it."); },
     hurry_site: k => siteOf(k) + " is now built first.",
     call_ally: (w, q) => "The <b>" + esc(F.pn[q]) + "</b> joined the war on your side.",
     sponsor_cause: id => { const c = ((F.seat && F.seat.abroad) || []).find(x => x[0] === id); return "<b>Paid.</b> " + (c ? esc(c[3]) + " is" : "They are") + " stronger and better organised. If their rulers trace the money to you, they pay for a movement in your realm."; },

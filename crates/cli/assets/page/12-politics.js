@@ -224,7 +224,7 @@
       if (w) { beat(w.key, txt, {}); lookBack(w.key, w.reg, (what === 1 ? "your offer was read out to " : "your soldiers gave way before ") + nm); }
       toast("<b>It failed</b>" + chance + "<b>.</b> " + esc(what === 1
         ? lead + " refused the pension. The stronger the movement, and the more clearly its people see who rules them, the harder it is to buy a leader. Nothing was spent. You can offer again in two years."
-        : "The soldiers gave way: the movement in " + (w ? world.regions[w.reg].name : "that region") + " is too strong and too well organised for the force you keep there." + (pre && pre[5] < 2 ? " It is now " + ["a strike", "a rising"][pre[5]] + "." : "") + (arms ? " More " + arms[0] + " improves the chance." : "")), "warn");
+        : "The soldiers gave way" + (w ? " in " + world.regions[w.reg].name : "") + ". The stronger and better organised a movement is, and the fewer armed men you keep there, the more often that happens." + (pre && pre[5] < 2 ? " It is now " + ["a strike", "a rising"][pre[5]] + "." : "") + (arms ? " More " + arms[0] + " improves the chance." : "")), "warn");
       pull(); render(); return true;
     }
     const still = pre && pre[9] ? rich(" The cause remains: " + pre[9] + ". It can grow again.") : "";
@@ -311,6 +311,9 @@
   // One answer to every chapter of a movement: pensions (1) or soldiers (2). Each chapter throws for itself.
   function answerMove(kind, what) {
     const s = F.seat, cs = (s.causes || []).filter(c => c[1] === kind);
+    // (item 1160: one branch alone is answered as a lone cause is, with its chance and its reason)
+    const asked = what === 1 ? cs.filter(c => c[4] && c[13] !== 1 && c[20] >= 0) : cs;
+    if (asked.length === 1) return answerCause(asked[0][0], what);
     let ok = 0, bad = 0;
     for (const c of cs) {
       const r = X.answer_cause(c[0], what); if (!r) continue;
@@ -320,7 +323,7 @@
     }
     if (!ok && !bad) { toast("Nothing was done: the treasury is short, or no leader there can be asked.", "warn"); return false; }
     const nm = MOVE_NAME[kind] || "the movement";
-    toast("<b>" + esc(nm) + ":</b> " + esc(what === 1 ? [ok && ok + (ok === 1 ? " leader" : " leaders") + " took the pension.", bad && bad + " refused, and nothing was spent there."].filter(Boolean).join(" ") : [ok && ok + (ok === 1 ? " branch" : " branches") + " broken up.", bad && bad + " beat back your soldiers and grew stronger. The better a branch is organised and the fewer armed men you keep, the more often that happens."].filter(Boolean).join(" ")), bad > ok ? "warn" : "ok");
+    toast("<b>" + esc(nm) + ":</b> " + esc(what === 1 ? [ok && ok + (ok === 1 ? " leader" : " leaders") + " took the pension.", bad && bad + " refused, and nothing was spent there. The stronger a branch, and the more clearly its people see who rules them, the harder it is to buy its leader."].filter(Boolean).join(" ") : [ok && ok + (ok === 1 ? " branch" : " branches") + " broken up.", bad && bad + " beat back your soldiers and grew stronger. The better a branch is organised and the fewer armed men you keep, the more often that happens."].filter(Boolean).join(" ")), bad > ok ? "warn" : "ok");
     pull(); render(); return true;
   }
   function causesHTML(s) {
