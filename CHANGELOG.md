@@ -5,7 +5,19 @@ Version numbers: the middle number rises with each push of new features, the las
 
 ## 0.206.0
 
-A page patch on 0.205.0: no rule, world or save changes.
+A page and wording patch on 0.205.0: no rule, world or save changes.
+
+### Games run on past year 400 (item 1120)
+
+From year 400 the clock stopped itself several times a month, with no card to say why. It now keeps running until you stop it or a question comes up, as in any other year. Games already past year 400 run again when you load them.
+
+### Fewer words on the Movements page and in the crisis box (item 1104)
+
+- A line stays only if it says something the label, the figures or the rules in play do not. The Movements page has about half the words it had.
+- Answers to a movement list their effects as figures: strength −30, unrest +4, a rung down.
+- What a petition, strike or rising does is on the hover of that word. How causes across the border work is behind the "?".
+- The crisis box names each cause in a few words. The full account is still under "Explain this".
+- Words only: no rule, world or save changes.
 
 ### Buildings above the fold, and no rows of dots (items 1143 to 1145)
 
