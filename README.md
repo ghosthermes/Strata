@@ -82,6 +82,7 @@ The older commands still work and are useful for reading a world without playing
     `causes.rs`, `war.rs`, `goods.rs`: one file per system.
   - `data/*.txt`: laws, decisions, dilemmas and staged events as data.
   - `det.rs`: the engine's own `exp`, `ln` and `pow`, so the browser and native builds agree.
+  - `libm.rs`: a frozen copy of the browser's `log`, `exp` and `pow`, for the older lines that need them.
 - `crates/web`: the engine as a WebAssembly module with a plain C interface.
 - `crates/cli`: the command line, and the page: a shell (`assets/game.html`) and its parts
   (`assets/page/`: `style.css` and seventeen scripts, joined in order into the one page), and

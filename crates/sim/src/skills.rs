@@ -22,6 +22,7 @@
 //! Weaving mill and the Mine stopped biting (rule 295). `STRATA_SKILLS=off` is the engine as
 //! before, bit for bit.
 use crate::history::Sim;
+use crate::libm::log;
 use crate::society::ClassKind;
 
 /// How much the gap can raise what investment buys, at full reach.
@@ -96,7 +97,7 @@ impl Sim {
         // the engineers bring the best partner's plant and double what the region takes in
         let hired = r.engineers > 0.0;
         let front = if hired { best } else { mean };
-        let gap = if front > r.tools && r.tools > 0.0 { (front / r.tools).ln().min(1.0) } else { 0.0 };
+        let gap = if front > r.tools && r.tools > 0.0 { log(front / r.tools).min(1.0) } else { 0.0 };
         let reach = (REACH0 + (1.0 - REACH0) * (r.level(crate::works::SCHOOL) as f64 / 3.0).min(1.0)) * if hired { 2.0 } else { 1.0 };
         1.0 + LEAK * gap * reach
     }
@@ -128,7 +129,7 @@ impl Sim {
             }
             let (from, to) = (&self.regions[m.from], &self.regions[m.to]);
             if from.tools > to.tools && to.tools > 0.0 {
-                let gap = (from.tools / to.tools).ln().min(1.0);
+                let gap = log(from.tools / to.tools).min(1.0);
                 rise[m.to] += CARRY * m.n / to.pop.max(1.0) * gap;
             }
         }

@@ -3576,7 +3576,10 @@ record of what they did.
 ## How it is kept honest
 
 - **Determinism.** The simulation uses its own `exp`, `ln` and `pow` (`det.rs`) and its own
-  random numbers (`rng.rs`). `tools/same-engine.sh` checks that the browser build and the native
+  random numbers (`rng.rs`). Six older lines use a frozen copy of the browser's `log`, `exp` and
+  `pow` (`libm.rs`), so that old saves keep their history; new code uses `det.rs`, and the test
+  `own_maths` fails if the simulation calls the machine's functions.
+  `tools/same-engine.sh` checks that the browser build and the native
   build reach the same checksums.
 - **Does it bite** (`bite.rs`, `tests/bite.rs`). Every choice the player can make is run in
   paired worlds that differ only in that choice. Each must change some measured outcome by at

@@ -168,7 +168,7 @@ All of these must pass. A failing gate blocks the push.
 
 ```
 cargo test --release --workspace          # includes the "does it bite" check
-sh tools/same-engine.sh                   # native and wasm agree on 48 checksums
+sh tools/same-engine.sh                   # native and wasm agree year by year, four worlds, 40 years each
 cargo run --release --example table       # the unplayed world on world::PINNED, compared with the pinned copy
 cargo run -q --release --example bite     # every option changes some outcome by 10% or more
 AIMS=1 cargo run --release --example playtest all 48

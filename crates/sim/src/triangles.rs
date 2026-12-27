@@ -13,6 +13,7 @@
 
 use crate::det::Det;
 use crate::history::Region;
+use crate::libm;
 use crate::society::{ClassKind, InstKind, Mode};
 
 pub const LAYERS: [&str; 5] = ["metabolism", "forces and relations", "surplus", "class power", "consciousness"];
@@ -348,7 +349,7 @@ const R_HIGH: f64 = 0.12;
 /// The capital-output ratio rises with plant per head: the organic composition of capital
 /// (Capital III part 3), slowed by the cheapening of machines (ch. 14). 3 at four tools a head.
 pub fn capital_output(tools: f64) -> f64 {
-    3.0 * (tools / 4.0).max(1.0).powf(0.15)
+    3.0 * libm::pow((tools / 4.0).max(1.0), 0.15)
 }
 /// The capital-output ratio as the owners' books carry it: the plant at what it is worth after
 /// the last crisis wrote it down (`Region::book`).
@@ -410,7 +411,7 @@ pub fn profit_easy(nu: f64) -> f64 {
 }
 /// Keen's rule solved for the same floor: kappa = nu * delta at nu = 3.
 fn keen_floor() -> f64 {
-    ((3.0 * DELTA + 0.0065).ln() + 5.0) / 20.0
+    (libm::log(3.0 * DELTA + 0.0065) + 5.0) / 20.0
 }
 /// Years an antagonistic triangle must stand at its limit before the order breaks: one bad
 /// year is not a crisis of reproduction (the same rule as the toy, tools/triangle-toy).
@@ -512,7 +513,7 @@ impl Triangles {
             0.0
         };
         t.credit_years = if t.credit >= 1.0 { before.credit_years + 1 } else { 0 };
-        t.land_famines = before.land_famines * (-1.0f64 / 12.0).exp() + if of_land { 1.0 } else { 0.0 };
+        t.land_famines = before.land_famines * libm::exp(-1.0 / 12.0) + if of_land { 1.0 } else { 0.0 };
         t.tension[0] = clamp(((1.0 - r.fert) / 0.5).max(t.land_famines / 4.0));
         t.ruled_lead[0] = r.fert >= load.min(1.0);
 
@@ -610,8 +611,8 @@ impl Triangles {
         if r.mode == Mode::Capitalist && marx_accumulation() && before.v_was > 0.0 {
             let years = HOLD_YEARS as f64;
             let v_ahead = (r.v + (r.v - before.v_was) * years / 2.0).clamp(0.45, 0.99);
-            let push = (PHILLIPS_A / (1.0 - v_ahead).max(0.01).powi(2) - PHILLIPS_B - ALPHA).max(-0.1);
-            let w_ahead = (r.w * (1.0 + push).powf(years)).min(0.97);
+            let push = (PHILLIPS_A / (1.0 - v_ahead).max(0.01).dpowi(2) - PHILLIPS_B - ALPHA).max(-0.1);
+            let w_ahead = (r.w * libm::pow(1.0 + push, years)).min(0.97);
             let pi_ahead = r.profit_share - (w_ahead - r.w);
             let nu = capital_output_of(r);
             let squeeze = (profit_easy(nu) - pi_ahead) / (profit_easy(nu) - profit_floor(nu));
