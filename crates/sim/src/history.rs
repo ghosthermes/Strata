@@ -2359,14 +2359,14 @@ impl Sim {
         for k in dissolved {
             let (name, kind) = (self.regions[i].insts[k].name.clone(), self.regions[i].insts[k].kind);
             let why = match kind {
-                InstKind::Union if mode == Mode::Directorate => "outlawed by the Directorate".to_string(),
-                InstKind::Union => "broken by repression".to_string(),
-                InstKind::Sect => "abandoned: its followers drifted away as hunger eased".to_string(),
-                InstKind::RationLaw => "repealed once the famines passed".to_string(),
-                InstKind::Militia => "disbanded in the quiet years".to_string(),
+                InstKind::Union if mode == Mode::Directorate => "was outlawed by the Directorate".to_string(),
+                InstKind::Union => "was broken by repression".to_string(),
+                InstKind::Sect => "was abandoned as hunger eased".to_string(),
+                InstKind::RationLaw => "was repealed once the famines passed".to_string(),
+                InstKind::Militia => "was disbanded in the quiet years".to_string(),
                 _ => "faded away".to_string(),
             };
-            let text = format!("Year {}: The {} in {} was {}.", year, name, self.regions[i].name, why);
+            let text = format!("Year {}: The {} in {} {}.", year, name, self.regions[i].name, why);
             self.event(year, Some(i), EventKind::InstitutionDissolved, text, vec![]);
         }
 
