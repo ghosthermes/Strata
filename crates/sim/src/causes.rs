@@ -427,6 +427,8 @@ impl Sim {
         let r = &self.regions[i];
         if matches!(kind, Kind::Bread) && r.why_hunger[0] > r.why_hunger[1].max(2.0 * r.market.shortage[GRAIN]) {
             "hunger beside full grain stalls, where too many earn less than a living costs"
+        } else if kind == Kind::Protection && self.drained(i) >= kind.line() {
+            "years of work sent abroad for less work back"
         } else {
             kind.grievance_words()
         }
@@ -460,7 +462,8 @@ impl Sim {
                     0.0
                 } else {
                     let share = |g: usize| (m.imports[g].max(0.0) / m.demand[g].max(1e-6)).min(1.0);
-                    2.0 * share(GRAIN).max(share(CLOTH)).max(share(TOOLS))
+                    // (or work sent abroad for less work back, year on year: item 718)
+                    (2.0 * share(GRAIN).max(share(CLOTH)).max(share(TOOLS))).max(self.drained(i))
                 }
             }
             Kind::Peace => match self.war_years(r.polity, year) {

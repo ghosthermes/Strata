@@ -283,6 +283,24 @@ accord_rulers = 0.1
 accord_anger = 0.3
 accord_cheer = 0.2
 
+# ---- Dependence (dependence.rs, item 718) ----
+# 1, realms that lean on one supplier can be pressed by it; 0, nobody reads the table, as before
+leans = 1
+# How ready a ruler is to declare war on the realm its own leans on, against any other
+lean_war = 0.5
+# The odds that a pressed realm gives way: this, and this much more for each whole share of the
+# good it takes from the one pressing it (a quarter reads 50 in 100, three quarters 90)
+press_base = 0.3
+press_lean = 0.8
+# The chance each year that a ruler nobody plays presses the realm that leans on it hardest
+press_rulers = 0.1
+# How sharp the grievance gets where work has gone abroad for less work back for ten years, and
+# the share of a region's hands working for what is sold abroad at which it is felt in full
+drain_cause = 0.8
+drain_reach = 0.1
+# How far those who live on a trade that has paid for ten years lean against closing the border
+open_door = 0.4
+
 # ---- The Forge (plant.rs, item 716) ----
 # What a hand housed in a Forge turns out over the usual gain of a building, and a smith at home
 # under it (0 before; fine goods and data have 0.3, the shaft 0.45: `FINE`, `DEEP` in plant.rs)

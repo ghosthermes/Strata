@@ -108,7 +108,8 @@ impl Sim {
         }
         // (item 715: a duty makes friends of whoever owns what it shelters, and the stalls pay)
         if let Some(t) = laws()[l].trade.filter(|_| !s.is_nan()) {
-            let side = self.customs_side(p, mode, kind);
+            // (item 718: and whoever lives on a trade that has paid for years keeps the door open)
+            let side = self.customs_side(p, mode, kind) - self.open_side(p, mode, kind);
             if side != 0.0 {
                 s = (s + if t == 0 { -side } else { side }).clamp(-1.0, 1.0);
             }

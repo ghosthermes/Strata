@@ -107,6 +107,10 @@ pub enum Opt {
     Accord,
     /// An open door taken at a peace instead of reparations (item 716).
     Door,
+    /// A realm that leans on this one pressed (item 718): to open its trade, or to end the war it is fighting.
+    Press(bool),
+    /// The works that make at home the good the realm leans hardest on another for (item 718).
+    Cure,
 }
 
 #[derive(Clone, Debug)]
@@ -240,7 +244,7 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
                 }
             }
         }
-        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake | Opt::Congress(_) | Opt::Drive(_) | Opt::War(..) | Opt::Customs(_) | Opt::Accord | Opt::Door => {}
+        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake | Opt::Congress(_) | Opt::Drive(_) | Opt::War(..) | Opt::Customs(_) | Opt::Accord | Opt::Door | Opt::Press(_) | Opt::Cure => {}
     }
     uses
 }
@@ -420,6 +424,11 @@ fn measure_world(base: &Sim, home: usize, start: i32, mode: Mode, mine: &[&(Stri
                         let raised = pending.as_ref().filter(|p| p.dilemma == *d).map(|p| p.region);
                         let seeded = if raised.is_none() && due && pending.is_none() { sim.seat.as_ref().map(|s| s.region) } else { None };
                         let Some(at) = raised.or(seeded) else { continue };
+                        // (a supplier's demand needs a supplier: put by the one the realm takes most from)
+                        let press = dilemmas()[*d].id == "pressed";
+                        if press && seeded.is_some() && !sim.clone().test_demand() {
+                            continue;
+                        }
                         let last = dilemmas()[*d].options.len() - 1;
                         // where it cannot be afforded the copies are given the money: the question is what the answer does
                         let grant = dilemmas()[*d].options[*k].cost.max(0.0);
@@ -427,6 +436,10 @@ fn measure_world(base: &Sim, home: usize, start: i32, mode: Mode, mine: &[&(Stri
                             if let Some(seat) = s.seat.as_mut() {
                                 seat.treasury += grant;
                                 if seeded.is_some() {
+                                    if press {
+                                        s.test_demand();
+                                    }
+                                    let Some(seat) = s.seat.as_mut() else { return };
                                     seat.pending = Some(crate::dilemmas::Pending { dilemma: *d, region: at, year: y, answer: None, voice: None });
                                 }
                             }
@@ -649,6 +662,26 @@ fn measure_world(base: &Sim, home: usize, start: i32, mode: Mode, mine: &[&(Stri
                         let with = window(&sim, y, HELD, &realm, &|s: &mut Sim| { s.player_accord(q, g, y); }, None);
                         add(n, (with.0, 1), quiet.as_ref().unwrap(), 0);
                     }
+                    // (tried every other year: few years have somebody to press. A trade pressed for is
+                    // measured at home; a war ended, in the realm that was fighting it)
+                    Opt::Press(war) if (y - start) % 2 == 1 && !realm.is_empty() => {
+                        let p = sim.regions[realm[0]].polity;
+                        let asks: &[usize] = if *war { &[2] } else { &[1, 0] };
+                        let first = sim.ties.leans.iter().filter(|l| l.on == p && sim.press_free(p, l.p, y)).find_map(|l| asks.iter().copied().find(|&k| sim.press_goods(p, l.p, crate::dependence::ASKS[k]) != 0).map(|k| (l.p, k)));
+                        let Some((q, k)) = first else { continue };
+                        let at: Vec<usize> = if *war { (0..sim.regions.len()).filter(|&i| sim.regions[i].polity == q).collect() } else { realm.clone() };
+                        let with = window(&sim, y, HELD, &at, &|s: &mut Sim| { s.player_press(q, k, y, y * 12); }, None);
+                        let without = window(&sim, y, HELD, &at, &nothing, None).0;
+                        add(n, (with.0, 1), &without, 0);
+                    }
+                    Opt::Cure if due => {
+                        let p = sim.regions[realm[0]].polity;
+                        let Some(l) = sim.ties.leans.iter().find(|l| l.p == p).copied() else { continue };
+                        let Some(site) = realm.iter().copied().filter(|&i| !sim.regions[i].full(l.g)).max_by(|&a, &b| sim.regions[a].level_worth(l.g).partial_cmp(&sim.regions[b].level_worth(l.g)).unwrap()) else { continue };
+                        let q = kept(&mut quiets, Quiet::Site(site), || window(&sim, y, HELD, &[site], &nothing, None).0);
+                        let with = window(&sim, y, HELD, &[site], &nothing, Some(&Opt::Building(l.g)));
+                        add(n, with, &q, 0);
+                    }
                     Opt::Door if due && pending.is_none() => {
                         // (a war the realm has just won, with the neighbour it would sell the most to)
                         let p = sim.regions[realm[0]].polity;
@@ -848,6 +881,16 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
         }
         for mode in [Mode::Tributary, cap] {
             out.push((format!("peace: an open door instead of reparations ({})", mode.name()), mode, Opt::Door));
+        }
+    }
+    if crate::dependence::on() {
+        for mode in [Mode::Tributary, cap, Mode::Communal, Mode::Directorate] {
+            out.push((format!("press: trade, of a realm that leans on this one ({})", mode.name()), mode, Opt::Press(false)));
+        }
+        out.push(("press: the end of a war, of a realm that leans on this one".into(), cap, Opt::Press(true)));
+        // (councils and a Directorate build by plan: their works are tried one by one above)
+        for mode in [Mode::Tributary, cap] {
+            out.push((format!("building: the works for the good it leans on another for ({})", mode.name()), mode, Opt::Cure));
         }
     }
     out.push(("back a cause abroad".into(), cap, Opt::Sponsor));

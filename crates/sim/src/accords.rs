@@ -116,6 +116,12 @@ impl Sim {
         (0..N).filter(|g| goods & (1 << g) != 0).map(|g| sells[g] + if buys[g] > 0.0 { buys[g] * (1.0 - 2.0 * own(g)) } else { 0.0 }).sum()
     }
 
+    /// Would realm `p`'s rulers gain by an agreement with `q` for `goods`?
+    pub(crate) fn accord_gains(&self, p: usize, q: usize, goods: u8) -> bool {
+        let gain = self.door_gain(p, q);
+        self.door_worth(p, &gain[0], &gain[1], goods) > 0.0
+    }
+
     /// The goods an agreement between `p` and `q` would carry if `p` names `g`: `g`, and the good
     /// that would cross the most the other way, so that each side has one to sell.
     pub fn accord_goods(&self, g: usize, gain: &[[f64; N]; 2]) -> u8 {
@@ -128,12 +134,12 @@ impl Sim {
     /// agreement between them yet, and room for one more on both sides.
     pub fn accord_free(&self, p: usize, q: usize) -> bool {
         let count = |p: usize| self.accords.iter().filter(|x| x.a == p || (x.b == p && !x.forced)).count();
-        on() && p != q && self.polities[p].alive && self.polities[q].alive && !self.at_war(p, q) && self.accord_between(p, q).is_none() && count(p) < MOST && count(q) < MOST
+        on() && p != q && self.polities[p].alive && self.polities[q].alive && !self.at_war(p, q) && self.embargoed(p, q).is_none() && self.accord_between(p, q).is_none() && count(p) < MOST && count(q) < MOST
     }
 
     /// Would realm `q`'s rulers sign with `p` for `goods`? Why not, if they would not: 1 they
     /// cannot sign, 2 they are alarmed by `p`, 3 they remember a seizure or a broken word,
-    /// 4 they would not gain. 0 is yes.
+    /// 4 they would not gain (rulers who lean on `p` do not count it: item 718). 0 is yes.
     pub fn accord_answer(&self, q: usize, p: usize, goods: u8, gain: &[[f64; N]; 2], year: i32) -> u8 {
         if !self.accord_free(p, q) {
             1
@@ -141,7 +147,7 @@ impl Sim {
             2
         } else if self.wronged_by(q, p, year) {
             3
-        } else if self.door_worth(q, &gain[1], &gain[0], goods) <= 0.0 {
+        } else if self.lean(q, p).is_none() && self.door_worth(q, &gain[1], &gain[0], goods) <= 0.0 {
             4
         } else {
             0

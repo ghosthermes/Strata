@@ -1702,4 +1702,7 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
 .cuk .wmrow > .rbadge { min-width: 5.5em; text-align: right; }
 .curow { padding: 0.2em 0 0.4em 1.4em; }
 .curow .steps button { font-family: var(--font-data); font-size: 0.8em; }
+.leanask { display: grid; gap: 0.3em; padding: 0.2em 0 0.4em 1.4em; font-family: var(--font-data); font-size: 0.86em; }
+.leanask button small { display: block; }
+.leanask > div { display: flex; flex-wrap: wrap; gap: 0.3em; }
 .wmrow .gi2 { color: var(--yellow-t); min-width: 2.2em; white-space: nowrap; text-shadow: 1px 1px 0 #000; }

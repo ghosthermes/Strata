@@ -618,6 +618,10 @@ impl Sim {
                             ringed = true;
                         }
                     }
+                    // (nor does anything cross where one of the two holds an embargo: item 718)
+                    if foreign && !self.ties.embargoes.is_empty() && self.embargoed(ra.polity, rb.polity).is_some() {
+                        continue;
+                    }
                     // the goods each side's border is open to by agreement, whatever its law says
                     // (item 716); a blockade stops them all the same
                     let (fa, fb) = if foreign && !ringed && !self.accords.is_empty() { (self.opened(ra.polity, rb.polity), self.opened(rb.polity, ra.polity)) } else { (0, 0) };
@@ -712,6 +716,7 @@ impl Sim {
             }
         }
         self.carried = lanes.iter().zip(carried).map(|(l, q)| (l.0, l.1, l.2, q)).collect();
+        self.ties_week();
         // 3. prices, where labour goes next year, and what shortage does to people
         let crafts: Vec<i8> = (0..self.polities.len()).map(|p| self.crafts_law(p)).collect();
         for i in 0..n {

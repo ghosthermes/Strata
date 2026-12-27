@@ -552,6 +552,8 @@ pub struct Sim {
     pub customs: Vec<crate::customs::Customs>,
     /// The trade agreements in force (`accords.rs`, item 716).
     pub accords: Vec<crate::accords::Accord>,
+    /// Who lives on whom, the embargoes, and the balance of hours (`dependence.rs`, item 718).
+    pub ties: crate::dependence::Ties,
     pub carried: Vec<(usize, usize, bool, [f64; crate::goods::N])>,
     /// Who moved between regions in the last year (`migration.rs`, item 418): a record for the
     /// map and the legends, rebuilt every year from the engine's own figures, so not saved.
@@ -845,6 +847,7 @@ impl Sim {
             wx: crate::weather::Week::default(),
             customs: vec![],
             accords: vec![],
+            ties: Default::default(),
             carried: vec![],
             moves: vec![],
             learn: vec![],
@@ -1239,6 +1242,7 @@ impl Sim {
         self.owners_law_year(year);
         self.abroad_year(year);
         self.accords_year(year);
+        self.dependence_year(year);
         self.causes_year(year);
         self.step_orgs(year);
         self.step_scriptlets(year);
@@ -3561,6 +3565,8 @@ impl Sim {
                 }
                 // (and the alarmed are readier to declare on what alarms them: `war::ALARM_ODDS`)
                 let keen = (1.0 + crate::war::alarm_tune(2) * alarm) * if wronged { crate::abroad::SEIZED_KEEN } else { 1.0 };
+                // (and slower to declare on the realm their bread or fuel comes from: item 718)
+                let keen = keen * self.lean_keen(pa, pb);
                 // (and count on the others it alarms to come in beside them: `step_wars`)
                 let beside = if alarm > 0.0 { self.alarmed_beside(self.regions[a].polity, pb, &mil) } else { 0.0 };
                 // (whoever attacks a subject or an overlord meets both: `declare_war`)
