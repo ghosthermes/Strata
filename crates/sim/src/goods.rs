@@ -618,6 +618,10 @@ impl Sim {
                             ringed = true;
                         }
                     }
+                    // (nor does anything cross where one of the two holds an embargo: item 718)
+                    if foreign && !self.ties.embargoes.is_empty() && self.embargoed(ra.polity, rb.polity).is_some() {
+                        continue;
+                    }
                     // the goods each side's border is open to by agreement, whatever its law says
                     // (item 716); a blockade stops them all the same
                     let (fa, fb) = if foreign && !ringed && !self.accords.is_empty() { (self.opened(ra.polity, rb.polity), self.opened(rb.polity, ra.polity)) } else { (0, 0) };
@@ -656,6 +660,11 @@ impl Sim {
         let drives = self.accord_drives(drives);
         // (what each lane carried, both passes, kept for the map: `Sim::carried`)
         let mut carried = vec![[0.0; N]; lanes.len()];
+        // (and what the merchants made on it: `carriers.rs`)
+        let mut hauled = vec![0.0; lanes.len()];
+        // (what sellers with weight in the world's make asked over the price: `standing.rs`)
+        let shares = if crate::standing::on() { self.world_shares() } else { vec![] };
+        let mut asked: Vec<crate::carriers::Asked> = vec![];
         for _pass in 0..2 {
             for (li, &(a, b, _sea, foreign, door, fa, fb, sa_, sb_, ca, cb, pola, polb, open, da, db, pa, pb)) in lanes.iter().enumerate() {
                     for g in 0..N {
@@ -665,12 +674,14 @@ impl Sim {
                         // and the merchants carry from where it is cheap to where it is dear
                         // (item 88, `ARBITRAGE`), out of what is left at the cheap end
                         let gap = (pb[g] - pa[g]) / (pa[g] + pb[g]).max(1e-6);
+                        let (mut moved, mut all) = (0.0, 0.0);
                         if arb > 0.0 && gap.abs() > ARB_FRICTION {
                             let from = if gap > 0.0 { a } else { b };
                             let left = (avail[from][g] - q * if from == a { 1.0 } else { -1.0 }).max(0.0);
                             let vol = 0.5 * (avail[a][g] + avail[b][g]);
                             let carry = (arb * open * (gap.abs() - ARB_FRICTION) * vol).min(ARB_SHARE * left);
                             q += if gap > 0.0 { carry } else { -carry };
+                            (moved, all) = (carry, q.abs());
                         }
                         // a mercantile realm lets a quarter in, where the border is otherwise open
                         let into_a = q < 0.0;
@@ -699,6 +710,18 @@ impl Sim {
                             crossed[into].0[g] += value;
                             crossed[out].1[g] += value;
                         }
+                        // (of what crossed in the end, duties and bounties and all, the part the
+                        // merchants moved: they keep the gap past the friction on it)
+                        if foreign && moved > 0.0 && all > 1e-12 {
+                            hauled[li] += (moved * q.abs() / all).min(q.abs()) * (gap.abs() - ARB_FRICTION) * (pa[g] + pb[g]);
+                        }
+                        if foreign && !shares.is_empty() && value > 0.0 {
+                            let (seller, buyer, to) = if into_a { (polb, pola, a) } else { (pola, polb, b) };
+                            let over = crate::standing::margin(shares[seller][g], shares[buyer][g], crate::triangles::trust(&self.regions[from]));
+                            if over > 0.0 {
+                                asked.push(crate::carriers::Asked { from, to, g, pays: over * value });
+                            }
+                        }
                         avail[a][g] -= q;
                         avail[b][g] += q;
                         carried[li][g] += q;
@@ -711,7 +734,10 @@ impl Sim {
                     }
             }
         }
+        let hauled: Vec<(usize, usize, bool, f64)> = lanes.iter().zip(hauled).filter(|(l, x)| l.3 && *x > 0.0).map(|(l, x)| (l.0, l.1, l.2, x)).collect();
         self.carried = lanes.iter().zip(carried).map(|(l, q)| (l.0, l.1, l.2, q)).collect();
+        self.ties_week();
+        self.carry_week(hauled, asked);
         // 3. prices, where labour goes next year, and what shortage does to people
         let crafts: Vec<i8> = (0..self.polities.len()).map(|p| self.crafts_law(p)).collect();
         for i in 0..n {

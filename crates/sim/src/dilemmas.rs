@@ -210,7 +210,7 @@ pub fn is_seat_effect(var: &str) -> bool {
 /// `turn` once meant both the front turning and newcomers turned back, so turning migrants
 /// back in a war ended the war on the enemy's terms. The second is `sendback` now, and the
 /// test below holds every name to one reader.
-pub const SEAT_EFFECTS: [&str; 10] = ["weary", "bill", "front", "reserves", "turn", "bank", "trust", "gapfix", "last", "charter"];
+pub const SEAT_EFFECTS: [&str; 11] = ["weary", "bill", "front", "reserves", "turn", "bank", "trust", "gapfix", "last", "charter", "press"];
 
 /// How much of a blow still weighs on the realm a year later, and how much a single blow weighs.
 pub const REEL_KEEP: f64 = 0.65;
@@ -294,6 +294,8 @@ impl Sim {
             "run" => (r.run > 0) as u8 as f64,
             // the ruled hold the local body here, without a charter (item 930)
             "two_powers" => self.two_powers(i) as u8 as f64,
+            // a realm hers leans on has put a demand to her (item 718), asked at the seat
+            "pressed" => (self.ties.demand.is_some() && self.seat.as_ref().is_some_and(|s| s.region == i)) as u8 as f64,
             // how much of the plant a few houses hold (item 514)
             "conc" => r.conc,
             // (a cartel standing here: the trust's question is asked of it. By concentration past 0.6 the
@@ -346,6 +348,7 @@ impl Sim {
                 }
                 // (carried out in `apply_choice`, which knows the region)
                 "bank" | "trust" | "gapfix" | "last" | "charter" => {}
+                "press" => self.press_answer(e.delta.round() as u8 == 1, year),
                 "weary" => {
                     if let Some(s) = self.seat.as_mut() {
                         s.weary = (s.weary + e.delta).clamp(0.0, 20.0);
@@ -758,7 +761,7 @@ impl Sim {
         // (never a bank run: what the treasury pays there is the size of the run, not a stated
         // cost, so an answer given once would pay any later sum unasked. Playtest fault 667:
         // "Carry the bank on the treasury" paid 455 three years on with no card)
-        let asks_always = dilemmas()[di].options.iter().any(|o| o.effects.iter().any(|e| e.var == "bank"));
+        let asks_always = dilemmas()[di].options.iter().any(|o| o.effects.iter().any(|e| e.var == "bank" || e.var == "press"));
         if let Some(&(k, y)) = s.standing.get(&di).filter(|_| !asks_always) {
             if year - y < s.stand_years && can_pay(dilemmas()[di].options[k].cost, s.treasury) {
                 self.apply_choice(di, k, i, year, true, None);

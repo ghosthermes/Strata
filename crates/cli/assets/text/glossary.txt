@@ -219,6 +219,28 @@ text = Other rulers sign when the goods they would sell are worth more than what
 text = Hands go over to the good you sell under it. The owners of a trade it opens to cheaper goods lose weight and hold it against you; those who buy the goods are glad of it.
 text = A war ends it. A peace can force one: an open door lets the winner's goods over the loser's border free of duty, and leaves the winner's border as it was.
 
+[carrying]
+voice = Engine
+title = Who carries the trade
+text = Merchants move goods from where they are cheap to where they are dear and keep the gap. Both ends pay: the makers sell for less, the buyers pay more.
+text = The gain on a lane is split by the ports at its two ends, or by the roads where it goes over land. Three ports against one is three quarters of it. With none against one, the other side carries everything.
+text = Under the lords the gain goes to your traders. Under capital it is paid out as the works pay, in wages and in profit. Under councils and a Directorate it goes to your treasury.
+
+[standing]
+voice = Engine
+title = Standing in the world
+text = Your place among the realms that make a good, by share of all the world makes. The rungs are first on your borders, among the first ten, among the first three.
+text = A realm with a tenth or more of the world's make asks more than the price from every realm that makes less. A fifth against a buyer who makes none asks 40% more. A trust at the works that sell asks more again.
+text = Whoever owns those works is paid, and your treasury where they are yours. The people who buy pay it at the stalls.
+
+[leaning]
+voice = Engine
+title = Leaning on a supplier
+text = A realm leans on another when it takes a quarter or more of its grain, fuel, ore or tools from it. Its rulers are half as ready to go to war there, and they sign that realm's trade agreements without counting what they gain.
+text = The supplier may press it for an agreement, an open border or the end of a war. The odds rise with the share it supplies: 50 in 100 at a quarter, 90 at three quarters. If it refuses, nothing crosses between the two for five years, and the supplier's own exporters lose that market too.
+text = Other rulers press you by the same rule. Works of your own for the good, or a second supplier, take the threat away.
+text = Hours back per 100 weigh the work in what you buy against the work in what you sell. After ten years under 70, those who work for export ask for a tariff. After ten years over 130, those who live on the trade vote against closing it.
+
 [zealot]
 voice = Engine
 title = Zealot

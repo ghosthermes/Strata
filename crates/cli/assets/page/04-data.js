@@ -6,12 +6,15 @@
   // where each good came from and went at the last market (items 525 and 529), or null before a game
   const flowPull = () => { try { X.flows_json(); const j = read(); return j && j.g ? j : null; } catch (e) { return null; } };
   // the orders of the customs house and the trade agreements (items 715, 716)
-  const tradeOrder = { customs: (g, step) => X.set_customs(g, step), sign: (q, g) => X.sign_accord(q, g), unsign: q => X.break_accord(q) };
+  const tradeOrder = { customs: (g, step) => X.set_customs(g, step), sign: (q, g) => X.sign_accord(q, g), unsign: q => X.break_accord(q), press: (q, ask) => X.press(q, ask) };
   // who holds each region's offices and what they keep (item 930), a row a region
   const tiersPull = () => { X.tiers_json(); return read() || []; };
   // the reign's programme, taken (item 821): true if the engine took the order. And, for the page's
   // tests, the last act raised as it would be on a fall (820).
   const programmeOrder = k => !!X.programme(k), lastActStage = () => RAW.test_last_act();
+  // (item 718) and a supplier's demand put on the desk, refused the day after
+  const leanSeat = kind => RAW.test_lean_seat(kind);
+  const demandStage = () => { const r = RAW.test_demand(); pull(); return !!r; }, demandRefuse = () => { X.answer(1); X.step(); X.step(); pull(); };
 
   const MODES = ["tributary", "capitalist", "communal", "directorate", "collapsed"];
   const MODE_COL = [C("yellow"), C("blue"), C("red"), C("purple"), C("gray")];

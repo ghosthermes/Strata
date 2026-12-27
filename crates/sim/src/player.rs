@@ -75,7 +75,7 @@ pub fn levers(mode: Mode) -> Vec<LeverDef> {
             lv("Reinvestment", 0.1, 0.9, 0.5, -1.0, "Share of profit put back into the works. Capital grows; the owners' coffers fill slower."),
             lv("Security", 0.0, 0.2, 0.08, 1.0, "Share of output spent on police and contractors. Repression rises; profits fall."),
             // (M7 Capital, item 512: the first of Marx's countertendencies, Capital III ch. 14)
-            lv("Pace of work", 0.8, 1.2, 1.0, 1.0, "How hard the day is driven. Each hand turns out more for the same wage; more die at the work, labour worn faster costs more to keep, and fewer hands are wanted."),
+            lv("Pace of work", crate::balance::sheet().pace_low, 1.2, 1.0, 1.0, "How hard the day is driven. Each hand turns out more for the same wage; more die at the work, labour worn faster costs more to keep, and fewer hands are wanted."),
             // (item 510, the credit design's decision 4: a Central bank sets what money costs;
             // without one the lever is held at its rest, `lever_bounds`)
             lv(DISCOUNT, 0.005, 0.07, 0.03, -1.0, "What the Central bank charges for money, a year. The works borrow on it and so does the treasury. Cheap money is more plant and more debt; dear money is less of both."),
@@ -457,7 +457,7 @@ pub struct Seat {
 }
 
 /// The headings of the treasury's book, in the order the page lists them.
-pub const BOOK: [&str; 12] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "levies on goods", "subsidies", "claimed from the hoard", "dividends", "interest and default"];
+pub const BOOK: [&str; 13] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "levies on goods", "subsidies", "claimed from the hoard", "dividends", "interest and default", "foreign trade"];
 /// What a year takes off the worth of buildings and works in a lord's reckoning.
 pub const ESTATE_WEAR: f64 = 0.03;
 pub const B_TAKE: usize = 0;
@@ -474,6 +474,10 @@ pub const B_LEAK: usize = 9;
 pub const B_DIV: usize = 10;
 /// Interest paid on the realm's debt, and what a default wrote off (item 303, `debt.rs`).
 pub const B_DEBT: usize = 11;
+/// What the state's own merchants and works made on foreign trade: the carrying, where that is
+/// the state's alone (item 719, `carriers.rs`), and what the realm's own works were paid over
+/// the price (item 717, `standing.rs`).
+pub const B_CARRY: usize = 12;
 
 impl Seat {
     /// Pay from the treasury and enter it in the book.

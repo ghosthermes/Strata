@@ -578,7 +578,7 @@
     }).join("") + "</div>";
   }
   // The books: what came in, what went out, and what is already promised.
-  const BOOK_IN = [0, 10, 1, 2, 7], BOOK_OUT = [3, 4, 5, 6, 8, 9];
+  const BOOK_IN = [0, 10, 1, 12, 2, 7], BOOK_OUT = [3, 4, 5, 6, 8, 9];
   // (Item 1022: what those around the seat will claim of a hoard when the year closes, by the
   // engine's own rule in seat_day. The forecast left it out, and promised a rich realm hundreds
   // more than it could have.)
@@ -630,7 +630,7 @@
       '<tr class="tot"><td>in all</td>' + n(all) + of(all) + "</tr></table>";
     return h + "</div>";
   }
-  const BOOK = ["the realm's take", "tariffs", "stores sold", "works and buildings", "acts", "decisions, laws, causes and remaking", "war, reparations and tribute", "levies on goods", "subsidies", "claimed from the hoard", "dividends of the realm's own buildings", "interest, and debts written off in a default"];
+  const BOOK = ["the realm's take", "tariffs", "stores sold", "works and buildings", "acts", "decisions, laws, causes and remaking", "war, reparations and tribute", "levies on goods", "subsidies", "claimed from the hoard", "dividends of the realm's own buildings", "interest, and debts written off in a default", "foreign trade"];
   // Juice for the contradictions box (Raven, 4 Dec 12:12 PM PT: "could prolly throw a splotch of
   // visual juice in this box, maybe throw theme color into it too?"). Each figure sits on a
   // dithered lump in its own colour, as the map's chart draws a region: the lump grows with the

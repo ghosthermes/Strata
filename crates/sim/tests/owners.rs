@@ -153,8 +153,11 @@ fn under_capital_rent_keeps_a_class_of_landlords() {
                     // the landlords eat the rent and capital the profit drawn (a head, the one
                     // against the other: the people are counted again after the year's incomes)
                     // (and each what its offices kept of the region's take: `tiers.rs`, item 930)
-                    let theirs = (r.rent + sim.stayed_with(r.id, ClassKind::Landlords)) / ls;
-                    let capitals = r.dividend[CAPITAL] + sim.stayed_with(r.id, ClassKind::Capital);
+                    // (and each what its works were paid over the price abroad and did not plough
+                    // back, half of it where nobody sets the lever: item 717)
+                    let abroad = |k: usize| 0.5 * sim.haul.last.get(r.id).map_or(0.0, |x| x.asked[k]);
+                    let theirs = (r.rent + abroad(LANDED) + sim.stayed_with(r.id, ClassKind::Landlords)) / ls;
+                    let capitals = r.dividend[CAPITAL] + abroad(CAPITAL) + sim.stayed_with(r.id, ClassKind::Capital);
                     let want = theirs / (capitals / cs);
                     let got = r.classes[l].income / r.classes[c].income;
                     // (an income is never entered under 0.05 a head: a year with no profit drawn)

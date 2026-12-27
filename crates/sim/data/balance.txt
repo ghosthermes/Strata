@@ -145,8 +145,29 @@ port_draws_people = 0.055
 arrivals_work_wage = -0.04
 # And what it adds to the employed's table (0.14 until item 716, when it read just under 10%)
 arrivals_work_v = 0.3
-# A union drive at the works, Recognise the union: what it adds to the wage (0.14 until item 716: 9%)
-union_known_wage = 0.19
+# And from want, as the works feed the gang (nothing until item 717: more on the table alone moved no further than 10%)
+arrivals_work_bread = -0.08
+# A union drive at the works, Recognise the union: what it adds to the wage (0.14 until item 716,
+# 0.19 until item 717: just under 10%)
+union_known_wage = 0.34
+# And from the want of those it covers, through its sick and strike funds (nothing until item 717:
+# past this wage a higher one moved want no further)
+union_known_bread = -0.08
+# The works are out, Concede a raise: the wage, and the days lost paid for (0.12 and nothing until item 717: 10%)
+raise_wage = 0.16
+raise_bread = -0.08
+# The skilled trades want a union of their own, One union for every grade: the wage, and the
+# common fund (0.06 and nothing until item 717: 10%)
+grades_wage = 0.12
+grades_bread = -0.06
+# The general strike, Meet the strike committee: what it costs the rulers' grip (-0.06 until item 717: 6%)
+general_met_grip = -0.12
+# Arrivals at the gates, Turn them back: what it adds to the employed's table, and to the
+# want among those already there (0.09 and nothing until item 717: 8%)
+turned_back_v = 0.16
+turned_back_hunger = -0.08
+# The lowest the player can set the Pace of work, against the usual (0.8 until item 717: 9%)
+pace_low = 0.75
 
 # ---- The reign arc (items 820 to 822) ----
 # 1: the fall of the seat's order waits on the last act, and the questions marked `arc` are asked.
@@ -276,12 +297,46 @@ accord_draws = 2.4
 accord_reach = 0.03
 # How many times harder, and sooner, where a plan or an assembly directs the trade
 accord_plan = 1.9
+# and where that plan or assembly is the player's (1.9 until item 717: a trade pressed for under
+# the Directorate read 8%)
+accord_own_plan = 2.5
 # The share of that draw in a realm nobody plays, whose rulers leave the bargain to merchants
 accord_rulers = 0.1
 # What an agreement does to how a class stands toward the realm: owners whose every trade it lays
 # open, and buyers whose whole basket it makes cheaper
 accord_anger = 0.3
 accord_cheer = 0.2
+
+# ---- Dependence (dependence.rs, item 718) ----
+# 1, realms that lean on one supplier can be pressed by it; 0, nobody reads the table, as before
+leans = 1
+# How ready a ruler is to declare war on the realm its own leans on, against any other
+lean_war = 0.5
+# The odds that a pressed realm gives way: this, and this much more for each whole share of the
+# good it takes from the one pressing it (a quarter reads 50 in 100, three quarters 90)
+press_base = 0.3
+press_lean = 0.8
+# The chance each year that a ruler nobody plays presses the realm that leans on it hardest
+press_rulers = 0.1
+# How sharp the grievance gets where work has gone abroad for less work back for ten years, and
+# the share of a region's hands working for what is sold abroad at which it is felt in full
+drain_cause = 0.8
+drain_reach = 0.1
+# How far those who live on a trade that has paid for ten years lean against closing the border
+open_door = 0.4
+
+# ---- The carrying trade (carriers.rs, item 719) ----
+# How much of the gap past the friction the merchants keep on what they carry between realms (0:
+# nobody is paid for it, as before)
+carry_pays = 1
+# The most a region can lose to merchants in a year, as a share of what it turns out
+carry_most = 0.05
+
+# ---- Standing (standing.rs, item 717) ----
+# What a seller with a tenth or more of the world's make of a good asks over its price, for each
+# whole share its realm stands above the buyer's: at 2, a fifth of the make against none asks 40
+# in 100 more (0: a share of the make is worth nothing, as before)
+standing_pays = 2
 
 # ---- The Forge (plant.rs, item 716) ----
 # What a hand housed in a Forge turns out over the usual gain of a building, and a smith at home

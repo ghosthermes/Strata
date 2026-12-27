@@ -122,7 +122,7 @@ text = The workers at {region} have gone on strike for higher pay. The works sta
 again = 0 | The workers at {region} are on strike again. You gave them a raise the last time, and they want another.
 again = 1 | The workers at {region} are on strike again. Guards and replacements broke the last strike, so this time they have blocked every gate.
 again = 2 | The workers at {region} are on strike again. You waited until the last strike ended, and since then they have saved up a strike fund.
-option = Concede a raise | 0 | w +0.12, ex.org +0.02, info -0.064 | The owners at {region} conceded a raise to end the walkout.
+option = Concede a raise | 0 | w @raise_wage, hunger @raise_bread, ex.org +0.02, info -0.064 | The owners at {region} conceded a raise to end the walkout.
 option = Hire guards and replacements | 90 | ex.org -0.14, militia +0.15, w -0.032, info +0.08 | Guards and replacement workers broke the picket at {region}.
 option = Wait them out | 0 | ex.org +0.04, tools -0.02 | The owners at {region} waited the walkout out.
 
@@ -136,7 +136,7 @@ text = Organisers at {region} are signing workers up for a union. Soon they will
 again = 0 | You recognised the union at {region}. Its organisers now sign up workers in the shops and yards it does not cover, and ask that it cover them too.
 again = 1 | New organisers at {region} are signing workers up for a union. You blacklisted the last ones.
 again = 2 | You did not answer the union drive at {region}, and it went on. Most of the workers have joined, and they ask you to recognise the union.
-option = Recognise the union | 0 | union +0.2, w @union_known_wage, info -0.08 | The owners at {region} recognised the union.
+option = Recognise the union | 0 | union +0.2, w @union_known_wage, hunger @union_known_bread, info -0.08 | The owners at {region} recognised the union.
 option = Blacklist the organisers | 50 | ex.org -0.12, info +0.064, w -0.02 | Organisers at {region} found their names on a blacklist.
 option = Say nothing | 0 | ex.org +0.05 | The union drive at {region} went on unanswered.
 
@@ -554,7 +554,7 @@ cooldown = 10
 voice = ex vanguard
 title = The general strike
 text = All work in {region} has stopped, apart from what the strike committee allows. The strikers are waiting for your answer.
-option = Meet the strike committee | 0 | w +0.14, ex.org +0.05, ruling.org -0.06 | The ruling power met the strike committee of {region} and gave ground.
+option = Meet the strike committee | 0 | w +0.14, ex.org +0.05, ruling.org @general_met_grip | The ruling power met the strike committee of {region} and gave ground.
 option = Declare it an insurrection | 90 | militia +0.2, ex.org -0.14, pop -0.005, info +0.128, w -0.04 | The general strike at {region} was declared an insurrection, and troops were sent in.
 option = Sit it out | 0 | tools -0.03, ex.org +0.03 | The ruling power sat out the general strike at {region}.
 
@@ -684,8 +684,8 @@ again = 1 | More families are camped outside {region}. The last were set to work
 again = 2 | More families are camped outside {region}. The last were marched back to the border, and some of these were among them.
 again = 3 | More families are camped outside {region}. The last were left to find their own way, and the huts they built by the road are still lived in.
 option = House them | 150 | hunger -0.2, v +0.04 | The granaries of {region} were opened to the newcomers camped at its gates.
-option = Set them to work | 0 | v @arrivals_work_v, w @arrivals_work_wage | The newcomers at {region} were taken on at whatever the works would pay.
-option = Turn them back | 20 | sendback +0.8, v +0.09, militia +0.2 | The newcomers at {region} were marched back to the border.
+option = Set them to work | 0 | v @arrivals_work_v, hunger @arrivals_work_bread, w @arrivals_work_wage | The newcomers at {region} were taken on at whatever the works would pay.
+option = Turn them back | 20 | sendback +0.8, v @turned_back_v, hunger @turned_back_hunger, militia +0.2 | The newcomers at {region} were marched back to the border.
 option = Let them find their own way | 0 | | The newcomers at {region} were left to find work and bread as they could.
 
 [hedges]
@@ -747,6 +747,19 @@ option = Let it stand | 0 | trust +3, hunger +0.08, ruling.org +0.08 | The trust
 # (item 544: a class split by its own gap asks a question. `split_labour` and `split_petty` are
 # how far the class is split, 0 to 0.5; `gapfix` 1 draws labour's incomes together, 2 parts
 # them, 3 and 4 the same for those who work their own)
+# (item 718) A realm hers leans on puts a demand to her. The words in braces are filled in from the
+# demand, on the page. Never answered by a standing answer: it is another realm and another good.
+[pressed]
+mode = capitalist tributary communal directorate
+urgent = yes
+when = pressed > 0
+cooldown = 1
+voice = mid aware
+title = A supplier names its price
+text = {share} of the {good} used here comes from the {by}. They ask {ask}. If they are refused, nothing crosses that border for five years.
+option = Give them what they ask | 0 | press 1 | The seat at {region} gave way to its supplier.
+option = Refuse them | 0 | press 2 | The seat at {region} refused its supplier.
+
 [craft_union]
 mode = capitalist
 when = gap_labour > 1.9, org > 0.25
@@ -755,7 +768,7 @@ voice = mid aware
 title = The skilled trades want a union of their own
 text = The fitters and engine-men of {region} earn far more than a labourer. They ask to form their own union, apart from the other workers.
 option = Charter the craft unions | 0 | gapfix 2, union -0.3, info -0.08, w -0.08, tools +0.09 | The skilled trades of {region} combined apart from the labourers.
-option = One union for every grade | 15 | gapfix 1, union +0.15, w +0.06 | One union was recognised at {region}, for every trade and grade.
+option = One union for every grade | 15 | gapfix 1, union +0.15, w @grades_wage, hunger @grades_bread | One union was recognised at {region}, for every trade and grade.
 option = Recognise neither | 0 | union +0.06, info +0.06 | No union was recognised at {region}. The trades met without leave.
 
 [strong_farms]

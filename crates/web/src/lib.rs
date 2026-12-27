@@ -1199,6 +1199,34 @@ fn effect_words(var: &str, d: f64) -> String {
     format!("{} {}", name, n.replace('-', "−"))
 }
 
+/// What the demand on her desk asks, in words: (who, how much of what good, what they ask).
+fn demand_words(sim: &strata_sim::history::Sim) -> [String; 4] {
+    use strata_sim::{accords, dependence::Ask, goods::NAMES};
+    let Some(d) = sim.ties.demand else { return ["supplier".into(), "Much".into(), "goods".into(), "for your trade".into()] };
+    let goods = accords::words(d.goods);
+    let ask = match d.ask {
+        Ask::Accord => format!("for a trade agreement on {goods}"),
+        Ask::Door => format!("for your border to stand open to their {goods}"),
+        Ask::Peace => "for you to end your war as it stands".to_string(),
+    };
+    [sim.polities[d.by].name.clone(), format!("{:.0}%", 100.0 * d.lean.share), NAMES[d.lean.g].into(), ask]
+}
+
+/// What each answer to a supplier's demand does (item 718).
+fn press_words(sim: &strata_sim::history::Sim, d: f64) -> String {
+    use strata_sim::{accords, dependence::{Ask, HOLDS}};
+    let Some(x) = sim.ties.demand else { return "nothing: the demand has lapsed".into() };
+    let goods = accords::words(x.goods);
+    if d.round() as i32 != 1 {
+        return format!("nothing crosses to or from the {} for {HOLDS} years: {:.0}% of your {} stops", sim.polities[x.by].name, 100.0 * x.lean.share, strata_sim::goods::NAMES[x.lean.g]);
+    }
+    match x.ask {
+        Ask::Accord => format!("{goods} cross freely both ways for {} years", accords::TERM),
+        Ask::Door => format!("their {goods} come in free of duty for {} years", accords::TERM),
+        Ask::Peace => "your war ends, and nobody gains by it".into(),
+    }
+}
+
 /// (W6) What each answer to the front turning does, with the odds where the answer is a throw.
 /// What each answer to a bank run does in region `i`, in the engine's own figures (`debt.rs`).
 fn bank_words(sim: &strata_sim::history::Sim, i: usize, d: f64) -> String {
@@ -1325,6 +1353,18 @@ pub extern "C" fn sign_accord(q: u32, g: u32) -> u32 {
         gm.borrow_mut().as_mut().map_or(0, |game| {
             let y = game.year + 1;
             game.sim.player_accord(q as usize, g as usize, y) as u32
+        })
+    })
+}
+
+/// Press realm `q`, which leans on this one, on pain of an embargo (item 718): 0 for an agreement,
+/// 1 for an open border, 2 for the end of its war. 0 it cannot be asked, 1 it gave way, 2 it refused.
+#[no_mangle]
+pub extern "C" fn press(q: u32, ask: u32) -> u32 {
+    GAME.with(|gm| {
+        gm.borrow_mut().as_mut().map_or(0, |game| {
+            let (y, now) = (game.year + 1, game.year * 12 + game.month as i32);
+            game.sim.player_press(q as usize, ask as usize, y, now)
         })
     })
 }
@@ -1737,6 +1777,54 @@ pub extern "C" fn world_market_json() -> *const u8 {
                 };
                 let _ = write!(o, ",\"of\":{},\"am\":[{},{}]", list(sim.neighbours_of(me).into_iter().filter(|&q| sim.accord_between(me, q).is_none()), |q| format!("[{},{}]", q, offer(sim, q))), accords::MOST, accords::TERM);
             }
+            // who carries (719): each lane to another realm [realm, the end here, the end there, 1 by
+            // sea, what the merchants of this end made on it in a year, and of that end, the ports or
+            // roads at each, 1 if one more may be begun here]
+            if strata_sim::carriers::on() {
+                use strata_sim::works::{PORT, ROAD};
+                let ours = sim.haul.lanes.iter().filter_map(|(&(a, b, sea), x)| {
+                    let (pa, pb) = (sim.regions[a].polity, sim.regions[b].polity);
+                    if pa == pb { None } else if pa == me { Some((pb, a, b, sea, x[0], x[1])) } else if pb == me { Some((pa, b, a, sea, x[1], x[0])) } else { None }
+                });
+                let _ = write!(o, ",\"cy\":{}", list(ours, |(q, i, j, sea, mine, theirs)| {
+                    let more = sim.ruled(i) && sim.work_blocked(if sea { PORT } else { ROAD }, i).is_none();
+                    format!("[{},{},{},{},{},{},{},{},{}]", q, i, j, sea as u8, num(mine * coin, 2), num(theirs * coin, 2), sim.berths(i, sea), sim.berths(j, sea), more as u8)
+                }));
+            }
+            // standing (717): good by good, what this realm's works were paid over the price in a
+            // year and what its people paid others; what it may ask of a buyer that makes none, as a
+            // share of the price; and the share of the world's make under which nobody may ask
+            if strata_sim::standing::on() {
+                use strata_sim::standing::{margin, FLOOR};
+                let shares = sim.world_shares()[me];
+                let year = |t: &Vec<[f64; N]>| list(0..N, |g| num(t.get(me).map_or(0.0, |x| x[g]) * coin, 2));
+                let _ = write!(o, ",\"st\":[{},{},{},{}]", year(&sim.haul.sold), year(&sim.haul.bought), list(0..N, |g| num(margin(shares[g], 0.0, 0.0), 3)), num(FLOOR, 2));
+            }
+            // dependence (718): the needed goods one side takes a quarter or more of from the other
+            // [realm, 0 this realm leans on it or 1 it leans on this one, the good, the share]; the
+            // embargoes [realm, until, 1 if it is this realm's own]; whom it may press [realm, the
+            // odds, what an agreement and a door would carry as bits, 1 if it has a war to end];
+            // and the hours back per hundred sent, with the years running they have been low
+            // (below 0) or high (above 0), and the figures the rule reads
+            use strata_sim::dependence::{self, Ask};
+            if dependence::on() {
+                let t = &sim.ties;
+                let year = game.year + 1;
+                let of = |l: &&dependence::Lean| l.p == me || l.on == me;
+                let _ = write!(o, ",\"dp\":{}", list(t.leans.iter().filter(of), |l| format!("[{},{},{},{}]", if l.p == me { l.on } else { l.p }, (l.on == me) as u8, l.g, num(l.share, 3))));
+                let _ = write!(o, ",\"em\":{}", list(t.embargoes.iter().filter(|e| e.by == me || e.on == me), |e| format!("[{},{},{}]", if e.by == me { e.on } else { e.by }, e.until, (e.by == me) as u8)));
+                let mut whom: Vec<usize> = vec![];
+                for l in t.leans.iter().filter(|l| l.on == me) {
+                    if !whom.contains(&l.p) && sim.press_free(me, l.p, year) {
+                        whom.push(l.p);
+                    }
+                }
+                let _ = write!(o, ",\"pr\":{}", list(whom.iter(), |&q| {
+                    let odds = sim.lean(q, me).map_or(0.0, |l| sim.press_odds(&l));
+                    format!("[{},{},{},{},{}]", q, num(odds, 3), sim.press_goods(me, q, Ask::Accord), sim.press_goods(me, q, Ask::Door), sim.press_goods(me, q, Ask::Peace))
+                }));
+                let _ = write!(o, ",\"hx\":[{},{},{},{},{}],\"ph\":[{},{}]", num(t.hours.get(me).copied().unwrap_or(0.0), 0), t.years.get(me).copied().unwrap_or(0), dependence::DRAINS, dependence::FEEDS, dependence::FELT, dependence::HOLDS, dependence::REST);
+            }
         }
         o.push('}');
         put(o)
@@ -1925,6 +2013,56 @@ pub extern "C" fn test_fall() {
             game.sim.fall(year, "realm", "test");
         }
     });
+}
+
+/// For the page's own tests only (item 718): the realm hers takes most from puts a demand to
+/// her, and its card is on her desk. Not recorded.
+#[no_mangle]
+pub extern "C" fn test_demand() -> u32 {
+    GAME.with(|g| {
+        let mut g = g.borrow_mut();
+        let Some(game) = g.as_mut() else { return 0 };
+        let year = game.year;
+        let card = strata_sim::dilemmas::dilemmas().iter().position(|d| d.id == "pressed");
+        if !game.sim.test_demand() {
+            return 0;
+        }
+        match (game.sim.seat.as_mut(), card) {
+            (Some(s), Some(dilemma)) => {
+                s.pending = Some(strata_sim::dilemmas::Pending { dilemma, region: s.region, year, answer: None, voice: None });
+                1
+            }
+            _ => 0,
+        }
+    })
+}
+
+/// For the page's own tests only (item 718): a region to be seated in with somebody to press
+/// (0) or a supplier with a demand to make (1); -1 if this world has none now.
+#[no_mangle]
+pub extern "C" fn test_lean_seat(kind: u32) -> i32 {
+    GAME.with(|g| {
+        let g = g.borrow();
+        let Some(game) = g.as_ref() else { return -1 };
+        let mut ps: Vec<usize> = game.sim.ties.leans.iter().map(|l| if kind == 0 { l.on } else { l.p }).collect();
+        ps.sort_unstable();
+        ps.dedup();
+        for p in ps {
+            let mut sim = game.sim.clone();
+            let at = sim.polities[p].capital_region;
+            let y = game.year + 1;
+            sim.take_seat(at, y);
+            let fits = if kind == 0 {
+                sim.ties.leans.iter().any(|l| l.on == p && sim.press_free(p, l.p, y) && strata_sim::dependence::ASKS.iter().any(|&a| sim.press_goods(p, l.p, a) != 0))
+            } else {
+                sim.test_demand()
+            };
+            if fits && sim.player_polity() == Some(p) {
+                return at as i32;
+            }
+        }
+        -1
+    })
 }
 
 /// For the page's own tests only (item 820): the order of the seat is put in question, with
@@ -2504,6 +2642,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                     Some(p) => {
                         let d = &strata_sim::dilemmas::dilemmas()[p.dilemma];
                         let rn = &sim.regions[p.region].name;
+                        let asked = demand_words(sim);
                         format!(
                             "{{\"major\":{},\"rising\":{},\"last\":{},\"face\":{},\"stand\":{},\"because\":{},\"title\":{},\"text\":{},\"region\":{},\"answer\":{},\"options\":{}}}",
                             d.major,
@@ -2513,7 +2652,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                             s.stand_years,
                             list(because_words(&sim.raised_by(p.dilemma, p.region, p.year)).iter(), |x| esc(x)),
                             esc(&d.title),
-                            esc(&d.text_after(s.standing.get(&p.dilemma).map(|a| a.0)).replace("{region}", rn).replace("{aim}", s.rising.as_ref().map(|u| u.how.as_str()).unwrap_or("the province has risen")).replace("{next}", s.last_act.as_ref().map(|u| strata_sim::player::ruler_name(u.to)).unwrap_or("others"))),
+                            esc(&d.text_after(s.standing.get(&p.dilemma).map(|a| a.0)).replace("{region}", rn).replace("{aim}", s.rising.as_ref().map(|u| u.how.as_str()).unwrap_or("the province has risen")).replace("{next}", s.last_act.as_ref().map(|u| strata_sim::player::ruler_name(u.to)).unwrap_or("others")).replace("{by}", &asked[0]).replace("{share}", &asked[1]).replace("{good}", &asked[2]).replace("{ask}", &asked[3])),
                             p.region,
                             p.answer.map(|a| a as i64).unwrap_or(-1),
                             list(d.options.iter(), |o| format!(
@@ -2521,7 +2660,7 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                                 esc(&o.label),
                                 // (carrying the bank costs what the run comes to: fault 667, the card said "free")
                                 num(if o.effects.iter().any(|e| e.var == "bank" && e.delta.round() as i32 == 2) { sim.run_loss(p.region).max(1.0).round() } else { o.cost }, 0),
-                                list(o.effects.iter().filter(|e| e.var != "charter" || strata_sim::balance::sheet().tier_charter > 0.0), |e| esc(&if e.var == "turn" { turn_words(sim, e.delta) } else if e.var == "bank" { bank_words(sim, p.region, e.delta) } else if e.var == "trust" { trust_words(sim, p.region, e.delta) } else if e.var == "gapfix" { gap_words(sim, p.region, e.delta) } else if e.var == "charter" { charter_words(e.delta) } else if e.var == "last" { last_words(sim, p.region, e.delta, o.cost) } else { effect_words(&e.var, e.delta) })),
+                                list(o.effects.iter().filter(|e| e.var != "charter" || strata_sim::balance::sheet().tier_charter > 0.0), |e| esc(&if e.var == "turn" { turn_words(sim, e.delta) } else if e.var == "bank" { bank_words(sim, p.region, e.delta) } else if e.var == "trust" { trust_words(sim, p.region, e.delta) } else if e.var == "gapfix" { gap_words(sim, p.region, e.delta) } else if e.var == "charter" { charter_words(e.delta) } else if e.var == "press" { press_words(sim, e.delta) } else if e.var == "last" { last_words(sim, p.region, e.delta, o.cost) } else { effect_words(&e.var, e.delta) })),
                                 strata_sim::dilemmas::can_pay(o.cost, s.treasury)
                             ))
                         )

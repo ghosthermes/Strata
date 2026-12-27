@@ -78,12 +78,12 @@ sheet!(
     sites_base,
     sites_per_region,
     corvee_capacity, corvee_tools, combination_org, emergency_org, short_week_tools, staple_tools, kings_peace_unity, one_man_tools, papers_tools, state_press_clarity, established_church_clarity, plan_reserve_bread, extra_shift_tools, glut_wage_cut_bread, glut_write_off_tools, engineers_struck_tools, lower_quota_tools, board_seat_org, virgin_lands_capacity, new_commons_tools,
-    party_propaganda, party_org_ruling, literacy_info, literacy_skill, revival_propaganda, closed_list_unrest, settle_tools, press_licensing_clarity, rival_shrine_unity, port_draws_people, arrivals_work_wage, arrivals_work_v, union_known_wage,
+    party_propaganda, party_org_ruling, literacy_info, literacy_skill, revival_propaganda, closed_list_unrest, settle_tools, press_licensing_clarity, rival_shrine_unity, port_draws_people, arrivals_work_wage, arrivals_work_v, arrivals_work_bread, union_known_wage, union_known_bread, raise_wage, raise_bread, grades_wage, grades_bread, general_met_grip, turned_back_v, turned_back_hunger, pace_low,
     inherited_floors,
     want_memory, want_wear, want_worn_most, want_turns, causes_pass, water_saves,
     reign_arc, toleration_org,
     plots_yield, plots_years, plots_custom,
-    customs_by_good, duty_lets_in, bounty_widens, bounty_pays, bounty_outlet, duty_draws, bounty_draws, customs_side, customs_clout, accords, accord_widens, accord_draws, accord_reach, accord_plan, accord_rulers, accord_anger, accord_cheer, forge_gain,
+    customs_by_good, duty_lets_in, bounty_widens, bounty_pays, bounty_outlet, duty_draws, bounty_draws, customs_side, customs_clout, accords, accord_widens, accord_draws, accord_reach, accord_plan, accord_own_plan, accord_rulers, accord_anger, accord_cheer, leans, lean_war, press_base, press_lean, press_rulers, drain_cause, drain_reach, open_door, carry_pays, carry_most, standing_pays, forge_gain,
     binding_plan_tools, tier_keeps, tier_org, tier_defies, tier_force, tier_hold, tier_law, tier_held_org, tier_charter,
 );
 

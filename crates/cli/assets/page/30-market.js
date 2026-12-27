@@ -68,6 +68,7 @@
     const [q, mine, , , war] = b, j = WMK.j || {}, bit = 1 << g;
     let [, , theirs, , , eff] = b;
     if (war) return [2, "war"];
+    if ((j.em || []).some(e => e[0] === q)) return [2, "embargo"];
     for (const [w, goods, , kind] of j.ac || []) if (w === q && goods & bit) { if (kind !== 1) theirs = 0; if (kind !== 2) eff = 0; }
     const step = j.cu && j.cu[1] > 0 ? j.cu[2][g] : 2;
     if ((eff === 1 || eff === 3) && step <= 0) eff = 0;
@@ -102,7 +103,7 @@
     // (an opening the player can act on comes before one that waits on another realm's door)
     // (716: a door their side or a law holds may be opened for one good by an agreement, and a duty of
     // the player's own (715) is hers to lower)
-    for (const o of out) if (o.q >= 0 && o.who !== "war") { const f = wmOffer(o.q, o.g); if (f && f[1] === 0) o.sign = f; if (o.who === "law" && R.j.cu && R.j.cu[1] > 0) o.duty = 1; }
+    for (const o of out) if (o.q >= 0 && o.who !== "war" && o.who !== "embargo") { const f = wmOffer(o.q, o.g); if (f && f[1] === 0) o.sign = f; if (o.who === "law" && R.j.cu && R.j.cu[1] > 0) o.duty = 1; }
     for (const o of out) o.can = !!o.sign || o.who === "mine" || o.who === "hand" || ((o.who === "law" || o.who === "custom") && !!o.law);
     return out.sort((a, b) => b.can - a.can || b.score - a.score);
   }
@@ -136,7 +137,7 @@
     const j = wmPull(); if (!j || !j.am) return "";
     const ac = j.ac || [], mine = ac.filter(x => x[3] !== 1).length;
     // (one offer a realm: the good that moves the most trade among those they would sign for, else the most of all)
-    const best = (j.of || []).map(([q, fs]) => { const by = fs.slice().sort((a, b) => (b[1] === 0) - (a[1] === 0) || b[3] + b[4] - a[3] - a[4]); return by[0] && by[0][3] + by[0][4] >= 0.5 ? [q, by[0]] : null; }).filter(Boolean).sort((a, b) => b[1][3] + b[1][4] - a[1][3] - a[1][4]);
+    const best = (j.of || []).filter(o => !(j.em || []).some(e => e[0] === o[0])).map(([q, fs]) => { const by = fs.slice().sort((a, b) => (b[1] === 0) - (a[1] === 0) || b[3] + b[4] - a[3] - a[4]); return by[0] && by[0][3] + by[0][4] >= 0.5 ? [q, by[0]] : null; }).filter(Boolean).sort((a, b) => b[1][3] + b[1][4] - a[1][3] - a[1][4]);
     const yes = best.filter(x => x[1][1] === 0), no = best.filter(x => x[1][1] !== 0);
     const glyphs = m => '<span class="gi2">' + world.goods.map((_, g) => m & (1 << g) ? GOOD_GLYPH[g] : "").join(" ") + "</span>";
     const row = ([q, f]) => '<div class="wmrow">' + glyphs(f[2]) + "<span>" + wmName(q) + ' <small class="dim">' + esc(wmGoods(f[2])) + "</small></span>" + (f[3] >= 0.5 ? wmBadge("sell +" + fmtK(f[3]) + " a year", "aqua") : "") + (f[4] >= 0.5 ? wmBadge("buy +" + fmtK(f[4]), "green") : "") + (f[1] === 0 ? '<button data-accord="' + q + "," + f[0] + '">Sign</button>' : wmBadge(ACC_NO[f[1]], "gray")) + "</div>";
@@ -145,8 +146,68 @@
       ac.map(([q, m, until, kind]) => '<div class="wmrow acc">' + glyphs(m) + "<span>" + wmName(q) + ' <small class="dim">' + esc(wmGoods(m)) + "</small></span>" + (kind ? wmBadge(kind === 1 ? "forced on you" : "their border only", kind === 1 ? "red" : "aqua") : "") + wmBadge("to year " + until, "gray") + '<button data-unaccord="' + q + '" title="' + esc("They remember it for 20 years, and sign nothing with you in that time") + '">Break</button></div>').join("") +
       yes.slice(0, 3).map(row).join("") + (no.length || yes.length > 3 ? '<details class="rread" data-dk="wmacc"><summary><span>Every neighbour · ' + (yes.length + no.length) + "</span></summary><div>" + yes.slice(3).concat(no).map(row).join("") + "</div></details>" : "");
   }
+  // ---------- dependence (item 718) ----------
+  // Thesis: a list of who feeds whom. Counter: a list nobody can act on is a table to scroll past.
+  // Synthesis: a realm that takes a quarter of its grain, fuel, ore or tools from one other leans on
+  // it, and each row is a threat or a lever: who could press this realm, and whom it may press, with
+  // the odds on the button and what they would be asked under it.
+  // ---------- standing pays (item 717) ----------
+  // a realm with a tenth or more of the world's make of a good asks more for it than the price: what it
+  // may ask of a buyer that makes none, and what the year came to, paid to its works or by its people
+  const wmYr = x => x.toFixed(x < 10 ? 1 : 0);
+  function wmPaid() {
+    const st = (WMK.j || {}).st; if (!st) return "";
+    const sum = k => st[k].reduce((a, x) => a + x, 0), got = sum(0), paid = sum(1);
+    return (got >= 0.05 ? " · paid you " + wmYr(got) : "") + (paid >= 0.05 ? " · you paid " + wmYr(paid) : "");
+  }
+  function wmAsks(g) {
+    const st = (WMK.j || {}).st; if (!st) return "";
+    return (st[2][g] > 0 ? "asks up to " + wmFig(pct(st[2][g])) + " more · " : "") + (st[0][g] >= 0.05 ? "paid you " + wmFig(wmYr(st[0][g])) + " a year · " : "") + (st[1][g] >= 0.05 ? "you paid " + wmFig(wmYr(st[1][g])) + " a year · " : "");
+  }
+  const leanOpen = new Set();
+  // ---------- who carries the trade (item 719) ----------
+  // Thesis: the gap between two prices is somebody's income. Counter: an income nobody can move is a
+  // figure to scroll past. Synthesis: a row a lane, the busiest first, with the ports or roads at each
+  // end that decide the split, what each side's merchants made, and the work that would move it.
+  function carryHTML(s) {
+    const j = wmPull(); if (!j || !j.cy) return "";
+    const by = j.cy.filter(l => l[4] + l[5] >= 0.05).sort((a, b) => b[4] + b[5] - a[4] - a[5]); if (!by.length) return "";
+    const sum = k => by.reduce((a, l) => a + l[k], 0), fig = x => x.toFixed(x < 10 ? 1 : 0);
+    const row = ([q, i, at, sea, mine, theirs, here, there, more]) => {
+      const k = sea ? 2 : 1, cost = world.works[k][2], what = sea ? "ports" : "roads";
+      return '<div class="wmrow wmcy" title="' + esc(F.pn[q] || "") + '"><span>' + '<span class="ins">' + esc(world.regions[i].name) + '</span> <small class="dim">to</small> <span class="ins">' + esc(world.regions[at].name) + "</span></span>" +
+        '<span class="wmp">' + wmFig(here + " : " + there) + ' <small class="dim">' + what + "</small></span>" + wmBadge("you " + fig(mine) + " of " + fig(mine + theirs), mine >= theirs ? "green" : "orange") +
+        (more && theirs > 0 ? '<button data-build="' + k + '" data-at="' + i + '"' + (s.funds < cost ? " disabled" : "") + ">" + esc(world.works[k][0]) + " · " + cost + " a month</button>" : "") + "</div>";
+    };
+    return '<div class="lh2"><span>' + tt("carrying", "Who carries your trade") + "</span><b>you " + fig(sum(4)) + " · they " + fig(sum(5)) + " a year</b></div>" + by.slice(0, 4).map(row).join("") +
+      (by.length > 4 ? '<details class="rread" data-dk="wmcarry"><summary><span>Every lane · ' + by.length + "</span></summary><div>" + by.slice(4).map(row).join("") + "</div></details>" : "");
+  }
+  function leansHTML() {
+    const j = wmPull(); if (!j || !j.dp) return "";
+    const [h, y, low, high, felt] = j.hx, em = j.em, pr = new Map(j.pr.map(p => [p[0], p])), yr = n => n + (n === 1 ? " year" : " years");
+    const on = j.dp.filter(d => d[1] === 0), by = j.dp.filter(d => d[1] === 1);
+    if (!on.length && !by.length && !em.length && Math.abs(y) < felt) return "";
+    // (a realm that leans on this one for two goods is pressed once: its button stands on its largest row)
+    const done = new Set();
+    const lean = ([q, , g, share]) => {
+      const p = done.has(q) ? null : pr.get(q), asks = p ? [p[2], p[3], p[4]] : [], can = asks.some(Boolean), open = can && leanOpen.has(q); done.add(q);
+      return '<div class="wmrow">' + wmGlyph(g) + "<span>" + wmName(q) + "</span>" + wmBadge(pct(share) + " of its " + esc(world.goods[g].toLowerCase()), "green") +
+        (can ? '<button data-lean="' + q + '" aria-expanded="' + open + '">Press · ' + pct(p[1]) + "</button>" : "") + "</div>" +
+        (open ? '<div class="leanask"><div role="group" aria-label="' + esc("What to ask of the " + F.pn[q]) + '">' + ["Trade agreement", "Open border", "End its war"].map((t, k) => asks[k] ? '<button data-press="' + q + "," + k + '">' + t + (k < 2 ? '<small class="dim">' + esc(wmGoods(asks[k])) + "</small>" : "") + "</button>" : "").join("") + "</div><div>" + wmBadge(pct(p[1]) + " gives way", "green") + wmBadge(pct(1 - p[1]) + " refuses: no trade for " + yr(j.ph[0]), "red") + "</div></div>" : "");
+    };
+    return '<div class="lh2"><span>' + tt("leaning", "Who leans on whom") + "</span><b>" + on.length + " on others · " + by.length + " on you</b></div>" +
+      em.map(([q, until, mine]) => '<div class="wmrow">' + wmBadge("embargo", "red") + "<span>" + wmName(q) + ' <small class="dim">' + (mine ? "refused you" : "you refused them") + "</small></span>" + wmBadge("to year " + until, "gray") + "</div>").join("") +
+      on.map(([q, , g, share]) => '<div class="wmrow">' + wmGlyph(g) + "<span>" + wmName(q) + "</span>" + wmBadge(pct(share) + " of your " + esc(world.goods[g].toLowerCase()), "orange") + wmBadge("may press you", "gray") + "</div>").join("") + by.map(lean).join("") +
+      (Math.abs(y) >= felt ? '<div class="wmrow">' + wmBadge(yr(Math.abs(y)) + (y < 0 ? " under " + low : " over " + high) + " hours back", y < 0 ? "red" : "green") + '<small class="dim">' + (y < 0 ? "Those who work for export ask for shelter." : "Those who live on the trade will vote against closing it.") + "</small></div>" : "");
+  }
   document.addEventListener("click", e => {
     const at = q => e.target.closest && e.target.closest(q);
+    const lo = at("[data-lean]"); if (lo) { const q = +lo.dataset.lean; if (leanOpen.has(q)) leanOpen.delete(q); else leanOpen.add(q); renderRealm(); return; }
+    const pb = at("[data-press]"); if (pb) {
+      const [q, k] = pb.dataset.press.split(",").map(Number), r = tradeOrder.press(q, k), years = WMK.j && WMK.j.ph ? WMK.j.ph[0] : 5; leanOpen.delete(q);
+      if (r === 1) toast("The <b>" + esc(F.pn[q]) + "</b> gave way.", "ok"); else if (r === 2) toast("The <b>" + esc(F.pn[q]) + "</b> refused. Nothing crosses between you for " + years + " years.", "bad", "red");
+      pull(); wmPull(true); renderRealm(); return;
+    }
     const co = at("[data-cuopen]"); if (co) { const g = +co.dataset.cuopen; if (cuOpen.has(g)) cuOpen.delete(g); else cuOpen.add(g); if (co.dataset.deal) { subSel.realm = "market"; } renderRealm(); return; }
     const redraw = () => { pull(); wmPull(true); renderRealm(); };
     const c = at("[data-customs]"); if (c && !c.disabled) { const [g, l] = c.dataset.customs.split(",").map(Number); tradeOrder.customs(g, l); redraw(); return; }
@@ -224,7 +285,7 @@
     const pw = j.w[g][0], pm = s.market[g][2], d = pw > 0 ? (pm - pw) / pw : 0;
     return '<td class="num wmw ' + (d >= WM_GAP ? "bad" : d <= -WM_GAP ? "good" : "dim") + '" title="' + esc(d >= WM_GAP ? "dearer here than in the world" : d <= -WM_GAP ? "cheaper here than in the world" : "near the world's price") + '">' + pw.toFixed(2) + "</td>";
   }
-  const WM_DOOR = { war: ["at war", "red"], mine: ["your embargo", "orange"], law: ["your trade law", "yellow"], custom: ["custom's tolls", "yellow"], theirs: ["held on their side", "gray"], hand: ["the world pays more", "aqua"] };
+  const WM_DOOR = { war: ["at war", "red"], embargo: ["embargo", "red"], mine: ["your embargo", "orange"], law: ["your trade law", "yellow"], custom: ["custom's tolls", "yellow"], theirs: ["held on their side", "gray"], hand: ["the world pays more", "aqua"] };
   function wmOpeningRow(o, s) {
     const [w, col] = WM_DOOR[o.who], deal = ' data-deal="' + o.kind + "," + o.g + "," + o.q + '" data-pq="' + o.pq.toFixed(3) + '" data-door="' + o.door + '"';
     const act = o.sign ? '<button data-accord="' + o.q + "," + o.g + '"' + deal + ">Sign for " + esc(wmGoods(o.sign[2])) + "</button>"
@@ -256,12 +317,12 @@
     const ops = wmOpenings(s, R), deals = wmDeals().slice().reverse(), taken = o => deals.some(d => !d.done && d.kind === o.kind && d.g === o.g && d.q === o.q);
     const open = ops.filter(o => !taken(o)), shown = open.filter(o => o.can).slice(0, 3).concat(open.filter(o => !o.can).slice(0, 2)).slice(0, 4);
     h += '<div class="lh2"><span>Openings</span><b>' + (ops.length ? ops.filter(o => o.can).length + " yours to take · " + ops.length + " in all" : "none") + "</b></div>" + shown.map(o => wmOpeningRow(o, s)).join("") + deals.slice(0, 4).map(wmDealRow).join("");
-    h += accordsHTML(s);
+    h += accordsHTML(s) + leansHTML() + carryHTML(s);
     // standing: a row a good
-    h += '<div class="lh2"><span>Standing</span><b>' + rungs.filter(r => r > 0).length + " of " + R.N + ' on a rung</b></div><div class="wmstand">' + R.stand.map(x => {
+    h += '<div class="lh2"><span>' + tt("standing", "Standing") + "</span><b>" + rungs.filter(r => r > 0).length + " of " + R.N + " on a rung" + wmPaid() + '</b></div><div class="wmstand">' + R.stand.map(x => {
       const rg = wmRung(x), col = rg === 3 ? "yellow" : rg === 2 ? "aqua" : rg === 1 ? "green" : "line2";
       return '<div class="wmrow">' + wmGlyph(x.g) + "<span>" + esc(world.goods[x.g]) + "</span>" + wmBadge((x.place ? wmOrd(x.place) : "none made") + wmMoved(x), col) + '<span class="gbar"><i style="width:' + Math.round(100 * Math.min(1, x.share)) + "%;background:var(--" + (x.place === 1 ? "yellow" : "aqua") + ')"></i></span>' + wmFig(pct(x.share)) +
-        '<small class="dim">' + (x.nb && rg < 3 ? "first on your borders · " : "") + (x.top && x.top[0] !== R.j.me ? "first: " + wmName(x.top[0]) + " " + pct(x.top[1]) : x.top ? "of " + x.of + " realms" : "") + "</small></div>";
+        '<small class="dim">' + (x.nb && rg < 3 ? "first on your borders · " : "") + wmAsks(x.g) + (x.top && x.top[0] !== R.j.me ? "first: " + wmName(x.top[0]) + " " + pct(x.top[1]) : x.top ? "of " + x.of + " realms" : "") + "</small></div>";
     }).join("") + "</div>";
     // dependence, both ways, folded
     const depRow = d => '<div class="wmrow">' + wmGlyph(d.g) + "<span>" + esc(world.goods[d.g]) + "</span>" + wmBadge(pct(d.share) + " from abroad", d.share >= WM_LEAN ? "orange" : "gray") + (d.src >= 0 ? '<small class="dim">' + pct(d.of) + " of it from " + wmName(d.src) + "</small>" : "") + "</div>";
@@ -274,6 +335,7 @@
   }
   if (BENCH) BENCH.worldMarket = () => { const R = wmRead(true); return R && { j: R.j, cuYear, stand: R.stand, dep: R.dep, lean: R.lean, sent: R.sent, got: R.got, hours: R.hours, openings: wmOpenings(F.seat, R), deals: wmDeals(), laws: (F.seat.laws || []).filter(l => l[10] === "Trade policy").map(l => [l[0], l[1], l[7]]), borders: F.seat.borders }; };
   if (BENCH) Object.assign(BENCH, {
+    testDemand: demandStage, testLeanSeat: leanSeat, testRefuse: demandRefuse,
     worldMarketRealms: () => F.r.map(r => r[1]),
     // (days lived at once, then the year's reckoning: the page test's clock)
     worldMarketSkip: months => { for (let i = 0; i < months * 30; i++) X.step(); pull(); wmYear(); return F.y; },
