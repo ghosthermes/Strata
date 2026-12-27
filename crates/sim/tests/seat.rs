@@ -836,7 +836,9 @@ fn a_side_whose_will_is_spent_gives_in() {
                     // nothing to give in with: the war goes on unless the front itself ended it
                     // (or the other side's will ran out in the same year, and both went home)
                     let both_home = sim.events.iter().rev().take(6).any(|e| e.text.contains("Both armies went home"));
-                    assert!(!over || both_home || count(&sim, me) != mine0 || count(&sim, q) != theirs0 || !sim.polities[q].alive);
+                    // (or the realm one side leans on pressed it out of the war: item 718)
+                    let pressed = sim.events.iter().rev().take(20).any(|e| e.text.contains("Pressed over its") && e.text.contains("ended its war"));
+                    assert!(!over || both_home || pressed || count(&sim, me) != mine0 || count(&sim, q) != theirs0 || !sim.polities[q].alive, "{:?}", sim.events.iter().rev().take(8).map(|e| &e.text).collect::<Vec<_>>());
                     held_on += 1;
                 }
             }

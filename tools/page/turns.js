@@ -13,9 +13,15 @@ const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
   const b = await chromium.launch(); let failed = 0;
   const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) failed++; };
   const world = async (w, seat) => {
-    const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage(), errs = [];
-    p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
-    await p.goto(PAGE + '?bench#world=' + w + '&era=80&seat=' + seat); await p.waitForSelector('#begin', { timeout: 120000 }); await p.click('#begin');
+    const errs = []; let p = null;
+    // (whether a seat's view shows ships moves with the balance: the seat asked for, else the next that does)
+    for (const at of [seat, 0, 1, 2, 4, 5]) {
+      if (p) await p.context().close();
+      p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+      p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
+      await p.goto(PAGE + '?bench#world=' + w + '&era=80&seat=' + at); await p.waitForSelector('#begin', { timeout: 120000 }); await p.click('#begin');
+      if (await p.waitForFunction(() => window.STRATA_BENCH.seaWays().left >= 0, null, { timeout: 8000, polling: 300 }).then(() => true, () => false)) break;
+    }
     await p.waitForFunction(() => window.STRATA_BENCH.seaWays().left === 0, null, { timeout: 90000, polling: 300 });
     const s = await p.evaluate(() => window.STRATA_BENCH.seaWays(true));
     check(s.sailed > 0 && s.off === 0, `world ${w}: ${s.found} sea ways, ${s.sailed} to sail, all as the search made in one go finds them (${s.off} differ)`);
