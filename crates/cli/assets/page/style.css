@@ -1422,7 +1422,7 @@ svg.ic { filter: var(--mark-drop); }
   body.panelfull:not(.choosing) #toasts { display: none; }
   /* the world market's standing: the leader's name is the figure of the row, so it keeps its room and
      the bar gives way; a place and its move stay on one line */
-  .wmstand small { flex: 0 1 auto; max-width: 17em; }
+  .wmstand small { flex: 2 1 22em; }
   .wmstand .rbadge { flex-basis: 6.4em; white-space: nowrap; }
 }
 /* the docked panel at 1280 and 1366 wide: four tiles abreast break their labels over four lines (body.snug: fewer than 85 letters across the

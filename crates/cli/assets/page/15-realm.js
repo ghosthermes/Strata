@@ -278,7 +278,7 @@
     const withLevers = (html, home) => { const l = lv(home); return l && html ? html.replace("</h3>", () => "</h3>" + l) : html; };
     parts.push(() => withLevers(budgetHTML(s), "budget"));
     parts.push(() => queueHTML().replace("<!--lever-->", () => lv("build")));
-    parts.push(() => marketHTML(s.market, "Market of your realm", null, s, "Prices are against the average good at 1.00. Stock is how many months of demand is in store. The last column is the state's hand on that good: press it for five settings, from a hard levy to a heavy subsidy. A subsidy pays more hands than demand asks for, so the good is plentiful. A levy takes a share of what is made and sells it for the treasury, so the realm goes short. Some goods do more: cloth calms the ruled, arms and luxuries draw the rulers together, and data keeps the exploited from seeing clearly. A levy does the reverse."));
+    parts.push(() => marketHTML(s.market, "Market of your realm", null, s, "The price of an average good is 1.00. Short is how much of what people want cannot be had, and stock is how many months the store would last. Press the button at the end of a row to change what the state does with that good. Aid: you pay for more workers, so there is more of it. Levy: you take a share and sell it for your treasury, so your people have less. Aid for cloth also calms the people you rule. Aid for arms and luxuries draws the rulers together. Aid for data keeps workers from seeing who exploits them. A levy does the opposite."));
     parts.push(() => withLevers(causesHTML(s), "causes"));
     parts.push(() => withLevers(classesHTML(s), "classes"));
     parts.push(() => lawsHTML(s));
