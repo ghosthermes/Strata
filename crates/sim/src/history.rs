@@ -685,6 +685,16 @@ fn occupation(k: ClassKind, r: &Region, rng: &mut Rng) -> String {
     opts[rng.usize(opts.len())].to_string()
 }
 
+/// The change in a ruled class's clarity over a year: want, danger at work and the gap to the
+/// rulers' income teach, as far as news reaches it; propaganda and time wear it away.
+/// (Propaganda fails on the hungry, with the superstructure on: its pull is multiplied by one
+/// minus the class's want, the guard against idealism.)
+fn clarity_year(clarity: f64, dep: f64, danger: f64, ineq: f64, info: f64, propaganda: f64) -> f64 {
+    0.07 * (dep + danger).max(0.0) * info * (1.0 - clarity) + 0.006 * ineq * (1.0 - clarity)
+        - 0.03 * propaganda * clarity * if crate::superstructure::on() { 1.0 - dep } else { 1.0 }
+        - 0.01 * clarity
+}
+
 impl Sim {
     pub fn new(mut world: World, seed: u64) -> Self {
         // (item 1000: the map's names as they are read. The generator's own spelling is what the
@@ -2050,25 +2060,44 @@ impl Sim {
         r.pressure.famine_years.retain(|&y| year - y < 12);
     }
 
-    fn consciousness(&mut self, i: usize) {
-        // what the apparatuses add (item 430): information, propaganda, the two classes' organisation
-        let [app_info, app_prop, app_org_ruling, app_org_ruled, _] = self.apparatus_inputs(i);
-        let (line_prop, line_info) = self.line_of(i);
-        let starve = crate::superstructure::on();
-        let r = &mut self.regions[i];
-        let union = r.inst(InstKind::Union);
-        let sect = r.inst(InstKind::Sect);
-        let council = r.inst(InstKind::Council);
-        let guild = r.inst(InstKind::CourierGuild);
-        let repression = r.repression();
-        let info = (r.info_base * line_info + 0.25 * guild + 0.02 * r.trade.dln_1p() + 0.15 * union + app_info).clamp(0.05, 1.0);
+    /// What region `i`'s people hear in a year, (information, propaganda), given what its
+    /// apparatuses add (`app`) and what the state's line multiplies (`line`, propaganda first).
+    /// Apart from `consciousness` so that the page can ask what another line, or another level
+    /// of an apparatus, would do (item 1100).
+    pub(crate) fn heard(&self, i: usize, app: [f64; 5], line: (f64, f64)) -> (f64, f64) {
+        let r = &self.regions[i];
+        let info = (r.info_base * line.1 + 0.25 * r.inst(InstKind::CourierGuild) + 0.02 * r.trade.dln_1p() + 0.15 * r.inst(InstKind::Union) + app[0]).clamp(0.05, 1.0);
         let propaganda = match r.mode {
             Mode::Directorate => 0.6,
             Mode::Capitalist => 0.35,
             Mode::Tributary => 0.25,
             Mode::Communal => 0.1,
             Mode::Collapsed => 0.1,
-        } * line_prop + 0.5 * sect + r.on_file() + app_prop;
+        } * line.0 + 0.5 * r.inst(InstKind::Sect) + r.on_file() + app[1];
+        (info, propaganda)
+    }
+
+    /// The change in the clarity of region `i`'s exploited class over a year of hearing `heard`.
+    pub(crate) fn clarity_under(&self, i: usize, heard: (f64, f64)) -> f64 {
+        let r = &self.regions[i];
+        let Some(e) = r.exploited() else { return 0.0 };
+        let c = &r.classes[e];
+        let ruling_inc = r.ruling().map(|k| r.classes[k].income).unwrap_or(1.0);
+        let ineq = (ruling_inc / c.income.max(0.05)).dln().max(0.0);
+        clarity_year(c.clarity, c.below(r.enough()), crate::trades::DANGER_WANT * crate::trades::tempers(r)[1], ineq, heard.0, heard.1)
+    }
+
+    fn consciousness(&mut self, i: usize) {
+        // what the apparatuses add (item 430): information, propaganda, the two classes' organisation
+        let app = self.apparatus_inputs(i);
+        let [_, _, app_org_ruling, app_org_ruled, _] = app;
+        let (info, propaganda) = self.heard(i, app, self.line_of(i));
+        let r = &mut self.regions[i];
+        let union = r.inst(InstKind::Union);
+        let sect = r.inst(InstKind::Sect);
+        let council = r.inst(InstKind::Council);
+        let guild = r.inst(InstKind::CourierGuild);
+        let repression = r.repression();
         // How thickly the ruled are gathered, which is how fast they can organise.
         // Thesis (v0): a constant of the order. The wage relation gathers the class, the manor
         // scatters it across its strips.
@@ -2115,11 +2144,7 @@ impl Sim {
                     let dep = c.below(enough);
                     let ineq = (ruling_inc / c.income.max(0.05)).dln().max(0.0);
                     let primary = Some(k) == ex;
-                    // (propaganda fails on the hungry, with the superstructure on: its pull is
-                    // multiplied by one minus the class's want, the guard against idealism)
-                    c.clarity += 0.07 * (dep + if primary { danger } else { 0.0 }).max(0.0) * info * (1.0 - c.clarity) + 0.006 * ineq * (1.0 - c.clarity)
-                        - 0.03 * propaganda * c.clarity * if starve { 1.0 - dep } else { 1.0 }
-                        - 0.01 * c.clarity;
+                    c.clarity += clarity_year(c.clarity, dep, if primary { danger } else { 0.0 }, ineq, info, propaganda);
                     c.org += 0.045 * (dep + 0.15) * density * (1.0 - c.org)
                         + if primary { 0.04 * union + 0.03 * sect + 0.05 * council } else { 0.01 * union } * if crate::triangles::taper_on() { 1.0 - c.org } else { 1.0 }
                         + app_org_ruled * (1.0 - c.org)

@@ -129,22 +129,22 @@ impl Kind {
     }
     pub fn grievance_words(self) -> &'static str {
         match self {
-            Kind::Bread => "hunger and empty grain stalls",
-            Kind::Ease => "anger at what is taken, and the cost of living",
-            Kind::FreeTrade => "shut or taxed borders while goods run short",
-            Kind::Protection => "foreign goods undercutting what is made at home",
+            Kind::Bread => "people going hungry because too little grain is for sale",
+            Kind::Ease => "how much you take from people, and the cost of living",
+            Kind::FreeTrade => "closed or taxed borders while goods run short",
+            Kind::Protection => "cheap foreign goods undercutting what is made at home",
             Kind::Peace => "a war that has gone on too long",
-            Kind::School => "people who see clearly and have nowhere to learn",
-            Kind::Road => "goods that cannot get in or out",
-            Kind::Charter => "towns grown rich under lords who still take their tolls",
-            Kind::Hours => "hands gathered by the thousand under roofs they do not own",
-            Kind::Rotation => "a planning office grown large and answering to itself",
+            Kind::School => "people who want to learn and have no school",
+            Kind::Road => "goods that cannot get in or out because there is no road",
+            Kind::Charter => "rich market towns that still have to pay the lords' tolls",
+            Kind::Hours => "large workplaces where the workers have no say",
+            Kind::Rotation => "a planning office that has grown large and answers to nobody",
         }
     }
     pub fn demand_words(self) -> &'static str {
         match self {
             Kind::Bread => "grain sent here, or a granary built here",
-            Kind::Ease => "your main lever eased a step",
+            Kind::Ease => "your demands on them eased by one step of your main lever",
             Kind::FreeTrade => "every border open",
             Kind::Protection => "a tariff on the borders",
             Kind::Peace => "peace",
@@ -426,7 +426,7 @@ impl Sim {
     pub fn grievance_at(&self, kind: Kind, i: usize) -> &'static str {
         let r = &self.regions[i];
         if matches!(kind, Kind::Bread) && r.why_hunger[0] > r.why_hunger[1].max(2.0 * r.market.shortage[GRAIN]) {
-            "hunger beside full grain stalls, where too many earn less than a living costs"
+            "people going hungry because they earn too little to buy the grain on sale"
         } else if kind == Kind::Protection && self.drained(i) >= kind.line() {
             "years of work sent abroad for less work back"
         } else {

@@ -18,7 +18,7 @@
     if (!(r in HEG.one)) { X.hegemony_json(r); HEG.one[r] = JSON.parse(outText()); }
     return HEG.one[r];
   }
-  const HOUR = [["settled", "green", "The base is not fettered and no crisis is in sight: ideas mostly reproduce what is."], ["stirring", "yellow", "The forces strain against the relations, or a crisis is past halfway: ideas begin to count."], ["open", "red", "The forces are fettered or a crisis is at the brink: what people read now can decide which order comes next."]];
+  const HOUR = [["settled", "green", "No crisis is near and tools and people are at work. Temples, newspapers and other speech change little right now."], ["stirring", "yellow", "Tools and people stand idle, or a crisis is more than halfway to starting. Temples, newspapers and other speech change more than usual."], ["open", "red", "Many tools and people stand idle, or a crisis is close. Temples, newspapers and other speech count the most now, for you and for your opponents."]];
   const hegCol = h => h >= 0.6 ? "green" : h >= ORGANIC_H ? "yellow" : "red";
   const ORGANIC_H = 0.35;
   // the map's Hegemony view: each seat stained in the colour of the order its ruled read
@@ -33,12 +33,12 @@
   function hegemonyHTML(r) {
     const j = r >= 0 && F.r[r] ? hegOf(r) : null; if (!j || j.ruling === null) return "";
     const hr = HOUR[j.band], rul = creedName(j.ruling);
-    const why = j.fetter >= j.risk ? (j.fetter > 0.005 ? "forces left idle by the relations, " + pct(j.fetter) + " of the limit" : "") : "a crisis " + pct(j.risk) + " of the way from halfway to breaking";
-    let h = "<div><h3>Hegemony of " + esc(world.regions[r].name) + qm("Hegemony", "Consent over everyone outside the ruling class, by people. A class reads its world partly through the ruling creed (more, the less clearly it sees who rules it) and partly through its own; how far its own creed agrees with the ruling one on the laws in force is how far that part consents. Under " + Math.round(ORGANIC_H * 100) + "% with no rival creed holding half the ruled is an organic crisis. It sets how much of the take is collected, what force costs and how far laws are obeyed.") + "</h3>";
+    const why = j.fetter >= j.risk ? (j.fetter > 0.005 ? "tools and people standing idle, " + pct(j.fetter) + " of the limit" : "") : "a crisis " + pct(j.risk) + " of the way from halfway to breaking";
+    let h = "<div><h3>Hegemony of " + esc(world.regions[r].name) + qm("Hegemony", "How many of the people you rule accept your rule. When it is high you collect more of your income, soldiers and police cost less, and laws are obeyed. People accept your rule when they do not see clearly who gains from their work, or when your laws suit what they believe. Under " + Math.round(ORGANIC_H * 100) + "%, with no other creed holding half of them, the region is in an organic crisis.") + "</h3>";
     h += '<div class="badges">' + badge("hegemony " + pct(j.h), hegCol(j.h), "Consent of the ruled to " + rul + ", by people") +
       badge("the hour: " + hr[0], hr[1], hr[2] + (why ? " Raised by " + why + "." : "")) +
       (j.collect !== undefined ? badge("collects " + pct(j.collect), j.collect < 0.9 ? "orange" : "", "Of the tribute, tax and levies owed here, the share in fact handed over. What is withheld where nobody consents stays with the ruled") : "") +
-      (j.force !== undefined ? badge("force costs " + pct(j.force), j.force > 1.2 ? "red" : j.force < 0.9 ? "aqua" : "", "What the soldiers and police buy here, against the same pay where three in five consent: the same pay buys less force where nobody consents, and more where everyone does") : "") +
+      (j.force !== undefined ? badge("force costs " + pct(j.force), j.force > 1.2 ? "red" : j.force < 0.9 ? "aqua" : "", "What soldiers and police cost here. 100% is the usual price, where three in five people accept your rule. It rises when fewer do") : "") +
       (j.organic ? badge("organic crisis", "red", "Hegemony under " + Math.round(ORGANIC_H * 100) + "% and no rival creed holds the reading of half the ruled: the old cannot rule and the new cannot be born") : "") +
       (j.drift ? badge(pct(j.drift[0]) + " of the workers hold " + creedName(j.drift[1]), "purple", "The skilled drift: where the trades worked here ask more skill than the order's usual, the premium they are paid draws that share of the working class to the creed of whoever pays it. Their stance on every bill is that creed's") : "") +
       (j.rc !== null ? badge(creedName(j.rc) + " reads for " + pct(j.rival), "aqua", "The largest share of the ruled reading the world through a creed other than the ruling one") : "") + "</div>";
@@ -59,6 +59,35 @@
     if (j.laws.length) h += "<small>" + rich("Laws in force, how far the balance of class forces backs each, and how far it would be obeyed: ") + "</small>" + j.laws.map(l => '<div class="strow"><span>' + esc(l[3]) + "</span><b>" + pct(l[2]) + "</b><span>" + tt("compliance", "compliance") + " · fit " + pct(l[1]) + (l[4] < 0.995 ? " · offices leave undone " + pct(1 - l[4]) : "") + "</span></div>").join("");
     return h + "</div>";
   }
+  // What censorship and the institutions do, in figures (item 1100). Thesis: a line of prose on
+  // each says what it is for. Counter (an itch player, 26 Dec 2026: "mention the Line, but provide
+  // no info on what it actually does"): prose about a lever is not what the lever does. Synthesis:
+  // the engine works out this region's year under each setting, and with one more level of each
+  // institution, on the formulas the year itself runs on, and the page shows the difference.
+  const pts1 = x => { const v = Math.round(x * 1000) / 10; return (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(1); };
+  function lineHTML(line, ls) {
+    const plain = [
+      "Little news gets out and your propaganda is at its strongest.",
+      "Some news is held back and your propaganda is stronger.",
+      "The usual amount of news and propaganda.",
+      "More news gets out and your propaganda is weaker.",
+      "All the news gets out and you spread no propaganda."];
+    const now = ls && ls[line];
+    return '<div class="lvnote">Censorship' + qm("Censorship", ["How strictly you control what people may read and hear. It changes how much news reaches them and how strong your propaganda is, in your whole realm.",
+      "Both of these move clarity: how plainly people see who gains from their work. When clarity falls, more people accept your rule and unrest is lower. When it rises, they blame you for what they lack.",
+      "Under the councils clarity also helps you: it stops the officials from becoming a privileged group."]) + "</div>" +
+      '<div class="row"><span class="lineset">' + [0, 1, 2, 3, 4].map(v => '<button data-line="' + v + '" aria-pressed="' + (v === line) + '" title="' + esc(plain[v] + (ls ? " News " + pct(ls[v][0]) + " of the usual, propaganda " + pct(ls[v][1]) + " of the usual." : "")) + '">' + APP_LINES[v] + (ls ? "<small>" + (v === line ? "now" : "clarity " + pts1(ls[v][2])) + "</small>" : "") + "</button>").join("") + "</span></div>" +
+      (now ? '<div class="badges">' + badge("news " + pct(now[0]) + " of usual", now[0] < 1 ? "orange" : now[0] > 1 ? "green" : "", "How much news reaches people under this setting") + badge("propaganda " + pct(now[1]) + " of usual", now[1] > 1 ? "orange" : now[1] < 1 ? "green" : "", "How strongly your creed is spread under this setting") + "</div>" : "") +
+      '<small class="muted">' + rich(plain[line] + " The other buttons show how clarity here would change in a year. Less clarity means more people accept your rule.") + "</small>";
+  }
+  function levelBadges([clar, org, unity, rest, take, force]) {
+    const b = [], add = (x, name, good, tip) => { if (Math.abs(x) >= 0.0005) b.push(badge(name + " " + pts1(x) + (tip ? " a year" : "%"), good === null ? "" : (x > 0) === good ? "aqua" : "orange", tip || "")); };
+    add(clar, "clarity", null, "Points a year. Clarity is how plainly the people you rule see who gains from their work. When it falls, more of them accept your rule");
+    add(org, "organisation", null, "Points a year. How well the people you rule are organised to act together, for or against you");
+    add(unity, "rulers' unity", null, "Points a year. How closely the people who govern act together");
+    add(take, "income collected", true, ""); add(force, "cost of soldiers and police", false, ""); add(-rest, "output", true, "");
+    return b.join("");
+  }
   // The apparatuses (item 430): where ideology is made, built, staffed and run in a line.
   // Badges for the intellectuals first (held, the most the income can feed, how far they staff
   // what stands, the state's line), on the realm's page the line's five settings (the lever
@@ -72,16 +101,17 @@
       badge("staffed " + pct(staffed), staffed >= 0.999 ? "green" : staffed >= 0.5 ? "yellow" : "red", posts + " posts stand in the realm's apparatuses; a level unstaffed does nothing. New staff are hired at the turn of the year") +
       (!paid ? badge("unpaid", "red", "Their keep was not paid last year: a sixth leave") : "") +
       (top && top[0] < 0.999 ? badge(pct(top[0]) + " " + creedName(top[1]), "purple", "The creeds the realm's intellectuals hold. Those of an older order keep teaching its creed until they retire, a twenty-fifth a year") : "") +
-      badge("line: " + APP_LINES[line], ["red", "orange", "yellow", "aqua", "green"][line], "How the state speaks, in its own channels and its apparatuses: Censored doubles the propaganda and lets little news through, Open preaches nothing and lets everything through") + "</div>";
-    if (seat && mine) h += '<div class="row"><span class="lineset">' + [0, 1, 2, 3, 4].map(v => '<button data-line="' + v + '" aria-pressed="' + (v === line) + '">' + APP_LINES[v] + "</button>").join("") + "</span></div>";
+      badge("censorship: " + APP_LINES[line], ["red", "orange", "yellow", "aqua", "green"][line], "How strictly you control what people may read and hear") + "</div>";
+    if (seat && mine) h += lineHTML(line, j.lines);
     h += j.app.map(([lv, can, cost], k) => {
       const [name, help] = j.an[k];
       const raise = mine && can ? '<button data-raise="' + r + ":" + k + '"' + (F.seat && F.seat.treasury < cost ? " disabled" : "") + ">Raise · " + cost + "</button>" : "";
       if (!lv && !raise) return "";
-      return '<div class="strow" title="' + esc(help) + '"><span>' + esc(name) + "</span><b>" + "▮".repeat(lv) + "▯".repeat(3 - lv) + "</b><span>" + raise + "</span></div>";
+      const does = (lv < 3 || mine) && j.does ? levelBadges(j.does[k]) : "";
+      return '<div class="strow" title="' + esc(help) + '"><span>' + esc(name) + "</span><b>" + "▮".repeat(lv) + "▯".repeat(3 - lv) + "</b><span>" + raise + "</span></div>" + (does ? '<div class="badges does"><span class="muted">one more level:</span> ' + does + "</div>" : "");
     }).join("");
     // what others own here (item 433): their line is their own, the owner's creed named
-    h += (j.held || []).map(([owner, k, lv, cr]) => '<div class="strow other" title="' + esc("Owned by " + owner + ", who keep their own staff and their own line. Your line does not reach it; who may own it is for the laws on the press, on faith, and on association.") + '"><span>' + esc(j.an[k][0]) + " <small>" + esc(owner) + "</small></span><b>" + "▮".repeat(lv) + "▯".repeat(3 - lv) + "</b><span>" + badge(creedName(cr), "purple", "The creed it preaches") + "</span></div>").join("");
+    h += (j.held || []).map(([owner, k, lv, cr]) => '<div class="strow other" title="' + esc("Owned by " + owner + ", who pay the staff and decide what is said. Your censorship setting does not reach it. The laws on the press, on faith and on association decide who may own one.") + '"><span>' + esc(j.an[k][0]) + " <small>" + esc(owner) + "</small></span><b>" + "▮".repeat(lv) + "▯".repeat(3 - lv) + "</b><span>" + badge(creedName(cr), "purple", "The creed it preaches") + "</span></div>").join("");
     return h;
   }
   // The drives (item 433), in the Decisions shape: a row each, what it runs through, its years,
@@ -92,9 +122,9 @@
     const rows = j.drives.map(([name, help, through, years, posts, cost, why, until], k) => {
       if (why === "not under this order") return "";
       const act = until >= 0 ? badge("runs to " + until, "aqua", "Running: it holds " + posts + " posts until the end of " + until) : why ? "<small>" + esc(why) + "</small>" : '<button data-drive="' + k + '"' + (F.seat.treasury < cost ? " disabled" : "") + ">Begin · " + cost + "</button>";
-      return '<div class="strow" title="' + esc(help + " Runs through the " + ((j.an && j.an[through]) ? j.an[through][0] : "apparatus") + " where it stands, by its level, as staffed as your intellectuals allow and as loud as the hour") + '"><span>' + esc(name) + " <small>" + years + " years · " + posts + " posts</small></span><span>" + act + "</span></div>";
+      return '<div class="strow" title="' + esc(help + " Runs through the " + ((j.an && j.an[through]) ? j.an[through][0] : "apparatus") + ". It works only in regions that have one, and more strongly the higher its level") + '"><span>' + esc(name) + " <small>" + years + " years · " + posts + " posts</small></span><span>" + act + "</span></div>";
     }).join("");
-    return rows ? "<h3>Drives" + qm("Drives", "One-off campaigns through the apparatuses you have: a drive holds intellectuals for its years, on top of what the apparatuses need, and works only where its apparatus stands. Louder in an open hour.") + "</h3>" + rows : "";
+    return rows ? "<h3>Drives" + qm("Drives", "Campaigns that run for a few years. Each costs money once, keeps some of your intellectuals busy, and works only where the institution it runs through stands.") + "</h3>" + rows : "";
   }
   // The doctrine (item 432): the ruling creed as its congresses have amended it. Badges first
   // (drift toward the schism line, whether a congress may sit), then a row a law the order knows,

@@ -78,7 +78,7 @@ text = How much a region is changing this year. It usually rises after a crisis.
 [hunger]
 voice = Engine
 title = Want
-text = The share of the exploited class living on less than counts as enough here. Bread is the floor, but enough is a social measure.
+text = The share of working people who do not have enough to live on, judged by what is usual here.
 text = Under capital, enough is 85% of what working people have grown used to living on, at today's prices. Under the other orders it is about seven tenths of what the realm turns out a head.
 text = Want comes from how the product is divided. What rulers take comes off the table, and so does what is set aside for new plant: a commune that builds too fast goes short. Bare stalls and dear bread add to it. More mouths are not the cause in a rich realm, because numbers level off as tools grow.
 text = Want is the main source of unrest. It does not count the starving: a famine is its own event, and comes when the grain itself runs out.
@@ -86,7 +86,7 @@ text = Want is the main source of unrest. It does not count the starving: a fami
 [unrest]
 voice = Engine
 title = Unrest
-text = How angry the exploited class is this year. Anger alone overthrows no one. It needs clarity and organisation.
+text = How angry working people are this year. Anger alone does not overthrow you. They also need clarity and organisation.
 
 [clarity]
 voice = Engine
@@ -909,7 +909,8 @@ text = Amend a creed two whole steps from what its class believes and the faithf
 [owners]
 voice = Engine
 title = Who owns the voice
-text = The state sets the line only in what it owns. Under capital, capital raises presses of its own, the church temples of its own, and the movement of the ruled its own halls, each staffed and paid by its owner and preaching its owner's creed.
+text = Not every temple, press and hall is yours. Your censorship setting reaches only the ones the state owns.
+text = Under capital, owners build presses, the church builds temples, and workers build halls. Each pays its own staff and spreads its own creed.
 text = The laws decide who may own. Press licensing lets capital keep one press a region; Freedom of the press lets capital and the movement print; a State press shuts every press but the state's.
 text = An established church is the state's, and its tithe is paid in working time; Toleration lets the church raise its own, kept by a tithe on the faithful; Separation gives it the temples and the state none.
 text = The Right to combine makes the movement's halls legal; the Combination act shuts them.
@@ -953,9 +954,10 @@ text = Each holds a creed. A new order inherits the old one's intellectuals, who
 [apparatus]
 voice = Engine
 title = Apparatus
-text = Where ideology is made: the temple, the press, the courts, the party, the workers' hall, the festival, and the school.
-text = Each stands at a level in a region, staffed by intellectuals, and most act on what people learn of their conditions and on the pull of the ruling creed, more strongly the more open the hour. Courts, party, halls and festivals do more besides. Propaganda fails on the hungry: its pull falls with their want.
-text = Each runs in a line: Censored, Guided, Customary, Lenient or Open. Censored triples the propaganda and lets two fifths of the usual news through; Open lets everything through and preaches nothing.
+text = The institutions that shape what people believe and whether they obey: temples, the press, courts, the party, workers' halls, festivals and schools.
+text = You build them region by region, up to level 3. Each level needs one intellectual, who is paid every year. A level with nobody to staff it does nothing.
+text = Temples and the press spread your creed. Courts get more of your income paid and make laws obeyed. Halls help the people you rule to organise. Festivals give days off, which lowers output. Propaganda does little for people in want.
+text = Your censorship setting runs from Censored to Open. Censored triples your propaganda and lets two fifths of the usual news through. Open lets out half as much news again and spreads no propaganda.
 
 # The map's views of the realms (item 519): what each one draws, read from the view's button,
 # its row in the menu, and the map's key. The views of the ground have theirs above (ground-*).
@@ -983,7 +985,7 @@ text = Brighter where anger is organised. Under 10% a region is quiet, from 25% 
 [view-hunger]
 voice = Engine
 title = Want
-text = Brighter where people live on less than counts as enough. Under 5% a region is provided for, from 20% it is in want, from 40% destitute. The lettering gives each stretch its figure, averaged by people. Borders keep each order's colour.
+text = Brighter where more working people do not have enough to live on. Under 5% a region is provided for, from 20% it is in want, from 40% destitute. The lettering gives each stretch its figure, averaged by people. Borders keep each order's colour.
 
 [view-strain]
 voice = Engine

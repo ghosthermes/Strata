@@ -106,7 +106,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check("the pointer's box leads with the view", /Want \d+% · (Provided|Short|In want|Destitute)/.test(line), line);
   await p.hover('#modebtn'); await p.waitForTimeout(500);
   tip = await S(() => { const t = document.querySelector('.tip'); return t ? t.innerText : null; });
-  check("the view's button explains the view in force", !!tip && /^Want/.test(tip) && /less than counts as enough/.test(tip), tip);
+  check("the view's button explains the view in force", !!tip && /^Want/.test(tip) && /do not have enough to live on/.test(tip), tip);
   await p.click('#modebtn'); await p.waitForTimeout(200);
   const row = await p.$('#modemenu [data-mode="strain"]'); await row.hover(); await p.waitForTimeout(500);
   tip = await S(() => { const t = document.querySelector('.tip'); return t ? t.innerText : null; });

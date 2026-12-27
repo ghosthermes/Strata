@@ -258,6 +258,12 @@ impl Sim {
         blows
     }
 
+    /// The tests that raised dilemma `di` in region `i` and still hold, for the page to say why
+    /// it is asked (item 1101): (what is read, above the mark or below it, the mark, its value).
+    pub fn raised_by(&self, di: usize, i: usize, year: i32) -> Vec<(&'static str, bool, f64, f64)> {
+        dilemmas()[di].when.iter().map(|(v, gt, mark)| (v.as_str(), *gt, *mark, self.dilemma_var(i, v, year))).filter(|&(_, gt, mark, now)| if gt { now > mark } else { now < mark }).collect()
+    }
+
     fn dilemma_var(&self, i: usize, var: &str, year: i32) -> f64 {
         let r = &self.regions[i];
         let ex = r.exploited();
