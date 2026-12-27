@@ -7,6 +7,7 @@
 //   damaged  a save that cannot be read is passed over, said so, and never shown as "Y undefined"
 //   odd      a typed world number its own link can open, and a link cut short
 //   stranger a code from someone else cannot run a script of its own, and an honest one keeps its story whole
+//   quiet    "don't warn me again for 25 years" is kept with the save (item 1125)
 //   drift    the card for a save that came back changed is left by its own buttons only
 const path = require('path');
 const { chromium } = require('playwright');
@@ -125,6 +126,15 @@ const PARTS = {
     await p.evaluate(() => strataPanel.open('realm', 'overview')); const n = await p.$$eval('[data-ev]', x => x.length);
     for (let i = 0; i < Math.min(n, 12); i++) { await p.evaluate(i => { const x = document.querySelectorAll('[data-ev]')[i]; if (x) x.click(); }, i); await p.waitForTimeout(60); await look(); await p.evaluate(() => { document.getElementById('card').hidden = true; }); }
     check('a script hidden in a code is shown as words and never run', words > 0 && ran === 0, { words, ran });
+    return [p];
+  },
+  async quiet(ctx) {
+    const p = await page(ctx); await begin(p); await months(p, 14); const d = dec(await p.evaluate(() => __strata.save())), y = await p.evaluate(() => __strata.frame().y);
+    d.st.mu = { n: { rising: y + 25, 13: y + 10, bad: y + 9, 14: 'x' }, a: { hunger: y + 50, unrest: '<b>', nosuch: y + 9 } };
+    await open(p); await p.evaluate(c => __strata.load(c), enc(d)); const mu = dec(await p.evaluate(() => __strata.save())).st.mu;
+    check('a promise not to warn again comes back with the save, and nothing else does', JSON.stringify(mu) === JSON.stringify({ n: { 13: y + 10, rising: y + 25 }, a: { hunger: y + 50 } }), mu);
+    delete d.st.mu; await open(p); await p.evaluate(c => __strata.load(c), enc(d)); const old = dec(await p.evaluate(() => __strata.save())).st.mu;
+    check('a save from before it was kept opens with none', JSON.stringify(old) === '{"n":{},"a":{}}', old);
     return [p];
   },
   async drift(ctx) {
