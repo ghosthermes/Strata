@@ -334,7 +334,7 @@
     : rung === 1 ? "While the strike lasts, unrest here goes up" + (STOPS_WORK.has(kind) ? " and buildings stand empty" : "") + "." + (CAN_RISE.has(kind) || adv ? " Left unanswered, it can become a rising." : "")
     : "While the rising lasts, unrest here goes up fast and people organise.";
   const rungChip = (kind, rung, adv) => '<span class="chip" title="' + esc(rungDoes(kind, rung, adv)) + '" style="background:var(--' + RUNG_COL[rung] + '-t)">' + RUNGS[rung] + "</span>";
-  // (item 1103) the grievance in the engine's words, after a word that says what it is
+  // (item 1104) the grievance in the engine's words, after a word that says what it is
   const causeWhy = why => '<small><span class="muted">cause</span> ' + rich(why) + "</small>";
   function causeCard([id, kind, reg, name, leader, rung, str, g, line, why, want, buy, cls, face, creed, backer, from, who, , law, buyOdds, repOdds, , , repCost], s, noFace) {
     {
