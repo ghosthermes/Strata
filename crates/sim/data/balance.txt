@@ -81,8 +81,8 @@ closed_borders_tools = -0.36
 # line of 10, and traded places under it whenever the world shifted. (old value in brackets)
 # corvee, laws.txt (0.1)
 corvee_capacity = 0.17
-# corvee, laws.txt (0.05)
-corvee_tools = 0.07
+# corvee, laws.txt (0.05, 0.07 until item 716)
+corvee_tools = 0.1
 # combination_act, laws.txt (-0.25)
 combination_org = -0.33
 # emergency, laws.txt (-0.25)
@@ -143,6 +143,8 @@ rival_shrine_unity = 0.08
 port_draws_people = 0.055
 # Arrivals at the gates, Set them to work: what it takes from the wage (-0.15, then -0.21: the work it gives feeds people and the lower pay starves them, so a deeper cut moved want less. -0.08 with item 1005, -0.04 once the tiers were paid for: 11%)
 arrivals_work_wage = -0.04
+# And what it adds to the employed's table (0.14 until item 716, when it read just under 10%)
+arrivals_work_v = 0.3
 
 # ---- The reign arc (items 820 to 822) ----
 # 1: the fall of the seat's order waits on the last act, and the questions marked `arc` are asked.
