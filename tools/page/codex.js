@@ -22,25 +22,35 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('the start card opens it on the first entry', await p.$eval('.cxpage h2', x => x.textContent) === 'How it all fits together');
   await shot('codex-start');
   const keys = await p.$$eval('.cxlist [data-cx]', xs => xs.map(x => x.dataset.cx).filter(k => !k.startsWith('word:')));
-  const bad = [], text = [], named = new Set();
+  const plates = [], bad = [], text = [], named = new Set();
+  const go = async k => { const q = '.cxlist [data-cx="' + k + '"]'; await p.$eval(q, x => { x.closest('details').open = true; }); await p.click(q); };
   for (const k of keys) {
-    await p.click('.cxlist [data-cx="' + k + '"]');
+    await go(k);
+    // the plate: a picture and a sentence for the entry and for each corner, all four different, and few words in sight
+    const four = [];
+    for (let i = -1; i < 3; i++) {
+      if (i >= 0) await p.click('[data-corner="' + i + '"]');
+      four.push(await p.evaluate(() => { const x = document.querySelector('.cxplate'), f = x.querySelector('figure img'), l = x.querySelector('.lead'), m = x.querySelector('.cxmore > summary').getBoundingClientRect(), pg = document.querySelector('.cxpage').getBoundingClientRect(); return [f ? f.src : '', l.textContent, l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight), m.bottom <= pg.bottom]; }));
+      if (OUT) await shot('codex-' + k + (i < 0 ? '' : '-' + (i + 1)));
+    }
+    await p.click('[data-corner="2"]');
+    if (new Set(four.map(x => x[0])).size < 4 || four.some(x => !x[0] || !x[1] || x[1].split(' ').length > 24 || x[2] > 2.1 || !x[3])) plates.push([k, four.map(x => [x[0].length, ...x.slice(1)])]);
     const s = await p.evaluate(() => {
       const pg = document.querySelector('.cxpage'), tts = [...pg.querySelectorAll('.tt')].map(x => x.dataset.t);
-      return { h: pg.querySelector('h2').textContent, lead: !!pg.querySelector('.lead'), see: pg.querySelectorAll('.cxsee button').length, wide: pg.scrollWidth - pg.clientWidth, twice: tts.length - new Set(tts).size, rules: pg.querySelectorAll('.cxrules:not([data-table]) div').length, shut: !pg.querySelector('details[open]'), raw: /[{}]|undefined|NaN/.test(pg.textContent), at: ([...pg.querySelectorAll('p.muted')].map(x => x.textContent).find(t => t.startsWith('On the screen: ')) || '').slice(15), all: pg.textContent };
+      return { h: pg.querySelector('h2').textContent, lead: !!pg.querySelector('.lead'), see: pg.querySelectorAll('.cxsee button').length, wide: pg.scrollWidth - pg.clientWidth, twice: tts.length - new Set(tts).size, rules: pg.querySelectorAll('.cxrules:not([data-table]) div').length, shut: !pg.querySelector('.cxmore').open, raw: /[{}]|undefined|NaN/.test(pg.textContent), at: ([...pg.querySelectorAll('p.muted')].map(x => x.textContent).find(t => t.startsWith('On the screen: ')) || '').slice(15), all: pg.textContent };
     });
     text.push(s.all); s.at.split(', ').filter(Boolean).forEach(x => named.add(x));
     await p.$$eval('.cxpage details', xs => xs.forEach(x => x.open = true));
     const wide = await p.$eval('.cxpage', x => x.scrollWidth - x.clientWidth);
     if (!s.lead || !s.see || s.wide > 0 || wide > 0 || s.twice || !s.rules || !s.shut || s.raw) bad.push([k, s, wide].map(x => x.all ? { ...x, all: 0 } : x));
-    if (OUT) await shot('codex-' + k);
   }
   check('all ' + keys.length + ' entries show whole, each with its exact rules folded and leading on', keys.length > 30 && !bad.length, bad);
+  check('every entry has four woodcuts and a sentence for each, in two lines at most, nothing cut off', !plates.length, plates);
   const eased = text.filter(t => /first (ten|10|six|few) years|grace|protected/i.test(t)).length;
   check('no entry says a new ruler is eased in', !eased, eased);
   const PAGES = ['Realm', 'Build', 'Books', 'Market', 'Politics', 'Movements', 'Classes', 'Laws', 'Hegemony', 'War', 'Region', 'Legends'];
   check('the pages it names exist', named.size > 8 && [...named].every(x => PAGES.includes(x)), [...named]);
-  await p.click('.cxlist [data-cx=capital]'); await p.click('.cxrules[data-table=laws] summary');
+  await go('capital'); await p.click('.cxmore > summary'); await p.click('.cxrules[data-table=laws] summary');
   const laws = await p.$$eval('.cxrules[data-table=laws] div b', xs => xs.map(x => x.textContent));
   check('capital lists its laws out of the engine', laws.length > 15 && laws.includes('Ten-hour day'), laws.length);
   await shot('codex-laws');

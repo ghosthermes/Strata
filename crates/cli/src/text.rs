@@ -29,10 +29,11 @@ pub struct Entry {
     pub extra: Vec<(&'static str, Vec<String>)>,
 }
 
-/// What only a codex entry carries: the part of the book it opens, its numbered steps, what the
+/// What only a codex entry carries: the part of the book it opens, the sentence, woodcut and three
+/// corners it opens on, its numbered steps, what the
 /// player can do, the exact rules behind it, the engine's own lists under them (`figures::tables`) and the order they
 /// are read for, the pages it is found on, and the entries it leads to.
-const EXTRA: &[&str] = &["part", "step", "do", "rule", "order", "table", "page", "see"];
+const EXTRA: &[&str] = &["part", "hook", "plate", "corner", "step", "do", "rule", "order", "table", "page", "see"];
 
 /// One file's entries, in order. Panics with the file and line on anything malformed, so a slip
 /// in the words stops the build rather than reaching the page.
@@ -154,6 +155,11 @@ mod tests {
             }
             for d in field(e, "do") {
                 assert!(d.contains(": "), "[{}]: `do` is `what: how`: {d}", e.key);
+            }
+            // (item 1103: every entry opens on a woodcut, one sentence and three corners)
+            assert!(field(e, "hook").len() == 1 && field(e, "plate").len() == 1 && field(e, "corner").len() == 3, "[{}] wants a hook, a plate and three corners", e.key);
+            for c in field(e, "corner") {
+                assert!(c.split(" | ").count() == 3, "[{}]: `corner` is `name | scene {{figures}} | sentence`: {c}", e.key);
             }
             // (Raven, 26 Dec 2026, on the samples: "Go deeper": every entry gets the exact rules)
             assert!(!field(e, "rule").is_empty(), "[{}] has no exact rules", e.key);
