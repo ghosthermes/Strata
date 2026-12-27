@@ -378,7 +378,6 @@
       if (timer && (12 - F.mo) * SPEEDS[speed - 1] / 1000 < DIL_MIN_S && mayStop("dilemma", F.seat.pending.title)) { pause(); render(); dilemmaCard(); return; }
       shownDil = F.y + F.seat.pending.title; toast("<b>A question for you:</b> " + esc(F.seat.pending.title) + '. <span class="muted">It waits under the clock until the year ends.</span>', "warn");
     }
-    if (F.y >= 400) pause();
     render();
     if (pauseOn && F.seat) {
       const dg = dangerNow();
