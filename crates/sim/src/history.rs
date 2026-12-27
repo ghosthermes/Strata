@@ -408,15 +408,15 @@ impl Region {
 /// engine (layers 1 to 3 of `triangles::LAYERS`), in words that say what is measured.
 fn antagonism_words(mode: Mode, k: usize) -> &'static str {
     match (mode, k) {
-        (Mode::Capitalist, 1) => "unsold goods, and people nobody will hire",
-        (Mode::Capitalist, 2) => "profits too low to replace worn-out machines, or wages too low to live on",
-        (Mode::Capitalist, _) => "organised workers against the owners and the state",
-        (Mode::Tributary, 1) => "more tools than the villages can use under tribute",
+        (Mode::Capitalist, 1) => "unsold goods and idle hands",
+        (Mode::Capitalist, 2) => "low profits or starvation wages",
+        (Mode::Capitalist, _) => "organised workers against owners",
+        (Mode::Tributary, 1) => "more tools than tribute can use",
         (Mode::Tributary, 2) => "villages going short",
-        (Mode::Tributary, _) => "organised villages against the lords and their armed men",
-        (_, 1) => "no new tools being built while people go short",
-        (_, 2) => "people's needs not met",
-        (_, _) => "people who want the market back, and officials turning into a privileged caste",
+        (Mode::Tributary, _) => "organised villages against lords",
+        (_, 1) => "no new tools while people go short",
+        (_, 2) => "needs not met",
+        (_, _) => "the market returning, or a caste of officials",
     }
 }
 
@@ -2550,7 +2550,7 @@ impl Sim {
                         ("too few police and guards", (1.0 - repression) * 0.4 / 0.75),
                         ("famine", famine * 0.3 / 0.75),
                         ("officials who no longer work together", (1.0 - ruling_org) * 0.5 / 0.75),
-                        ("no new tools being built while people go short", stuck / 0.75),
+                        ("no new tools while people go short", stuck / 0.75),
                     ],
                     if t > 0.75 { 0.06 } else { 0.0 },
                     6 - since,
