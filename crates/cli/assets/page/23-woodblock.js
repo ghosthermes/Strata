@@ -1317,4 +1317,104 @@
       for (const [px, py, s, t] of [[8, 104, 5, 1], [110, 101, 5, -1], [210, 102, 5, 1], [312, 101, 5, -1]]) { wcShade(B, px, py + 8.6 * s, s, -1); wcStand(B, px, py, s, wcLook(rnd), -1, t, { arms: "bag" }); }
       for (let k = 4; k < 8; k++) stall(56 + (k - 4) * 103, 176, 1.02, d.fill[k]);
     },
+    // ---- the five rulers, each in its own place (item 1103; the opening page of its codex entry) ----
+    // the lords: the keep on its rock, and the village's sacks going up the road to it
+    keep(B, d, rnd) {
+      wcSky(B, 128, 0.12, 0.95, { rule: "hh", sun: [306, 74, 17], rays: 0.22, clouds: [[70, 30, 60], [160, 50, 40]] });
+      B.begin().poly([[0, 130], [0, 112], [70, 104], [150, 113], [240, 106], [330, 112], [WB_W, 104], [WB_W, 130]], 0.62, "d2").edge(0, -1, 0, null);
+      B.begin().rect(0, 126, WB_W, WB_H, (x, y) => wcClamp(0.96 - (y - 126) / 110, 0, 1), "u3");
+      // the rock, black on the side away from the sun
+      B.begin().poly([[196, 130], [222, 104], [236, 84], [250, 72], [372, 70], [386, 88], [404, 100], [WB_W, 122], [WB_W, 142], [196, 142]], (x, y) => wcClamp(0.3 - (y - 70) / 200 + 0.25 * Math.sin(x * 0.21 + y * 0.12), 0, 1), "d").edge(-1, -1, 1, 0).halo(0);
+      const tower = (a, b, y0, y1, roof) => {
+        B.begin().rect(a, y0, b, y1, x => wcClamp(0.55 - 0.6 * (x - a) / (b - a), 0, 1), "v"); for (let x = a - 2; x < b + 1; x += 5) B.rect(x, y0 - 5, x + 3, y0, 0.4, "v"); B.rect(a - 2, y0, b + 2, y0 + 3, 0.5, "h").edge(-1, -1, 1, 0).halo(0);
+        if (roof) B.begin().poly([[a - 3, y0 - 3], [(a + b) / 2, y0 - 26], [b + 3, y0 - 3]], x => x < (a + b) / 2 ? 0.6 : 0, "d").edge(-1, -1, 1, 0).halo(0);
+        B.begin().rect((a + b) / 2 - 1.5, y0 + 9, (a + b) / 2 + 1.5, y0 + 17, 1.4, "flat", 1);
+      };
+      B.begin().rect(250, 52, 372, 74, x => 0.4 - 0.3 * (x - 250) / 122, "h"); for (let x = 250; x < 372; x += 8) B.rect(x, 47, x + 5, 52, 0.35, "h"); B.edge(-1, -1, 1, 0);
+      tower(258, 278, 42, 74, 1); tower(346, 368, 38, 74, 1); tower(292, 330, 30, 74, 0);
+      B.begin().rect(304, 56, 318, 76, 0).ell(311, 56, 7, 7, 0).halo(1);
+      B.line(311, 25, 311, 5, 1, 0); wcCloth(B, 312, 6, 338, 17, { wave: 3, folds: 2 });
+      // the road that winds to its gate
+      B.begin().poly([[305, 76], [318, 76], [330, 90], [262, 104], [252, 112], [300, 124], [330, 142], [240, 160], [60, 172], [0, 172], [0, 156], [150, 150], [268, 140], [272, 132], [222, 116], [226, 104], [300, 88]], 1).edge(0, 0, 0, 0);
+      for (const [x, w] of [[14, 26], [50, 22], [84, 28]]) B.begin().rect(x, 122, x + w, 140, 0.7, "h").poly([[x - 4, 124], [x + w / 2, 108], [x + w + 4, 124]], 0.3, "s").edge(-1, -1, 1, 0).halo(0).rect(x + w / 2 - 3, 130, x + w / 2 + 2, 140, 0);
+      // those who carry, small on the bend and larger as they come
+      const way = [[316, 92, 1.5], [294, 97, 1.7], [272, 102, 1.9], [246, 107, 2], [250, 121, 2.3], [274, 128, 2.6], [292, 137, 3]];
+      for (const [x, f, s] of way) { B.begin().ell(x - 1.2 * s, f - 6.4 * s, 1.9 * s, 1.5 * s, 1.2, "flat", 1).edge(0, 0, 0, 0); B.begin().ell(x, f - 8 * s, s, s, 0).poly([[x - 1.3 * s, f - 7 * s], [x + 1.2 * s, f - 7 * s], [x + 1.5 * s, f], [x - 1.5 * s, f]], 0); }
+      for (let k = 0; k < 6; k++) { const s = 5.4 - k * 0.32, x = 22 + k * 42, y = 124 - k * 2.4, q = wcLook(rnd); wcShade(B, x, y + 8.6 * s, s, 1); wcStand(B, x, y, s, q, 1, 1, { arms: "fold" }); B.begin().ell(x - 1.7 * s, y + 1.4 * s, 2.5 * s, 1.9 * s, (a, b, u, v) => wcClamp(1.35 - 0.5 * v + 0.4 * u, 0.5, 2), "s", 1).edge(1, -1, 1, 0).halo(0); }
+    },
+    // capital: the owner at the lit window, and the hands who came for a place below it
+    window(B, d, rnd) {
+      B.begin().rect(0, 0, WB_W, WB_H, (x, y) => wcClamp(0.4 + 0.6 * Math.exp(-Math.hypot((x - 210) / 1.9, y - 58) / 60) + y / 420, 0, 1), "h");
+      // the great window, its bars throwing light down the wall
+      B.begin().rect(146, 34, 274, 108, 0).ell(210, 36, 64, 34, 0).halo(1, 2);
+      B.begin(); B.clip = (x, y) => y > 36 ? x > 150 && x < 270 : ((x - 210) / 59) ** 2 + ((y - 36) / 29) ** 2 < 1; B.rect(151, 6, 269, 104, 1.05, "flat", 1).ell(210, 60, 74, 66, (x, y, u, v) => 1.9 - 0.85 * Math.hypot(u, v), "h", 1); for (let x = 151; x < 270; x += 29.5) B.rect(x - 1, 4, x + 2, 104, 0); for (const y of [36, 70]) B.rect(150, y, 270, y + 2, 0); B.clip = null;
+      // him, with his back to nothing: hat, coat, stick
+      B.begin().poly([[182, 106], [186, 70], [196, 61], [205, 57], [215, 57], [224, 61], [234, 70], [238, 106]], 0).ell(210, 47, 9.5, 11, 0).rect(194, 36, 226, 39.5, 0).rect(199, 14, 221, 37, 0).halo(1);
+      B.line(203, 60, 210, 72, 2, 1).line(217, 60, 210, 72, 2, 1).line(200, 18, 200, 34, 1, 0.8);
+      B.begin().rect(134, 104, 286, 112, x => 1 - 0.5 * Math.abs(x - 210) / 76, "h").edge(0, -1, 1, 0).halo(0);
+      for (let x = 142; x < 284; x += 9) B.begin().rect(x, 112, x + 3, 122, 0.8); B.begin().rect(136, 121, 284, 124, 1).halo(0);
+      // the chimneys either side
+      for (const [x, y] of [[26, 30], [62, 18], [98, 34], [322, 34], [358, 18], [394, 30]]) { wcSmoke(B, x, y - 3, 5, x < 210 ? -7 : 7, -4, 4, 1.8, rnd, x < 210 ? 1 : -1, 0.25); wcChimney(B, x, y, 124, 15, x < 210 ? 1 : -1, 0); }
+      B.begin().rect(0, 122, WB_W, WB_H, (x, y) => wcClamp(1 - Math.abs(x - 210) / 520 - (y - 122) / 260, 0, 1), "h");
+      const crowd = wcRanks(24, 4, 416, 157, 8, rnd);
+      for (const [x, y, s, k] of crowd) wcBack(B, x, y, s, k, x < 210 ? 1 : -1, 6);
+    },
+    // the councils: one long table out of doors, and bread the whole length of it
+    table(B, d, rnd) {
+      const vx = 210, hz = 62;
+      wcSky(B, hz + 2, 0.3, 0.98, { rule: "hh", sun: [vx, 52, 22], rays: 0.3, clouds: [[70, 26, 60], [340, 24, 60]] });
+      B.begin().poly([[0, 66], [0, 50], [60, 44], [120, 52], [170, 58], [250, 58], [300, 51], [360, 44], [WB_W, 50], [WB_W, 66]], 0.55, "d2").edge(0, -1, 0, null);
+      for (const x of [30, 52, 366, 388]) wcChimney(B, x, 22, 56, 6, x < vx ? 1 : -1, 0.2);
+      B.begin().rect(0, 64, WB_W, WB_H, (x, y) => wcClamp(0.98 - (y - 64) / 170, 0, 1), "h");
+      // lamps on a line over it
+      for (const sx of [-1, 1]) { B.begin().line(vx + sx * 176, 150, vx + sx * 176, 16, 4, 0.1).halo(1); const p = u => [vx + sx * (176 - 150 * u), 18 + 34 * u + 22 * Math.sin(u * Math.PI)]; for (let k = 0; k < 24; k++) B.line(...p(k / 24), ...p((k + 1) / 24), 1, 0); for (let k = 1; k < 7; k++) { const [x, y] = p(k / 7), q = 5 - k * 0.45; B.begin().ell(x, y + q, q, q * 1.2, 1.25, "flat", 1).edge(0, 0, 0, 0); } }
+      const sits = []; for (let k = 0; k < 7; k++) { const u = Math.pow(k / 6, 1.7); sits.push([u, 3 + 7.4 * u, 66 + 62 * u]); }
+      for (const [u, s, y] of sits.slice(0, 6)) for (const sx of [-1, 1]) { const x = vx + sx * (24 + 124 * u), q = wcLook(rnd); wcFacing(B, x, y, s, q, -sx, 5); }
+      // the cloth, running at us
+      B.begin().poly([[vx - 17, 78], [vx + 17, 78], [vx + 128, WB_H], [vx - 128, WB_H]], 1).edge(0, 0, 0, 0).halo(0);
+      for (const f of [-0.98, 0.98]) B.line(vx + f * 13, 78, vx + f * 112, WB_H, 1, 0);
+      for (let k = 0; k < 7; k++) { const u = Math.pow((k + 0.6) / 6.4, 1.7), y = 82 + 92 * u, w = 17 + 105 * (y - 78) / 102, q = 2.6 + 9 * u; for (const f of [-0.5, 0.5]) { const x = vx + f * w; B.begin().ell(x, y, 1.9 * q, 0.85 * q, (a, b, m, v) => wcClamp(1.25 - 0.5 * v - 0.25 * m, 0.4, 2), "s", 1).edge(-1, -1, 1, 0); for (const g of [-0.8, 0, 0.8]) B.line(x + g * q - 0.3 * q, y + 0.4 * q, x + g * q + 0.3 * q, y - 0.5 * q, 1, 0); } B.begin().ell(vx, y + 1, 0.55 * q, 0.75 * q, 0.5, "h").edge(-1, -1, 1, 0); }
+      for (const sx of [-1, 1]) { const q = wcLook(rnd); wcBack(B, vx + sx * 168, 128, 12, q, -sx, 6); }
+    },
+    // the Directorate: one front of a thousand windows, and the ranks drawn up before it
+    ranks(B, d, rnd) {
+      const vx = 210;
+      B.begin().rect(0, 0, WB_W, 122, (x, y) => wcClamp(0.05 + y / 420, 0, 1), "h");
+      // two searchlights crossed behind it
+      for (const [a, b, c] of [[30, 150, 200], [390, 220, 270]]) B.begin().poly([[a - 3, 122], [a + 3, 122], [c, -4], [b, -4]], (x, y) => wcClamp(0.35 + y / 210, 0, 1), "dot");
+      const slab = (a, b, y0, step) => {
+        B.begin().rect(a, y0, b, 122, (x) => wcClamp(0.94 - 0.5 * Math.abs(x - vx) / 170, 0, 1), "v").rect(a - 2, y0 - 3, b + 2, y0 + 1, 1).edge(-1, -1, 1, 0).halo(0);
+        for (let y = y0 + 6; y < 114; y += 8) for (let x = a + 4; x < b - 4; x += step) { const lit = rnd() < 0.11; B.rect(x, y, x + 3, y + 5, lit ? 1.2 : 0, "flat", lit ? 1 : 0); }
+      };
+      slab(40, 132, 62, 7); slab(288, 380, 62, 7); slab(118, 302, 38, 7); slab(166, 254, 14, 7);
+      // the clock where a king's arms would be, and the loudspeakers under it
+      B.begin().ell(vx, 34, 15, 15, 1).edge(0, 0, 0, 0).halo(0, 2); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; B.line(vx + 12 * Math.sin(a), 34 - 12 * Math.cos(a), vx + 14 * Math.sin(a), 34 - 14 * Math.cos(a), 1, 0); } B.line(vx, 34, vx, 23, 2, 0).line(vx, 34, vx + 8, 38, 2, 0);
+      B.begin().rect(vx - 9, 58, vx + 9, 122, 0); wcCloth(B, vx - 8, 56, vx + 8, 116, { folds: 1.5 }); B.begin().poly([[vx, 72], [vx + 6, 84], [vx - 6, 84]], 2, "flat", 1).edge(0, 0, 0, 0);
+      for (const sx of [-1, 1]) for (const y of [70, 88]) { const x = vx + sx * 22; B.begin().poly([[x, y - 2], [x + sx * 13, y - 8], [x + sx * 13, y + 8], [x, y + 2]], 0.95, "h").edge(0, 0, 0, 0).halo(0).ell(x + sx * 13, y, 2.4, 8, 0); }
+      B.begin().rect(0, 122, WB_W, WB_H, 0.95, "h");
+      // every one alike, every one the same step apart
+      for (let r = 0; r < 5; r++) { const u = r / 4, s = 1.9 + 2.9 * u * u + u, y = 121 + 34 * u * u + 8 * u, step = s * 5.6, n = Math.ceil(WB_W / 2 / step) + 1; for (let k = -n; k <= n; k++) { const x = vx + (k + (k < 0 ? -0.6 : k > 0 ? 0.6 : 99)) * step; if (x > WB_W + 9 || x < -9) continue; B.begin().poly([[x + 1, y + 6.6 * s], [x + 4 * s, y + 7.4 * s], [x + 4 * s, y + 8 * s], [x - 1, y + 7 * s]], 0.3, "h"); B.begin().poly([[x - 1.5 * s, y + 1.3 * s], [x + 1.5 * s, y + 1.3 * s], [x + 1.6 * s, y + 5.4 * s], [x + s, y + 7 * s], [x - s, y + 7 * s], [x - 1.6 * s, y + 5.4 * s]], a => a < x - 0.7 * s ? 0.7 : 0, "h").ell(x, y, 0.95 * s, 1.1 * s, 0).rect(x - 1.15 * s, y - 0.5 * s, x + 1.15 * s, y - 0.1 * s, 0).halo(1); } }
+    },
+    // the wastes: the works fallen in, and four at a fire
+    fire(B, d, rnd) {
+      const fx = 214, fy = 146;
+      B.begin().rect(0, 0, WB_W, 120, (x, y) => wcClamp(0.1 + 0.55 * Math.exp(-Math.hypot((x - 330) / 1.6, y - 36) / 50) + y / 260, 0, 1), "h").ell(330, 36, 15, 15, 0.98);
+      for (let k = 0; k < 40; k++) B.dot(rnd() * WB_W | 0, rnd() * 70 | 0, 1, 1, 0);
+      // what is left standing
+      const wall = (pts, t) => B.begin().poly(pts, t, "h").edge(1, -1, 0.9, 0).halo(0);
+      wall([[0, 122], [0, 58], [16, 54], [24, 70], [42, 66], [50, 88], [78, 84], [86, 104], [112, 100], [120, 122]], 0.02);
+      wall([[262, 122], [268, 96], [286, 98], [292, 76], [318, 80], [324, 62], [352, 66], [356, 92], [384, 88], [392, 70], [WB_W, 74], [WB_W, 122]], 0.02);
+      for (const [x, y] of [[8, 74], [26, 84], [44, 100], [60, 100], [298, 92], [316, 92], [334, 80], [334, 98], [398, 84], [398, 102]]) B.begin().rect(x, y, x + 8, y + 11, 0.75, "h");
+      B.begin().poly([[128, 122], [120, 26], [126, 20], [130, 28], [136, 16], [140, 24], [146, 122]], x => 0.02 + 0.5 * (x - 128) / 20, "h").edge(1, -1, 1, 0).halo(0);
+      { B.begin().poly([[232, 122], [246, 122], [282, 44], [276, 38], [270, 40]], 0.05).edge(1, -1, 1, 0).halo(0); }   // the other chimney, leaning
+      for (let k = 0; k < 9; k++) { const x = 60 + k * 36 + rnd() * 20; B.line(x, 122, x + (rnd() - 0.5) * 26, 100 + rnd() * 14, 1.5, 0.85); }
+      B.begin().rect(0, 120, WB_W, WB_H, (x, y) => wcClamp(1.35 * Math.exp(-Math.hypot((x - fx) / 2.6, (y - fy - 8) * 1.2) / 52), 0.05, 1), "h");
+      for (let k = 0; k < 46; k++) { const x = rnd() * WB_W, y = 126 + rnd() * 52, w = 3 + rnd() * 9; B.begin().poly([[x, y], [x + w * 0.4, y - w * 0.5], [x + w, y - w * 0.2], [x + w * 1.1, y + 1]], 0.05).edge(x < fx ? 1 : -1, -1, 0.9, 0); }
+      // the fire in its drum
+      B.begin().rect(fx - 11, fy, fx + 11, fy + 23, 0).halo(1); for (const y of [fy + 7, fy + 15]) B.line(fx - 10, y, fx + 10, y, 1, 0.8); for (const [x, y] of [[-6, 10], [2, 11], [-2, 18], [6, 19]]) B.begin().ell(fx + x, fy + y, 1.6, 1.8, 1.5, "flat", 1);
+      B.begin().poly([[fx - 11, fy + 1], [fx - 15, fy - 12], [fx - 9, fy - 8], [fx - 8, fy - 25], [fx - 1, fy - 14], [fx + 3, fy - 36], [fx + 8, fy - 14], [fx + 14, fy - 21], [fx + 11, fy + 1]], 1, "flat", 1).halo(0).poly([[fx - 6, fy + 1], [fx - 5, fy - 9], [fx, fy - 4], [fx + 3, fy - 16], [fx + 7, fy + 1]], 2, "flat", 1);
+      for (let k = 0; k < 14; k++) B.begin().rect(fx - 20 + rnd() * 44, fy - 40 - rnd() * 60, 0, 0, 1).dot(fx - 20 + rnd() * 44 | 0, fy - 38 - rnd() * 62 | 0, 1, 1, 1);
+      for (const [x, y, s, t] of [[fx - 74, 112, 6.8, 1], [fx - 40, 108, 6.4, 1], [fx + 42, 108, 6.4, -1], [fx + 80, 113, 6.8, -1]]) { const q = wcLook(rnd); q.coat = 0.02; wcShade(B, x, y + 8.6 * s, s, t); wcStand(B, x, y, s, q, t, t, { arms: "fold" }); }
+      { const x = fx + 112, y = 120, q = wcLook(rnd); wcStand(B, x, y, 6.4, { ...q, coat: 0 }, -1, 1, { arms: "bag" }); B.begin().line(x - 8, y + 26, x + 3, y - 12, 2, 1).halo(0); }   // the one who keeps the watch, with his back to it
+    },
   };

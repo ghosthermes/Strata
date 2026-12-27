@@ -144,6 +144,7 @@
       (older ? '<button id="oldgame"><span>An older game</span><span class="badges">' + (older.realm ? badge(older.realm, MODE_INK[older.mode] || "gray") : "") + (older.y ? badge("Y " + older.y) : "") + "</span><small>opens in version " + esc(OLDER.v) + ", under the rules it was played on</small></button>" : "") +
       (OLD ? '<button id="tonew"><span>Back to the current version</span><small>this is version ' + VERSION + ", kept for games begun under its rules</small></button>" : "") +
       (led.length ? '<button id="reigns" title="Every reign played on this device, and the world each was in."><span>Your reigns</span><span class="badges">' + badge(led.length + (led.length === 1 ? " reign" : " reigns")) + badge("best legacy " + signed(Math.max(...led.map(x => x.legacy)))) + "</span></button>" : "") +
+      '<button id="titlecodex" title="How the whole game works, in short entries, and what every word means."><span>Codex</span></button>' +
       '<button id="titleset" title="Theme, view, sound and tutorials."><span>Settings</span></button>' +
       '<button id="titleabout" title="What is in this version, and how it was made."><span>About</span><small>version ' + VERSION + "</small></button></div>" +
       '<div class="muted" id="titlemsg">' + (last && last.skipped ? "The game last kept on this device is damaged and cannot be read. Continue opens the newest save that can." : "") + '</div>' +
@@ -155,6 +156,7 @@
     $("newgame").onclick = () => slowlyOn("Running history to year " + era, "The world is made and its history run from the Severance to the year you arrive. A few seconds.", null, () => { const first = !world; boot(-1); if (first) fit(); startCard(); render(); });
     $("loadgame").onclick = saveCard;
     $("titleabout").onclick = aboutCard;
+    $("titlecodex").onclick = () => codexCard();
     if (older) $("oldgame").onclick = () => toOlder($("oldgame"));
     if (OLD) $("tonew").onclick = () => { location.href = "../index.html"; };
     $("titleset").onclick = settingsCard;
@@ -275,7 +277,7 @@
       '<div class="grp"><h4>This world</h4><div class="row"><label class="muted" title="The same number is the same world.">World <input type="number" id="seed" value="' + seed + '" style="width:6em"></label><button id="reseed">New world</button><button data-copylink="1" title="A link that opens this world, in this era, with this realm picked">Copy link</button><span class="muted copymsg"></span><button id="loadbtn">Load a game</button></div></div>' +
       '<div class="grp"><h4>Options</h4><div class="row"><button id="themebtn">Theme</button><button id="viewbtn">View</button><button id="soundbtn">Sound</button><button id="aboutbtn">About · v' + VERSION + "</button></div>" +
       '<div class="row"><label class="muted"><input type="checkbox" id="pauseon" ' + (pauseOn ? "checked" : "") + "> pause on crises</label>" + tutToggle() + (plogCan() ? '<label class="muted" title="' + esc(PL.net ? "To the developer: a line of figures for each year, your choices, the save code, how smoothly the game ran, the name of your graphics card and a random number for this browser. No name. Untick it and nothing is sent." : "To the developer: a line of figures for each year, your choices and the save code. No name.") + '"><input type="checkbox" id="plogon" ' + (plogOn ? "checked" : "") + "> send play logs</label>" : "") + "</div></div></details>" +
-      '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + "</div></div>";
+      '<div class="row beginrow"><button id="begin" aria-pressed="true">Begin as ' + esc(F.pn[sr[1]]) + "</button>" + (hasSave() ? '<button id="resume">Continue last game</button>' : "") + '<button id="codexbtn" title="How the whole game works, in short entries, and what every word means.">Codex</button></div></div>';
     const turn = d => { const k = pols.indexOf(sr[1]), q = pols[(k + d + nPol) % nPol], keep = $("card").firstElementChild.scrollTop; sel = F.r.findIndex(x => x[1] === q); reseat(sel); startCard(); render(); $("card").firstElementChild.scrollTop = keep; };
     $("prevpol").onclick = () => turn(-1); $("nextpol").onclick = () => turn(1);
     // the story's lines open in place, as the legends do (item 424)
@@ -289,6 +291,7 @@
     $("pauseon").onchange = e => { pauseOn = e.target.checked; save(); };
     $("loadbtn").onclick = saveCard;
     $("aboutbtn").onclick = aboutCard;
+    $("codexbtn").onclick = () => codexCard();
     $("themebtn").onclick = themeCard;
     $("soundbtn").onclick = soundCard;
     $("viewbtn").onclick = viewCard;

@@ -34,7 +34,7 @@
     c.innerHTML = '<div><h2>Strata</h2><div class="muted">Version ' + VERSION + "" + (saveNote ? ". " + rich("This game is not being kept on this device. Save and load has its code to copy.") : "") + '</div><div class="decs menu">' +
       // (item 1115, order as Victoria 3's pause menu: the way back, the game's papers, the settings, the ways out)
       '<button id="m-resume" aria-pressed="true"><span>Back to the game</span></button>' +
-      '<div class="mrow"><button id="m-save"><span>Save and load</span></button></div>' +
+      '<div class="mrow"><button id="m-save"><span>Save and load</span></button><button id="m-codex"><span>Codex</span></button></div>' +
       '<div class="mrow"><button id="m-theme"><span>Theme</span></button><button id="m-view"><span>View</span></button><button id="m-sound"><span>Sound</span></button></div>' +
       '<div class="mrow"><button id="m-main"><span>Main menu</span></button>' +
       // (item 882) Ghosthermes, 23 Dec: "a quit game button that would quit to desktop for downloaded copies".
@@ -45,6 +45,7 @@
     $("m-resume").onclick = () => { c.hidden = true; };
     $("m-save").onclick = saveCard;
     $("m-about").onclick = aboutCard;
+    $("m-codex").onclick = () => codexCard();
     $("m-log").onclick = plogCopyCard;
     $("m-theme").onclick = themeCard;
     $("m-view").onclick = viewCard;
