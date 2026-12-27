@@ -51,7 +51,7 @@ const see = (h, M) => { const c = [1, 3, 5].map(i => lin(parseInt(h.slice(i, i +
     await p.evaluate(() => { document.getElementById('card').hidden = true; });
     const heads = await p.evaluate(() => { document.getElementById('card').hidden = true; strataPanel.open('realm', 'build'); const h = [...document.querySelectorAll('#pane-realm h3')].filter(x => x.offsetParent).map(x => x.textContent.replace('?', '')); strataPanel.close(); return h; });
     const own = heads.findIndex(x => /former owners|owners' building/.test(x)), yard = heads.findIndex(x => /^Buildings/.test(x));
-    check('the Build page shows its buildings before the owners\' pool (1118)', yard >= 0 && (own < 0 || yard < own), heads);
+    check('the Build page shows its buildings before the owners\' pool (1118)', yard >= 0 && yard < own, heads);
     await open('');
     await p.click('#m-pause'); await open('m-view');
     check('the View card opens on Comfort', await p.$eval('#card h3', x => x.textContent) === 'Comfort' && await p.$$eval('#vw-comfort .row', x => x.length) >= 6, 0);

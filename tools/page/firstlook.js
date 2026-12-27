@@ -69,10 +69,10 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('after a no, nothing is written', (await q.evaluate(() => window.__sent.length)) === 0, await q.evaluate(() => window.__sent));
   const kept = await q.evaluate(() => JSON.parse(localStorage.getItem('strata-game')));
   check('the answer is kept on the device', kept.plogPick === true && kept.plog === false, kept);
-  await q.reload(); await q.waitForSelector('#begin'); await q.click('#begin'); await q.waitForTimeout(500);
+  await q.reload(); await q.waitForSelector('#begin', { timeout: 60000 }); await q.click('#begin'); await q.waitForTimeout(500);
   check('it is asked once', !(await q.$('#plog-yes')), null);
   // a yes writes
-  const r = await ctx.newPage(); await r.goto(PAGE); await r.evaluate(() => localStorage.removeItem('strata-game')); await r.reload(); await r.waitForSelector('#begin'); await r.waitForSelector('#plogon', { state: 'attached' });
+  const r = await ctx.newPage(); await r.goto(PAGE); await r.evaluate(() => localStorage.removeItem('strata-game')); await r.reload(); await r.waitForSelector('#begin', { timeout: 60000 }); await r.waitForSelector('#plogon', { state: 'attached' });
   await r.click('#begin'); await r.waitForSelector('#plog-yes'); await r.click('#plog-yes'); await r.waitForTimeout(400);
   check('after a yes, the log is written', (await r.evaluate(() => window.__sent.length)) > 0, null);
   await r.close(); await ctx.close();

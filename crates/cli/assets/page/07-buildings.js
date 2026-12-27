@@ -398,9 +398,9 @@
           return '<div class="brow"><button class="linkish" style="text-align:left" data-goto="' + i + '" data-gosub="buildings">' + esc(rn) + (worthy && rs.length > 1 && i === ni ? ' <em class="tth" data-t="' + esc(regTip("Worth most here", "Of your regions, a level of this building turns out most here: what the ground gives a hand of the trade, at what " + world.goods[g] + " sells for.")) + '">worth most</em>' : "") + '</button><span class="bl">×' + l + (qi ? " <small>+" + qi + "</small>" : "") + (cap >= 0 ? ' <small class="tth" data-t="' + esc(regTip("Room in the ground", roomWords(g, rn, cap))) + '">of ' + cap + "</small>" : "") + '</span><span class="gbar" title="' + esc(pct(hs) + " of the trade housed") + '"><i style="width:' + Math.round(hs * 100) + "%;background:var(--" + hcol(hs) + ')"></i></span><span class="bq"><button data-cancel="' + last + '"' + (last < 0 ? " disabled" : "") + ' aria-label="' + esc("Strike the newest " + name + " order in " + rn) + '" title="Strike the newest order here">−</button><button data-order="' + g + "," + i + '"' + (full || rb ? " disabled" : "") + ' aria-label="' + esc("Order one more " + name + " in " + rn) + '" title="' + esc(landFull ? rb : rb ? "The " + rb + " forbids it" : "Order one more: " + cost + " a month for " + months + " months") + '">+</button><button data-order="' + g + "," + i + '" data-times="5"' + (full || rb ? " disabled" : "") + ' aria-label="' + esc("Order five more " + name + " in " + rn) + '" title="Order five more">+5</button></span></div>';
         }).join("") + "</div></div>";
     }
-    h += wforeBox() + "</div>";
-    // (item 1118: what a player orders from comes before what former owners left)
-    h += poolsHTML(b);
+    // (item 1118: what a player orders from comes before what owners put by. It stays inside this
+    // section: a section of its own is sorted by its heading, and this one's would land on the Realm page)
+    h += wforeBox() + poolsHTML(b) + "</div>";
     // Works too, as a shop (art slice 7, item 464: "Raise new works: JRPG shop"). A list of every
     // kind of work, its block and its price, the picked one under the triangle; beside it the
     // picked work in full: its block, its price and months, your treasury, what it does, one
