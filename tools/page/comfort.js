@@ -42,6 +42,13 @@ const see = (h, M) => { const c = [1, 3, 5].map(i => lin(parseInt(h.slice(i, i +
       const c = await p.evaluate(() => { const c = document.getElementById('card'); return { name: c.getAttribute('aria-label'), h: c.querySelector('h2').textContent.trim(), notes: [...c.querySelectorAll('.decs button small, .muted.small')].filter(x => x.offsetWidth).map(x => x.textContent), prose: [...c.querySelectorAll('div.muted:not([id])')].filter(x => x.offsetWidth && x.textContent.length > 60).map(x => x.textContent), unnamed: [...c.querySelectorAll('input, select, textarea')].filter(x => !x.labels.length && !x.getAttribute('aria-label')).map(x => x.id) }; });
       check((id || 'the menu') + ': named, no small print, every box named', c.name === c.h && !c.notes.length && !c.prose.length && !c.unnamed.length, c);
     }
+    // (1140 to 1142) what a new reign asks first, the law in force first, and no tip over a card
+    check('the Realm page offers the programme until one is taken', await p.evaluate(() => { document.getElementById('card').hidden = true; strataPanel.open('realm', 'overview'); const b = document.querySelector('#pane-realm .firstact'); if (!b || b.getBoundingClientRect().bottom > 400) return false; b.click(); const c = document.getElementById('card'), ok = !c.hidden; c.hidden = true; return ok; }), 0);
+    const late = await p.evaluate(() => { strataPanel.open('realm', 'laws'); return [...document.querySelectorAll('.lawq')].filter(q => q.querySelector('.lawrow.on') && !q.querySelector('.lawrow').classList.contains('on')).length; });
+    check('a law in force heads its question', late === 0, late);
+    await p.evaluate(() => strataPanel.close()); await p.mouse.move(640, 500); await p.hover('#menubtn'); await p.waitForTimeout(500); const up = await p.$$eval('.tip', x => x.length); await p.click('#menubtn'); await p.waitForTimeout(500);
+    check('the menu opens with no tip over it', up > 0 && await p.$$eval('.tip', x => x.filter(t => t.offsetParent || t.getClientRects().length).length) === 0, up);
+    await p.evaluate(() => { document.getElementById('card').hidden = true; });
     const heads = await p.evaluate(() => { document.getElementById('card').hidden = true; strataPanel.open('realm', 'build'); const h = [...document.querySelectorAll('#pane-realm h3')].filter(x => x.offsetParent).map(x => x.textContent.replace('?', '')); strataPanel.close(); return h; });
     const own = heads.findIndex(x => /former owners|owners' building/.test(x)), yard = heads.findIndex(x => /^Buildings/.test(x));
     check('the Build page shows its buildings before the owners\' pool (1118)', yard >= 0 && (own < 0 || yard < own), heads);

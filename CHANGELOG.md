@@ -3,6 +3,45 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.205.0
+
+A page and wording patch on 0.204.0. The codex describes this build: the government tiers, trade agreements and the rest of the work on main are not in it.
+
+### The first thing to do, first (items 1140 to 1142)
+
+- **1140, tips.** A card that opens shuts any tip under it. The Menu button's tip used to stand over the menu.
+- **1141, laws.** The law in force heads its question.
+- **1142, a new reign.** Until a programme is taken, the Realm page offers it as one large button under the realm's name. In late December about half of the short games on itch ended without a single order.
+- Page only: no rule, world or save changes.
+
+### Buildings first, and four starts in one view (items 1118 and 1119)
+
+- **1118, the Build page.** The buildings a player orders from come straight after the queue. What owners have put by comes after them.
+- **1119, the start card.** The four starts fit in one view at 1280 by 720. Why each is milder or harder is in its tooltip.
+- Page only: no rule, world or save changes.
+
+### The codex in pictures (item 1103)
+
+Ghosthermes, 26 December: "there doesn't need to be all this damn subtitling! leave much more to the imagination, so that when you do put words on screen for a player, it's something they want to read". On the sample page for Capital: "All entries like this".
+
+- Every one of the 33 entries opens on one woodcut, one sentence and a triangle. Each corner of the triangle turns the page to another woodcut and another sentence.
+- All that stood there before, with the exact rules, is folded under **How it works**.
+- The contents list is folded by part.
+- Five new woodcuts, one for each kind of ruler: the keep, the window, the table, the ranks and the fire. Every other picture is one the game already had.
+- Pictures and words only: no rule, world, save or pinned figure changes.
+
+### The codex: the whole game explained, in the main menu (item 1099)
+
+Ghosthermes, 26 December: "the only one who truly understands strata right now is you", and "write a codex for it that would go in the main menu".
+
+- **Codex** is a button on the title menu, on the start card (a first visit never sees the title menu) and in the in-game menu.
+- 33 short entries in seven parts: start here, people, the economy, power, crisis and overthrow, the kinds of ruler, the world. Each says what the thing is, how it works, what the player can do about it, which page it is on, and which entries it leads to.
+- The first entry, "How it all fits together", is the whole game in eight steps.
+- Under every entry, folded, are **the exact rules**: about 175 lines of limits, odds, costs and times (Ghosthermes, on the first two entries: "Go deeper"). Their figures are read out of the engine when the page is built (`crates/cli/src/figures.rs`), so they cannot go stale, and a figure the engine does not have stops the build.
+- Whole lists come the same way: each kind of ruler's levers with their five settings, decisions and laws; every programme with its aims; every building and work with its cost and time; the acts for one region.
+- The last part lists every word of the glossary, A to Z. A search field looks through both.
+- Words only: no rule, world, save or pinned figure changes.
+
 ## 0.204.0
 
 A page and wording patch on 0.203.0. The government tiers, trade agreements and the codex are not in it.
