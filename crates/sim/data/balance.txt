@@ -145,9 +145,21 @@ port_draws_people = 0.055
 arrivals_work_wage = -0.04
 # And what it adds to the employed's table (0.14 until item 716, when it read just under 10%)
 arrivals_work_v = 0.3
+# And from want, as the works feed the gang (nothing until item 717: more on the table alone moved no further than 10%)
+arrivals_work_bread = -0.08
 # A union drive at the works, Recognise the union: what it adds to the wage (0.14 until item 716,
 # 0.19 until item 717: just under 10%)
 union_known_wage = 0.34
+# And from the want of those it covers, through its sick and strike funds (nothing until item 717:
+# past this wage a higher one moved want no further)
+union_known_bread = -0.08
+# The works are out, Concede a raise: the wage, and the days lost paid for (0.12 and nothing until item 717: 10%)
+raise_wage = 0.16
+raise_bread = -0.08
+# The skilled trades want a union of their own, One union for every grade: the wage, and the
+# common fund (0.06 and nothing until item 717: 10%)
+grades_wage = 0.12
+grades_bread = -0.06
 # The general strike, Meet the strike committee: what it costs the rulers' grip (-0.06 until item 717: 6%)
 general_met_grip = -0.12
 # Arrivals at the gates, Turn them back: what it adds to the employed's table, and to the

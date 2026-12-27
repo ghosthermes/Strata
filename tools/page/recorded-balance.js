@@ -72,4 +72,10 @@ module.exports = '&balance=' + [
   'turned_back_v:0.09',
   'turned_back_hunger:0',
   'pace_low:0.8',
+  'union_known_bread:0',
+  'raise_wage:0.12',
+  'raise_bread:0',
+  'grades_wage:0.06',
+  'grades_bread:0',
+  'arrivals_work_bread:0',
 ].join(',');
