@@ -1,6 +1,7 @@
 # Strata state, as of 2026-12-24
 
 ## Release
+- 2026-12-27: 0.207.0, cut from 0.206.0's line, for itch.io at Ghosthermes' standing word: items 1100, 1101, 1105, 1150 (its news line) and 1151. The next small update starts from this line, not from main. Next patch 0.208.0.
 - 2026-12-27: 0.206.0, cut from 0.205.0's line, for itch.io at Ghosthermes' standing word: items 1104, 1120 and 1143 to 1145. Page and words only. The next small update starts from this line, not from main. Next patch 0.207.0.
 - 2026-12-27: 0.205.0, cut from 0.204.0's line (e30d6e22), for itch.io at Ghosthermes' standing word: the codex as cut for Wuliuan (1099, 1103), items 1118, 1119 and 1140 to 1142. Page and words only; real games from 0.202.0 to 0.204.0 open unchanged. The next small update starts from this line, not from main. Next patch 0.206.0.
 - 2026-12-27: 0.204.0 is cut from 0.203.0 (f97b2a9), for itch.io at Ghosthermes' standing word (a small update every five hours while the Wuliuan polish runs): items 1110 to 1117, 958, 959, 1102, 1124 and 1125, words and page only. Nothing of Drumian is in it and the codex is not. Real games from 0.202.0 and 0.203.0 open unchanged. Next patch 0.205.0.

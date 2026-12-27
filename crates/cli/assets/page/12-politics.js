@@ -399,7 +399,7 @@
     if (s.bill) h += billHTML(s);
     h += '<div class="laws">' + lawGroups(s).map(([g, ls]) => {
       const on = ls.find(l => l[7]);
-      return '<div class="lawq"><div class="lawqh"><b>' + (keyOf(g) ? tt(keyOf(g), g) : esc(g)) + "</b><span>" + (on ? 'in force: <span class="lawn">' + esc(on[1]) + "</span>" : "custom rules: no law") + "</span></div>" +
+      return '<div class="lawq"><div class="lawqh"><b>' + lawIcon(g) + (keyOf(g) ? tt(keyOf(g), g) : esc(g)) + "</b><span>" + (on ? 'in force: <span class="lawn">' + esc(on[1]) + "</span>" : "custom rules: no law") + "</span></div>" +
         // (item 1141: the law in force heads its question, then the one on the table)
         ls.map(l => [l, l[7] ? 2 : s.bill && s.bill.law === l[0] ? 1 : 0]).sort((a, b) => b[1] - a[1]).map(([l]) => {
         const [i, label, kind, , , , back, done, binds, decreed] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform, tabled = s.bill && s.bill.law === i, bw = bindWords(s, binds), need = l[13] || 0;

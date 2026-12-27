@@ -88,6 +88,19 @@
     "law:The banks": [".....X.....", "...XXXXX...", ".XXXXXXXXX.", "XXXXXXXXXXX", "...........", ".XX.XXX.XX.", ".XX.XXX.XX.", ".XX.XXX.XX.", ".XX.XXX.XX.", "...........", "XXXXXXXXXXX"],   // a banking house's front
     "law:Company law": ["XXXXXXXXX..", "X.......X..", "X.XXXXX.X..", "X.......X..", "X.XXXXX.X..", "X.......X..", "X.XXX.XXXX.", "X....X....X", "XXXXXX....X", "......XXXX.", "......X..X."],   // a charter under seal
     "law:The trusts": ["....XXX....", "....X.X....", "....XXX....", ".....X.....", ".XXXXXXXXX.", ".X...X...X.", ".X...X...X.", "XXX.XXX.XXX", "X.X.X.X.X.X", "XXX.XXX.XXX", "..........."],   // one house holding many
+    // fifth set (27 Dec, item 1151): the questions only the lords, the councils and a Directorate ask
+    "law:Arms and justice": [".....X.....", ".....X.....", ".....X.....", ".....X.....", ".....X.....", ".....X.....", "..XXXXXXX..", ".....X.....", ".....X.....", "....XXX....", "..........."],   // a sword
+    "law:Courts and police": [".....X.....", ".XXXXXXXXX.", ".X...X...X.", ".X...X...X.", "X.X..X..X.X", "X.X..X..X.X", "XXX..X..XXX", ".X...X...X.", ".....X.....", "...XXXXX...", "..XXXXXXX.."],   // the scales
+    "law:Delegates": [".X...X...X.", ".X...X...X.", "XXX.XXX.XXX", "XXX.XXX.XXX", ".X...X...X.", ".X...X...X.", "...........", "XXXXXXXXXXX", "X.........X", "X.........X", "XXXXXXXXXXX"],   // three raised hands
+    "law:Land and labour": ["...XXXX....", ".....XXX...", "......XXX..", ".......XX..", ".......XX..", "......XXX..", ".XX.XXXX...", ".XXXXX.....", "XX.........", "...........", "XXX.XXX.XXX"],   // a sickle over the furrows
+    "law:The cadre's share": [".......XXX.", "..XXX..XXXX", ".XXXX..XXXX", "XXXXX......", "XXXXX......", "XXXXXXXXXX.", "XXXXXXXXXX.", "XXXXXXXXXX.", ".XXXXXXXX..", "..XXXXXX...", "..........."],   // a loaf with a slice taken
+    "law:The camp": [".....X.....", ".....X.....", "....XXX....", "....X.X....", "...XX.XX...", "...X...X...", "..XX...XX..", "..X.....X..", ".XX.....XX.", ".X.......X.", "XXXX...XXXX"],   // a tent
+    "law:The crafts": ["...........", "XXXXXXXXXX.", ".XXXXXXXXXX", "..XXXXXXXX.", "....XXXX...", "....XXXX...", ".....XX....", "....XXXX...", "..XXXXXXXX.", "..XXXXXXXX.", "..........."],   // an anvil
+    "law:The crown's ground": ["X....X....X", "XX..XXX..XX", "XXX.XXX.XXX", "XXXXXXXXXXX", "XXXXXXXXXXX", "...........", "XXXXXXXXXXX", "...........", ".X.X.X.X.X.", "X.X.X.X.X.X", "..........."],   // a crown over a field
+    "law:The plan": ["X.........X", "X........XX", "X.......X.X", "X......X..X", "X..X..X...X", "X.X.XX....X", "XX........X", "X.XX.XX.XXX", "X.XX.XX.XXX", "X.........X", "XXXXXXXXXXX"],   // a chart that climbs its grid
+    "law:The plant": [".X.........", "...X.......", "XX.........", "XX.........", "XX..X...X..", "XX.XX..XX..", "XXXXX.XXX.X", "XXXXXXXXXXX", "X..X..X..XX", "X..X..X..XX", "XXXXXXXXXXX"],   // a works with its chimney
+    "law:The working week": ["..X.....X..", "XXXXXXXXXXX", "XXXXXXXXXXX", "X.........X", "X.X.X.X.X.X", "X.........X", "X.X.X.X...X", "X.........X", "X.........X", "XXXXXXXXXXX", "..........."],   // a week on the wall
+    "law:Towns and trade": ["X.X.....X.X", "XXX.....XXX", "XXX.X.X.XXX", "XXXXXXXXXXX", "XXXXXXXXXXX", "XXXX...XXXX", "XXX.....XXX", "XXX.....XXX", "XXX.....XXX", "XXX.....XXX", "..........."],   // a town gate
   };
   ICONS["good:grain"] = ICONS["food store"]; ICONS["good:tools"] = ICONS.tools;
   const ICON_D = {};
