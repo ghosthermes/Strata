@@ -340,7 +340,6 @@
       const stall = !on ? "" : !paid ? ' · <b style="color:var(--red-t)">stopped: your treasury cannot pay this week\'s ' + Math.ceil(cost / 4) + "</b>" : pace < 0.95 ? ' · <b style="color:var(--yellow-t)">at ' + Math.round(pace * 100) + "% pace: " + esc(world.regions[i].name) + " is short of tools or ore</b>" : "";
       return '<div class="work site"><span class="rise" title="' + esc(Math.round(done / months * 100) + "% raised") + '">' + risingImg(g, mode, on ? done : 0, months, 1) + '</span><div class="wh wrap"><span><b>' + esc(name) + "</b> in " + esc(world.regions[i].name) + "</span><small>" + (on ? done.toFixed(1) + " of " + months + " months · " + cost + " a month" + stall : "waiting its turn") + '</small><span><button data-hurry="' + k + '"' + (k ? "" : " disabled") + ' aria-label="Build this first" title="Build this first">▲</button> <button data-cancel="' + k + '" aria-label="Strike this order" title="Strike this order">✕</button></span></div></div>';
     }).join("") + (b.sites.length > 8 ? '<div class="muted">' + esc("And " + (b.sites.length - 8) + " more waiting their turn.") + "</div>" : "") + "</div>" : rising.length ? "" : '<div class="readout">' + rich("Nothing is on order. Your builders are idle.") + "</div>";
-    h += poolsHTML(b);
     if (rising.length) h += '<div class="works">' + rising.map(([i, k, done, halted]) => {
       const [name, months, cost] = world.works[k];
       return '<div class="work"><div class="wh wrap"><span><b>' + esc(name) + '</b> in <button class="linkish" data-goto="' + i + '" data-gosub="works">' + esc(world.regions[i].name) + "</button></span><small>" + (halted ? "halted at " : "") + Math.floor(done) + " of " + months + " months · " + cost + ' a month · a work</small><span><button data-halt="' + k + '" data-at="' + i + '">' + (halted ? "Resume" : "Halt") + '</button></span></div><div class="gbar" style="width:100%"><i style="width:' + Math.round(done / months * 100) + "%;background:var(--" + (halted ? "gray" : "yellow") + ')"></i></div></div>';
@@ -400,6 +399,8 @@
         }).join("") + "</div></div>";
     }
     h += wforeBox() + "</div>";
+    // (item 1118: what a player orders from comes before what former owners left)
+    h += poolsHTML(b);
     // Works too, as a shop (art slice 7, item 464: "Raise new works: JRPG shop"). A list of every
     // kind of work, its block and its price, the picked one under the triangle; beside it the
     // picked work in full: its block, its price and months, your treasury, what it does, one
