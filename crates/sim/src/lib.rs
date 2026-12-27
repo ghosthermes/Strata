@@ -38,6 +38,7 @@ pub mod rulers;
 pub mod scriptlets;
 pub mod site;
 pub mod skills;
+pub mod standing;
 pub mod superstructure;
 pub mod society;
 pub mod tiers;

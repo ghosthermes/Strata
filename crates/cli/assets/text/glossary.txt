@@ -226,6 +226,13 @@ text = Merchants move goods from where they are cheap to where they are dear and
 text = The gain on a lane is split by the ports at its two ends, or by the roads where it goes over land. Three ports against one is three quarters of it. With none against one, the other side carries everything.
 text = Under the lords the gain goes to your traders. Under capital it is paid out as the works pay, in wages and in profit. Under councils and a Directorate it goes to your treasury.
 
+[standing]
+voice = Engine
+title = Standing in the world
+text = Your place among the realms that make a good, by share of all the world makes. The rungs are first on your borders, among the first ten, among the first three.
+text = A realm with a tenth or more of the world's make asks more than the price from every realm that makes less. A fifth against a buyer who makes none asks 40% more. A trust at the works that sell asks more again.
+text = Whoever owns those works is paid, and your treasury where they are yours. The people who buy pay it at the stalls.
+
 [leaning]
 voice = Engine
 title = Leaning on a supplier

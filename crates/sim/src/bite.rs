@@ -114,6 +114,9 @@ pub enum Opt {
     /// A port (`true`) at the realm's end of its busiest sea lane to another realm, or a road at
     /// the busiest border it has by land (item 719).
     Berth(bool),
+    /// The good in which the realm is nearest to out-making a neighbour, subsidised hard (`false`),
+    /// or a mine where the realm makes near a tenth of the world's ore (`true`) (item 717).
+    Rung(bool),
 }
 
 #[derive(Clone, Debug)]
@@ -247,7 +250,7 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
                 }
             }
         }
-        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake | Opt::Congress(_) | Opt::Drive(_) | Opt::War(..) | Opt::Customs(_) | Opt::Accord | Opt::Door | Opt::Press(_) | Opt::Cure | Opt::Berth(_) => {}
+        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake | Opt::Congress(_) | Opt::Drive(_) | Opt::War(..) | Opt::Customs(_) | Opt::Accord | Opt::Door | Opt::Press(_) | Opt::Cure | Opt::Berth(_) | Opt::Rung(_) => {}
     }
     uses
 }
@@ -685,6 +688,24 @@ fn measure_world(base: &Sim, home: usize, start: i32, mode: Mode, mine: &[&(Stri
                         let with = window(&sim, y, HELD, &[site], &nothing, Some(&Opt::Building(l.g)));
                         add(n, with, &q, 0);
                     }
+                    Opt::Rung(false) if due => {
+                        let (p, shares) = (sim.regions[realm[0]].polity, sim.world_shares());
+                        let near = |g: usize| sim.neighbours_of(p).into_iter().map(|q| shares[q][g] / shares[p][g].max(1e-9)).filter(|x| *x > 1.0).fold(f64::INFINITY, f64::min);
+                        let Some(g) = (0..crate::goods::N).filter(|&g| shares[p][g] > 0.0 && near(g).is_finite()).min_by(|&a, &b| near(a).partial_cmp(&near(b)).unwrap()) else { continue };
+                        let with = window(&sim, y, HELD, &realm, &nothing, Some(&Opt::Hand(g, 2)));
+                        add(n, with, quiet.as_ref().unwrap(), 0);
+                    }
+                    Opt::Rung(true) if due => {
+                        let ore = crate::goods::ORE;
+                        let share = sim.world_shares()[sim.regions[realm[0]].polity][ore];
+                        if !(0.5 * crate::standing::FLOOR..=1.5 * crate::standing::FLOOR).contains(&share) {
+                            continue;
+                        }
+                        let Some(site) = realm.iter().copied().filter(|&i| !sim.regions[i].full(ore)).max_by(|&a, &b| sim.regions[a].level_worth(ore).partial_cmp(&sim.regions[b].level_worth(ore)).unwrap()) else { continue };
+                        let q = kept(&mut quiets, Quiet::Site(site), || window(&sim, y, HELD, &[site], &nothing, None).0);
+                        let with = window(&sim, y, HELD, &[site], &nothing, Some(&Opt::Building(ore)));
+                        add(n, with, &q, 0);
+                    }
                     Opt::Berth(sea) if due => {
                         let work = if *sea { crate::works::PORT } else { crate::works::ROAD };
                         let Some(site) = sim.busiest_end(sim.regions[realm[0]].polity, *sea, |i| sim.work_blocked(work, i).is_none()) else { continue };
@@ -908,6 +929,12 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
             out.push((format!("work: a Port on the busiest sea lane ({})", mode.name()), mode, Opt::Berth(true)));
             out.push((format!("work: a Road on the busiest border ({})", mode.name()), mode, Opt::Berth(false)));
         }
+    }
+    if crate::standing::on() {
+        for mode in [Mode::Tributary, cap] {
+            out.push((format!("hand: the good nearest to a neighbour's share, subsidised hard ({})", mode.name()), mode, Opt::Rung(false)));
+        }
+        out.push(("building: the Mine, near a tenth of the world's ore".into(), cap, Opt::Rung(true)));
     }
     out.push(("back a cause abroad".into(), cap, Opt::Sponsor));
     out.push(("promise a cause its law".into(), cap, Opt::Promise));

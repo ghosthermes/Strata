@@ -1,23 +1,24 @@
 //! Who carries the trade (item 719): what merchants make is what both ends lose, split by the
 //! berths at each end, and it reaches the class or the treasury the order gives it to.
-use strata_sim::carriers::{monopoly, split};
+use strata_sim::carriers::{monopoly, split, Year};
 use strata_sim::history::Sim;
 use strata_sim::player::B_CARRY;
 use strata_sim::society::{ClassKind, Mode};
 use strata_sim::works::{Work, PORT, ROAD};
 use strata_sim::world::{generate_gen, regions_of, PINNED};
 
+fn made(seed: u64, years: i32) -> Sim {
+    let mut sim = Sim::new(generate_gen(seed, regions_of(PINNED), PINNED).unwrap(), seed);
+    for y in 1..=years {
+        sim.step(y);
+    }
+    sim
+}
+
 fn worlds() -> Vec<Sim> {
     // (the worlds are the slow part: made once for all the tests)
     static MADE: std::sync::OnceLock<Vec<Sim>> = std::sync::OnceLock::new();
-    let made = |seed: u64| {
-        let mut sim = Sim::new(generate_gen(seed, regions_of(PINNED), PINNED).unwrap(), seed);
-        for y in 1..=120 {
-            sim.step(y);
-        }
-        sim
-    };
-    MADE.get_or_init(|| std::thread::scope(|s| (1..=8).map(|w| s.spawn(move || made(w))).collect::<Vec<_>>().into_iter().map(|h| h.join().unwrap()).collect())).clone()
+    MADE.get_or_init(|| std::thread::scope(|s| (1..=8).map(|w| s.spawn(move || made(w, 120))).collect::<Vec<_>>().into_iter().map(|h| h.join().unwrap()).collect())).clone()
 }
 
 #[test]
@@ -34,27 +35,20 @@ fn nothing_is_made_or_lost_on_the_way() {
     let mut met = 0;
     for mut sim in worlds() {
         // (eleven months: the year's accounts are still open)
-        let before: f64 = sim.haul.year.iter().map(|x| x[0] - x[1]).sum();
+        let before: f64 = sim.haul.year.iter().map(|x| x.carried + x.asked.iter().sum::<f64>() - x.lost).sum();
         assert!(before.abs() < 1e-9, "a closed year leaves nothing on the books");
+        let state = sim.haul.state;
         for m in 0..11 {
             sim.month(121, m);
         }
         let (mut got, mut lost) = (0.0, 0.0);
         for (i, x) in sim.haul.year.iter().enumerate() {
-            assert!(x[1] <= strata_sim::balance::sheet().carry_most * sim.regions[i].output * 1.5, "no region is bled past its measure");
-            if monopoly(sim.regions[i].mode) {
-                assert_eq!(x[0], 0.0, "where trade is the state's, no class is owed for it");
-            }
-            got += x[0];
-            lost += x[1];
+            assert!(x.lost <= strata_sim::balance::sheet().carry_most * sim.regions[i].output * 1.5, "no region is bled past its measure");
+            got += x.carried + x.asked.iter().sum::<f64>();
+            lost += x.lost;
         }
-        // (what the state's merchants made is in the treasuries already: what is left between the
-        // two sums can be no more than those realms' lanes made)
-        let state: f64 = sim.haul.lanes.iter().map(|(&(a, b, _), x)| if monopoly(sim.regions[a].mode) { x[0] } else { 0.0 } + if monopoly(sim.regions[b].mode) { x[1] } else { 0.0 }).sum();
-        assert!(got <= lost + 1e-6, "merchants made {got:.3} out of {lost:.3}");
-        if state == 0.0 {
-            assert!((got - lost).abs() < 1e-6 * lost.max(1.0), "with no state trade the two are equal: {got} and {lost}");
-        }
+        got += sim.haul.state - state;
+        assert!((got - lost).abs() < 1e-6 * lost.max(1.0), "what was made and what was lost are one sum: {got} and {lost}");
         met += (lost > 0.0) as u32;
     }
     assert!(met >= 6, "trade between realms pays somebody in most worlds: {met} of 8");
@@ -88,22 +82,43 @@ fn a_port_takes_over_the_carrying() {
     assert!(tried >= 6, "tried on {tried} lanes");
 }
 
+/// Standing (item 717): under a tenth of the world's make asks nothing, more weight asks more, and
+/// a trust more again; what sellers are paid is what buyers pay.
+#[test]
+fn weight_in_the_worlds_make_is_paid_for() {
+    use strata_sim::standing::{margin, FLOOR, MOST};
+    assert_eq!(margin(FLOOR - 0.01, 0.0, 0.0), 0.0);
+    assert_eq!(margin(0.15, 0.2, 0.0), 0.0, "nobody asks more of a realm that makes more");
+    assert!(margin(0.2, 0.0, 0.0) > margin(0.2, 0.1, 0.0) && margin(0.2, 0.0, 1.0) > margin(0.2, 0.0, 0.0));
+    assert!(margin(1.0, 0.0, 1.0) <= MOST);
+    let mut sellers = 0;
+    for sim in worlds() {
+        for g in 0..strata_sim::goods::N {
+            let (sold, bought): (f64, f64) = (sim.haul.sold.iter().map(|x| x[g]).sum(), sim.haul.bought.iter().map(|x| x[g]).sum());
+            assert!((sold - bought).abs() < 1e-6 * sold.max(1.0), "good {g}: sellers got {sold}, buyers paid {bought}");
+            sellers += (sold > 0.0) as u32;
+        }
+    }
+    assert!(sellers >= 8, "somebody is paid for its weight in most worlds: {sellers} goods in 8 worlds");
+}
+
 /// The gain lands where the order puts it: with the traders, or in the treasury's book.
 #[test]
 fn each_order_pays_its_own_carriers() {
     let (mut traders, mut books) = (0, 0);
-    for sim in worlds() {
+    // (the lords rule longest in a world's first hundred years)
+    for sim in (1..=6).map(|w| made(w, 60)) {
         for i in 0..sim.regions.len() {
             let mode = sim.regions[i].mode;
-            if mode == Mode::Tributary && traders < 4 && sim.haul.last.get(i).is_some_and(|x| x[0] > 0.0) {
+            if mode == Mode::Tributary && traders < 4 && sim.haul.last.get(i).is_some_and(|x| x.carried > 0.0) {
                 // (the same year closed with the traders' account full and with it empty)
                 let run = |x: f64| {
                     let mut s = sim.clone();
                     for m in 0..11 {
-                        s.month(121, m);
+                        s.month(61, m);
                     }
-                    s.haul.year[i] = [x, 0.0];
-                    s.month(121, 11);
+                    s.haul.year[i] = Year { carried: x, ..Default::default() };
+                    s.month(61, 11);
                     let r = &s.regions[i];
                     (r.mode, r.class(ClassKind::Traders).map_or(0.0, |c| r.classes[c].income))
                 };
@@ -114,6 +129,8 @@ fn each_order_pays_its_own_carriers() {
                 }
             }
         }
+    }
+    for sim in worlds() {
         let state = (0..sim.polities.len()).find(|&p| sim.polities[p].alive && monopoly(sim.polity_mode(p)) && sim.haul.lanes.iter().any(|(k, x)| (sim.regions[k.0].polity == p && x[0] > 0.0) || (sim.regions[k.1].polity == p && x[1] > 0.0)));
         if let Some(p) = state {
             let mut s = sim.clone();

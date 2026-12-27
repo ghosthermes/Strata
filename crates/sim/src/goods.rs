@@ -662,6 +662,9 @@ impl Sim {
         let mut carried = vec![[0.0; N]; lanes.len()];
         // (and what the merchants made on it: `carriers.rs`)
         let mut hauled = vec![0.0; lanes.len()];
+        // (what sellers with weight in the world's make asked over the price: `standing.rs`)
+        let shares = if crate::standing::on() { self.world_shares() } else { vec![] };
+        let mut asked: Vec<crate::carriers::Asked> = vec![];
         for _pass in 0..2 {
             for (li, &(a, b, _sea, foreign, door, fa, fb, sa_, sb_, ca, cb, pola, polb, open, da, db, pa, pb)) in lanes.iter().enumerate() {
                     for g in 0..N {
@@ -712,6 +715,13 @@ impl Sim {
                         if foreign && moved > 0.0 && all > 1e-12 {
                             hauled[li] += (moved * q.abs() / all).min(q.abs()) * (gap.abs() - ARB_FRICTION) * (pa[g] + pb[g]);
                         }
+                        if foreign && !shares.is_empty() && value > 0.0 {
+                            let (seller, buyer, to) = if into_a { (polb, pola, a) } else { (pola, polb, b) };
+                            let over = crate::standing::margin(shares[seller][g], shares[buyer][g], crate::triangles::trust(&self.regions[from]));
+                            if over > 0.0 {
+                                asked.push(crate::carriers::Asked { from, to, g, pays: over * value });
+                            }
+                        }
                         avail[a][g] -= q;
                         avail[b][g] += q;
                         carried[li][g] += q;
@@ -727,7 +737,7 @@ impl Sim {
         let hauled: Vec<(usize, usize, bool, f64)> = lanes.iter().zip(hauled).filter(|(l, x)| l.3 && *x > 0.0).map(|(l, x)| (l.0, l.1, l.2, x)).collect();
         self.carried = lanes.iter().zip(carried).map(|(l, q)| (l.0, l.1, l.2, q)).collect();
         self.ties_week();
-        self.carry_week(hauled);
+        self.carry_week(hauled, asked);
         // 3. prices, where labour goes next year, and what shortage does to people
         let crafts: Vec<i8> = (0..self.polities.len()).map(|p| self.crafts_law(p)).collect();
         for i in 0..n {

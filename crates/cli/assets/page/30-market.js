@@ -151,6 +151,19 @@
   // Synthesis: a realm that takes a quarter of its grain, fuel, ore or tools from one other leans on
   // it, and each row is a threat or a lever: who could press this realm, and whom it may press, with
   // the odds on the button and what they would be asked under it.
+  // ---------- standing pays (item 717) ----------
+  // a realm with a tenth or more of the world's make of a good asks more for it than the price: what it
+  // may ask of a buyer that makes none, and what the year came to, paid to its works or by its people
+  const wmYr = x => x.toFixed(x < 10 ? 1 : 0);
+  function wmPaid() {
+    const st = (WMK.j || {}).st; if (!st) return "";
+    const sum = k => st[k].reduce((a, x) => a + x, 0), got = sum(0), paid = sum(1);
+    return (got >= 0.05 ? " · paid you " + wmYr(got) : "") + (paid >= 0.05 ? " · you paid " + wmYr(paid) : "");
+  }
+  function wmAsks(g) {
+    const st = (WMK.j || {}).st; if (!st) return "";
+    return (st[2][g] > 0 ? "asks up to " + wmFig(pct(st[2][g])) + " more · " : "") + (st[0][g] >= 0.05 ? "paid you " + wmFig(wmYr(st[0][g])) + " a year · " : "") + (st[1][g] >= 0.05 ? "you paid " + wmFig(wmYr(st[1][g])) + " a year · " : "");
+  }
   const leanOpen = new Set();
   // ---------- who carries the trade (item 719) ----------
   // Thesis: the gap between two prices is somebody's income. Counter: an income nobody can move is a
@@ -306,10 +319,10 @@
     h += '<div class="lh2"><span>Openings</span><b>' + (ops.length ? ops.filter(o => o.can).length + " yours to take · " + ops.length + " in all" : "none") + "</b></div>" + shown.map(o => wmOpeningRow(o, s)).join("") + deals.slice(0, 4).map(wmDealRow).join("");
     h += accordsHTML(s) + leansHTML() + carryHTML(s);
     // standing: a row a good
-    h += '<div class="lh2"><span>Standing</span><b>' + rungs.filter(r => r > 0).length + " of " + R.N + ' on a rung</b></div><div class="wmstand">' + R.stand.map(x => {
+    h += '<div class="lh2"><span>' + tt("standing", "Standing") + "</span><b>" + rungs.filter(r => r > 0).length + " of " + R.N + " on a rung" + wmPaid() + '</b></div><div class="wmstand">' + R.stand.map(x => {
       const rg = wmRung(x), col = rg === 3 ? "yellow" : rg === 2 ? "aqua" : rg === 1 ? "green" : "line2";
       return '<div class="wmrow">' + wmGlyph(x.g) + "<span>" + esc(world.goods[x.g]) + "</span>" + wmBadge((x.place ? wmOrd(x.place) : "none made") + wmMoved(x), col) + '<span class="gbar"><i style="width:' + Math.round(100 * Math.min(1, x.share)) + "%;background:var(--" + (x.place === 1 ? "yellow" : "aqua") + ')"></i></span>' + wmFig(pct(x.share)) +
-        '<small class="dim">' + (x.nb && rg < 3 ? "first on your borders · " : "") + (x.top && x.top[0] !== R.j.me ? "first: " + wmName(x.top[0]) + " " + pct(x.top[1]) : x.top ? "of " + x.of + " realms" : "") + "</small></div>";
+        '<small class="dim">' + (x.nb && rg < 3 ? "first on your borders · " : "") + wmAsks(x.g) + (x.top && x.top[0] !== R.j.me ? "first: " + wmName(x.top[0]) + " " + pct(x.top[1]) : x.top ? "of " + x.of + " realms" : "") + "</small></div>";
     }).join("") + "</div>";
     // dependence, both ways, folded
     const depRow = d => '<div class="wmrow">' + wmGlyph(d.g) + "<span>" + esc(world.goods[d.g]) + "</span>" + wmBadge(pct(d.share) + " from abroad", d.share >= WM_LEAN ? "orange" : "gray") + (d.src >= 0 ? '<small class="dim">' + pct(d.of) + " of it from " + wmName(d.src) + "</small>" : "") + "</div>";

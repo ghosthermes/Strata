@@ -1768,6 +1768,15 @@ pub extern "C" fn world_market_json() -> *const u8 {
                     format!("[{},{},{},{},{},{},{},{},{}]", q, i, j, sea as u8, num(mine * coin, 2), num(theirs * coin, 2), sim.berths(i, sea), sim.berths(j, sea), more as u8)
                 }));
             }
+            // standing (717): good by good, what this realm's works were paid over the price in a
+            // year and what its people paid others; what it may ask of a buyer that makes none, as a
+            // share of the price; and the share of the world's make under which nobody may ask
+            if strata_sim::standing::on() {
+                use strata_sim::standing::{margin, FLOOR};
+                let shares = sim.world_shares()[me];
+                let year = |t: &Vec<[f64; N]>| list(0..N, |g| num(t.get(me).map_or(0.0, |x| x[g]) * coin, 2));
+                let _ = write!(o, ",\"st\":[{},{},{},{}]", year(&sim.haul.sold), year(&sim.haul.bought), list(0..N, |g| num(margin(shares[g], 0.0, 0.0), 3)), num(FLOOR, 2));
+            }
             // dependence (718): the needed goods one side takes a quarter or more of from the other
             // [realm, 0 this realm leans on it or 1 it leans on this one, the good, the share]; the
             // embargoes [realm, until, 1 if it is this realm's own]; whom it may press [realm, the

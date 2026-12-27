@@ -630,7 +630,7 @@
       '<tr class="tot"><td>in all</td>' + n(all) + of(all) + "</tr></table>";
     return h + "</div>";
   }
-  const BOOK = ["the realm's take", "tariffs", "stores sold", "works and buildings", "acts", "decisions, laws, causes and remaking", "war, reparations and tribute", "levies on goods", "subsidies", "claimed from the hoard", "dividends of the realm's own buildings", "interest, and debts written off in a default", "the carrying trade"];
+  const BOOK = ["the realm's take", "tariffs", "stores sold", "works and buildings", "acts", "decisions, laws, causes and remaking", "war, reparations and tribute", "levies on goods", "subsidies", "claimed from the hoard", "dividends of the realm's own buildings", "interest, and debts written off in a default", "foreign trade"];
   // Juice for the contradictions box (Raven, 4 Dec 12:12 PM PT: "could prolly throw a splotch of
   // visual juice in this box, maybe throw theme color into it too?"). Each figure sits on a
   // dithered lump in its own colour, as the map's chart draws a region: the lump grows with the

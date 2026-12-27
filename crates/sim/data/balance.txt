@@ -306,7 +306,13 @@ open_door = 0.4
 # nobody is paid for it, as before)
 carry_pays = 1
 # The most a region can lose to merchants in a year, as a share of what it turns out
-carry_most = 0.1
+carry_most = 0.05
+
+# ---- Standing (standing.rs, item 717) ----
+# What a seller with a tenth or more of the world's make of a good asks over its price, for each
+# whole share its realm stands above the buyer's: at 2, a fifth of the make against none asks 40
+# in 100 more (0: a share of the make is worth nothing, as before)
+standing_pays = 2
 
 # ---- The Forge (plant.rs, item 716) ----
 # What a hand housed in a Forge turns out over the usual gain of a building, and a smith at home

@@ -1321,7 +1321,9 @@ impl Sim {
             || (crate::triangles::export_on() && self.regions[i].mode == Mode::Capitalist && self.exports_capital(pol) && self.neighbours_of(pol).into_iter().any(|q| self.grants(q, pol, year)));
         // what the merchants here made on foreign trade in the year, and what was lost to merchants
         // of either end (item 719)
-        let [haul_in, haul_out] = self.carry_close(i);
+        let crate::carriers::Year { carried: haul_in, asked: haul_sold, lost: haul_out } = self.carry_close(i);
+        // (and what its works were paid over the price is their owners': item 717)
+        let mut plough = 0.0;
         let mut exported = 0.0;
         let mut paid_home: Vec<(usize, f64)> = vec![];
         let world = std::env::var("STRATA_MARGIN").map(|v| v == "world").unwrap_or(false);
@@ -1780,6 +1782,7 @@ impl Sim {
                     r.pressure.overhang = (r.pressure.overhang + pile).clamp(0.0, 1.5);
                 }
                 invest = kappa * y * inv_mult + r.capital_in * 0.5;
+                plough = if dir { 0.0 } else { reinvest };
                 // (merchants plough back their share of what they carried, and what the works lost
                 // to them is not there to plough back: item 719)
                 if haul != 0.0 {
@@ -1845,6 +1848,12 @@ impl Sim {
                 r.state_share = 0.04;
                 invest = 0.0;
             }
+        }
+        if haul_sold.iter().any(|x| *x > 0.0) {
+            if r.mode == Mode::Tributary {
+                plough = 0.08;
+            }
+            invest += r.standing_paid(haul_sold, plough, &mut incomes);
         }
         // (W4) the war's bill: taken from the incomes it falls on, and from what is invested
         if bill != 0 {
