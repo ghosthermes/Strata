@@ -36,8 +36,9 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
   // ---- the card, and a player who leaves the logs on
   let s = await open();
   check('on itch the play log box starts ticked', await s.p.$eval('#plogon', x => x.checked), null);
-  const note = await s.p.$eval('#card details.setup', x => x.textContent);
-  check('the start card says logs go while the box is ticked', /while this box is ticked/.test(note) && !/sends nothing to anyone/.test(note), note.slice(-200));
+  // (item 1110: the words stand in the box's tip)
+  const note = await s.p.$eval('#plogon', x => x.closest('label').title);
+  check('the tick box says what goes to the developer and how to stop it', /^To the developer/.test(note) && /Untick it and nothing is sent/.test(note), note);
   await s.p.click('#begin'); await s.p.waitForSelector('#plog-yes', { timeout: 5000 });
   check('the card comes before the first game, and nothing has been sent', s.sent.length === 0, s.sent.length);
   const card = await s.p.$eval('#card .consent', x => x.textContent);
@@ -138,8 +139,7 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } }), out = [];
   const f = await ctx.newPage(); f.on('request', q => { if (!/^(file|blob):/.test(q.url())) out.push(q.url()); });   // (blob: the page's own worker, item 865; nothing leaves the device)
   await f.goto('file://' + FILE + '?turbo#world=6963&era=160'); await f.waitForSelector('#begin', { timeout: 60000 });
-  const none = await f.$eval('#card details.setup', x => x.textContent);
-  check('the downloaded file says it sends nothing and has no switch', /sends nothing/.test(none) && !(await f.$('#plogon')), none.slice(-160));
+  check('the downloaded file has no switch', !(await f.$('#plogon')), null);
   await f.click('#begin'); await f.waitForTimeout(500); await play(f);
   check('and it shows no card and sends nothing', !(await f.$('#plog-yes')) && out.length === 0, out);
   await b.close();
