@@ -111,12 +111,12 @@
     lookBack(foe || "strain:" + reg, reg, gave ? "the war ended" : e[2] === 20 ? "the war began" : title.toLowerCase());
     const war = foe && !gave;   // (a war is answered on its own page: wages and enclosures do not send an army home)
     if (F.sel && !gave && !war) h += '<div class="readout">' + rich("Why: " + F.sel.readout) + "</div>";
-    if (gave) h += '<div class="muted">' + rich("The war is over. The truce lasts ten years where a side gave in, five where both armies went home. A will to fight that reaches zero ends a war this way: the War page shows the figure and what wears it down.") + '</div><div class="row"><button id="tolev">Open the War page</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
+    if (gave) h += '<div class="muted">' + rich("The war is over. The truce lasts ten years where a side gave in, five where both armies went home.") + '</div><div class="row"><button id="tolev">Open the War page</button><button id="goon2" aria-pressed="true">Carry on</button></div>';
     else if (war) h += '<div class="row beginrow"><button id="tolev" aria-pressed="true">Open the War page</button><button id="goon2">Carry on</button></div>';
     else {
     h += "<h3>What you can do</h3>";
     if (s.pending) h += dilHTML(s.pending, true);
-    if (decs.length) h += '<div class="muted">' + rich("Your decisions. Each shows what it will change. It is carried out tomorrow, across your realm:") + '</div><div class="decs">' + decs.map(([i, c, w]) => decBtn(i, c, w, s)).join("") + "</div>";
+    if (decs.length) h += '<div class="muted">' + rich("Carried out tomorrow, across your realm:") + '</div><div class="decs">' + decs.map(([i, c, w]) => decBtn(i, c, w, s)).join("") + "</div>";
     const l0 = s.levers[0];
     h += '<div class="muted">' + rich("Or ease your levers. " + l0[0] + " is the main one: lowering it cools unrest and slows your goal number. Levers stay where you leave them.") + "</div>";
     h += '<div class="row"><button id="tolev">' + esc("Go to " + F.seat.levers[0][0]) + '</button><button id="goon2" aria-pressed="true">Carry on</button></div>';

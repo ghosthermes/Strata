@@ -164,7 +164,7 @@
     }
     if (cl - og > 0.2) c.push([cl - og, "Working people see who causes their hardship (clarity " + cl.toFixed(2) + ") and are not yet organised enough to act on it (organisation " + og.toFixed(2) + ")."]);
     else if (og - cl > 0.2) c.push([og - cl, "Working people are well organised (organisation " + og.toFixed(2) + ") and do not yet see clearly who causes their hardship (clarity " + cl.toFixed(2) + ")."]);
-    else if (cl > 0.5 && og > 0.5) c.push([Math.min(cl, og), "Working people see clearly and are organised. If strain rises to a crisis now, they can end your rule."]);
+    else if (cl > 0.5 && og > 0.5) c.push([Math.min(cl, og), "Working people are organised. A crisis now could end your rule."]);
     if (hu > 0.3 && un < hu / 3) c.push([hu - un, "Want reaches " + pct(hu) + " but unrest only " + pct(un) + ": people are going short and are not angry yet."]);
     else if (un > 0.2 && hu < un / 3) c.push([un - hu, "Unrest stands at " + pct(un) + " with want at " + pct(hu) + ": people are angry, and going short is not the main reason."]);
     const R = strainAt();
@@ -269,7 +269,7 @@
     const worst = k => Math.max(0, ...realm.map(i => F.r[i][k] || 0));
     const series = s.series, cur = series.length ? series[series.length - 1][1] : 0;
     const reign = s.reigns[s.reigns.length - 1];
-    let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as ") + rulerTT(s.ruler) + rich(" over " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people. Your reign began in year " + reign[1] + ".") + "</div>";
+    let h = '<div><h2>' + esc(F.pn[s.polity]) + '</h2><div class="who">' + rich("You rule as ") + rulerTT(s.ruler) + rich(" since year " + reign[1] + ". " + realm.length + " region" + (realm.length === 1 ? "" : "s") + ", " + Math.round(pop).toLocaleString() + " people.") + "</div>";
     // (item 1142: a new reign's first choice, on the page a player lands on. The agenda's row for it is small)
     if (s.prog && s.prog[1] && s.prog[0] < 0) h += '<div class="row"><button class="firstact" data-progopen title="' + esc("Three to choose from. Each sets the reign's aims, eases one thing and holds one lever.") + '">Take a programme</button></div>';
     // the line, its graph and the aims open from the line in the top row (item 452): "the overview real estate is too valuable to be given to just a line graph score card"

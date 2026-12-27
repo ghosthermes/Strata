@@ -45,7 +45,7 @@
     // the balance of forces counted (item 459): each class outside the rulers by its people,
     // those who consent in the class's tone, those who withhold it faded
     const pop = F.r[r] ? F.r[r][2] : 0;
-    if (pop > 0) h += cfRows(j.classes.slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]).map(([k, share, , , consent]) => cfClass(k, share * pop, { tail: share * pop * (1 - consent), what: "people", title: cap1(CLASSES[k]) + ": " + cfNum(share * pop * consent) + " consent, " + cfNum(share * pop * (1 - consent)) + " withhold it" })), { note: "Bright figures consent to " + rul + ", faded ones withhold it." });
+    if (pop > 0) h += cfRows(j.classes.slice().sort((a, b) => ROLE_OF[a[0]] - ROLE_OF[b[0]] || b[1] - a[1]).map(([k, share, , , consent]) => cfClass(k, share * pop, { tail: share * pop * (1 - consent), what: "people", title: cap1(CLASSES[k]) + ": " + cfNum(share * pop * consent) + " consent, " + cfNum(share * pop * (1 - consent)) + " withhold it" })), { note: "Bright: they consent. Faded: they do not." });
     h += '<div class="consent">' + j.classes.slice().sort((a, b) => b[1] - a[1]).map(c => {
       const [k, share, own, agree, consent, creed, against] = c, through = 1 - own, ok = own * agree, no = own * (1 - agree);
       const lawNames = against.map(l => (j.laws.find(x => x[0] === l) || [, , , ""])[3]).filter(Boolean);
@@ -56,7 +56,7 @@
     h += apparatusHTML(r, j);
     h += drivesHTML(r, j);
     h += doctrineHTML(r, j);
-    if (j.laws.length) h += "<small>" + rich("Laws in force, how far the balance of class forces backs each, and how far it would be obeyed: ") + "</small>" + j.laws.map(l => '<div class="strow"><span>' + esc(l[3]) + "</span><b>" + pct(l[2]) + "</b><span>" + tt("compliance", "compliance") + " · fit " + pct(l[1]) + (l[4] < 0.995 ? " · offices leave undone " + pct(1 - l[4]) : "") + "</span></div>").join("");
+    if (j.laws.length) h += "<small>" + rich("Backing for each law in force") + "</small>" + j.laws.map(l => '<div class="strow"><span>' + esc(l[3]) + "</span><b>" + pct(l[2]) + "</b><span>" + tt("compliance", "compliance") + " · fit " + pct(l[1]) + (l[4] < 0.995 ? " · offices leave undone " + pct(1 - l[4]) : "") + "</span></div>").join("");
     return h + "</div>";
   }
   // What censorship and the institutions do, in figures (item 1100). Thesis: a line of prose on
@@ -78,7 +78,7 @@
       "Under the councils clarity also helps you: it stops the officials from becoming a privileged group."]) + "</div>" +
       '<div class="row"><span class="lineset">' + [0, 1, 2, 3, 4].map(v => '<button data-line="' + v + '" aria-pressed="' + (v === line) + '" title="' + esc(plain[v] + (ls ? " News " + pct(ls[v][0]) + " of the usual, propaganda " + pct(ls[v][1]) + " of the usual." : "")) + '">' + APP_LINES[v] + (ls ? "<small>" + (v === line ? "now" : "clarity " + pts1(ls[v][2])) + "</small>" : "") + "</button>").join("") + "</span></div>" +
       (now ? '<div class="badges">' + badge("news " + pct(now[0]) + " of usual", now[0] < 1 ? "orange" : now[0] > 1 ? "green" : "", "How much news reaches people under this setting") + badge("propaganda " + pct(now[1]) + " of usual", now[1] > 1 ? "orange" : now[1] < 1 ? "green" : "", "How strongly your creed is spread under this setting") + "</div>" : "") +
-      '<small class="muted">' + rich(plain[line] + " The other buttons show how clarity here would change in a year. Less clarity means more people accept your rule.") + "</small>";
+      '<small class="muted">' + rich("Less clarity means more people accept your rule.") + "</small>";
   }
   function levelBadges([clar, org, unity, rest, take, force]) {
     const b = [], add = (x, name, good, tip) => { if (Math.abs(x) >= 0.0005) b.push(badge(name + " " + pts1(x) + (tip ? " a year" : "%"), good === null ? "" : (x > 0) === good ? "aqua" : "orange", tip || "")); };

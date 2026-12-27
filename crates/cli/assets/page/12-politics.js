@@ -288,7 +288,7 @@
     const word = a => a >= 0.2 ? ["content", "green"] : a >= -0.2 ? ["uneasy", "yellow"] : ["angry", "red"];
     return "<div><h3>" + tt("bloc", "The governing bloc") + qm("The governing bloc", BLOC_HELP) + "</h3>" +
       '<div class="meters">' + meter(tt("legitimacy", "legitimacy"), legit, C(legit >= 0.5 ? "green" : "orange"), pct(legit)) + "</div>" +
-      (reach < 1 ? '<div class="lvnote">' + rich("The bloc holds under half the realm's clout: a year's push carries a bill only " + pct(reach) + " as far.") + "</div>" : "") +
+      (reach < 1 ? '<div class="lvnote">' + rich("Bloc under half the clout: a push works at " + pct(reach)) + "</div>" : "") +
       '<div class="sides">' + cl.map((c, j) => {
         const k = c[0], inb = gov.includes(k), ruling = gov.indexOf(k) >= 0 && gov.indexOf(k) < fixed, [w, col] = word(c[6]), parts = (c[7] || []).map(p => p[0] + " " + (p[1] >= 0 ? "+" : "") + Math.round(p[1] * 100)).join("; ");
         const can = ruling ? false : inb ? !wait : !wait && !full;
@@ -403,8 +403,8 @@
         // (item 1141: the law in force heads its question, then the one on the table)
         ls.map(l => [l, l[7] ? 2 : s.bill && s.bill.law === l[0] ? 1 : 0]).sort((a, b) => b[1] - a[1]).map(([l]) => {
         const [i, label, kind, , , , back, done, binds, decreed] = l, kn = KIND_NOTE[kind] || KIND_NOTE.reform, tabled = s.bill && s.bill.law === i, bw = bindWords(s, binds), need = l[13] || 0;
-        const state = need > 0 && !done && !tabled ? "needs " + need + " tools a head (you have " + (F.methods ? F.methods[3] : 0).toFixed(1) + ")" : tabled ? (s.bill.repeal ? "its repeal is on the table" : "on the table") : done ? (decreed ? "in force by decree" : "in force") : lawYears(back) ? "would pass in about " + lawYears(back) + (lawYears(back) === 1 ? " year" : " years") : "will not pass unless pushed";
-        const lg = (s.leagues || []).filter(g => g[0] === i), lgw = lg.length ? (lg.some(g => g[1]) ? "a movement to keep it: " + lg.filter(g => g[1]).map(g => CLASSES[g[2]]).join(" and ") : "a movement for it: " + lg.map(g => CLASSES[g[2]]).join(" and ")) : "";
+        const state = need > 0 && !done && !tabled ? "needs " + need + " tools a head (you have " + (F.methods ? F.methods[3] : 0).toFixed(1) + ")" : tabled ? (s.bill.repeal ? "its repeal is on the table" : "on the table") : done ? (decreed ? "in force by decree" : "in force") : lawYears(back) ? "passes in about " + lawYears(back) + (lawYears(back) === 1 ? " year" : " years") : "needs a push";
+        const lg = (s.leagues || []).filter(g => g[0] === i), lgw = lg.length ? (lg.some(g => g[1]) ? "wants it kept: " + lg.filter(g => g[1]).map(g => CLASSES[g[2]]).join(" and ") : "wants it: " + lg.map(g => CLASSES[g[2]]).join(" and ")) : "";
         return '<button class="lawrow' + (done ? " on" : "") + (tabled ? " tabled" : "") + '" data-lawopen="' + i + '"><span>' + (done ? "● " : "○ ") + esc(label) + '</span><span class="chip" style="background:var(--' + kn[1] + '-t)">' + kn[0] + "</span><small>" + '<span class="rbadge" style="--c:var(--' + (need > 0 && !done && !tabled ? "orange" : tabled ? "yellow" : done ? "green" : lawYears(back) ? "aqua" : "red") + ')">' + esc(state) + "</span>" + (lgw ? " · " + esc(lgw) : "") + (bw.length ? " · " + esc(bw.join("; ")) : "") + "</small>" + lawSides(l[12], s) + "</button>";
       }).join("") + "</div>";
     }).join("") + "</div></div>";
