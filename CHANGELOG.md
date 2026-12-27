@@ -34,6 +34,14 @@ Second round after the itch.io comments of 25 December.
 - The slogan heads the number's tooltip, and stands on the start card and on the card for a new ruling class. The words under it still say plainly that this is your goal and what it counts.
 - Words only: no rule, world or save changes.
 
+### A warning you silenced stays silent (item 1125)
+
+"Don't warn me about this again for 25 years" was forgotten the next time the game was opened, so the same card stopped the clock again. The choice is now kept with the save. Older saves open as they did.
+
+### Play logs wait for your answer on the instruments figure (item 1124)
+
+Players who agreed to play logs before 0.200.0 were never told that a log also holds how long each set of instruments played. The figure now stays on the device until they answer the card, and the card names it. This applies to the copy played on itch.io.
+
 ## 0.203.0
 
 A wording-only patch on 0.202.0. The government tiers and the rest of the work on main since then are not in it.

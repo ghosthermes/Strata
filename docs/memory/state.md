@@ -1,6 +1,7 @@
 # Strata state, as of 2026-12-24
 
 ## Release
+- 2026-12-27: 0.204.0 is cut from 0.203.0 (f97b2a9), for itch.io at Ghosthermes' standing word (a small update every five hours while the Wuliuan polish runs): items 1110 to 1117, 958, 959, 1102, 1124 and 1125, words and page only. Nothing of Drumian is in it and the codex is not. Real games from 0.202.0 and 0.203.0 open unchanged. Next patch 0.205.0.
 - 2026-12-24: Wuliuan is live on itch.io as 0.201.0, both channels, built from main c0933a3 (PR 237) at Ghosthermes' word. 0.200.0 (PR 159, merge 2f30b42) was cut the same day and never went to itch; the first patch was taken in before the push. A named Update takes the next hundred, so the next is 0.300.0 (Drumian), with patches 0.202.0 and on between. The itch zip carries legacy/0.155.html, with its save-code fix, for games begun before Wuliuan, and release/itch/legacy-test.js checks that path. A build that changes how a saved game replays must carry 0.201.0 beside it the same way. Not yet seen: the globe's new drawing on a real graphics card (the View card's Globe's drawing row puts the old one back), and saves shared between the two files on the live page. Waiting for the next patch: PRs 235, 239 and 240.
 - The itch.io store page is public and early access launched early (ahead of the original 2026-12-29 date). Free, with a suggested $5 donation.
 - The build is marked In development. The 1.0 goals are unchanged.
