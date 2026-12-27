@@ -21,7 +21,8 @@
     const M = F.methods, K = world.methodK; if (!M || !K || !s) return "";
     const cur = M[0][0], cap = M[1], open = M[2] == null ? 2 : M[2], tools = M[3] || 0;
     const locked = k => k > open, need = k => "Needs " + K[k][4] + " tools a head across your realm; it has " + tools.toFixed(1) + ". Forges and investment raise it.";
-    if (cap >= 0) return '<div class="lh2" style="margin-top:0.5em"><span>' + tt("methods", "How the works work") + "</span><b>" + esc(K[cap][0]) + '</b></div><small class="muted">' + esc("Capital's buildings work " + K[cap][0].toLowerCase() + ", as far as its accumulation has come (" + methodFx(cap) + "). There is no lever on it under capital.") + "</small>";
+    // (item 1143: one line, with the rest a hover away. There is nothing here to press under capital)
+    if (cap >= 0) return '<div class="lh2 mline" style="margin-top:0.5em"><span>' + tt("methods", "How the works work") + '</span><b class="tth" tabindex="0" data-t="' + esc(regTip(K[cap][0], "Capital's buildings work " + K[cap][0].toLowerCase() + ", as far as its accumulation has come (" + methodFx(cap) + "). There is no lever on it under capital.")) + '">' + esc(K[cap][0]) + "</b></div>";
     return '<div class="lever" style="margin-top:0.5em"><div class="lh"><span>' + tt("methods", "How the works work") + "</span><b>" + esc(K[cur][0]) + '</b></div><div class="steps" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="group" aria-label="Production method of every building">' + K.map((x, k) => '<button data-method="-1,' + k + '" aria-pressed="' + (k === cur) + '"' + (locked(k) ? " disabled" : "") + ' title="' + esc(x[0] + ": " + (locked(k) ? need(k) : methodFx(k))) + '">' + esc(x[0]) + "</button>").join("") + '</div><div class="fore wrapok" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + K.map((x, k) => "<span><i" + (locked(k) ? ' class="bad"' : "") + ">" + esc(locked(k) ? "needs " + K[k][4] + " tools a head" : methodFx(k)) + "</i></span>").join("") + "</div>" + (cur > open ? '<small class="muted">' + rich("Your realm has " + tools.toFixed(1) + " tools a head: its works run " + K[open][0].toLowerCase() + " until it reaches " + K[cur][4] + ".") + "</small>" : "") + "</div>";
   }
   function ownersLine(sh, lead) {
@@ -329,7 +330,8 @@
     let h = '<div style="min-width:0"><h3>' + tt("construction", "Construction") + qm("Construction", "Your realm's builders work " + SITES + " sites at a time, in the order shown, and more as the realm holds more regions. A site is paid for month by month and eats tools, ore and fuel; short of those it stands half idle. The queue holds " + QUEUE + " orders. ▲ builds an order first, ✕ strikes it. Works (granary, road, port, workshop quarter, school, fort, waterworks) do not wait in this queue: each region raises up to two of its own at a time, and they are listed here under the sites while they rise.") + "</h3>";
     // works rising anywhere in the realm belong in this box too (0.36: they were begun from here and then nowhere to be seen)
     const rising = []; for (const [i, ws] of b.works || []) ws.forEach((w, k) => { if (w[1] >= 0) rising.push([i, k, w[1], w[2]]); });
-    h += '<div class="lh2"><span>sites at work <b>' + Math.min(SITES, b.sites.length) + " of " + SITES + "</b></span><span>on order <b" + (full ? ' style="color:var(--red-t)"' : "") + ">" + b.sites.length + " of " + QUEUE + "</b></span><span>works rising <b>" + rising.length + "</b></span></div>";
+    // (item 1143: three noughts say less than "Nothing is on order", which stands here by itself)
+    if (b.sites.length || rising.length) h += '<div class="lh2"><span>sites at work <b>' + Math.min(SITES, b.sites.length) + " of " + SITES + "</b></span><span>on order <b" + (full ? ' style="color:var(--red-t)"' : "") + ">" + b.sites.length + " of " + QUEUE + "</b></span><span>works rising <b>" + rising.length + "</b></span></div>";
     // what the orders on the books still cost, against the treasury (item 541: both of the first
     // full games strangers sent defaulted, on orders placed over an empty treasury)
     const due = Math.ceil(b.sites.reduce((x, [, g, done, months]) => x + Math.max(0, months - done) * world.buildings[g][3], 0) + rising.reduce((x, [, k, done]) => x + Math.max(0, world.works[k][1] - done) * world.works[k][2], 0));
@@ -345,7 +347,7 @@
       return '<div class="work"><div class="wh wrap"><span><b>' + esc(name) + '</b> in <button class="linkish" data-goto="' + i + '" data-gosub="works">' + esc(world.regions[i].name) + "</button></span><small>" + (halted ? "halted at " : "") + Math.floor(done) + " of " + months + " months · " + cost + ' a month · a work</small><span><button data-halt="' + k + '" data-at="' + i + '">' + (halted ? "Resume" : "Halt") + '</button></span></div><div class="gbar" style="width:100%"><i style="width:' + Math.round(done / months * 100) + "%;background:var(--" + (halted ? "gray" : "yellow") + ')"></i></div></div>';
     }).join("") + "</div>";
     if (b.raised && b.raised[1] >= 0) h += '<div class="muted">' + esc("Last finished: " + world.buildings[b.raised[2]][0] + " in " + world.regions[b.raised[1]].name + ". " + b.raised[0] + (b.raised[0] === 1 ? " level" : " levels") + " raised under this seat.") + "</div>";
-    h += "</div>";
+    h += "<!--lever--></div>";   // (item 1143: the lever follows the sites it pays for, see 15-realm.js)
     // Victoria 3's buildings list became a yard and a section (item 464): a tile for each
     // building, drawn as the map draws it, taller by its levels; the building picked opens in
     // the section below with its hands counted, its goods marked, its price read and its regions

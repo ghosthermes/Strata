@@ -599,17 +599,20 @@
     // (item 974: with no full year in the books there is no take to reckon by, and today's treasury
     // stood here as if it were the forecast: no answer is given until there is one)
     const left = s.treasury + year - toBuild, claim = hoardClaim(left, s), ahead = left - claim, dry = !none && ahead < 0;
-    let h = '<div class="book"><h3>' + tt("budget", "The books") + '</h3><div class="stats tiles four"><div><small>the treasury holds</small><b class="fig">' + Math.round(s.treasury).toLocaleString() + '</b></div><div><small>came in last year</small><b class="fig' + (none ? "" : " good") + '">' + (none ? "·" : Math.round(sum(0, BOOK_IN)).toLocaleString()) + '</b></div><div><small>went out last year</small><b class="fig' + (none || -sum(0, BOOK_OUT) < 0.5 ? "" : " bad") + '">' + (none ? "·" : Math.round(Math.abs(sum(0, BOOK_OUT))).toLocaleString()) + '</b></div><div><small>a year from now, about</small><b class="fig' + (dry ? " bad" : "") + '">' + (none ? "·" : Math.round(ahead).toLocaleString()) + "</b></div></div>" + (none ? '<small class="muted">' + esc("No full year is in the books yet: the realm's take is entered when the year turns.") + "</small>" : "");   // (item 554: the opening sentence as four tiles)
+    let h = '<div class="book"><h3>' + tt("budget", "The books") + '</h3><div class="stats tiles four"><div><small>the treasury holds</small><b class="fig">' + Math.round(s.treasury).toLocaleString() + '</b></div>' + (none ? "</div>" : '<div><small>came in last year</small><b class="fig' + (none ? "" : " good") + '">' + (none ? "·" : Math.round(sum(0, BOOK_IN)).toLocaleString()) + '</b></div><div><small>went out last year</small><b class="fig' + (none || -sum(0, BOOK_OUT) < 0.5 ? "" : " bad") + '">' + (none ? "·" : Math.round(Math.abs(sum(0, BOOK_OUT))).toLocaleString()) + '</b></div><div><small>a year from now, about</small><b class="fig' + (dry ? " bad" : "") + '">' + (none ? "·" : Math.round(ahead).toLocaleString()) + "</b></div></div>") + (none ? '<small class="muted">' + esc("No full year is in the books yet: the realm's take is entered when the year turns.") + "</small>" : "");   // (item 554: the opening sentence as four tiles)
     // (a slot the juice thread fills with the treasury's glass when Effects is on; empty, it takes no room)
     h += '<div class="jglass" data-glass="treasury" data-v="' + Math.round(s.treasury) + '" data-cap="' + hoard + '"></div>';
-    h += '<table class="goods"><tr><th></th><th>last year</th><th>this year so far</th></tr>' + part("Coming in", BOOK_IN) + part("Going out", BOOK_OUT) + '<tr class="tot"><td>in all</td>' + f(all(0)) + f(all(1)) + "</tr></table>";
-    h += '<div class="muted" style="margin-top:0.6em">' + rich("What is promised.") + '</div><table class="goods">' +
-      "<tr><td>" + rich("the realm's take, if next year is like the last") + "</td>" + f(take) + "</tr>" +
+    // (item 1144: in a reign's first year the last one's column, its three tiles and an empty
+    // promise were dots. What has no figure yet waits until it has one)
+    const now = B[1].some(x => Math.abs(x) >= 0.5), due = lev > 0.5 || hand - lev < -0.5 || toBuild > 0.5 || claim > 0.5;
+    if (!none || now) h += '<table class="goods"><tr><th></th><th>last year</th><th>this year so far</th></tr>' + part("Coming in", BOOK_IN) + part("Going out", BOOK_OUT) + '<tr class="tot"><td>in all</td>' + f(all(0)) + f(all(1)) + "</tr></table>";
+    if (!none || due) h += '<div class="muted" style="margin-top:0.6em">' + rich("What is promised.") + '</div><table class="goods">' +
+      (none ? "" : "<tr><td>" + rich("the realm's take, if next year is like the last") + "</td>" + f(take) + "</tr>") +
       (lev > 0.5 ? "<tr><td>" + rich("levies on goods, over a year at today's prices") + "</td>" + f(lev) + "</tr>" : "") +
       (hand - lev < -0.5 ? "<tr><td>" + rich("subsidies, over a year at today's prices") + "</td>" + f(hand - lev) + "</tr>" : "") +
       (toBuild > 0.5 ? "<tr><td>" + esc(sites.length + (sites.length === 1 ? " building" : " buildings") + " on order, to finish") + "</td>" + f(-toBuild) + "</tr>" : "") +
       (claim > 0.5 ? "<tr><td>" + rich("claimed from the hoard") + "</td>" + f(-claim) + "</tr>" : "") +
-      '<tr class="tot"><td>a year from now, about</td><td>' + (none ? "·" : Math.round(ahead)) + "</td></tr></table>";
+      (none ? "" : '<tr class="tot"><td>a year from now, about</td><td>' + Math.round(ahead) + "</td></tr>") + "</table>";
     h += '<div class="muted" style="margin-top:0.4em">' + (dry ? '<b style="color:var(--red-t)">' + esc("At this pace the treasury runs dry within the year.") + "</b> " + esc("Sites stand idle and subsidies stop when it does.") + " " : "") + rich((s.mode !== 0 && s.treasury > hoard ? "You hold more than " + hoard + ": a share of the excess is claimed every year by those around the seat. " : "") + "Levies and subsidies are set good by good on the Market page; buildings are ordered from a region's Buildings page.") + "</div>";
     return h + "</div>" + ownersDrewHTML(s);
   }
