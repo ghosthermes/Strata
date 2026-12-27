@@ -1439,7 +1439,6 @@ svg.ic { filter: var(--mark-drop); }
 
 /* (item 808) a set's share of the hours players have logged, on its button */
 #stksets button small.fig { margin: 0; font-size: 0.8em; opacity: 0.85; }
-.stkrank { margin: 0.2em 0 0; font-size: 0.85em; }
 
 /* The core strip (item 458): the five layers of what the open window shows, down its left edge.
    A band is a well; its colour is the layer's step, from the palette's own tones (data only);
@@ -1698,7 +1697,7 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
 @property --least { syntax: "<length>"; inherits: true; initial-value: 11px; }
 .frame { --least: 0.71em; }
 .fore, .fore i, .fore .linkish, .chmarks i, .goods .chmarks i, .ytile .chmarks i, .goods th, .goods td .muted, .goods th .tt, .book tr.tot td, .book td.muted, .goods td.hc button, table.goods.ctl td.hc button,
-.srow small .fig, .srow small .muted, .creedq .muted, .gaprow .muted, .gapby .badge, .stratum .chip, .sides .chip, .sides .qm, .sides i, .lawqh .lawn, .lawqh span, .lawqh b .tt, .lawrow .rbadge, .qm, .rfeeds > small, .pins .fig, .meter .linkish.go,
+.srow small .fig, .srow small .muted, small .badge, .srow .badge, .strow .badge, .creedq .muted, .gaprow .muted, .gapby .badge, .stratum .chip, .sides .chip, .sides .qm, .sides i, .lawqh .lawn, .lawqh span, .lawqh b .tt, .lawrow .rbadge, .qm, .rfeeds > small, .pins .fig, .meter .linkish.go,
 .strow:has(> .lean):has(> .lineset) > b small, .strow small, .lineset button, .lineset button[data-line] small, .badges.does .badge, .badges.does .muted { font-size: max(var(--least), 0.72em); }
 /* the congress's steps: letters that can be told apart, and room for a finger (24 px by 24) */
 .lineset.amend button { font-family: var(--font-data); min-width: 25px; min-height: 25px; padding: 0 0.2em; }
