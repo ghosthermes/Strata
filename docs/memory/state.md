@@ -1,6 +1,7 @@
 # Strata state, as of 2026-12-27
 
 ## Release
+- 2026-12-27: 0.206.0, cut from 0.205.0's line, for itch.io at Ghosthermes' standing word: items 1104, 1120 and 1143 to 1145. Page and words only. The next small update starts from this line, not from main. Next patch 0.207.0.
 - 2026-12-27: 0.205.0, cut from 0.204.0's line (e30d6e22), for itch.io at Ghosthermes' standing word: the codex as cut for Wuliuan (1099, 1103), items 1118, 1119 and 1140 to 1142. Page and words only; real games from 0.202.0 to 0.204.0 open unchanged. The next small update starts from this line, not from main. Next patch 0.206.0.
 - 2026-12-27: 0.204.0, cut from 0.203.0 (f97b2a9) for itch.io at Ghosthermes' standing word (a small update every five hours while the Wuliuan polish runs): items 1110 to 1117, 958, 959, 1102, 1124 and 1125, words and page only. Nothing of Drumian is in it, and neither is the codex. Fifteen real games from 0.202.0 and 0.203.0 open unchanged. `docs/index.html` is that build, on the branch line merged here. The next small update starts from that line, not from main. Next patch 0.205.0.
 - 2026-12-26: 0.203.0 is live on itch.io, both channels, at Ghosthermes' word: 0.202.0 with the wording of items 956 and 957 and nothing else. `docs/index.html` is built from f97b2a9, which sits directly on 502312c, so main's source is ahead of the released page: the government tiers, items 958 and 959 and all later work wait for the next release. Games from 0.202.0 replay unchanged. The page test `view.js` passes on this build only with main's corrected copy. Next patch 0.204.0.
@@ -34,7 +35,7 @@
 - Ghosthermes asked for a pass on this every five hours, each with a micro update to the itch build when something is ready and the checks pass, cut from the released Wuliuan line and never from Drumian work.
 
 ## Code review (2026-12-26, items 1120 to 1130)
-- The whole codebase was reviewed at Ghosthermes' ask; the backlog sheet holds each finding. Done: 1124, 1125. Waiting on Ghosthermes: 1120 (the clock pauses on every beat from year 400) and 1121 (native and browser play different histories: `ln`, `powf`, `exp`, `powi` in `skills.rs` and `triangles.rs`).
+- The whole codebase was reviewed at Ghosthermes' ask; the backlog sheet holds each finding. Done: 1120 (Ghosthermes on a card, 2026-12-27: "Let the game run on"; the clock no longer stops itself from year 400), 1124, 1125. Waiting on Ghosthermes: 1121 (native and browser play different histories: `ln`, `powf`, `exp`, `powi` in `skills.rs` and `triangles.rs`).
 - `tools/same-engine.sh` counts 12 days as a year, so a pass covers 4 years from era 0, not 120 (item 1122). Moving those lines to `det.rs` makes the engines agree but changes the browser's histories, so old saves would come back different.
 
 ## Wording

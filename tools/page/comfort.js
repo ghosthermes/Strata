@@ -52,6 +52,10 @@ const see = (h, M) => { const c = [1, 3, 5].map(i => lin(parseInt(h.slice(i, i +
     const heads = await p.evaluate(() => { document.getElementById('card').hidden = true; strataPanel.open('realm', 'build'); const h = [...document.querySelectorAll('#pane-realm h3')].filter(x => x.offsetParent).map(x => x.textContent.replace('?', '')); strataPanel.close(); return h; });
     const own = heads.findIndex(x => /former owners|owners' building/.test(x)), yard = heads.findIndex(x => /^Buildings/.test(x));
     check('the Build page shows its buildings before the owners\' pool (1118)', yard >= 0 && yard < own, heads);
+    // (1143, 1144) buildings above the fold, and no dots where a first year has no figures yet
+    const first = await p.evaluate(() => { strataPanel.open('realm', 'build'); const y = document.querySelector('#pane-realm .ytile').getBoundingClientRect(); strataPanel.open('realm', 'budget'); const b = document.querySelector('#pane-realm .book').innerText; strataPanel.close(); return { y: Math.round(y.bottom), b }; });
+    check('the first buildings stand whole above the fold', first.y < 620, first.y);
+    check('the Books hold no rows of dots', !/^\s*·\s*$/m.test(first.b), first.b);
     await open('');
     await p.click('#m-pause'); await open('m-view');
     check('the View card opens on Comfort', await p.$eval('#card h3', x => x.textContent) === 'Comfort' && await p.$$eval('#vw-comfort .row', x => x.length) >= 6, 0);
