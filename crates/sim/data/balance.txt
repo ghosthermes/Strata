@@ -171,7 +171,7 @@ last_hold_unrest = 0.10
 last_hold_years = 6
 # Where the fight is lost the order falls harder: what is left of the tools, and the treasury
 # the next order starts with (an order that follows a handover starts with 100).
-last_fall_tools = 0.90
+last_fall_tools = 0.87
 last_fall_treasury = 40
 # A bargained handover: the share of the old treasury the next order inherits on top of its 100,
 # the most that share can come to, how hard the blow of the overturning lands (1 is the full
