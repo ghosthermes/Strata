@@ -6,7 +6,8 @@
     const th = {};
     const keep = Object.entries(threads).filter(([, t]) => t.open ? F.y - (t.y || 0) <= 25 : F.y - (t.y || 0) <= 10).sort((a, b) => (b[1].y || 0) - (a[1].y || 0)).slice(0, 16);
     for (const [k, t] of keep) th[k] = Object.assign({}, t, { beats: t.beats.slice(-4) });
-    return { th, sc: seenCause, sr: seenRisk, st: seenThreat, sb: seenBrew, ad: afterDue, oy: omenYear, s: story, ml: moodLog };
+    return { th, sc: seenCause, sr: seenRisk, st: seenThreat, sb: seenBrew, ad: afterDue, oy: omenYear, s: story, ml: moodLog,
+      mu: { n: newsMute, a: Object.fromEntries(Object.entries(alarm).filter(([, a]) => a.mute > F.y).map(([k, a]) => [k, a.mute])) } };
   }
   // (item 993: a code may come from anyone. The page draws these parts, so each is taken only as the
   // kind of thing the game itself writes; a script put where a year belongs ran in the page.)
@@ -25,6 +26,9 @@
     seenCause = obj(m.sc); seenRisk = obj(m.sr); seenThreat = obj(m.st); seenBrew = obj(m.sb);
     afterDue = Array.isArray(m.ad) ? m.ad.filter(a => a && here(a.reg) && num(a.y) && num(a.unrest) && num(a.hunger)).map(a => Object.assign({}, a, { key: String(a.key), what: String(a.what) })) : []; omenYear = +m.oy || -99;
     moodLog = Array.isArray(m.ml) ? m.ml.filter(x => Array.isArray(x) && x.length === 4 && num(x[0]) && num(x[1]) && (x[3] === null || num(x[3]))).map(x => [x[0], x[1], String(x[2]), x[3]]).slice(-24) : [];
+    // (item 1125: "don't warn me about this again for 25 years" was forgotten by the next load)
+    newsMute = Object.fromEntries(Object.entries(obj(obj(m.mu).n)).filter(([k, y]) => (k === "rising" || /^\d+$/.test(k)) && num(y)));
+    for (const [k, y] of Object.entries(obj(obj(m.mu).a))) if (num(y) && DANGER.some(d => d[0] === k)) alarm[k] = { on: false, y: -99, mute: y };
     if (m.s && num(m.s.quiet)) story = { quiet: m.s.quiet, told: obj(m.s.told) };
   }
   // ---------- save codes (item 285) ----------

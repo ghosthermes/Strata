@@ -109,11 +109,18 @@ const check = (what, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + what);
   await s.p.reload(); await s.p.waitForSelector('#begin');
   await s.p.click('#begin'); await s.p.waitForSelector('#plog-yes', { timeout: 5000 });
   const again3 = await s.p.$eval('#card .consent', x => x.textContent);
-  check('a yes from before timings is asked once more, and told what changed', /One thing has changed/.test(again3) && /graphics card/.test(again3) && /as you agreed before/.test(again3) && !/Nothing has been sent yet/.test(again3), again3.slice(0, 260));
+  check('a yes from before timings is asked once more, and told what changed', /Two things have changed/.test(again3) && /how long each set of instruments played, and/.test(again3) && /graphics card/.test(again3) && /as you agreed before/.test(again3) && !/Nothing has been sent yet/.test(again3), again3.slice(0, 260));
   // left unanswered: the game goes on, and nothing is timed
   await s.p.evaluate(() => { document.getElementById('card').hidden = true; }); await s.p.keyboard.press('Space'); await s.p.waitForTimeout(4500);
   const idle = await s.p.evaluate(() => window.__strata.plogPerf());
   check('left unanswered, nothing is timed', idle.n === 0 && !idle.on && idle.lines === 0, idle);
+  // (item 1124) and the seconds by set stay on the device: the older card did not name them
+  const kitSent = async () => { await s.p.evaluate(() => { window.__strata.plogKits({ band: [61, 0] }); }); await s.p.waitForTimeout(400); return JSON.parse(s.sent[s.sent.length - 1].body).kits; };
+  const held = await kitSent();
+  check('left unanswered, the seconds by set are not sent', JSON.stringify(held) === '{}', held);
+  await s.p.evaluate(() => window.__strata.plogSet(true));
+  const told = await kitSent();
+  check('after a yes to the new card they are', JSON.stringify(told) === '{"band":[61,0]}', told);
   await s.p.keyboard.press('Space');
   await s.ctx.close();
   // answered yes: frames are counted while the clock runs, and a line joins the log after half a minute

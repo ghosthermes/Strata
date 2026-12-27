@@ -15,7 +15,7 @@
   // the same log to one small receiver (tools/playlog-worker), on unless turned off; a card
   // before the first game says so, lists what is sent, and its two buttons weigh the same.
   // Nothing leaves before that card is answered. The downloaded file and every other copy send
-  // nothing. No id is kept on the device, so runs are not tied to a player.
+  // nothing. (Item 595 later added a random number kept in the browser: see below.)
   const PLOG_URL = "https://strata-playlog.blr-guardbot.workers.dev/log";
   const PL = { net: /(^|\.)itch\.(zone|io)$/.test(location.hostname), db: null, uid: null, run: null, lines: [], errs: [], logAt: 0, yearAt: 0, last: 0, timer: null };
   const plogErr = m => { if (PL.errs.length < 30) PL.errs.push((F ? "Y" + F.y + " " : "") + String(m).slice(0, 300)); };
@@ -54,6 +54,8 @@
   const PLOG_V = 3;
   if (PL.net && plogPick && plogOn && plogV < 2) plogPick = false;
   PL.reask = PL.net && plogPick && plogOn && plogV === 2;
+  // (item 1124: the seconds by set of instruments, item 808, joined the log after that same card, so
+  // they wait for the same answer; they went out on a version 2 yes, unnamed, until 0.203.0)
   const pfOk = () => !PL.net || plogV >= PLOG_V;
   const PF = { raf: 0, last: 0, n: 0, ms: 0, slow: 0, worst: 0, bins: new Uint32Array(57), lines: 0, card: "" };
   // (bins of 2 ms to 50, of 10 to 200, of 50 to 1000, and one for the rest)
@@ -82,6 +84,8 @@
   }
   // (the callback sleeps whenever the clock is stopped; this wakes it, at the cost of one test in two seconds)
   setInterval(() => { if (!PF.raf && pfWanted()) PF.raf = requestAnimationFrame(pfFrame); }, 2000);
+  window.__strata.plogSet = on => plogSet(on);
+  window.__strata.plogKits = k => { PL.kitsOf = PL.run.id; PL.kits = k; plogFlush(true); };
   window.__strata.plogPerf = () => ({ n: PF.n, ms: PF.ms, lines: PF.lines, on: !!PF.raf });
   if (PL.net && !plogPick) plogOn = true;
   const plogPid = make => {
@@ -124,7 +128,7 @@
     const ran = !!timer; pause();   // (a card over the game stops its clock: item 516)
     const c = $("card"); c.hidden = false; c.classList.remove("start");
     if (PL.net) {
-      c.innerHTML = '<div class="consent"><h2>Play logs are on</h2><div>' + rich((again === 2 ? "You have seen this card before. One thing has changed: a log now also holds how smoothly the game ran, with the name of your graphics card. " : again === 1 ? "You have seen this card before. Two things have changed: a log now carries a random number kept in this browser, and it holds how smoothly the game ran, with the name of your graphics card. " : "") + "This copy of Strata sends its developer a log of each game you play. The logs show where the simulation breaks, where a game stalls and where it runs slowly. " + (again === 2 ? "Until you choose here, logs go as you agreed before, without the new part." : "Nothing has been sent yet. Choose here before your first game.") + " You can change it at any time in the menu.") + "</div>" +
+      c.innerHTML = '<div class="consent"><h2>Play logs are on</h2><div>' + rich((again === 2 ? "You have seen this card before. Two things have changed: a log now also holds how long each set of instruments played, and how smoothly the game ran, with the name of your graphics card. " : again === 1 ? "You have seen this card before. Three things have changed: a log now carries a random number kept in this browser, and it holds how long each set of instruments played and how smoothly the game ran, with the name of your graphics card. " : "") + "This copy of Strata sends its developer a log of each game you play. The logs show where the simulation breaks, where a game stalls and where it runs slowly. " + (again === 2 ? "Until you choose here, logs go as you agreed before, without the new parts." : "Nothing has been sent yet. Choose here before your first game.") + " You can change it at any time in the menu.") + "</div>" +
         '<div><h3>What a log holds</h3><ul class="plain">' + PLOG_HOLDS.map(x => "<li>" + esc(x) + "</li>").join("") + "<li>" + esc("A random number kept in this browser, the same for each of your games.") + "</li></ul></div>" +
         '<div class="muted">' + esc("No name, no email and no account are stored. The number lets the developer see that two games came from one browser, and so count who comes back. It is made here at random and says nothing else about you. Turn logs off and it is deleted from this browser. Logs already sent keep it until you ask for them to be removed. The log goes to a receiver the developer runs at Cloudflare. The receiver sees your network address, as any website does, and does not store it. A log is sent at most once a minute while you play. The downloaded copy of the game sends nothing.") + "</div>" +
         '<div class="row"><button id="plog-yes">Play with logs on</button><button id="plog-no">Turn logs off and play</button></div></div>';
@@ -161,7 +165,7 @@
     if (!now && wait > 0) { if (!PL.timer) PL.timer = setTimeout(() => { PL.timer = null; plogFlush(true); }, wait); return; }
     clearTimeout(PL.timer); PL.timer = null; PL.last = Date.now();
     let code = ""; try { code = saveCode(); } catch (e) {}
-    const doc = Object.assign({}, PL.run, { upd: new Date().toISOString(), y: F ? F.y : 0, over: !!(F && F.seat && F.seat.over), lines: PL.lines.slice(-300), errs: PL.errs.slice(), code: code.length < 120000 ? code : "", kits: PL.kitsOf === PL.run.id ? PL.kits : {} });
+    const doc = Object.assign({}, PL.run, { upd: new Date().toISOString(), y: F ? F.y : 0, over: !!(F && F.seat && F.seat.over), lines: PL.lines.slice(-300), errs: PL.errs.slice(), code: code.length < 120000 ? code : "", kits: pfOk() && PL.kitsOf === PL.run.id ? PL.kits : {} });
     if (PL.net) { const pid = plogV >= 2 ? plogPid(true) : ""; if (pid) doc.pid = pid; plogSend(doc); return; }
     // (and a note at the player's own path, so the runs can be found by listing `playlogs`)
     if (PL.noted !== PL.run.id) { PL.noted = PL.run.id; PL.db.doc("playlogs/" + PL.uid).set({ last: PL.run.id, upd: doc.upd }).catch(() => {}); }
