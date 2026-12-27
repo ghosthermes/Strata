@@ -15,7 +15,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   const p = await (await b.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: process.env.SHOT ? 2 : 1 })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const begin = async () => {
-    await p.goto(FILE + '?turbo#world=7&era=80'); await p.waitForSelector('#begin', { timeout: 90000 });
+    await p.goto(FILE + '?turbo#world=1015&era=80'); await p.waitForSelector('#begin', { timeout: 90000 });
     await p.click('#begin'); await p.waitForTimeout(400);
     for (let i = 0; i < 3 && !(await p.$eval('#card', x => x.hidden)); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
   };

@@ -60,4 +60,9 @@ module.exports = '&balance=' + [
   'tier_law:0',
   'tier_held_org:0',
   'tier_charter:0',
+  'customs_by_good:0',
+  'accords:0',
+  'forge_gain:0',
+  'arrivals_work_v:0.14',
+  'union_known_wage:0.14',
 ].join(',');

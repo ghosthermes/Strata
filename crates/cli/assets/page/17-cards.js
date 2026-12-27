@@ -446,7 +446,7 @@
     const ho = e.target.closest("[data-handopen]"); if (ho) { const g = +ho.dataset.handopen; if (handOpen.has(g)) handOpen.delete(g); else handOpen.add(g); renderRealm(); return; }
     const mb = e.target.closest("[data-method]"); if (mb) { const [g, k] = mb.dataset.method.split(",").map(Number); X.set_method(g, k); if (F.methods) F.methods[0] = F.methods[0].map((x, j) => g < 0 || j === g ? k : x); renderRealm(); return; }
     const hb = e.target.closest("[data-hand]"); if (hb) { const [g, l] = hb.dataset.hand.split(",").map(Number); X.set_hand(g, l); F.seat.hand[g][0] = l; renderRealm(); return; }
-    const st = e.target.closest(".steps button");
+    const st = e.target.closest(".steps button[data-k]");
     if (st) { const k = +st.dataset.k, l = F.seat.levers[k], v = stepVals(l[1], l[2], l[5])[+st.dataset.j]; if (st.disabled) return; X.set_lever(k, v); l[3] = v; pull(); renderRealm(); return; }
     const o = e.target.closest("[data-opt]");
     if (o && !o.disabled) { if (X.answer(+o.dataset.opt)) { answered(+o.dataset.opt); renderRealm(); } return; }

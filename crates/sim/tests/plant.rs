@@ -512,6 +512,7 @@ fn other_rulers_pay_for_what_they_push_and_levy_when_short() {
     let (mut pays, mut free) = (sim.clone(), sim.clone());
     free.polities[p].purse.treasury = 0.0;
     free.polities[p].purse.rate = 0.0;
+    free.accords.clear(); // (an agreement draws hands with no treasury behind it: item 716)
     let before = pays.polities[p].purse.treasury;
     pays.polities[p].purse.rate = 0.0;
     pays.market(41, 0);

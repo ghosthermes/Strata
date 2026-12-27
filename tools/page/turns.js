@@ -23,7 +23,7 @@ const PAGE = 'file://' + path.resolve(__dirname, '../../out/game/strata.html');
     check(errs.length === 0, `world ${w}: no script error ` + errs.slice(0, 2).join('; '));
     return p;
   };
-  const [p, q] = await Promise.all([world(1015, 0), world(77, 8)]);
+  const [p, q] = await Promise.all([world(1015, 3), world(77, 8)]);
   const pace = (two, beat) => p.evaluate(([two, beat]) => window.STRATA_BENCH.seaRest(two, beat, 80).wait, [two, beat]);
   check(await pace(33.4, 16.7) === 30, 'sixty frames a second, on time: the light keeps its pace');
   check(await pace(14, 7) === 30, 'a fast screen: the light keeps its pace');

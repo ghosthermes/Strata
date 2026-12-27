@@ -106,6 +106,13 @@ impl Sim {
                 s = (s + crate::triangles::LANDLORDS_TRADE * if t == 0 { -1.0 } else { 1.0 }).clamp(-1.0, 1.0);
             }
         }
+        // (item 715: a duty makes friends of whoever owns what it shelters, and the stalls pay)
+        if let Some(t) = laws()[l].trade.filter(|_| !s.is_nan()) {
+            let side = self.customs_side(p, mode, kind);
+            if side != 0.0 {
+                s = (s + if t == 0 { -side } else { side }).clamp(-1.0, 1.0);
+            }
+        }
         // (item 510, slice 4: capital splits by what it lives on. The more of the surplus goes
         // as interest, the more of the class reads a bank law as money owners do)
         if kind == ClassKind::Capital && mode == Mode::Capitalist && !s.is_nan() {

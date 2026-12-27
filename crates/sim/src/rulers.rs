@@ -46,6 +46,11 @@ pub struct Purse {
     pub hand: [i8; N],
     /// Years of war the realm has not yet slept off, as `Seat::weary` is the player's.
     pub weary: f64,
+    /// The customs steps in force (`customs.rs`, item 715), and the value of each good that came
+    /// in over this realm's borders and went out, a year at the pace of the last twelve months.
+    pub customs: [i8; N],
+    pub came: [f64; N],
+    pub went: [f64; N],
     /// Realms a peace was made with, and the first year war may be declared on them again.
     pub truce: std::collections::BTreeMap<usize, i32>,
     /// Infamy, after Victoria 3: one for every province taken by war, fading with the years

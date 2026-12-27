@@ -81,8 +81,8 @@ closed_borders_tools = -0.36
 # line of 10, and traded places under it whenever the world shifted. (old value in brackets)
 # corvee, laws.txt (0.1)
 corvee_capacity = 0.17
-# corvee, laws.txt (0.05)
-corvee_tools = 0.07
+# corvee, laws.txt (0.05, 0.07 until item 716)
+corvee_tools = 0.1
 # combination_act, laws.txt (-0.25)
 combination_org = -0.33
 # emergency, laws.txt (-0.25)
@@ -143,6 +143,10 @@ rival_shrine_unity = 0.08
 port_draws_people = 0.055
 # Arrivals at the gates, Set them to work: what it takes from the wage (-0.15, then -0.21: the work it gives feeds people and the lower pay starves them, so a deeper cut moved want less. -0.08 with item 1005, -0.04 once the tiers were paid for: 11%)
 arrivals_work_wage = -0.04
+# And what it adds to the employed's table (0.14 until item 716, when it read just under 10%)
+arrivals_work_v = 0.3
+# A union drive at the works, Recognise the union: what it adds to the wage (0.14 until item 716: 9%)
+union_known_wage = 0.19
 
 # ---- The reign arc (items 820 to 822) ----
 # 1: the fall of the seat's order waits on the last act, and the questions marked `arc` are asked.
@@ -167,7 +171,7 @@ last_hold_unrest = 0.10
 last_hold_years = 6
 # Where the fight is lost the order falls harder: what is left of the tools, and the treasury
 # the next order starts with (an order that follows a handover starts with 100).
-last_fall_tools = 0.90
+last_fall_tools = 0.87
 last_fall_treasury = 40
 # A bargained handover: the share of the old treasury the next order inherits on top of its 100,
 # the most that share can come to, how hard the blow of the overturning lands (1 is the full
@@ -241,3 +245,45 @@ tier_law = 1
 tier_held_org = 0.05
 # Charters that last, and the question when the ruled take a local body (slice 4): 1, on; 0, a game from before them
 tier_charter = 1
+
+# ---- Customs by good (customs.rs, item 715) ----
+# 1, each good has its own duty or bounty; 0, one setting for all eight, as before
+customs_by_good = 1
+# How much of a good the lighter duty lets through (the full one: a quarter, `goods::TARIFF_OPEN`)
+duty_lets_in = 0.5
+# A double bounty: how much more is carried out, what of its value the treasury pays, and how much
+# fuller the works run on it. A single bounty is half of each.
+bounty_widens = 0.8
+bounty_pays = 0.3
+bounty_outlet = 1
+# How hard one good's full duty above the realm's usual one, or a double bounty, draws hands to
+# the good (1.7 is a heavy subsidy's)
+duty_draws = 0.6
+bounty_draws = 0.7
+# How far a duty moves its owners for the trade law, and those who pay it at the stalls against
+customs_side = 0.3
+# What a full duty on a good adds to the weight its owners' buildings give them
+customs_clout = 0.25
+
+# ---- Trade agreements (accords.rs, item 716) ----
+# 1, realms sign agreements and a peace may open a door; 0, neither, as before
+accords = 1
+# How much wider an agreed good's border is than an open one (2: as wide as a road inside a realm)
+accord_widens = 2
+# How hard an agreement draws hands to a good a realm sells under it (1.7 is a heavy subsidy's),
+# and the share of all it makes that it must sell to that realm for it to draw in full
+accord_draws = 2.4
+accord_reach = 0.03
+# How many times harder, and sooner, where a plan or an assembly directs the trade
+accord_plan = 1.9
+# The share of that draw in a realm nobody plays, whose rulers leave the bargain to merchants
+accord_rulers = 0.1
+# What an agreement does to how a class stands toward the realm: owners whose every trade it lays
+# open, and buyers whose whole basket it makes cheaper
+accord_anger = 0.3
+accord_cheer = 0.2
+
+# ---- The Forge (plant.rs, item 716) ----
+# What a hand housed in a Forge turns out over the usual gain of a building, and a smith at home
+# under it (0 before; fine goods and data have 0.3, the shaft 0.45: `FINE`, `DEEP` in plant.rs)
+forge_gain = 0.2

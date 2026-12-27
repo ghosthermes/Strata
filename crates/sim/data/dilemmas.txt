@@ -136,7 +136,7 @@ text = Organisers at {region} are signing workers up for a union. Soon they will
 again = 0 | You recognised the union at {region}. Its organisers now sign up workers in the shops and yards it does not cover, and ask that it cover them too.
 again = 1 | New organisers at {region} are signing workers up for a union. You blacklisted the last ones.
 again = 2 | You did not answer the union drive at {region}, and it went on. Most of the workers have joined, and they ask you to recognise the union.
-option = Recognise the union | 0 | union +0.2, w +0.14, info -0.08 | The owners at {region} recognised the union.
+option = Recognise the union | 0 | union +0.2, w @union_known_wage, info -0.08 | The owners at {region} recognised the union.
 option = Blacklist the organisers | 50 | ex.org -0.12, info +0.064, w -0.02 | Organisers at {region} found their names on a blacklist.
 option = Say nothing | 0 | ex.org +0.05 | The union drive at {region} went on unanswered.
 
@@ -684,7 +684,7 @@ again = 1 | More families are camped outside {region}. The last were set to work
 again = 2 | More families are camped outside {region}. The last were marched back to the border, and some of these were among them.
 again = 3 | More families are camped outside {region}. The last were left to find their own way, and the huts they built by the road are still lived in.
 option = House them | 150 | hunger -0.2, v +0.04 | The granaries of {region} were opened to the newcomers camped at its gates.
-option = Set them to work | 0 | v +0.14, w @arrivals_work_wage | The newcomers at {region} were taken on at whatever the works would pay.
+option = Set them to work | 0 | v @arrivals_work_v, w @arrivals_work_wage | The newcomers at {region} were taken on at whatever the works would pay.
 option = Turn them back | 20 | sendback +0.8, v +0.09, militia +0.2 | The newcomers at {region} were marched back to the border.
 option = Let them find their own way | 0 | | The newcomers at {region} were left to find work and bread as they could.
 

@@ -445,8 +445,9 @@ owns = workers builds
 text = Those who work a building may own it together. What the realm builds is handed to those who work it, and so is its profit. Capital has that much less to plough back, and less weight.
 done = The Co-operative act was passed at {region}. What the realm builds is handed to those who work it.
 
-# Trade policy (item 253, Victoria 3's trade laws; Raven chose laws over duties on single goods,
-# 2 Dec). `trade` sets the stance the realm takes at every border while the law stands. Custom
+# Trade policy (item 253, Victoria 3's trade laws; Ghosthermes chose laws over duties on single
+# goods on 2 Dec, and on 26 Dec approved duties by good within what the law opens: item
+# 715, `customs.rs`). `trade` sets the stance the realm takes at every border while the law stands. Custom
 # also shuts a border, but only a law keeps a customs house: the tariff's revenue, and the
 # shelter it gives the works at home, come with the law, in every realm alike.
 # Under capital free trade is the custom, so the law is not offered there (repealing a tariff law
