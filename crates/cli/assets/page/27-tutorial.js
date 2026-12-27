@@ -21,7 +21,7 @@
   const tutOn = () => !TUT.off && (TUT.force || !navigator.webdriver);
   const tutShown = el => !!el && el.isConnected && !el.closest("[hidden]") && el.getClientRects().length > 0;
   const tutNamed = name => [...document.querySelectorAll('[data-tut="' + name + '"]')].find(tutShown) || null;
-  const TUT_PAGES = ["laws", "market", "classes", "war"];
+  const TUT_PAGES = ["laws", "market", "classes", "war", "causes", "budget"];
   const tutPage = (sub, part) => { const pg = [...document.querySelectorAll('#pane-realm > [data-sub="' + sub + '"]')].find(tutShown); return !pg ? null : part ? (all => all.find(x => tutRect(x).height > 0.6 * x.offsetHeight) || all[0] || null)([...pg.querySelectorAll(part)].filter(tutShown)) : tutNamed("pane-realm"); };
   // Where each box points. A name, or a function for a part drawn afresh every month.
   const TUT_AT = {
@@ -37,6 +37,8 @@
     // Politics lies over the whole map, so there the box points at one row and stands beside it.
     laws: () => tutPage("laws", ".lawrow:not(.on)"), classes: () => tutPage("classes", ".stratum"),
     market: () => tutPage("market"), war: () => tutPage("war"),
+    // (item 1160) the two pages that still had none: what the answers to a movement do, and the Books
+    causes: () => tutPage("causes", ".cause:not(.abroad)"), budget: () => tutPage("budget"),
     // the row of the list under the clock that the order has just made; folded away, the map
     build: () => { const h = document.querySelector('#pins [data-pinfold="build"]'); return h && tutShown(h) ? h.parentNode : tutNamed("map"); },
   };

@@ -1,0 +1,4 @@
+- **The game says what happened and why:** when a lever's order comes into force, a law passes or is lost, a movement is answered or an answer to an event is carried out, a message says what changed. A law names who pulled for and against it and by how much; a pension or repression that fails gives the chance it had and what stood in the way (item 1160).
+- **Plain words in the tooltips:** 124 entries and nine help texts rewritten so that each says first what the thing is, then what it does to you. Every figure is kept.
+- **Buttons explain themselves:** a grey button says what is missing, and the coloured effects on an answer (news, land, the front) open their own tooltip.
+- **Two more first-look boxes:** Movements and the Books.

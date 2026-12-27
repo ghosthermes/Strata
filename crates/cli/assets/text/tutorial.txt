@@ -35,7 +35,7 @@ text = •: a law is being fought over
 [lever]
 voice = Engine
 title = A lever
-text = Press a setting and your realm moves to it over days or months, slower if the people who lose by it resist. The colours look five years ahead.
+text = Press a setting. Your realm moves to it over months, slower if the people who lose by it resist. A message then says what has changed. The colours look five years ahead.
 text = Green: better
 text = Yellow: some better, some worse
 text = Orange: goal number up, more risk of overthrow
@@ -114,3 +114,18 @@ title = War
 text = Armies fight on their own. After a declaration, either side has six months to back down.
 text = Call-up: how many leave work to fight
 text = Infamy: rises when you declare war to take something. From 2, neighbours may join your enemy
+
+[causes]
+voice = Engine
+title = Movements
+text = People who want the same thing and have organised to get it. A petition you do not answer can become a strike, then a rising.
+text = Concede: you give them what they want. It always works
+text = Pension: you pay the leader to leave. It can fail
+text = Repress: you send soldiers. It can fail, and then the movement grows
+
+[budget]
+voice = Engine
+title = The Books
+text = What came into your treasury and what went out, year by year.
+text = Below zero: you are borrowing, at interest
+text = Past the limit: the lenders take your buildings
