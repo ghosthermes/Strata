@@ -26,6 +26,10 @@
 ## The ground
 - Generator 6 (item 768, approved by Ghosthermes 2026-12-22): ranges as massifs, continents made in passes, land off the folds. New worlds and the tests run on it (world::GEN and PINNED are 6); generators 1 to 5 stay frozen for saves. Region means held at generator 5's by K6_* in ground.rs. Change note changes/768-generator-6.md. Items 769 to 779 are free for terrain work. `cargo run --release --example terraindump -p strata-sim` (GEN, SEEDS, OUT) writes a world's height, biomes and plates as pictures.
 
+## Code review (2026-12-26, items 1120 to 1130)
+- The whole codebase was reviewed at Ghosthermes' ask; the backlog sheet holds each finding. Done: 1124, 1125. Waiting on Ghosthermes: 1120 (the clock pauses on every beat from year 400) and 1121 (native and browser play different histories: `ln`, `powf`, `exp`, `powi` in `skills.rs` and `triangles.rs`).
+- `tools/same-engine.sh` counts 12 days as a year, so a pass covers 4 years from era 0, not 120 (item 1122). Moving those lines to `det.rs` makes the engines agree but changes the browser's histories, so old saves would come back different.
+
 ## Wording
 - Items 1100 and 1101 (2026-12-27, after an itch comment; Ghosthermes: "it doesn't have a story, it's a neutral simulation"): event texts report what the simulation is doing and why, with no invented scene. `because` on a pending event (`because_words`, `crates/web/src/lib.rs`) gives the figures that raised it. The Line is shown as Censorship; `line_effects` and `level_effects` in `superstructure.rs` read the real effect of each setting and institution without changing the world.
 - Item 1102 (2026-12-27, Ghosthermes on a card: "A slogan for each ruler"): the goal number goes by the ruling class's slogan, `title` in `text/seats.txt` (`SLOGANS`, `slogan()` in `page/05-glossary.js`). Each names what the number counts. Prose still says "your goal". Names are being tried out and may change.
