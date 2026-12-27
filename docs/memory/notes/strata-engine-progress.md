@@ -1,0 +1,22 @@
+---
+name: strata-engine-progress
+description: Contradiction engine build log (2026-12-01): toy, shadow, bars, capital base fixes released in 0.25.0, the other orders, switch-over plan status
+metadata:
+  type: project
+---
+
+> Working note, not settled design. Written by Claude while the game was being built (November and December 2026). Parts are out of date or were tried and dropped. Quotes and private links are taken out.
+
+Design and Ghosthermes's decisions: [strata-engine-design](strata-engine-design.md). Branch claude/project-thread-y4gooq; doc (private design page).
+
+- Toy (tools/triangle-toy, 20236a8) and shadow (triangles.rs, examples/shadow.rs) done 2026-12-01.
+- Base fixes (custom wage line, devaluation in crises) released 0.25.0.
+- Bars (coordinator, 'theory checks, then her taste'): decennial crisis 7-13 yrs under capital; epochs >=50 yrs; principal layer <=80% per order; antagonistic median tension <0.8; shadow byte-identical. At 0917d59: bars 1,2,5 pass (7.7 yrs, 54 yrs); base fails (capital surplus, Directorate want, lords' class power). No layer switched yet.
+- 2026-12-01 ~10:40 UTC: capital base ON by default (STRATA_KEEN=1 = old), branch ad3fdb9 RELEASED as 0.25.0 (main 497e054) by the build thread. Its findings on the base: items 294 (patient capital rule too safe, unsold pile never reaches a builder) and 295 (five capital options bite only 10-12%). Waves tried: no change, item 293. File ownership: mine = triangles.rs, produce() capital block, enough/necessary, crisis() capital block, my examples.
+- Ownership (coordinator 2026-12-01): I own the crisis trigger and triangle code; build thread owns releases and the rest. Switch order: capital, lords, councils.
+- 1537207: capital switch ON by default, RELEASED as 0.27.0 (c287497); cycle 10.6 yrs; item 294 met.
+- Sales RELEASED in 0.29.0 (964b6fb). Taper 296 = build thread's 0.30.0. a96396e: lords' switch NOT ready: plain switch = lords fall at every hungry stretch (unrest 0.05, 2 out); with Engels' rule (peasant war without towns put down; only layer 2 or condensation ends it) = no change before year 80 (4 out). Root: lords' layer 2 (tools vs traders' market) seldom at limit; traders' income/lords' never reaches 1 (p99 0.74). Needs a new material reading of the feudal fetter.
+- Lords' fetter put to Ghosthermes on a decision card 2026-12-01 (coordinator's call; doc section 'What makes tribute give way'): Brenner (class balance decides; Dobb trigger, Sweezy as rising class) recommended, vs Dobb, vs Sweezy. Lords stay on strain until she answers.
+- Lords (Brenner, Ghosthermes's card 2026-12-01): HANDED to build thread for release at e51f59a (on 0.35.0), default on. Final rule: tighten (<0.5: bound villages, tools -5%), give ground, English road when layer 2 at limit, give way only if b>=1 AND (surplus layer at limit or condensed); tightening on failing harvest ends it. Needed build thread's item 307 (seat's ruling class opens settled). Bots 144: Steward 98, Reform 72, Rescue 65, Patron 64, Squeeze 58, Warlord 59, Levier 11. Bite 197/197, epochs 59. Item 299 (calm villages) re-pinned. Probes: brenner, epochs, settled.
+- Lords released as 0.36.0 (87f4030; build thread moved the ending into Sim::lords_end, Risk.lords). Rent rule HANDED for release at 9dca81d (on 0.37.0): triangles::ground_rent (differential vs poorest land in the realm + ABS_RENT 5%) on estates' share of farm/fuel/mine, off the surplus before accumulation; Region.rent/dividend; Triangles.rent (non-antagonistic). STRATA_RENT=off = pin. Rent paid into Capital income until build thread adds ClassKind::Landlords (share from owned()[LANDED], gone <2%). Next: 'enough' = custom in every order, then councils.
+- 'Enough'=custom everywhere FAILED; off; social reading awaits Ghosthermes. Councils switch (councils_parts: assemblies org x clarity x (1-0.4 x under arms) vs market and caste incl. standing army ARMY_CASTE 3 x arms) RELEASED as 0.44.0 (54b2a12, 2026-12-02). Needed their 0.40 alarm, 0.41 (attackers no longer sign white peace at once), 0.42 (humbling hits commune's commoners, my call). 144 worlds SUE=1: Idle 12, Steward/Builder median 100 (q1 27/41), Levier/Patron 100, Squeeze/Warlord 9; SUE=0 war falls 10-14%. Released 0.44.0 (54b2a12). Follow-up 16631b6: army reading only AT WAR (Marx: armed people in peace); in peace it made late map 70% Directorate (now 57%; off 42%). Well-run commune holding = taste question for Ghosthermes; its threat is war (build item 334).

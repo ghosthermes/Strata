@@ -1,0 +1,16 @@
+---
+name: strata-migration
+description: Migration design (item 418) and the 1.0 missing-systems review: doc, what it proposes, her answers
+---
+
+> Working note, not settled design. Written by Claude while the game was being built (November and December 2026). Parts are out of date or were tried and dropped. Quotes and private links are taken out.
+
+Doc: (private design page). Drafted 2026-12-05 after Ghosthermes's ask. Backlog 418 is row 19 (revision 226), Waiting on Ghosthermes.
+
+Part 1 (awaiting approval, ENGINE RULE): migration.rs, Sim::migrate_year() after incomes/hunger, before growth; read-all-then-write, no dice, people conserved. Mobility: proletariat 1, unwaged 1, peasants 1x(1-bound), commoners 0.5, petty owners 0.3, traders 0.2, owners and cadre 0. Push = hunger share + unwaged share + over capacity + war (cap 1). Pull per target (land neighbours 1, sea links 0.5, lane partners 0.25): log wage ratio past 10%, open hands, free land, kin (other culture 0.5). Leavers capped 3%/yr of a class, refugees 10%. Class on arrival set by the destination's mode (capital has no peasants: they become proletariat or unwaged). Lords raise bound with flight x lords' org. Records Sim::moves, Region::came/went, frame mv. Levers: law group Movement of people (Free movement / Papers / Closed borders, + Residence papers for councils and Directorate = D2), decision Settle the new lands, event Arrivals at the gates. STRATA_MIGRATION=off bit for bit. Three releases.
+
+Part 2 recommended for 1.0: enclosure, births and deaths by class, differential ground rent, skills that travel, the press. Expansions: finance capital, social reproduction, imperialism (336), unfree labour; already planned: item 26 (M5), 343, metabolic rift; not now: classless bands.
+
+APPROVED (2026-12-05), which carries D2-D4 as recommended: border law Free movement / Papers / Closed borders + Residence papers for councils and Directorate; newcomers take the new region's culture until item 26; build now, ahead of the rest of M3. D5 (Part 2 picks) NOT answered by the card: each Part 2 system still needs its own drafted design and her approval before code.
+
+MINE (release 1 blocker): Ghosthermes chose Smelt at the pithead (card, 2026-12-05). Measured on branch m5-migrate (from main 3e939a9, migration code applied, uncommitted): plant::SMELT 0.012 growth like FORGE gave Mine 4% (tools) and the table went 1 out to 2 out (late capital hunger ceiling 12%; tools a head late communal 52 to 165), people 868k to 788k. Reverted. Without smelt (open_hands only) the table has 1 out (late Directorate 10%). New card; Ghosthermes chose Draft a stronger pithead channel. Built: SMELT as a LEVEL (plant::SMELT 0.25, SMELT_REF 0.1, Region.smelted, works_year, gated with migration::on()). Mine 16% (hunger); table 1 out (late Directorate 11%; main had 2); people 954k; OFF = main bit for bit. PR https://github.com/ghosthermes/Strata/pull/2 needed retunes for CI: plant::FILES 2.5, FILES_ORG 0.05, METHOD_YIELD tools 1.4 (Archive and communal by-hand fell to 10% bite); tests/plant.rs reads newcomers out (they arrive unemployed). SHIPPED 2026-12-06 as 0.119.0 (main b667009, V192, backlog row 19 note, rev 241). Next: release 2 (Movement of people law group, Settle the new lands, Arrivals at the gates; each bites 15%), release 3 (trails, tooltip, legends, badges, page test).
