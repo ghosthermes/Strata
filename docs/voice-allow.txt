@@ -7,3 +7,8 @@ N06 | crates/sim/data/dilemmas.txt | Nobody called this strike | states the mech
 N01 | crates/cli/assets/page/20-sound.js | hall echo | literal: a reverb setting in the sound bench
 N01 | crates/cli/assets/page/20-sound.js | machine echo | literal: a reverb setting in the sound bench
 N03 | crates/cli/assets/text/glossary.txt | not land but people | states the scoring rule: the councils' legacy counts people, land counts nothing
+N10 | crates/cli/assets/text/seats.txt | Enlarge the estate! | a ruling class's slogan, chosen by Ghosthermes on a card (item 1102)
+N10 | crates/cli/assets/text/seats.txt | Accumulate capital! | a ruling class's slogan, chosen by Ghosthermes on a card (item 1102)
+N10 | crates/cli/assets/text/seats.txt | Enough for all! | a ruling class's slogan, chosen by Ghosthermes on a card (item 1102)
+N10 | crates/cli/assets/text/seats.txt | Raise output! | a ruling class's slogan, chosen by Ghosthermes on a card (item 1102)
+N10 | crates/cli/assets/text/seats.txt | Fill the hoard! | a ruling class's slogan, chosen by Ghosthermes on a card (item 1102)

@@ -141,8 +141,11 @@
   function tipHint(level) { if (level > 0 || tipsSeen >= TIP_HINTS) return false; tipsSeen++; try { localStorage.setItem("strata-tips", tipsSeen); } catch (e) {} return true; }
   // (item 950: every paragraph after the first is under "more". Only the second was, so sixteen entries
   // of three paragraphs or more, war goals and the peace table among them, had words nobody could read)
+  // (item 1102: the goal number goes by the ruling class's own slogan, and the line under it says it is your goal)
+  const SLOGANS = Object.values(TEXT.seats).map(e => e.title), slogan = () => (F && F.seat && !F.seat.over && SLOGANS[F.seat.mode]) || "";
+  const goalTip = g => slogan() ? [slogan(), "Your goal: " + g[1].replace(/^./, c => c.toLowerCase()), ...g.slice(2)] : g;
   function openTip(el, lockNow, anchor) {
-    const key = el.dataset.t, g = G[key]; if (!g) return;
+    const key = el.dataset.t, g = key === "line" ? goalTip(G[key]) : G[key]; if (!g) return;
     if (el.id === "modebtn" && !$("modemenu").hidden) return;   // (item 973: the button's own tip opened upward over the menu it had just opened)
     if (!(anchor || el).getClientRects().length) return;   // (item 971: its card shut while the tip was waiting to open; it came up at the screen's corner)
     const parent = el.closest(".tip"), deep = parent ? +parent.dataset.level + 1 : 0;
