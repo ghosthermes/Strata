@@ -34,7 +34,7 @@
 - Ghosthermes asked for a pass on this every five hours, each with a micro update to the itch build when something is ready and the checks pass, cut from the released Wuliuan line and never from Drumian work.
 
 ## Code review (2026-12-26, items 1120 to 1130)
-- The whole codebase was reviewed at Ghosthermes' ask; the backlog sheet holds each finding. Done: 1124, 1125. Waiting on Ghosthermes: 1120 (the clock pauses on every beat from year 400) and 1121 (native and browser play different histories: `ln`, `powf`, `exp`, `powi` in `skills.rs` and `triangles.rs`).
+- The whole codebase was reviewed at Ghosthermes' ask; the backlog sheet holds each finding. Done: 1120 (Ghosthermes on a card, 2026-12-27: "Let the game run on"; the clock no longer stops itself from year 400), 1124, 1125. Waiting on Ghosthermes: 1121 (native and browser play different histories: `ln`, `powf`, `exp`, `powi` in `skills.rs` and `triangles.rs`).
 - `tools/same-engine.sh` counts 12 days as a year, so a pass covers 4 years from era 0, not 120 (item 1122). Moving those lines to `det.rs` makes the engines agree but changes the browser's histories, so old saves would come back different.
 
 ## Wording
