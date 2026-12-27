@@ -18,14 +18,14 @@ name = Temple
 modes = tributary, capitalist, directorate, communal
 info = 0
 propaganda = 1.8
-help = A house of the creed: it preaches the ruling creed in the line its owner sets.
+help = Preaches your creed. People see less clearly who gains from their work, so more of them accept your rule. It does little for people who are in want.
 
 [press]
 name = Press
 modes = capitalist, directorate, communal
 info = 0.3
 propaganda = 1.4
-help = Papers and printers: news of the world, and the realm's account of it.
+help = Prints newspapers, which carry your propaganda and also real news. Your censorship setting decides which of the two there is more of.
 
 [courts]
 name = Courts
@@ -33,7 +33,7 @@ modes = tributary, capitalist, directorate, communal
 info = 0
 propaganda = 0
 comply = 0.3
-help = Judges and clerks: the law's own voice. Each level brings the laws in force, and the tribute and taxes owed, a share of the way to being obeyed in full, and the cost of force the same share toward what full consent would pay.
+help = Make people obey the law. More of the tribute and taxes owed is paid, your laws work more fully, and soldiers and police cost less.
 
 [party]
 name = Party
@@ -41,18 +41,18 @@ modes = communal
 info = 0
 propaganda = @party_propaganda
 org_ruling = @party_org_ruling
-help = The ruling class gathered: the lords' diet, capital's parliament, the Directorate's party, the councils' assemblies.
+help = Brings the people who govern together, so they act more as one. It also spreads your creed.
 
 [hall]
 name = Hall
 modes = capitalist, directorate
 info = 0.03
 org_ruled = 0.027
-help = A workers' hall: the ruled meet, read and organise. Owned by the state, its line is the state's.
+help = Gives the people you rule a place to meet and read. They organise faster and get a little more news.
 
 [festival]
 name = Festival
 modes = tributary, capitalist, directorate, communal
 propaganda = 0.15
 holiday = 0.02
-help = Feast days: rest and the creed's pageant, paid for in working days.
+help = Gives people days off and a little propaganda. The days off are lost work, so output falls.

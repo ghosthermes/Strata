@@ -19,7 +19,7 @@ posts = 3
 cost = 40
 info = @literacy_info
 skill = @literacy_skill
-help = Primers, night classes and reading rooms: the ruled learn to read, and read the news for themselves.
+help = Teaches people to read. Their skill rises and more news reaches them, so they see more clearly who gains from their work.
 
 [revival]
 name = Revival
@@ -29,7 +29,7 @@ years = 5
 posts = 2
 cost = 30
 propaganda = @revival_propaganda
-help = A mission through the parishes: the creed preached again, loud, in every village where it has a house.
+help = Preaches your creed harder wherever a temple stands. People see less clearly who gains from their work, so more of them accept your rule.
 
 [rectification]
 name = Rectification
@@ -41,7 +41,7 @@ cost = 30
 info = 0.4
 org_ruled = 0.1
 org_ruling = -0.4
-help = The assemblies call the delegates to account: the commoners learn who sits in the offices, and organise to recall them.
+help = The assemblies question the cadre, the officials who run things. The cadre is less united, and the commoners organise faster and get more news.
 
 [bulletin]
 name = War bulletin
@@ -52,4 +52,4 @@ posts = 2
 cost = 25
 propaganda = 6.0
 war = yes
-help = Every paper carries the front's news as the state tells it, while the war lasts.
+help = Fills the newspapers with your side of the war. A lot of propaganda, and only while a war lasts.

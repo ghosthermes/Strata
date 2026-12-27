@@ -264,7 +264,8 @@
       (() => { const n = people, k = CLASSES.indexOf(x[12]), c = cfClass(k >= 0 ? k : 5, n); return '<div class="cfline" title="' + esc(cfNum(n) + " of the " + classes + " stand with it. " + cfUnitWords(unit || cfUnit(n))) + '"><span class="muted">' + tt("movement support", "support") + "</span>" + cfRow(n, unit || cfUnit(n, 18), c) + '<b class="cfn">' + cfNum(n) + '</b><span class="muted">' + (support * 100 < 1 ? "<1" : Math.round(support * 100)) + "%</span></div>"; })() +
       // (item 554: what it wants is a badge, and the law it wants opens from the badge)
       '<div class="rbadges"><span class="rbadge wants" style="--c:var(--' + RUNG_COL[rung] + ')"><small>wants</small> ' + (wantsLaw && lawName ? '<button class="linkish" data-lawopen="' + law + '">' + esc(lawName) + "</button> made law" : rich(x[10])) + "</span></div>" +
-      "<small>" + rich("Grew out of " + x[9] + ".") + "</small>" +
+      "<small>" + rich("What caused it: " + x[9] + ".") + "</small>" +
+      "<small>" + rich(rungDoes(kind, rung, cs.some(c => c[13] === 2 && c[4]))) + "</small>" +
       '<div class="chapters">' + cs.map(c => '<button class="chapter" data-ev="cause:' + c[1] + "/" + c[2] + '"><span class="chip" style="background:var(--' + RUNG_COL[c[5]] + '-t)">' + RUNGS[c[5]] + "</span><span>" + esc(world.regions[c[2]].name) + "</span><small>" + (c[4] ? esc(c[4]) + (c[13] === 1 ? ", a zealot" : c[13] === 2 ? ", an adventurer" : "") : "no leader for now") + (c[23] === 1 ? " · coming out" : c[23] === 2 ? " · sitting out" : "") + "</small><b>" + Math.round(c[6] * 100) + "%</b></button>").join("") + "</div>" +
       '<div class="decs answers">' + (kind === 4 ? btn(["Make peace", "on the War page", [["only peace answers it: every chapter goes home when the war ends", 1]], true], 'data-sub-go="war"') : btn(con, 'data-cause="' + x[0] + ',0"')) + promiseBtn(law, lawName, s, btn) + btn(pens, 'data-move="' + kind + ',1"') + btn(repB, 'data-move="' + kind + ',2"') +
       '<small class="muted" style="grid-column:1/-1">One answer for the whole movement. A chapter opens its own window' + qm("Answering a movement", "What a movement wants is asked of the whole realm, so conceding answers every chapter at once. Pensions and soldiers go chapter by chapter: each has its own leader, its own crowd and its own odds, reckoned from that region's figures. To deal with one chapter alone, open it. A chapter you break or buy while the rest of its movement is out is pulled back out once it has half the strength a lone cause would need.") + "</small></div></div>";
@@ -333,6 +334,12 @@
       (creed != null && !saysAgainst(kind, creed) ? creedLine(creed) : "") +
       "<small>" + (leader ? "led by " + esc(leader) + " · " : "") + esc(F.pn[pol]) + ' · <button class="linkish" data-goto="' + reg + '">' + esc(world.regions[reg].name) + "</button> · strength " + Math.round(str * 100) + "%</small>" +
       '<div class="row"><button data-sponsor="' + id + '"' + (backed || s.funds < s.sponsor ? " disabled" : "") + ">" + (backed === 1 ? "You are backing it" : backed === 2 ? "Someone else is backing it" : "Back it · " + s.sponsor) + "</button></div></div>"; };
+  // What a petition, a strike or a rising does while it lasts, and what it can turn into (item
+  // 1101): the rungs of `causes.rs`, `stops_work` and `top_rung`.
+  const STOPS_WORK = new Set([0, 1, 4, 7, 8, 9]), CAN_RISE = new Set([0, 1, 4, 8]);
+  const rungDoes = (kind, rung, adv) => rung === 0 ? "A petition only asks. Left unanswered, it can become a strike."
+    : rung === 1 ? "While the strike lasts, unrest here goes up" + (STOPS_WORK.has(kind) ? " and buildings stand empty" : "") + "." + (CAN_RISE.has(kind) || adv ? " Left unanswered, it can become a rising." : "")
+    : "While the rising lasts, unrest here goes up fast and people organise.";
   function causeCard([id, kind, reg, name, leader, rung, str, g, line, why, want, buy, cls, face, creed, backer, from, who, , law, buyOdds, repOdds, , , repCost], s, noFace) {
     {
       const wantsLaw = law >= 0, tabled = wantsLaw && s.bill && s.bill.law === law && !s.bill.repeal, lawName = wantsLaw ? (s.laws.find(x => x[0] === law) || [])[1] : null;
@@ -345,7 +352,8 @@
         // (item 554: the grievance as a bar with the line it eases below marked on it, and the reading as a badge)
         '<div class="meter2 griev"><span>grievance</span><div class="gbar" style="width:100%"><i style="width:' + Math.round(Math.min(1, g) * 100) + "%;background:var(--" + (live ? "orange" : "green") + ')"></i><u style="left:' + Math.round(Math.min(1, line * 0.7) * 100) + '%"></u></div><span>' + Math.round(g * 100) + "%</span></div>" +
         '<div class="rbadges"><span class="rbadge" style="--c:var(--' + (live ? "orange" : "green") + ')">' + (live ? "still sharp: eases below " + Math.round(line * 70) + "%" : "eased: it is losing people") + '</span><span class="rbadge wants" style="--c:var(--' + RUNG_COL[rung] + ')"><small>wants</small> ' + esc(wantsLaw && lawName ? "the " + lawName + " made law" : want) + "</span></div>" +
-        "<small>" + rich("Grew out of " + why + ".") + "</small>" +
+        "<small>" + rich("What caused it: " + why + ".") + "</small>" +
+        "<small>" + rich(rungDoes(kind, rung, adv)) + "</small>" +
         (from >= 0 ? "<small>" + rich("It followed the example of " + world.regions[from].name + ".") + "</small>" : "") +
         (zealot ? '<small style="color:var(--purple-t)">' + rich("Its leader holds to " + (ck >= 0 ? creedName(ck) : creed) + ". No post or pension will move that, and if you give the cause what it asks it will take up the next grievance here.") + "</small>" : "") +
         (adv ? '<small style="color:var(--aqua-t)">' + rich("Its leader is after power: will take this to a rising whatever it began as, and move on to the next angry district when it is spent. Can be bought.") + "</small>" : "") +

@@ -99,7 +99,7 @@ impl Sim {
             return Some("only at war");
         }
         if !self.regions.iter().any(|r| r.polity == p && r.app[d.through] > 0) {
-            return Some("no apparatus to run it through");
+            return Some("raise the institution it uses first");
         }
         None
     }
