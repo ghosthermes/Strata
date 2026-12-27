@@ -449,7 +449,7 @@ impl crate::history::Sim {
                     let x = &mut self.polities[p].purse;
                     x.shut = x.shut.max(SUSPEND_YEARS);
                 }
-                format!("Year {year}: The banks of {name} called in their loans and payment was suspended by order. The works still owe all of it; no bank lends there for {SUSPEND_YEARS} years, and the realm's own credit is shut as long.")
+                format!("Year {year}: The banks of {name} called in their loans and payment was suspended by order. The works still owe all of it. No loans there or to the realm for {SUSPEND_YEARS} years.")
             }
             _ => {
                 // the houses fail: the lenders are never repaid what is written off, works that
@@ -461,7 +461,7 @@ impl crate::history::Sim {
                 r.lend_shut = r.lend_shut.max(terms.shut);
                 // ("what is left changes hands cheap": to the houses that stand, item 514)
                 r.concentrate(crate::triangles::CONC_FAIL);
-                format!("Year {year}: The banks of {name} called in their loans and the houses failed. {:.0} of what the works owed was written off, at the lenders' loss; {:.0}% of the hands are out of work, and no bank lends there for {} years.", loss.max(1.0), (1.0 - r.v) * 100.0, terms.shut)
+                format!("Year {year}: The banks of {name} called in their loans and the houses failed. {:.0} of debt was written off. {:.0}% of the hands are out of work, and no bank lends there for {} years.", loss.max(1.0), (1.0 - r.v) * 100.0, terms.shut)
             }
         };
         self.event(year, Some(i), crate::society::EventKind::Crisis, text, vec![]);

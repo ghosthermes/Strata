@@ -670,7 +670,7 @@ impl Sim {
                     r.unrest = (r.unrest + b.last_hold_unrest).min(1.0);
                     r.pressure.last_crisis = year;
                     r.pressure.quelled_until = year + b.last_hold_years as i32;
-                    let text = format!("Year {}: {} in {}. The order of {} was fought for in the streets, and held. The dead were buried at night.", year, up.label, name, old);
+                    let text = format!("Year {}: {} in {}. The order of {} was fought for in the streets, and held.", year, up.label, name, old);
                     self.event(year, Some(i), EventKind::Crisis, text, vec![]);
                     return;
                 }
@@ -687,7 +687,7 @@ impl Sim {
                 if let Some(s) = self.seat.as_mut() {
                     s.handover = Some((purse, b.last_bargain_reeling));
                 }
-                let text = format!("Year {}: The handover at {} was bargained: {} gave up the seat on terms, and the treasury was not emptied on the way out.", year, name, old);
+                let text = format!("Year {}: The handover at {} was bargained: {} gave up the seat on terms.", year, name, old);
                 self.event(year, Some(i), EventKind::Decision, text, vec![]);
             }
             _ => {

@@ -1126,11 +1126,11 @@ impl Sim {
             let name = self.regions[i].name.clone();
             let pc = (lost * 100.0).round();
             let text = match cause {
-                DROUGHT => format!("Year {}: Drought in {}. The rains have failed through the growing months, and the harvest is already {}% short.", year, name, pc),
-                FLOOD => format!("Year {}: The rivers of {} are over their banks. The bottomlands' grain is lost, {}% of the year's harvest so far.", year, name, pc),
-                CYCLONE => format!("Year {}: A cyclone came ashore on {}, flattening the coast's fields and breaking open its granaries: {}% of the harvest lost.", year, name, pc),
-                FRONT => format!("Year {}: Rain at the reaping in {}. The grain rotted where it stood: {}% of the harvest lost.", year, name, pc),
-                DUST => format!("Year {}: Dust off the desert has buried the fields and grazing of {}: {}% of the harvest lost.", year, name, pc),
+                DROUGHT => format!("Year {}: Drought in {}. The harvest is already {}% short.", year, name, pc),
+                FLOOD => format!("Year {}: The rivers of {} have flooded: {}% of the harvest lost so far.", year, name, pc),
+                CYCLONE => format!("Year {}: A cyclone hit {}: {}% of the harvest lost.", year, name, pc),
+                FRONT => format!("Year {}: Rain at the reaping in {}. {}% of the harvest lost.", year, name, pc),
+                DUST => format!("Year {}: Dust has buried the fields of {}: {}% of the harvest lost.", year, name, pc),
                 STORMS => format!("Year {}: Storm after storm over {} has beaten down the grain: {}% of the harvest lost.", year, name, pc),
                 _ => format!("Year {}: Blizzards over {} have cost {}% of the harvest.", year, name, pc),
             };
@@ -2172,7 +2172,7 @@ impl Sim {
             }
         }
         format!(
-            "Principal contradiction: {}, with {} leading. Secondary: {}. {}.{}",
+            "Principal contradiction: {} ({}). Secondary: {}. {}.{}",
             ROTOR_NAMES[p],
             corners[r.rotors[p].leading()],
             ROTOR_NAMES[second],
@@ -2827,7 +2827,7 @@ impl Sim {
         self.regions[i].tension = tension;
         if mode == Mode::Communal && self.regions[i].caste() > 0.1 && year - self.regions[i].pressure.last_quarrel >= 20 && self.rng.chance(0.15 * self.exposed(i)) {
             self.regions[i].pressure.last_quarrel = year;
-            let text = format!("Year {}: The assemblies of {} charged their cadre with living as a caste apart: its own shops, its own flats, its children in its offices.", year, self.regions[i].name);
+            let text = format!("Year {}: The assemblies of {} charged their cadre with living as a caste apart.", year, self.regions[i].name);
             self.event(year, Some(i), EventKind::Crisis, text, vec![]);
         }
         // a new hand on the seat: what would break in its realm this year is let through by
@@ -2882,7 +2882,7 @@ impl Sim {
                     }
                     r.tri.bound = (r.tri.bound + 0.25).min(1.0);
                     r.tools *= 0.95;
-                    format!("Year {}: {} in {}, and the lords tightened their grip: the villages were bound closer and the tribute raised.", year, label, r.name)
+                    format!("Year {}: {} in {}, and the lords bound the villages closer and raised the tribute.", year, label, r.name)
                 } else {
                     r.tribute *= 0.85;
                     r.tri.bound *= 0.5;
@@ -3592,7 +3592,7 @@ impl Sim {
             })
             .collect();
         let text = format!(
-            "Years {}–{}: The principal contradiction of the decade was {}, with {} leading, sharpest in {}. History was led by {}. Regions: {}.",
+            "Years {}–{}: The sharpest contradiction was {} ({}), worst in {}. Led by {}. Regions: {}.",
             year - 9,
             year,
             ROTOR_NAMES[best],

@@ -688,7 +688,7 @@ impl Sim {
                     c.face = Face::Movement;
                     if self.ruled(i) {
                         let (who, name) = (self.figures[f].name.clone(), self.causes[k].name.clone());
-                        self.cause_event(year, i, format!("{}, who led the {}, has died. The cause has no leader until another comes forward.", who, name), vec![f]);
+                        self.cause_event(year, i, format!("{}, who led the {}, has died. The cause has no leader.", who, name), vec![f]);
                     }
                 }
             }
@@ -734,7 +734,7 @@ impl Sim {
                 }
                 if mine || c.rung >= 1 {
                     let name = self.regions[i].name.clone();
-                    self.cause_event(year, i, format!("The {} got what it asked for in {}: {}. Those who stood behind it are better organised than before.", c.name, name, c.kind.demand_words()), c.leader.into_iter().collect());
+                    self.cause_event(year, i, format!("The {} got what it asked for in {}: {}. Its people are better organised.", c.name, name, c.kind.demand_words()), c.leader.into_iter().collect());
                 }
                 continue;
             }
@@ -826,7 +826,7 @@ impl Sim {
                 }
                 if mine {
                     let rn = self.regions[i].name.clone();
-                    self.cause_event(year, i, format!("The strike of the {} in {} is over. After a year out the strikers went back with nothing won, poorer, and better organised than they went out; the cause is a petition again.", name, rn), vec![]);
+                    self.cause_event(year, i, format!("The strike of the {} in {} is over after a year. It won nothing. The strikers are poorer and better organised, and petition again.", name, rn), vec![]);
                 }
             }
             // a rising cannot stay in the streets for ever: after a year it is spent. It leaves
@@ -846,7 +846,7 @@ impl Sim {
                 }
                 if mine {
                     let rn = self.regions[i].name.clone();
-                    self.cause_event(year, i, format!("The rising of the {} in {} burned itself out. Nothing it asked for was given, and more people there are organised than before.", name, rn), vec![]);
+                    self.cause_event(year, i, format!("The rising of the {} in {} burned itself out. It won nothing, but more people there are organised.", name, rn), vec![]);
                 }
                 // an adventurer does not stay for the aftermath: he goes where the next fire is
                 if self.causes[k].face == Face::Adventurer {
@@ -1029,7 +1029,7 @@ impl Sim {
         r.sway(0.06);
         let c = &mut self.causes[k];
         let (name, rn, pn) = (c.name.clone(), self.regions[i].name.clone(), self.polities[q].name.clone());
-        self.cause_event(year, i, format!("Your money reached the {} in {}, inside the {}. It pays for a press and a strike fund. The grievance is their own.", name, rn, pn), vec![]);
+        self.cause_event(year, i, format!("Your money reached the {} in {}, inside the {}.", name, rn, pn), vec![]);
         true
     }
 
@@ -1047,12 +1047,12 @@ impl Sim {
                 self.causes[j].strength = (self.causes[j].strength + 0.15).min(1.0);
                 if mine {
                     let (i2, n2) = (self.causes[j].region, self.causes[j].name.clone());
-                    self.cause_event(year, i2, format!("The {} found your money behind the {}. Within the season it was paying for a press and a strike fund for the {} in your own realm.", pn, name, n2), vec![]);
+                    self.cause_event(year, i2, format!("The {} found your money behind the {}. It now pays for the {} in your realm.", pn, name, n2), vec![]);
                 }
             }
             None if mine => {
                 let i = self.causes[k].region;
-                self.cause_event(year, i, format!("The {} found your money behind the {}. It has no cause in your realm to pay back through, for now.", pn, name), vec![]);
+                self.cause_event(year, i, format!("The {} found your money behind the {}.", pn, name), vec![]);
             }
             None => {}
         }
@@ -1204,7 +1204,7 @@ impl Sim {
                     c.strength = (c.strength + 0.05).min(1.0);
                     let (f, name) = (c.leader.unwrap(), c.name.clone());
                     let who = self.who(f);
-                    self.cause_event(year, i, format!("{}, read the rulers' offer of a post and a pension aloud to the {}. Nobody there will hear of one for two years.", who, name), vec![f]);
+                    self.cause_event(year, i, format!("{}, read the rulers' offer of a post and a pension aloud to the {}. No new offer for two years.", who, name), vec![f]);
                     return true;
                 }
                 let s = self.seat.as_mut().unwrap();
@@ -1227,7 +1227,7 @@ impl Sim {
                     c.on_rung = 0;
                 }
                 let (who, name) = (self.who(f), self.causes[k].name.clone());
-                self.cause_event(year, i, format!("{}, left the {} for a post and a pension. The cause has no leader until another comes forward.", who, name), vec![f]);
+                self.cause_event(year, i, format!("{}, left the {} for a post and a pension. The cause has no leader.", who, name), vec![f]);
                 true
             }
             2 => {
@@ -1256,7 +1256,7 @@ impl Sim {
                     }
                     let (name, rung) = (c.name.clone(), c.rung);
                     self.regions[i].market.stock[crate::goods::ARMS] *= 0.8;
-                    self.cause_event(year, i, format!("Security moved on the {} and was met in the street. The soldiers gave way; the {} did not, and it is {} now.", name, name, ["a petition", "a strike", "a rising"][rung]), vec![]);
+                    self.cause_event(year, i, format!("Security moved on the {} and was met in the street. The soldiers gave way, and the {} is {} now.", name, name, ["a petition", "a strike", "a rising"][rung]), vec![]);
                     return true;
                 }
                 let c = &mut self.causes[k];
@@ -1374,7 +1374,7 @@ impl Sim {
             self.causes[k].backer = Some(q);
             self.causes[k].strength = (self.causes[k].strength + 0.15).min(1.0);
             let (name, pn) = (self.causes[k].name.clone(), self.polities[q].name.clone());
-            self.cause_event(year, i, format!("Money and printed sheets from the {} reached the {}. It grows faster on them. The grievance is your own people's.", pn, name), vec![]);
+            self.cause_event(year, i, format!("Money and printed sheets from the {} reached the {}.", pn, name), vec![]);
         }
     }
 }
