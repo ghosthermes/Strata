@@ -1754,6 +1754,20 @@ pub extern "C" fn world_market_json() -> *const u8 {
                 };
                 let _ = write!(o, ",\"of\":{},\"am\":[{},{}]", list(sim.neighbours_of(me).into_iter().filter(|&q| sim.accord_between(me, q).is_none()), |q| format!("[{},{}]", q, offer(sim, q))), accords::MOST, accords::TERM);
             }
+            // who carries (719): each lane to another realm [realm, the end here, the end there, 1 by
+            // sea, what the merchants of this end made on it in a year, and of that end, the ports or
+            // roads at each, 1 if one more may be begun here]
+            if strata_sim::carriers::on() {
+                use strata_sim::works::{PORT, ROAD};
+                let ours = sim.haul.lanes.iter().filter_map(|(&(a, b, sea), x)| {
+                    let (pa, pb) = (sim.regions[a].polity, sim.regions[b].polity);
+                    if pa == pb { None } else if pa == me { Some((pb, a, b, sea, x[0], x[1])) } else if pb == me { Some((pa, b, a, sea, x[1], x[0])) } else { None }
+                });
+                let _ = write!(o, ",\"cy\":{}", list(ours, |(q, i, j, sea, mine, theirs)| {
+                    let more = sim.ruled(i) && sim.work_blocked(if sea { PORT } else { ROAD }, i).is_none();
+                    format!("[{},{},{},{},{},{},{},{},{}]", q, i, j, sea as u8, num(mine * coin, 2), num(theirs * coin, 2), sim.berths(i, sea), sim.berths(j, sea), more as u8)
+                }));
+            }
             // dependence (718): the needed goods one side takes a quarter or more of from the other
             // [realm, 0 this realm leans on it or 1 it leans on this one, the good, the share]; the
             // embargoes [realm, until, 1 if it is this realm's own]; whom it may press [realm, the

@@ -457,7 +457,7 @@ pub struct Seat {
 }
 
 /// The headings of the treasury's book, in the order the page lists them.
-pub const BOOK: [&str; 12] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "levies on goods", "subsidies", "claimed from the hoard", "dividends", "interest and default"];
+pub const BOOK: [&str; 13] = ["the realm's take", "tariffs", "stores sold", "works", "acts", "politics", "war", "levies on goods", "subsidies", "claimed from the hoard", "dividends", "interest and default", "the carrying trade"];
 /// What a year takes off the worth of buildings and works in a lord's reckoning.
 pub const ESTATE_WEAR: f64 = 0.03;
 pub const B_TAKE: usize = 0;
@@ -474,6 +474,9 @@ pub const B_LEAK: usize = 9;
 pub const B_DIV: usize = 10;
 /// Interest paid on the realm's debt, and what a default wrote off (item 303, `debt.rs`).
 pub const B_DEBT: usize = 11;
+/// What the state's merchants made carrying goods abroad, where that is the state's alone
+/// (item 719, `carriers.rs`).
+pub const B_CARRY: usize = 12;
 
 impl Seat {
     /// Pay from the treasury and enter it in the book.

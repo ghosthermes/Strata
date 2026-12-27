@@ -301,6 +301,13 @@ drain_reach = 0.1
 # How far those who live on a trade that has paid for ten years lean against closing the border
 open_door = 0.4
 
+# ---- The carrying trade (carriers.rs, item 719) ----
+# How much of the gap past the friction the merchants keep on what they carry between realms (0:
+# nobody is paid for it, as before)
+carry_pays = 1
+# The most a region can lose to merchants in a year, as a share of what it turns out
+carry_most = 0.1
+
 # ---- The Forge (plant.rs, item 716) ----
 # What a hand housed in a Forge turns out over the usual gain of a building, and a smith at home
 # under it (0 before; fine goods and data have 0.3, the shaft 0.45: `FINE`, `DEEP` in plant.rs)

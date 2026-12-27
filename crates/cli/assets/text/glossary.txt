@@ -219,6 +219,13 @@ text = Other rulers sign when the goods they would sell are worth more than what
 text = Hands go over to the good you sell under it. The owners of a trade it opens to cheaper goods lose weight and hold it against you; those who buy the goods are glad of it.
 text = A war ends it. A peace can force one: an open door lets the winner's goods over the loser's border free of duty, and leaves the winner's border as it was.
 
+[carrying]
+voice = Engine
+title = Who carries the trade
+text = Merchants move goods from where they are cheap to where they are dear and keep the gap. Both ends pay: the makers sell for less, the buyers pay more.
+text = The gain on a lane is split by the ports at its two ends, or by the roads where it goes over land. Three ports against one is three quarters of it. With none against one, the other side carries everything.
+text = Under the lords the gain goes to your traders. Under capital it is paid out as the works pay, in wages and in profit. Under councils and a Directorate it goes to your treasury.
+
 [leaning]
 voice = Engine
 title = Leaning on a supplier

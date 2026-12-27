@@ -152,6 +152,23 @@
   // it, and each row is a threat or a lever: who could press this realm, and whom it may press, with
   // the odds on the button and what they would be asked under it.
   const leanOpen = new Set();
+  // ---------- who carries the trade (item 719) ----------
+  // Thesis: the gap between two prices is somebody's income. Counter: an income nobody can move is a
+  // figure to scroll past. Synthesis: a row a lane, the busiest first, with the ports or roads at each
+  // end that decide the split, what each side's merchants made, and the work that would move it.
+  function carryHTML(s) {
+    const j = wmPull(); if (!j || !j.cy) return "";
+    const by = j.cy.filter(l => l[4] + l[5] >= 0.05).sort((a, b) => b[4] + b[5] - a[4] - a[5]); if (!by.length) return "";
+    const sum = k => by.reduce((a, l) => a + l[k], 0), fig = x => x.toFixed(x < 10 ? 1 : 0);
+    const row = ([q, i, at, sea, mine, theirs, here, there, more]) => {
+      const k = sea ? 2 : 1, cost = world.works[k][2], what = sea ? "ports" : "roads";
+      return '<div class="wmrow wmcy" title="' + esc(F.pn[q] || "") + '"><span>' + '<span class="ins">' + esc(world.regions[i].name) + '</span> <small class="dim">to</small> <span class="ins">' + esc(world.regions[at].name) + "</span></span>" +
+        '<span class="wmp">' + wmFig(here + " : " + there) + ' <small class="dim">' + what + "</small></span>" + wmBadge("you " + fig(mine) + " of " + fig(mine + theirs), mine >= theirs ? "green" : "orange") +
+        (more && theirs > 0 ? '<button data-build="' + k + '" data-at="' + i + '"' + (s.funds < cost ? " disabled" : "") + ">" + esc(world.works[k][0]) + " · " + cost + " a month</button>" : "") + "</div>";
+    };
+    return '<div class="lh2"><span>' + tt("carrying", "Who carries your trade") + "</span><b>you " + fig(sum(4)) + " · they " + fig(sum(5)) + " a year</b></div>" + by.slice(0, 4).map(row).join("") +
+      (by.length > 4 ? '<details class="rread" data-dk="wmcarry"><summary><span>Every lane · ' + by.length + "</span></summary><div>" + by.slice(4).map(row).join("") + "</div></details>" : "");
+  }
   function leansHTML() {
     const j = wmPull(); if (!j || !j.dp) return "";
     const [h, y, low, high, felt] = j.hx, em = j.em, pr = new Map(j.pr.map(p => [p[0], p])), yr = n => n + (n === 1 ? " year" : " years");
@@ -287,7 +304,7 @@
     const ops = wmOpenings(s, R), deals = wmDeals().slice().reverse(), taken = o => deals.some(d => !d.done && d.kind === o.kind && d.g === o.g && d.q === o.q);
     const open = ops.filter(o => !taken(o)), shown = open.filter(o => o.can).slice(0, 3).concat(open.filter(o => !o.can).slice(0, 2)).slice(0, 4);
     h += '<div class="lh2"><span>Openings</span><b>' + (ops.length ? ops.filter(o => o.can).length + " yours to take · " + ops.length + " in all" : "none") + "</b></div>" + shown.map(o => wmOpeningRow(o, s)).join("") + deals.slice(0, 4).map(wmDealRow).join("");
-    h += accordsHTML(s) + leansHTML();
+    h += accordsHTML(s) + leansHTML() + carryHTML(s);
     // standing: a row a good
     h += '<div class="lh2"><span>Standing</span><b>' + rungs.filter(r => r > 0).length + " of " + R.N + ' on a rung</b></div><div class="wmstand">' + R.stand.map(x => {
       const rg = wmRung(x), col = rg === 3 ? "yellow" : rg === 2 ? "aqua" : rg === 1 ? "green" : "line2";

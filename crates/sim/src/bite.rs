@@ -111,6 +111,9 @@ pub enum Opt {
     Press(bool),
     /// The works that make at home the good the realm leans hardest on another for (item 718).
     Cure,
+    /// A port (`true`) at the realm's end of its busiest sea lane to another realm, or a road at
+    /// the busiest border it has by land (item 719).
+    Berth(bool),
 }
 
 #[derive(Clone, Debug)]
@@ -244,7 +247,7 @@ fn keep_up(sim: &mut Sim, opt: &Opt, site: usize, y: i32, m: usize) -> u32 {
                 }
             }
         }
-        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake | Opt::Congress(_) | Opt::Drive(_) | Opt::War(..) | Opt::Customs(_) | Opt::Accord | Opt::Door | Opt::Press(_) | Opt::Cure => {}
+        Opt::Decision(_) | Opt::Dilemma(..) | Opt::Remake | Opt::Congress(_) | Opt::Drive(_) | Opt::War(..) | Opt::Customs(_) | Opt::Accord | Opt::Door | Opt::Press(_) | Opt::Cure | Opt::Berth(_) => {}
     }
     uses
 }
@@ -682,6 +685,13 @@ fn measure_world(base: &Sim, home: usize, start: i32, mode: Mode, mine: &[&(Stri
                         let with = window(&sim, y, HELD, &[site], &nothing, Some(&Opt::Building(l.g)));
                         add(n, with, &q, 0);
                     }
+                    Opt::Berth(sea) if due => {
+                        let work = if *sea { crate::works::PORT } else { crate::works::ROAD };
+                        let Some(site) = sim.busiest_end(sim.regions[realm[0]].polity, *sea, |i| sim.work_blocked(work, i).is_none()) else { continue };
+                        let q = kept(&mut quiets, Quiet::Site(site), || window(&sim, y, HELD, &[site], &nothing, None).0);
+                        let with = window(&sim, y, HELD, &[site], &nothing, Some(&Opt::Work(work)));
+                        add(n, with, &q, 0);
+                    }
                     Opt::Door if due && pending.is_none() => {
                         // (a war the realm has just won, with the neighbour it would sell the most to)
                         let p = sim.regions[realm[0]].polity;
@@ -891,6 +901,12 @@ pub fn options() -> Vec<(String, Mode, Opt)> {
         // (councils and a Directorate build by plan: their works are tried one by one above)
         for mode in [Mode::Tributary, cap] {
             out.push((format!("building: the works for the good it leans on another for ({})", mode.name()), mode, Opt::Cure));
+        }
+    }
+    if crate::carriers::on() {
+        for mode in [Mode::Tributary, cap] {
+            out.push((format!("work: a Port on the busiest sea lane ({})", mode.name()), mode, Opt::Berth(true)));
+            out.push((format!("work: a Road on the busiest border ({})", mode.name()), mode, Opt::Berth(false)));
         }
     }
     out.push(("back a cause abroad".into(), cap, Opt::Sponsor));

@@ -83,7 +83,7 @@ sheet!(
     want_memory, want_wear, want_worn_most, want_turns, causes_pass, water_saves,
     reign_arc, toleration_org,
     plots_yield, plots_years, plots_custom,
-    customs_by_good, duty_lets_in, bounty_widens, bounty_pays, bounty_outlet, duty_draws, bounty_draws, customs_side, customs_clout, accords, accord_widens, accord_draws, accord_reach, accord_plan, accord_rulers, accord_anger, accord_cheer, leans, lean_war, press_base, press_lean, press_rulers, drain_cause, drain_reach, open_door, forge_gain,
+    customs_by_good, duty_lets_in, bounty_widens, bounty_pays, bounty_outlet, duty_draws, bounty_draws, customs_side, customs_clout, accords, accord_widens, accord_draws, accord_reach, accord_plan, accord_rulers, accord_anger, accord_cheer, leans, lean_war, press_base, press_lean, press_rulers, drain_cause, drain_reach, open_door, carry_pays, carry_most, forge_gain,
     binding_plan_tools, tier_keeps, tier_org, tier_defies, tier_force, tier_hold, tier_law, tier_held_org, tier_charter,
 );
 

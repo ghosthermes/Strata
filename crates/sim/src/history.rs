@@ -554,6 +554,8 @@ pub struct Sim {
     pub accords: Vec<crate::accords::Accord>,
     /// Who lives on whom, the embargoes, and the balance of hours (`dependence.rs`, item 718).
     pub ties: crate::dependence::Ties,
+    /// What merchants made carrying goods between realms, and who paid for it (item 719).
+    pub haul: crate::carriers::Haul,
     pub carried: Vec<(usize, usize, bool, [f64; crate::goods::N])>,
     /// Who moved between regions in the last year (`migration.rs`, item 418): a record for the
     /// map and the legends, rebuilt every year from the engine's own figures, so not saved.
@@ -848,6 +850,7 @@ impl Sim {
             customs: vec![],
             accords: vec![],
             ties: Default::default(),
+            haul: Default::default(),
             carried: vec![],
             moves: vec![],
             learn: vec![],
@@ -1316,6 +1319,9 @@ impl Sim {
             && self.exports_capital(pol)
             && (0..self.polities.len()).any(|q| self.may_invest(pol, q))
             || (crate::triangles::export_on() && self.regions[i].mode == Mode::Capitalist && self.exports_capital(pol) && self.neighbours_of(pol).into_iter().any(|q| self.grants(q, pol, year)));
+        // what the merchants here made on foreign trade in the year, and what was lost to merchants
+        // of either end (item 719)
+        let [haul_in, haul_out] = self.carry_close(i);
         let mut exported = 0.0;
         let mut paid_home: Vec<(usize, f64)> = vec![];
         let world = std::env::var("STRATA_MARGIN").map(|v| v == "world").unwrap_or(false);
@@ -1427,7 +1433,9 @@ impl Sim {
                 // (the traders' take grows with their numbers: towns that are built trade more)
                 let towns = if r.counted { r.class(ClassKind::Traders).map(|c| r.classes[c].share / 0.06).unwrap_or(1.0) } else { 1.0 };
                 let traders_take = (towns * (0.05 * y + 0.5 * r.trade)).min(0.25 * y);
-                let rest = (y - lords_take - traders_take).max(0.0);
+                let rest = (y - lords_take - traders_take - haul_out).max(0.0);
+                // (what they carry abroad is theirs beside it: item 719)
+                let traders_take = traders_take + haul_in;
                 // Concessions to capital from abroad (mines, plantations) are worked for a wage
                 // and what they make above it leaves for the realm that owns them: it comes out
                 // of what the villages would have had.
@@ -1604,7 +1612,10 @@ impl Sim {
                 }
                 let petty_share = r.class(ClassKind::PettyOwners).map(|c| r.classes[c].share).unwrap_or(0.0);
                 let petty_income = petty_share * pop * y_pc * 1.15;
-                let core = (y - petty_income).max(0.0);
+                // (merchants hire: of what they made, the hands on the quays and the carts are paid
+                // as the hands in the works are, and the rest is profit, Capital III ch. 17)
+                let haul = if dir { 0.0 } else { haul_in } - haul_out;
+                let core = (y - petty_income + haul).max(0.0);
                 let wages = r.w / yf * core;
                 let us = r.class(ClassKind::Unwaged).map(|c| r.classes[c].share).unwrap_or(0.0);
                 let welfare = us * pop * (0.35 + 0.35 * ration);
@@ -1655,7 +1666,7 @@ impl Sim {
                 let rent = rent - taxed;
                 r.dividend = [drawn * owned[crate::owners::STATE], drawn * capital_owns, rent, drawn * coop];
                 // (under capital only: a Directorate's surplus is the cadre's cut of the state, below)
-                realm_drew = taxed + if !dir && crate::owners::realm_paid() { r.dividend[crate::owners::STATE] } else { 0.0 };
+                realm_drew = taxed + if dir { haul_in } else { 0.0 } + if !dir && crate::owners::realm_paid() { r.dividend[crate::owners::STATE] } else { 0.0 };
                 let mut eaten = drawn - (realm_drew - taxed) - r.dividend[crate::owners::WORKERS];
                 // what capital from abroad holds here draws for its home realm, not for this table
                 if !dir && owned[crate::owners::CAPITAL] > 1e-9 {
@@ -1769,6 +1780,11 @@ impl Sim {
                     r.pressure.overhang = (r.pressure.overhang + pile).clamp(0.0, 1.5);
                 }
                 invest = kappa * y * inv_mult + r.capital_in * 0.5;
+                // (merchants plough back their share of what they carried, and what the works lost
+                // to them is not there to plough back: item 719)
+                if haul != 0.0 {
+                    invest = (invest + reinvest * (1.0 - r.w / yf) * haul).max(0.0);
+                }
                 // Of the profit ploughed back on capital's own plant, a share raises new buildings
                 // of its own (item 302: the investment pool) and the rest deepens the plant there
                 // is. Widening and deepening out of the same accumulation, not new money.
@@ -1791,7 +1807,9 @@ impl Sim {
                 // A ringed commune arms: a levy on everything made, and it comes off the table
                 // exactly as new plant does.
                 r.arms = ARMS_LEVY * r.siege;
-                let consume = y * (0.98 - plan - r.arms);
+                let consume = (y * (0.98 - plan - r.arms) - haul_out).max(0.0);
+                // (carried before the councils took the trade over)
+                realm_drew = haul_in;
                 let per = consume / (pop * (com + premium * cad));
                 incomes.insert(ClassKind::Commoners, per);
                 incomes.insert(ClassKind::Cadre, per * premium);
@@ -1822,8 +1840,8 @@ impl Sim {
                 let take = lvx(0, 0.2) * y;
                 inflow = take * 0.3;
                 r.take_by = vec![(ClassKind::Unwaged, 1.0)];
-                incomes.insert(ClassKind::Lords, take / (pop * boss));
-                incomes.insert(ClassKind::Unwaged, (y - take) / (pop * (1.0 - boss)));
+                incomes.insert(ClassKind::Lords, (take + haul_in) / (pop * boss));
+                incomes.insert(ClassKind::Unwaged, (y - take - haul_out).max(0.0) / (pop * (1.0 - boss)));
                 r.state_share = 0.04;
                 invest = 0.0;
             }
