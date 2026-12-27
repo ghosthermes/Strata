@@ -3,6 +3,34 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.207.0
+
+A page and wording patch on 0.206.0: no rule, world or save changes.
+
+### Fewer words everywhere in a running game (item 1105)
+
+- The cut that began on the Movements page now covers the rest of the game. A line stays only if it says something the label, the figures or the rules in play do not.
+- Event cards: half the words. A card no longer repeats its own title, and one that comes back says what your last answer did.
+- Tooltips: the first line is one short sentence. The rest is under "more".
+- Classes page: how many laws a class is for and against. The names are a list to open.
+- Tutorial boxes: one or two short sentences each.
+- News of droughts, floods, strikes and bank runs is one short line.
+- Laws, Buildings, Budget, Market, Hegemony, Realm and region pages lose the sentences that explained what their buttons already show.
+- Words only: no rule, world or save changes. Every price, chance and effect is still there.
+
+### What an event and a setting really mean (items 1100 and 1101)
+
+After a player's comment on itch.io of 26 December.
+
+- **1101, events.** Event texts say who has done what and what they want from you. Under them, "Asked because" shows the figures that raised the question, such as want 28%, over 20%.
+- **1100, hegemony.** The line is now called Censorship. Each setting shows how much clarity would change in a year, with news and propaganda against the usual. Temple, Press, Courts, Party, Hall and Festival each show what one more level would do here.
+- **1100, Want and Unrest.** The rows that make up each value have plain names, and so do the grievances behind a cause.
+- The old tooltip said that Censored doubles propaganda. The engine triples it, and the page now says so.
+
+### A mark for every question of law (item 1151)
+
+- Every question on the Laws page stands under its own mark. The laws of the lords, the councils and a Directorate had none: twelve are new.
+
 ## 0.206.0
 
 A page and wording patch on 0.205.0: no rule, world or save changes.
