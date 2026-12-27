@@ -366,7 +366,9 @@ impl Sim {
             let step = if t >= PRESS_AT { 1.0 } else if t < EASE_AT { -1.0 } else { 0.0 };
             let r = &mut self.regions[i];
             // (easing stops at rest: the usual pace, no pressure on the wage)
-            let (w_step, p_step) = ((wage.hi - wage.lo) / 4.0, (pace.hi - pace.lo) / 4.0);
+            // (a setting of the pace is half the way from rest to the top, as the player's buttons
+            // have it: how far under rest the lever goes is no part of it)
+            let (w_step, p_step) = ((wage.hi - wage.lo) / 4.0, (pace.hi - pace.default) / 2.0);
             let w = if step > 0.0 { r.squeeze + w_step } else if step < 0.0 { (r.squeeze - w_step).max(wage.default) } else { r.squeeze };
             let q = if step > 0.0 { r.pace + p_step } else if step < 0.0 { (r.pace - p_step).max(pace.default.min(r.pace)) } else { r.pace };
             r.squeeze = w.clamp(w_lo, w_hi);
