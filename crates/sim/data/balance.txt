@@ -278,3 +278,8 @@ accord_rulers = 0.1
 # open, and buyers whose whole basket it makes cheaper
 accord_anger = 0.3
 accord_cheer = 0.2
+
+# ---- The Forge (plant.rs, item 716) ----
+# What a hand housed in a Forge turns out over the usual gain of a building, and a smith at home
+# under it (0 before; fine goods and data have 0.3, the shaft 0.45: `FINE`, `DEEP` in plant.rs)
+forge_gain = 0.2

@@ -62,4 +62,5 @@ module.exports = '&balance=' + [
   'tier_charter:0',
   'customs_by_good:0',
   'accords:0',
+  'forge_gain:0',
 ].join(',');

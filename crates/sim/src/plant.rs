@@ -90,6 +90,18 @@ pub const DEEP: f64 = 0.45;
 /// over the usual adds `SCALE` to what a housed hand of that trade turns out, to `SCALE_MAX`.
 pub const SCALE: f64 = 0.02;
 pub const SCALE_MAX: f64 = 0.2;
+/// What a housed hand of trade `g` turns out over the usual gain, and one at home under it.
+/// (The forge joined the fine trades and the shaft with item 716: once tools also came in by
+/// agreement, a Forge raised at home moved a realm by just under a tenth. As with the others,
+/// a region at the usual half housed turns out what it did.)
+fn extra(g: usize) -> f64 {
+    match g {
+        crate::goods::LUX | crate::goods::DATA => FINE,
+        crate::goods::ORE => DEEP,
+        crate::goods::TOOLS => crate::balance::sheet().forge_gain,
+        _ => 0.0,
+    }
+}
 /// Production methods (item 228), after Victoria 3, on the engine thread's reading of Marx
 /// (Capital I, chapters 13 to 15: handicraft, manufacture, machinery). Thesis (Victoria 3):
 /// every building has its methods, and the player picks the one that pays. Counter: under
@@ -373,7 +385,7 @@ impl Region {
         // fine goods and files gain most from many hands under one roof, and lose most without
         // it; ore
         // most of all from a shaft against a pit (`DEEP`)
-        let fine = if g == crate::goods::LUX || g == crate::goods::DATA { FINE } else if g == crate::goods::ORE { DEEP } else { 0.0 };
+        let fine = extra(g);
         // (hands out on strike leave their buildings standing empty: see `struck`)
         (COTTAGE - fine) * (1.0 - h) + (HOUSED + fine) * h * (1.0 - self.struck) * self.method_gain(g) * self.scale(g)
     }
@@ -462,7 +474,7 @@ impl Region {
         for g in 0..N {
             let h = self.housed(g);
             let (mg, sc) = (self.method_gain(g), self.scale(g));
-            let fine = if g == crate::goods::LUX || g == crate::goods::DATA { FINE } else if g == crate::goods::ORE { DEEP } else { 0.0 };
+            let fine = extra(g);
             let y = (COTTAGE - fine) * (1.0 - h) + (HOUSED + fine) * h * (1.0 - self.struck) * mg * sc;
             let fine_h = if g == crate::goods::LUX { FINE } else { 0.0 };
             ys[g] = y;
