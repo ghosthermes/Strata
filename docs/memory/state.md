@@ -14,9 +14,8 @@
 
 ## Work in flight (2026-12-27)
 - On itch.io: 0.206.0 (Wuliuan). Small patches are cut from the released line, not from main.
-- On main, waiting for Drumian (0.300.0, about 21 January): tiers of government (930), the world market's engine half (715 to 719), long want and movements (1005, 1006), the lords' fall (1098), plain words for effects (1100, 1101), depth order (733). Notes in `changes/`.
+- On main, waiting for Drumian (0.300.0, about 21 January): tiers of government (930), the world market's engine half (715 to 719), long want and movements (1005, 1006), the lords' fall (1098), plain words for effects (1100, 1101), depth order (733), one history in every build (1121, 1122). Notes in `changes/`.
 - On main, planned for the 0.207.0 patch: fewer words everywhere (1105).
-- Open pull request: 278, one history in every build (1121, 1122).
 - How a shipped item was built is in `docs/memory/built.md`: search it by item number, do not read it whole.
 
 ## Updates (since 2026-12-17)
