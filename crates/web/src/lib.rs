@@ -1116,6 +1116,29 @@ fn market_json(rs: &[&strata_sim::history::Region]) -> String {
     })
 }
 
+/// Why a question is asked (item 1101): the readings that raised it, as [`Sim::raised_by`] has
+/// them, in words. A test the question's own text already says (a war, a law, an earlier
+/// answer) is left out.
+fn because_words(tests: &[(&'static str, bool, f64, f64)]) -> Vec<String> {
+    let share = |name: &str, gt: bool, mark: f64, now: f64| format!("{} {:.0}%, {} {:.0}%", name, now * 100.0, if gt { "over" } else { "under" }, mark * 100.0);
+    tests
+        .iter()
+        .filter_map(|&(v, gt, mark, now)| match v {
+            "unrest" => Some(share("unrest", gt, mark, now)),
+            "clarity" => Some(share("clarity", gt, mark, now)),
+            "org" => Some(share("organisation", gt, mark, now)),
+            "hunger" => Some(share("want", gt, mark, now)),
+            "strain" => Some(format!("strain {:.2}, {} {}", now, if gt { "over" } else { "under" }, mark)),
+            "strike" if !gt => Some(match now as i32 {
+                i32::MIN..=0 => "a strike here this year".into(),
+                1 => "a strike here last year".into(),
+                n => format!("a strike here {n} years ago"),
+            }),
+            _ => None,
+        })
+        .collect()
+}
+
 /// A region's works for the page: [level, months done or -1, halted, why it cannot be begun] for each kind.
 fn works_json(sim: &strata_sim::history::Sim, i: usize) -> String {
     let r = &sim.regions[i];
@@ -2358,12 +2381,13 @@ pub extern "C" fn frame_json(sel: i32) -> *const u8 {
                         let d = &strata_sim::dilemmas::dilemmas()[p.dilemma];
                         let rn = &sim.regions[p.region].name;
                         format!(
-                            "{{\"major\":{},\"rising\":{},\"last\":{},\"face\":{},\"stand\":{},\"title\":{},\"text\":{},\"region\":{},\"answer\":{},\"options\":{}}}",
+                            "{{\"major\":{},\"rising\":{},\"last\":{},\"face\":{},\"stand\":{},\"because\":{},\"title\":{},\"text\":{},\"region\":{},\"answer\":{},\"options\":{}}}",
                             d.major,
                             d.special && s.last_act.is_none(),
                             s.last_act.is_some(),
                             p.voice.map(|f| fig_json(&sim.figures[f])).unwrap_or_else(|| "null".into()),
                             s.stand_years,
+                            list(because_words(&sim.raised_by(p.dilemma, p.region, p.year)).iter(), |x| esc(x)),
                             esc(&d.title),
                             esc(&d.text_after(s.standing.get(&p.dilemma).map(|a| a.0)).replace("{region}", rn).replace("{aim}", s.rising.as_ref().map(|u| u.how.as_str()).unwrap_or("the province has risen")).replace("{next}", s.last_act.as_ref().map(|u| strata_sim::player::ruler_name(u.to)).unwrap_or("others"))),
                             p.region,
@@ -2898,6 +2922,18 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
             _ => "null".into(),
         };
         let names = if app == "null" { "null".to_string() } else { list(ss::apparatus().iter(), |a| format!("[{},{}]", esc(&a.name), esc(&a.help))) };
+        // what the page says each does (item 1100), read on the year's own formulas: "lines" is
+        // [news, propaganda, clarity a year against now] for the five settings of the state's line,
+        // "does" is [clarity, the ruled's organisation, the rulers' unity, output given to rest,
+        // collected, force's cost] for one more staffed level of each kind
+        let (lines, does) = if app == "null" {
+            ("null".to_string(), "null".to_string())
+        } else {
+            (
+                list(sim.line_effects(i).iter(), |x| format!("[{},{},{}]", num(x.0, 2), num(x.1, 2), num(x.2, 4))),
+                list(0..ss::N_APP, |k| list(sim.level_effects(i, k).iter(), |x| num(*x, 4))),
+            )
+        };
         // the realm's doctrine (item 432): [creed, drift, congress open, split, schisms, last
         // congress or -1, [[law, creed's stance, as amended, core, label]] for the laws its order
         // knows]; null with the superstructure off or before the first year
@@ -2966,7 +3002,9 @@ pub extern "C" fn hegemony_json(i: i32) -> *const u8 {
                 .unwrap_or_else(|| "null".into())
         };
         put(format!(
-            "{{\"drift\":{},\"held\":{},\"drives\":{},\"doc\":{},\"collect\":{},\"force\":{},\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            "{{\"lines\":{},\"does\":{},\"drift\":{},\"held\":{},\"drives\":{},\"doc\":{},\"collect\":{},\"force\":{},\"an\":{},\"app\":{},\"intel\":{},\"h\":{},\"ruling\":{},\"hour\":{},\"band\":{},\"fetter\":{},\"risk\":{},\"rival\":{},\"rc\":{},\"organic\":{},\"classes\":{},\"laws\":{}}}",
+            lines,
+            does,
             drift,
             held,
             drives,

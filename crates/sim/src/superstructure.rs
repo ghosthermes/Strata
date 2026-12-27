@@ -357,10 +357,14 @@ impl Sim {
     /// What the state's line multiplies region `i`'s order's own propaganda and information by
     /// (1 and 1 with the superstructure off).
     pub(crate) fn line_of(&self, i: usize) -> (f64, f64) {
+        self.line_at(i, self.intel.get(self.regions[i].polity).map(|s| (s.line + 2) as usize).unwrap_or(2))
+    }
+
+    /// The same, were the state's line set to `l` (0 Censored .. 4 Open).
+    fn line_at(&self, i: usize, l: usize) -> (f64, f64) {
         if !on() {
             return (1.0, 1.0);
         }
-        let l = self.intel.get(self.regions[i].polity).map(|s| (s.line + 2) as usize).unwrap_or(2);
         // (slice 5: who may print and who may preach widen or narrow what everyone hears, while
         // the law stands; read live, so a law passed and struck leaves nothing behind)
         let (info, press_prop) = match self.press_here(i) {
@@ -369,6 +373,37 @@ impl Sim {
         };
         let prop = press_prop * self.faith_here(i).map(|k| FAITH_PROP[k as usize]).unwrap_or(1.0);
         (LINE_PROP[l] * prop, LINE_BASE_INFO[l] * info)
+    }
+
+    /// What each setting of the state's line does in region `i` (item 1100): what it multiplies
+    /// news and propaganda by, and how much faster or slower the clarity of the ruled would move
+    /// in a year than under the setting in force.
+    pub fn line_effects(&self, i: usize) -> Vec<(f64, f64, f64)> {
+        let now = self.intel.get(self.regions[i].polity).map(|s| (s.line + 2) as usize).unwrap_or(2);
+        let at = |l: usize| self.clarity_under(i, self.heard(i, self.apparatus_with(i, l, None), self.line_at(i, l)));
+        let base = at(now);
+        (0..5).map(|l| (LINE_BASE_INFO[l], LINE_PROP[l], at(l) - base)).collect()
+    }
+
+    /// What one more level of apparatus `k`, once staffed, would do in region `i` (item 1100):
+    /// a year's change in the clarity of the ruled, their organisation and the rulers' unity,
+    /// the share of output given over to rest, and the changes in what is collected and in what
+    /// force costs. Read on the same formulas the year is.
+    pub fn level_effects(&self, i: usize, k: usize) -> [f64; 6] {
+        let r = &self.regions[i];
+        let line = self.intel.get(r.polity).map(|s| (s.line + 2) as usize).unwrap_or(2);
+        let (now, then) = (self.apparatus_with(i, line, None), self.apparatus_with(i, line, Some(k)));
+        let speech = self.line_at(i, line);
+        let org = |c: Option<usize>| c.map(|c| 1.0 - r.classes[c].org).unwrap_or(0.0);
+        let more = if k == COURTS { apparatus()[COURTS].comply } else { 0.0 };
+        [
+            self.clarity_under(i, self.heard(i, then, speech)) - self.clarity_under(i, self.heard(i, now, speech)),
+            (then[3] - now[3]) * org(r.exploited()),
+            (then[2] - now[2]) * org(r.ruling()),
+            then[4] - now[4],
+            self.collection_with(i, more) - self.collection_with(i, 0.0),
+            self.force_with(i, more) - self.force_with(i, 0.0),
+        ]
     }
 
     /// The player sets how many intellectuals her realm keeps (negative: as many as the
@@ -479,6 +514,12 @@ impl Sim {
     /// What region `i`'s apparatuses add this year: (information, propaganda, ruling class
     /// organisation, ruled organisation, holiday share). Zero with the superstructure off.
     pub fn apparatus_inputs(&self, i: usize) -> [f64; 5] {
+        self.apparatus_with(i, self.intel.get(self.regions[i].polity).map(|s| (s.line + 2) as usize).unwrap_or(2), None)
+    }
+
+    /// The same, were the state's line set to `line` (0 to 4) and one more level of apparatus
+    /// `more` standing here, fully staffed.
+    fn apparatus_with(&self, i: usize, line: usize, more: Option<usize>) -> [f64; 5] {
         if !on() || self.intel.is_empty() {
             return [0.0; 5];
         }
@@ -491,11 +532,10 @@ impl Sim {
         let faithful = ruling.map(|k| st.creeds.get(k).copied().unwrap_or(0.0)).unwrap_or(0.0);
         let mut out = [0.0; 5];
         for (k, a) in apparatus().iter().enumerate() {
-            let lv = r.app[k] as f64 * s;
+            let lv = r.app[k] as f64 * s + if more == Some(k) { 1.0 } else { 0.0 };
             if lv <= 0.0 {
                 continue;
             }
-            let line = (st.line + 2) as usize;
             out[0] += h * lv * a.info * LINE_INFO[line];
             out[1] += h * lv * a.propaganda * LINE_PROP[line] * faithful;
             out[2] += h * lv * a.org_ruling;
@@ -532,7 +572,6 @@ impl Sim {
         }
         // the drives running through these apparatuses (slice 5), staffed, by the hour and line
         let [di, dp, dr, dg] = self.drive_inputs(i);
-        let line = (st.line + 2) as usize;
         out[0] += h * s * di * LINE_INFO[line];
         out[1] += h * s * dp * LINE_PROP[line] * faithful;
         out[2] += h * s * dg;
@@ -739,20 +778,33 @@ impl Sim {
 
     /// The share of the nominal take region `i` in fact hands over (1 with the superstructure off).
     pub fn collection(&self, i: usize) -> f64 {
-        self.heg_at(i).map(|h| self.by_courts(i, COLLECT_FLOOR + (1.0 - COLLECT_FLOOR) * h)).unwrap_or(1.0)
+        self.collection_with(i, 0.0)
+    }
+
+    /// The same with the courts pulling `more` further toward full.
+    fn collection_with(&self, i: usize, more: f64) -> f64 {
+        self.heg_at(i).map(|h| self.by_courts_with(i, more, COLLECT_FLOOR + (1.0 - COLLECT_FLOOR) * h)).unwrap_or(1.0)
     }
 
     /// The courts' pull on a share obeyed, `c`, toward full: a level takes `comply` of the gap.
     fn by_courts(&self, i: usize, c: f64) -> f64 {
-        let courts = self.regions[i].app[COURTS] as f64 * self.staffed(self.regions[i].polity) * apparatus()[COURTS].comply;
+        self.by_courts_with(i, 0.0, c)
+    }
+
+    fn by_courts_with(&self, i: usize, more: f64, c: f64) -> f64 {
+        let courts = self.regions[i].app[COURTS] as f64 * self.staffed(self.regions[i].polity) * apparatus()[COURTS].comply + more;
         (c + courts.min(1.0) * (1.0 - c)).clamp(0.0, 1.0)
     }
 
     /// What a unit of repression costs in region `i` (1 with the superstructure off).
     pub fn force_cost(&self, i: usize) -> f64 {
+        self.force_with(i, 0.0)
+    }
+
+    fn force_with(&self, i: usize, more: f64) -> f64 {
         // (the courts take a share of the way to what force costs at full consent: a ruling
         // that jails by judgment needs fewer soldiers than one that rules by the soldier alone)
-        self.heg_at(i).map(|h| { let floor = FORCE_TOP - 1.0; let f = FORCE_TOP - h; f - self.by_courts(i, 0.0) * (f - floor) }).unwrap_or(1.0)
+        self.heg_at(i).map(|h| { let floor = FORCE_TOP - 1.0; let f = FORCE_TOP - h; f - self.by_courts_with(i, more, 0.0) * (f - floor) }).unwrap_or(1.0)
     }
 
     /// Law `l`'s compliance in region `i`, with the courts' pull toward full (1 when off).

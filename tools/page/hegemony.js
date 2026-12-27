@@ -48,7 +48,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   const sub = () => p.evaluate(() => { const d = [...document.querySelectorAll('#pane-realm > div')].find(x => x.dataset.sub === 'hegemony'); return d ? d.textContent : ''; });
   if (/intellectuals/.test(shown)) {
     await p.click('#pane-realm [data-line="0"]'); await p.waitForTimeout(400);
-    ok(/line: Censored/.test(await sub()), 'the state\'s line is set from its five settings');
+    ok(/censorship: Censored/.test(await sub()), 'the state\'s line is set from its five settings');
     const before = await p.evaluate(() => (STRATA_BENCH.hegemony().j.app || []).map(a => a[0]).join());
     const raise = await p.$('#pane-realm [data-raise]:not([disabled])');
     if (raise) {
