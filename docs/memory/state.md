@@ -1,6 +1,7 @@
 # Strata state, as of 2026-12-27
 
 ## Release
+- 2026-12-27: 0.207.0, cut from 0.206.0's line, for itch.io at Ghosthermes' standing word: items 1100, 1101, 1105, 1150 (its news line) and 1151. The next small update starts from this line, not from main. Next patch 0.208.0.
 - 2026-12-27: 0.206.0, cut from 0.205.0's line, for itch.io at Ghosthermes' standing word: items 1104, 1120 and 1143 to 1145. Page and words only. The next small update starts from this line, not from main. Next patch 0.207.0.
 - 2026-12-27: 0.205.0, cut from 0.204.0's line (e30d6e22), for itch.io at Ghosthermes' standing word: the codex as cut for Wuliuan (1099, 1103), items 1118, 1119 and 1140 to 1142. Page and words only; real games from 0.202.0 to 0.204.0 open unchanged. The next small update starts from this line, not from main. Next patch 0.206.0.
 - 2026-12-27: 0.204.0, cut from 0.203.0 (f97b2a9) for itch.io at Ghosthermes' standing word (a small update every five hours while the Wuliuan polish runs): items 1110 to 1117, 958, 959, 1102, 1124 and 1125, words and page only. Nothing of Drumian is in it, and neither is the codex. Fifteen real games from 0.202.0 and 0.203.0 open unchanged. `docs/index.html` is that build, on the branch line merged here. The next small update starts from that line, not from main. Next patch 0.205.0.
@@ -13,9 +14,8 @@
 - The release must carry an honest AI disclosure on itch and Steam. Nothing in the game is AI art.
 
 ## Work in flight (2026-12-27)
-- On itch.io: 0.206.0 (Wuliuan). Small patches are cut from the released line, not from main.
-- On main, waiting for Drumian (0.300.0, about 21 January): tiers of government (930), the world market's engine half (715 to 719), long want and movements (1005, 1006), the lords' fall (1098), plain words for effects (1100, 1101), depth order (733), one history in every build (1121, 1122). Notes in `changes/`.
-- On main, planned for the 0.207.0 patch: fewer words everywhere (1105).
+- On itch.io: 0.207.0 (Wuliuan). Small patches are cut from the released line, not from main.
+- On main, waiting for Drumian (0.300.0, about 21 January): tiers of government (930), the world market's engine half (715 to 719), long want and movements (1005, 1006), the lords' fall (1098), depth order (733), one history in every build (1121, 1122). Notes in `changes/`.
 - How a shipped item was built is in `docs/memory/built.md`: search it by item number, do not read it whole.
 
 ## Updates (since 2026-12-17)

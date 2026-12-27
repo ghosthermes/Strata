@@ -20,6 +20,10 @@ text = Four seats to rule from: lords, capital, a Directorate, the councils. Eac
 voice = Engine
 text = Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.
 
+[new 0.207]
+voice = Engine
+text = New in 0.207: about half the words, on every page, card and tooltip. An event shows the figures that raised it, and each setting on the Hegemony page shows what it does. Your saves carry on as they were.
+
 [new 0.206]
 voice = Engine
 text = New in 0.206: a game runs on past year 400 without stopping by itself, the Movements page and the crisis box say more in fewer words, and the Build page shows its buildings without a scroll. Your saves carry on as they were.
