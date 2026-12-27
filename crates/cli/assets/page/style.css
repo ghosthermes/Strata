@@ -1704,7 +1704,9 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
 /* the settings' rows: names in one column, settings in the next */
 #vw-comfort { display: grid; gap: 0.55em; } #vw-comfort > .row, #vw-comfort ~ .row { margin: 0; }
 .card .row:not(.vslide) > .muted:first-child:not(label), .card .row > .vlab { flex: none; width: 9em; }
-#vw-proj { padding-left: 9.5em; } #vw-proj > .muted:first-child { margin-left: -9.5em; }
+/* (item 1145) the projections wrap under each other, not under their name: the name stands in the row's own padding */
+#vw-proj { position: relative; padding-left: 8.15em; min-height: 24px; } #vw-proj > .muted:first-child { position: absolute; left: 0; top: 0.35em; }
+.readout + .levs, .works + .levs, .muted + .levs { margin-top: 0.7em; }
 /* the pause menu: one way back, large; the rest in rows by what they are for */
 .decs.menu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55em; } .decs.menu > button { justify-content: center; text-align: center; font-size: 1.1em; padding: 0.55em; }
 .decs.menu .mrow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.55em; } .decs.menu .mrow > button { text-align: center; justify-content: center; }

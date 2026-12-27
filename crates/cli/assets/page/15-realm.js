@@ -277,7 +277,7 @@
     const lv = home => { const ks = s.levers.map((l, k) => k).filter(k => leverHome(s.levers[k][0]) === home && leverOpen(s.levers[k])); return ks.length ? '<div class="levs">' + ks.map(k => leverHTML(s, k, FC)).join("") + "</div>" : ""; };
     const withLevers = (html, home) => { const l = lv(home); return l && html ? html.replace("</h3>", () => "</h3>" + l) : html; };
     parts.push(() => withLevers(budgetHTML(s), "budget"));
-    parts.push(() => withLevers(queueHTML(), "build"));
+    parts.push(() => queueHTML().replace("<!--lever-->", () => lv("build")));
     parts.push(() => marketHTML(s.market, "Market of your realm", null, s, "Prices are against the average good at 1.00. Stock is how many months of demand is in store. The last column is the state's hand on that good: press it for five settings, from a hard levy to a heavy subsidy. A subsidy pays more hands than demand asks for, so the good is plentiful. A levy takes a share of what is made and sells it for the treasury, so the realm goes short. Some goods do more: cloth calms the ruled, arms and luxuries draw the rulers together, and data keeps the exploited from seeing clearly. A levy does the reverse."));
     parts.push(() => withLevers(causesHTML(s), "causes"));
     parts.push(() => withLevers(classesHTML(s), "classes"));
