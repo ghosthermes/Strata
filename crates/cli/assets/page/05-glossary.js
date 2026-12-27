@@ -264,7 +264,9 @@
     const at = document.elementFromPoint(e.clientX, e.clientY);
     if (at && fr0.contains(at)) at.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", clientX: e.clientX, clientY: e.clientY }));
   }, { passive: true });
-  new MutationObserver(() => { if (!$("card").hidden) return; shutXY = ptrXY; if (tips.some(d => d && d._trigger && !d._trigger.getClientRects().length)) closeFrom(0); }).observe($("card"), { attributes: true, attributeFilter: ["hidden"] });
+  // (item 1140: a card that opens shuts the tips under it, and one still waiting to open. The Menu
+  // button's own tip stood over the menu it had just opened.)
+  new MutationObserver(() => { if (!$("card").hidden) { shutXY = ptrXY; clearTimeout(tipTimer); pend = null; closeFrom(0); return; } shutXY = ptrXY; if (tips.some(d => d && d._trigger && !d._trigger.getClientRects().length)) closeFrom(0); }).observe($("card"), { attributes: true, attributeFilter: ["hidden"] });
   // (item 1117: the same when a card is drawn again under a still pointer. A press on a start put
   // that start's odds under it, and their tip opened, locked and covered Begin.)
   new MutationObserver(() => { if (!$("card").hidden) shutXY = ptrXY; }).observe($("card"), { childList: true });

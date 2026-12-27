@@ -29,6 +29,7 @@
 
 ## Experience and comfort
 - Items 1110 to 1117 (2026-12-27, Ghosthermes: "there doesn't need to be all this damn subtitling! leave much more to the imagination"): a label in a menu or setting stands alone, and what a player needs goes in a `title`, which the page turns into its own tip. Comfort settings lead the View card (`page/19-living.js`, `#vw-comfort`); `VIEW.cb` swaps in `SAFE_INK` (`page/01-core.js`) through `packOf`; `--least` in `style.css` is the floor for small text. Test `tools/page/comfort.js`, note `changes/1110-experience-sprint.md`. Items 1118 and 1119: the Build page shows buildings before the owners' pool, and the start card's four starts fit one view with their reasons in tips.
+- Items 1140 to 1142 (2026-12-27): a card that opens shuts the tips under it (`05-glossary.js`), the law in force heads its question, and the Realm page offers the reign's programme as one large button (`.firstact`, `15-realm.js`) until it is taken.
 - Ghosthermes asked for a pass on this every five hours, each with a micro update to the itch build when something is ready and the checks pass, cut from the released Wuliuan line and never from Drumian work.
 
 ## Code review (2026-12-26, items 1120 to 1130)

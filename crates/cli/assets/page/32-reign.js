@@ -116,6 +116,7 @@
     const act = REIGN.act, cyc = act ? reignCycle() : 0;
     return '<section><button type="button" class="ph" data-go="overview"' + (act ? ' title="' + esc("This stretch of the reign, since year " + act.since + ". " + act.why) + '"' : "") + ">" + (act ? esc(act.name) + (cyc > 1 ? ' <small>cycle ' + cyc + "</small>" : "") : "The reign") + '<b class="fig">year ' + (years + 1) + "</b></button>" + rows.join("") + "</section>";
   }
+  $("pane-realm").addEventListener("click", e => { if (e.target.closest("[data-progopen]")) reignProgCard(); });
   function reignEl() {
     let el = $("agenda"); if (el) return el;
     const pins = $("pins"); if (!pins) return null;
