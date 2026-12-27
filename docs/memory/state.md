@@ -1,6 +1,7 @@
 # Strata state, as of 2026-12-27
 
 ## Release
+- 2026-12-27: 0.205.0, cut from 0.204.0's line (e30d6e22), for itch.io at Ghosthermes' standing word: the codex as cut for Wuliuan (1099, 1103), items 1118, 1119 and 1140 to 1142. Page and words only; real games from 0.202.0 to 0.204.0 open unchanged. The next small update starts from this line, not from main. Next patch 0.206.0.
 - 2026-12-27: 0.204.0, cut from 0.203.0 (f97b2a9) for itch.io at Ghosthermes' standing word (a small update every five hours while the Wuliuan polish runs): items 1110 to 1117, 958, 959, 1102, 1124 and 1125, words and page only. Nothing of Drumian is in it, and neither is the codex. Fifteen real games from 0.202.0 and 0.203.0 open unchanged. `docs/index.html` is that build, on the branch line merged here. The next small update starts from that line, not from main. Next patch 0.205.0.
 - 2026-12-26: 0.203.0 is live on itch.io, both channels, at Ghosthermes' word: 0.202.0 with the wording of items 956 and 957 and nothing else. `docs/index.html` is built from f97b2a9, which sits directly on 502312c, so main's source is ahead of the released page: the government tiers, items 958 and 959 and all later work wait for the next release. Games from 0.202.0 replay unchanged. The page test `view.js` passes on this build only with main's corrected copy. Next patch 0.204.0.
 - 2026-12-24, evening: 0.202.0 is live on itch.io, both channels, built from main 502312c (PR 251) at Ghosthermes' word: the reign arc (811 to 822), Begin starts the clock (1097), 1093, 1095, 1096 and 994's sounds. Games from 0.201.0 replay unchanged (they keep `reign_arc` 0), so the zip needs no legacy file for 0.201.0.
@@ -29,6 +30,7 @@
 
 ## Experience and comfort
 - Items 1110 to 1117 (2026-12-27, Ghosthermes: "there doesn't need to be all this damn subtitling! leave much more to the imagination"): a label in a menu or setting stands alone, and what a player needs goes in a `title`, which the page turns into its own tip. Comfort settings lead the View card (`page/19-living.js`, `#vw-comfort`); `VIEW.cb` swaps in `SAFE_INK` (`page/01-core.js`) through `packOf`; `--least` in `style.css` is the floor for small text. Test `tools/page/comfort.js`, note `changes/1110-experience-sprint.md`. Items 1118 and 1119: the Build page shows buildings before the owners' pool, and the start card's four starts fit one view with their reasons in tips.
+- Items 1140 to 1142 (2026-12-27): a card that opens shuts the tips under it (`05-glossary.js`), the law in force heads its question, and the Realm page offers the reign's programme as one large button (`.firstact`, `15-realm.js`) until it is taken.
 - Ghosthermes asked for a pass on this every five hours, each with a micro update to the itch build when something is ready and the checks pass, cut from the released Wuliuan line and never from Drumian work.
 
 ## Code review (2026-12-26, items 1120 to 1130)

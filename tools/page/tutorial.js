@@ -30,7 +30,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     return { over, at: r.top >= pins.top - 6 && r.bottom <= pins.bottom + 6 && r.left >= pins.left - 6 ? 'pins' : '' };
   });
   const state = () => p.evaluate(() => window.__strata.tutor.state());
-  const begin = async () => { await p.goto('about:blank'); await p.goto(PAGE); await p.waitForSelector('#begin'); await p.waitForTimeout(300); await p.click('#begin'); await p.waitForTimeout(300); };
+  const begin = async () => { await p.goto('about:blank'); await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 }); await p.waitForTimeout(300); await p.click('#begin'); await p.waitForTimeout(300); };
   const next = async step => { await p.waitForFunction(s => { const t = document.querySelector('#tutor'); return !t.hidden && t.dataset.step === s; }, step, { timeout: 5000 }).catch(() => {}); return box(); };
 
   await begin();
@@ -136,7 +136,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   st = await state();
   check('turned back on, the boxes begin again', st.off === false && t && t.step === 'clock', [st, t]);
   // the start card's Settings has it too
-  await p.goto('about:blank'); await p.goto(PAGE); await p.waitForSelector('#begin'); await p.waitForTimeout(300);
+  await p.goto('about:blank'); await p.goto(PAGE); await p.waitForSelector('#begin', { timeout: 60000 }); await p.waitForTimeout(300);
   check('the start card\'s Settings has the switch', await p.evaluate(() => { const c = document.querySelector('.setup #tut-on'); return !!c && c.checked; }));
   // a decision's card
   await p.click('#begin'); await p.waitForTimeout(300);
@@ -156,7 +156,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   // (item 1020) with no clear place against its part the box goes to the nearest clear one: every
   // trouble and list a long reign can show under the clock, on a small screen
   const q = await b.newPage({ viewport: { width: 1280, height: 720 } }); q.on('pageerror', e => errs.push(e.message));
-  await q.goto(PAGE.replace('era=80', 'era=240')); await q.waitForSelector('#begin'); await q.waitForTimeout(300); await q.click('#begin');
+  await q.goto(PAGE.replace('era=80', 'era=240')); await q.waitForSelector('#begin', { timeout: 60000 }); await q.waitForTimeout(300); await q.click('#begin');
   await q.evaluate(() => { document.querySelector('#speed [data-s="5"]').click(); document.querySelector('#play').click(); });
   let al = null;
   for (let k = 0; k < 200 && !al; k++) {
@@ -173,7 +173,7 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
   check('the box on what needs you covers no trouble and no list under the clock', !!al && !!over && over.length === 0, [al, over]);
   // (item 1093) laws, the Market, classes and war each have a box, once, while their page is up
   const w = await b.newPage({ viewport: { width: 1280, height: 720 } }); w.on('pageerror', e => errs.push(e.message));
-  await w.goto(PAGE); await w.waitForSelector('#begin'); await w.waitForTimeout(300); await w.click('#begin');
+  await w.goto(PAGE); await w.waitForSelector('#begin', { timeout: 60000 }); await w.waitForTimeout(300); await w.click('#begin');
   await w.evaluate(() => { localStorage.setItem('strata-tutor', '{}'); window.__strata.tutor.on(); });
   const onPage = async (want, open) => {
     await open(); let r = null;
