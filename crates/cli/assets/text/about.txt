@@ -20,6 +20,10 @@ text = Four seats to rule from: lords, capital, a Directorate, the councils. Eac
 voice = Engine
 text = Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.
 
+[new 0.206]
+voice = Engine
+text = New in 0.206: the Build page shows its buildings without a scroll, and the Books hold only the figures they have. Your saves carry on as they were.
+
 [new 0.205]
 voice = Engine
 text = New in 0.205: a codex in the menu, one picture and one sentence to a page, with the exact rules underneath. A new reign is offered its programme first, the Build page leads with the buildings, and the four starts fit in one view. Your saves carry on as they were.

@@ -1,6 +1,7 @@
 # Strata state, as of 2026-12-27
 
 ## Release
+- 2026-12-27: 0.206.0, cut from 0.205.0's line, for itch.io at Ghosthermes' standing word: items 1143 to 1145. Page only. The next small update starts from this line, not from main. Next patch 0.207.0.
 - 2026-12-27: 0.205.0, cut from 0.204.0's line (e30d6e22), for itch.io at Ghosthermes' standing word: the codex as cut for Wuliuan (1099, 1103), items 1118, 1119 and 1140 to 1142. Page and words only; real games from 0.202.0 to 0.204.0 open unchanged. The next small update starts from this line, not from main. Next patch 0.206.0.
 - 2026-12-27: 0.204.0, cut from 0.203.0 (f97b2a9) for itch.io at Ghosthermes' standing word (a small update every five hours while the Wuliuan polish runs): items 1110 to 1117, 958, 959, 1102, 1124 and 1125, words and page only. Nothing of Drumian is in it, and neither is the codex. Fifteen real games from 0.202.0 and 0.203.0 open unchanged. `docs/index.html` is that build, on the branch line merged here. The next small update starts from that line, not from main. Next patch 0.205.0.
 - 2026-12-26: 0.203.0 is live on itch.io, both channels, at Ghosthermes' word: 0.202.0 with the wording of items 956 and 957 and nothing else. `docs/index.html` is built from f97b2a9, which sits directly on 502312c, so main's source is ahead of the released page: the government tiers, items 958 and 959 and all later work wait for the next release. Games from 0.202.0 replay unchanged. The page test `view.js` passes on this build only with main's corrected copy. Next patch 0.204.0.

@@ -3,6 +3,16 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.206.0
+
+A page patch on 0.205.0: no rule, world or save changes.
+
+### Buildings above the fold, and no rows of dots (items 1143 to 1145)
+
+- **1143, the Build page.** With nothing on order, three empty counters give way to the line that says so, the Reinvestment lever follows the sites, and how the works work is one line with the rest on hover. The first buildings now stand whole on a 720-pixel screen.
+- **1144, the Books.** In a reign's first year, last year's tiles, columns and promises stay away until they have figures.
+- **1145, the View card.** The Projection row lines up with the rest.
+
 ## 0.205.0
 
 A page and wording patch on 0.204.0. The codex describes this build: the government tiers, trade agreements and the rest of the work on main are not in it.
