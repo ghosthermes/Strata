@@ -166,12 +166,14 @@ const TEXT = /*TEXT*/null;
   let loadTipAt = -1;
   function loadTip(next) {
     const box = $("loadtip"); if (!box) return;
+    // (item 1105: a wait has time for more than a tooltip's one line, so the entry's next one stands under it)
+    const words = k => G[k].slice(1, 3).join(" ");
     let keys = [];
-    try { keys = Object.keys(G).filter(k => !k.startsWith("own:") && !k.startsWith("view-") && G[k] && G[k][0] && G[k][1] && G[k][1].length >= 60 && G[k][1].length <= 420); } catch (e) {}
+    try { keys = Object.keys(G).filter(k => !k.startsWith("own:") && !k.startsWith("view-") && G[k] && G[k][0] && G[k][1] && words(k).length >= 60 && words(k).length <= 420); } catch (e) {}
     if (!keys.length) { box.hidden = true; return; }
     if (next || loadTipAt < 0) loadTipAt = (loadTipAt < 0 ? Math.floor(Math.random() * keys.length) : loadTipAt + 1) % keys.length;
-    const g = G[keys[loadTipAt % keys.length]];
-    $("loadtiph").textContent = g[0]; $("loadtipb").innerHTML = rich(g[1]); for (const t of $("loadtipb").querySelectorAll(".tt")) t.replaceWith(t.textContent); box.hidden = false;
+    const k = keys[loadTipAt % keys.length];
+    $("loadtiph").textContent = G[k][0]; $("loadtipb").innerHTML = rich(words(k)); for (const t of $("loadtipb").querySelectorAll(".tt")) t.replaceWith(t.textContent); box.hidden = false;
   }
   $("loadtipnext").onclick = () => loadTip(true);
   // (the plate is painted before the work it announces begins)

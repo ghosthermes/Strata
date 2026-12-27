@@ -156,7 +156,7 @@ impl Sim {
 
     fn sign(&mut self, p: usize, q: usize, goods: u8, year: i32) {
         self.accords.push(Accord { a: p, b: q, goods, until: year + TERM, forced: false });
-        let text = format!("Year {}: The {} and the {} signed a trade agreement: {} cross freely between them until year {}.", year, self.polities[p].name, self.polities[q].name, words(goods), year + TERM);
+        let text = format!("Year {}: The {} and the {} agreed free trade in {} until year {}.", year, self.polities[p].name, self.polities[q].name, words(goods), year + TERM);
         let at = self.polities[p].capital_region;
         self.event(year, Some(at), EventKind::CapitalExport, text, vec![]);
     }

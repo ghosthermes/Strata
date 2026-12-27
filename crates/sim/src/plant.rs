@@ -273,14 +273,14 @@ pub struct Def {
 
 /// One building for each good, in the order of `goods::NAMES`.
 pub const DEFS: [Def; N] = [
-    Def { name: "Farm", home: "strips and gardens", months: 1.5, cost: 4.5, draw: 0.004, help: "Enclosed fields, barns and a threshing floor. Grain is hunger's first answer: build farms where people go short of bread." },
-    Def { name: "Fuel works", home: "woodcutting and scavenging", months: 2.0, cost: 2.5, draw: 0.006, help: "Coal faces, charcoal ovens, cell-breaking sheds. Homes burn fuel, and so do the forges and arsenals." },
-    Def { name: "Mine", home: "hand-dug pits", months: 2.25, cost: 4.5, draw: 0.007, help: "Shafts, pumps and a tramway. Ore feeds the forges and arsenals; without it they stand idle. Rich only where the ground is." },
-    Def { name: "Weaving mill", home: "spinning and weaving at home", months: 2.0, cost: 6.0, draw: 0.006, help: "Looms under one roof. Cloth is a need for everyone and a comfort for those with money left over." },
-    Def { name: "Forge", home: "smiths and tinkers", months: 3.0, cost: 9.0, draw: 0.010, help: "Furnaces, lathes and a pattern shop. Tools are what investment buys: a realm short of them cannot grow, and every building site eats them." },
-    Def { name: "Arsenal", home: "armourers' benches", months: 3.0, cost: 9.0, draw: 0.010, help: "Powder mills and gun shops. The state buys arms; an army short of them fights worse." },
-    Def { name: "Atelier", home: "craft work at home", months: 2.0, cost: 7.5, draw: 0.006, help: "Glass, print, drink, fine goods. What the comfortable buy. Where they are cheap a ruling class is kept in them and holds together; one short of them loses its unity." },
-    Def { name: "Archive", home: "scavengers and copyists", months: 2.5, cost: 7.5, draw: 0.006, help: "Recovered machines, clerks and wires. Data is bought by the rich and by the state, and it is what is known about everyone: where it is cheap the state buys more of it, and the ruled see less clearly." },
+    Def { name: "Farm", home: "strips and gardens", months: 1.5, cost: 4.5, draw: 0.004, help: "Grain. Build farms where people go short of bread." },
+    Def { name: "Fuel works", home: "woodcutting and scavenging", months: 2.0, cost: 2.5, draw: 0.006, help: "Fuel, for homes, forges and arsenals." },
+    Def { name: "Mine", home: "hand-dug pits", months: 2.25, cost: 4.5, draw: 0.007, help: "Ore. Forges and arsenals stand idle without it." },
+    Def { name: "Weaving mill", home: "spinning and weaving at home", months: 2.0, cost: 6.0, draw: 0.006, help: "Cloth. Everyone needs it." },
+    Def { name: "Forge", home: "smiths and tinkers", months: 3.0, cost: 9.0, draw: 0.010, help: "Tools. Investment and every building site use them." },
+    Def { name: "Arsenal", home: "armourers' benches", months: 3.0, cost: 9.0, draw: 0.010, help: "Arms. The state buys them, and an army short of them fights worse." },
+    Def { name: "Atelier", home: "craft work at home", months: 2.0, cost: 7.5, draw: 0.006, help: "Luxuries. A ruling class short of them loses its unity." },
+    Def { name: "Archive", home: "scavengers and copyists", months: 2.5, cost: 7.5, draw: 0.006, help: "Data. Where it is cheap the state buys more, and the ruled see less clearly." },
 ];
 
 /// An order in the realm's construction queue: one more level of a building in a region.

@@ -205,7 +205,7 @@ impl Sim {
         let text = match ask {
             Ask::Accord => {
                 self.accords.push(crate::accords::Accord { a: p, b: q, goods, until: year + crate::accords::TERM, forced: false });
-                format!("{why} signed a trade agreement: {} cross freely between them until year {}.", crate::accords::words(goods), year + crate::accords::TERM)
+                format!("{why} agreed free trade in {} until year {}.", crate::accords::words(goods), year + crate::accords::TERM)
             }
             Ask::Door => {
                 self.accords.push(crate::accords::Accord { a: p, b: q, goods, until: year + crate::accords::TERM, forced: true });

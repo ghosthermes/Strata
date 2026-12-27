@@ -1126,7 +1126,7 @@ let text = format!("Year {}: {} was withdrawn at {}.", year, bill_words(&laws()[
                 let s = self.seat.as_mut().unwrap();
                 s.bloc.retain(|&x| x != k);
                 s.bloc_since = year;
-                self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: {} walked out of the governing bloc. The realm is ruled against their interest, and they no longer back the government.", cap(&k.named())), vec![]);
+                self.event(year, Some(i), EventKind::Organisation, format!("Year {year}: {} walked out of the governing bloc.", cap(&k.named())), vec![]);
             }
         }
     }
