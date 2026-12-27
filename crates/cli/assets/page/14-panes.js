@@ -496,13 +496,13 @@
     const ends = lords ? ["", "the lords stay and rule harder", "the lords stay and lower the tribute", "capital takes over", cap ? "the lords are overthrown" : "it leaves your realm"][lords[1]]
       : councils ? ["the councils stay in power", "the councils stay and recall their officials", "a Directorate takes over", "capital takes over"][councils[3]]
       : !cap ? "it may revolt and leave your realm"
-      : fall < 0.08 ? "you most likely stay in power" : "you are overthrown " + fig(Math.max(1, Math.round(fall * 10))) + (Math.round(fall * 10) <= 1 ? " time in 10" : " times in 10") + ", most likely next: " + ["the lords", "capital", "the councils", "a Directorate", "collapse"][to];
+      : fall < 0.08 ? "you likely hold on" : "overthrown " + fig(Math.max(1, Math.round(fall * 10))) + " in 10, likely by " + ["the lords", "capital", "the councils", "a Directorate", "collapse"][to];
     const good = lords ? lords[1] === 2 : councils ? councils[3] < 2 : cap && fall < 0.08;
     const grave = lords ? lords[1] >= 3 : councils ? councils[3] >= 2 : cap && fall >= 0.5;
     const feedRows = top.map(f => '<div class="rfeed"><span>' + rich(f[0]) + '</span><div class="bar"><i style="width:' + Math.min(100, f[1] * 100) + "%;background:" + (!tri ? col : f[1] >= 0.8 ? C("red") : f[1] >= 0.5 ? C("orange") : C("green")) + '"></i></div>' + fig(pct(Math.min(1, f[1]))) + "</div>").join("");
     return "<div>" + (bare ? "" : "<h3>" + tt("rupture risk", "Risk of a crisis") + "</h3>") + '<div class="risk" style="border-color:' + col + '"><div class="riskhead"><b style="color:' + wordInk(col) + '">' + word + '</b><div class="meter" style="flex:1"><div class="bar"><i style="width:' + Math.min(100, near * 100) + "%;background:" + col + '"></i></div></div><small class="muted">' + (tri ? "strongest cause" : "of the way to a crisis") + "</small>" + fig(pct(Math.min(1, near))) + "</div>" +
-      (feedRows ? '<div class="rfeeds"><small>' + (tri ? "a crisis starts if a cause stays at 100% for two years" : "main causes") + "</small>" + feedRows + "</div>" : "") +
-      '<div class="rbadges">' + when + longWant + bd("if a crisis came now: " + ends, good ? C("green") : grave ? C("red") : C("orange")) + "</div>" +
+      (feedRows ? '<div class="rfeeds">' + feedRows + "</div>" : "") +
+      '<div class="rbadges">' + when + longWant + bd("in a crisis: " + ends, good ? C("green") : grave ? C("red") : C("orange")) + "</div>" +
       '<details class="rread" data-dk="risk:' + ri + '"><summary><span>Explain this</span></summary><div>' + rich(t) + "</div></details>" +
       (bare ? "" : '<div class="row"><button data-ev="strain:' + ri + '">What you can do</button></div>') + "</div></div>";
   }
