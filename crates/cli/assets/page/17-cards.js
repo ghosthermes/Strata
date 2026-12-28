@@ -25,7 +25,7 @@
     const e = ERAS[y], [orders, hu, un, wars] = e.usual;
     return badge(e.hard[0], e.hard[1], "How hard a start this usually is, against the other eras") +
       orders.map(([m, x]) => '<span class="chip" style="background:' + MODE_WORD[m] + '" title="' + esc("The share of the map this order holds at year " + y + " in most worlds") + '">' + MODES[m] + " " + Math.round(x * 100) + "%</span>").join(" ") + " " +
-      (hu === null ? badge("want to come", "orange", "Nothing has been lived yet: the first harvests are thin") : badge(pct(hu), hu > 0.3 ? "orange" : "", "Want across the world, in most worlds", "hunger")) +
+      (hu === null ? badge("want to come", "orange", "The first harvests are thin, so expect hunger") : badge(pct(hu), hu > 0.3 ? "orange" : "", "Want across the world, in most worlds", "hunger")) +
       (wars ? badge(String(wars), "", (wars === 1 ? "1 war" : wars + " wars") + " under way, in most worlds", "war") : "");
   };
   // A badge: a short word on a tint of its colour, read before any sentence (Raven, same note:
@@ -228,7 +228,7 @@
       const pop = idx.reduce((a, i) => a + F.r[i][2], 0) || 1, avg = k => idx.reduce((a, i) => a + F.r[i][k] * F.r[i][2], 0) / pop;
       const hu = avg(15), un = avg(4), st = Math.max(0, ...idx.map(i => F.r[i][13])), nc = (F.seat.causes || []).length, war = F.wars.some(w => w.mine);
       // at the Severance nothing has been lived yet, so every reading is an empty zero: say what the first years are instead
-      if (F.y === 0) return { col: "orange", name: "An untried seat", tag: "lean years ahead", text: "Nothing has been lived here yet. The harvests after the Severance are thin: expect about half the people hungry for years, a famine in a bad year, and anger in the villages after.", figs: "" };
+      if (F.y === 0) return { col: "orange", name: "An untried seat", tag: "lean years ahead", text: "The harvests are thin at the start. Expect about half your people to go hungry for years, a famine in a bad year, and anger in the villages after it.", figs: "" };
       const food = realmTotals().food;
       // (item 658: never calmer than the rupture meter the realm's page opens on; item 1095: nor more
       // alarmed. The word is the meter's own word. Want, unrest, strain, food and war used to raise it
@@ -238,14 +238,14 @@
       const ills = [[war ? 1 : 0, "at war"], [food < 1 ? 1 : 0, "food is short"], [hu > 0.5 ? 2 : hu > 0.25 ? 1 : 0, "want is high"], [un > 0.4 ? 2 : un > 0.2 ? 1 : 0, "unrest is high"], [st > 2.5 ? 2 : st > 1.2 ? 1 : 0, "strain is high"]];
       const ill = ills.filter(x => x[0]).sort((a, b) => b[0] - a[0])[0];
       const tone = (x, a, b) => x > b ? "red" : x > a ? "orange" : "green";
-      const figs = badge(pct(hu), tone(hu, 0.25, 0.5), "Want across the realm", "hunger") + badge(food.toFixed(1) + " mo", food < 1 ? "red" : food < 3 ? "orange" : "green", "Food in store: months the realm could eat from the grain put by. Under one month, a bad harvest is hunger at once", "food store") + badge(pct(un), tone(un, 0.2, 0.4), "Unrest across the realm", "unrest") + badge(st.toFixed(2), tone(st, 1.2, 2.5), "Strain: the worst in the realm", "strain") +
-        (nc ? badge(nc + " afoot", "orange", nc + (nc === 1 ? " cause" : " causes") + " afoot: movements pressing a demand on you", "causes") : "") + (war ? badge("at war", "red", "This realm is at war", "war") : "");
+      const figs = badge(pct(hu), tone(hu, 0.25, 0.5), "Want across the realm", "hunger") + badge(food.toFixed(1) + " mo", food < 1 ? "red" : food < 3 ? "orange" : "green", "How many months the stored grain would feed the realm. Under one month, a single bad harvest leaves people hungry", "food store") + badge(pct(un), tone(un, 0.2, 0.4), "Unrest across the realm", "unrest") + badge(st.toFixed(2), tone(st, 1.2, 2.5), "Strain: how close the worst region is to a crisis", "strain") +
+        (nc ? badge(nc + (nc === 1 ? " movement" : " movements"), "orange", "People who have organised and want something from you", "causes") : "") + (war ? badge("at war", "red", "This realm is at war", "war") : "");
       if (!lvl && ill && ill[0] > 1) return { col: "red", name: ill[1][0].toUpperCase() + ill[1].slice(1).replace("high", "very high"), tag: "but the seat is calm", text: "", figs };
       return { col: ["green", "orange", "red"][lvl], name: ["A calm seat", "A tense seat", "A seat on the edge"][lvl], tag: [ill ? "but " + ill[1] : "a good place to learn", "trouble is gathering", "a hard campaign"][lvl], text: "", figs };
     })();
     const people = idx.reduce((a, i) => a + F.r[i][2], 0), n = idx.length;
-    const holds = badge(String(n), n > 2 ? "" : "orange", (n === 1 ? "1 region. " : n + " regions. ") + (n > 2 ? "Room to lose a harvest in one and fight on a border" : "Every shortage and strike is felt at once, and a lost war can end you"), "realm") + badge(Math.round(people).toLocaleString(), "", "People in the realm", "people count") +
-      (sr[3] > 8 ? badge("among the best", "green", "Tools: how much one worker makes with the tools at the seat, beside every other region of this world", "tools") : sr[3] < 2 ? badge("bare hands", "orange", "Tools: next to none at the seat, the work is done by hand", "tools") : "");
+    const holds = badge(String(n), n > 2 ? "" : "orange", (n === 1 ? "1 region. " : n + " regions. ") + (n > 2 ? "One bad harvest or one lost war does not end you" : "Every shortage and strike hits the whole realm, and a lost war can end you"), "realm") + badge(Math.round(people).toLocaleString(), "", "People in the realm", "people count") +
+      (sr[3] > 8 ? badge("among the best", "green", "Tools: how much one worker makes with the tools at the seat, compared with every other region of this world", "tools") : sr[3] < 2 ? badge("bare hands", "orange", "Tools: almost none at the seat. Most work is done by hand", "tools") : "");
     // What kind of rule this is (item 423, the outside QA report of 5 Dec: "different modifiers or
     // genuinely different systems of agency?"). Thesis: say it in a paragraph per order. Counter:
     // players hate unrewarding reading (the BADGE RULE), and a paragraph can promise what the

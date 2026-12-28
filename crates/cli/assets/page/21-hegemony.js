@@ -141,11 +141,15 @@
       (open ? badge("a congress may sit", "aqua", "Choose up to two steps below, then call it") : badge("next congress " + (last + 5), "", "One sits every five years, or at once in an organic crisis")) +
       (split ? badge("the faithful split away", "red", "The ruling class reads the laws by the creed as it was before your amendments") : "") +
       (schisms > 1 ? badge(schisms + " schisms", "purple", "Times the creed has split") : "") + "</div>";
-    h += ls.map(([l, base, now, core, name]) => {
+    // (item 1149: the laws in force come first, with any amended or picked; the rest is a list to open.
+    // The steps say which way they go, so "\u22121" is not left to be read as a figure.)
+    const inForce = new Set(j.laws.map(x => x[0])), ahead = ([l, base, now]) => inForce.has(l) || Math.abs(now - base) > 0.001 || CONG.pick.some(x => x[0] === l);
+    const row = ([l, base, now, core, name]) => {
       const p = CONG.pick.find(x => x[0] === l), q = p ? p[1] : 0, bar = v => '<i style="flex:' + ((v + 1) / 2).toFixed(3) + ';background:var(--class-1)"></i><i style="flex:' + ((1 - v) / 2).toFixed(3) + ';background:var(--class-3)"></i>';
-      const steps = open ? [-2, -1, 1, 2].map(s => '<button data-amend="' + l + ":" + s + '" aria-pressed="' + (q === s) + '"' + (core && s * base < 0 ? " disabled" : "") + ">" + (s > 0 ? "+" : "\u2212") + (Math.abs(s) === 2 ? "1" : "\u00bd") + "</button>").join("") : "";
-      return '<div class="strow" title="' + esc((core ? "Core law: cannot be amended against the order. " : "") + "The creed said " + base.toFixed(2) + ", now " + now.toFixed(2)) + '"><span>' + esc(name) + (core ? " <small>core</small>" : "") + "</span><b>" + now.toFixed(2) + (Math.abs(now - base) > 0.001 ? " <small>was " + base.toFixed(2) + "</small>" : "") + '</b><span class="lean" style="flex:1">' + bar(now) + "</span>" + (steps ? '<span class="lineset amend">' + steps + "</span>" : "") + "</div>";
-    }).join("");
+      const steps = open ? [-2, -1, 1, 2].map(s => '<button data-amend="' + l + ":" + s + '" aria-pressed="' + (q === s) + '"' + (core && s * base < 0 ? " disabled" : "") + ' title="' + (Math.abs(s) === 2 ? "A whole step " : "Half a step ") + (s > 0 ? "for" : "against") + ' this law">' + (s > 0 ? "+" : "\u2212") + (Math.abs(s) === 2 ? "1" : "\u00bd") + "</button>").join("") : "";
+      return '<div class="strow" title="' + esc((core ? "Core law: cannot be amended against the order. " : "") + "From 1 against to 1 for. The creed said " + (base < 0 ? Math.abs(base).toFixed(2) + " against" : base.toFixed(2) + " for") + ", now " + (now < 0 ? Math.abs(now).toFixed(2) + " against" : now.toFixed(2) + " for")) + '"><span>' + esc(name) + (core ? " <small>core</small>" : "") + "</span><b><small class=\"w\">" + (now < -0.05 ? "against" : now > 0.05 ? "for" : "neutral") + "</small> " + Math.abs(now).toFixed(2) + (Math.abs(now - base) > 0.001 ? " <small>was " + (base < 0 ? "\u2212" : "") + Math.abs(base).toFixed(2) + "</small>" : "") + '</b><span class="lean" style="flex:1">' + bar(now) + "</span>" + (steps ? '<span class="lineset amend">' + steps + "</span>" : "") + "</div>";
+    }, first = ls.filter(ahead), rest = ls.filter(x => !ahead(x));
+    h += first.map(row).join("") + (rest.length ? '<details class="rread" data-dk="docrest"' + (first.length ? "" : " open") + "><summary><span>Laws not in force · " + rest.length + "</span></summary><div>" + rest.map(row).join("") + "</div></details>" : "");
     if (open) h += '<div class="row"><button data-congress="1"' + (CONG.pick.length ? "" : " disabled") + ">Call the congress" + (CONG.pick.length ? " \u00b7 " + CONG.pick.length + " amendment" + (CONG.pick.length > 1 ? "s" : "") : "") + "</button></div>";
     return h;
   }

@@ -59,6 +59,7 @@ const ok = (good, what) => { console.log((good ? 'ok   ' : 'FAIL ') + what); if 
   } else ok(false, 'the realm\'s Hegemony page shows its intellectuals');
   // the doctrine and a congress (item 432)
   if (/Doctrine of/.test(await sub())) {
+    await p.evaluate(() => document.querySelectorAll('#pane-realm details[data-dk=docrest]').forEach(d => { d.open = true; }));
     const amend = await p.$$('#pane-realm [data-amend]:not([disabled])');
     if (amend.length) {
       const d0 = await p.evaluate(() => STRATA_BENCH.hegemony().j.doc[1]);

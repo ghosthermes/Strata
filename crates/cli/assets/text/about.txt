@@ -14,7 +14,7 @@ text = A generated world whose history is already under way when you sit down, a
 
 [in 2]
 voice = Engine
-text = Four seats to rule from: lords, capital, a Directorate, the councils. Each has its own line to push and its own way to fall.
+text = Four kinds of rule to play: lords, capital, a Directorate, the councils. Each has its own goal number and can be overthrown in its own way.
 
 [in 3]
 voice = Engine

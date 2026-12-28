@@ -1511,7 +1511,8 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
 .sdetail .sfx, .sdetail .oncredit { clear: left; }
 .sdetail .raise { display: block; width: 100%; text-wrap: balance; }
 /* a doctrine's law in one line: its name, its bar, its figure, its steps. The bar was as wide as the name */
-.strow:has(> .lean):has(> .lineset) { grid-template-columns: minmax(0, 14em) minmax(3em, 1fr) 3.2em auto; align-items: center; padding: 0.12em 0; }
+.strow:has(> .lean):has(> .lineset) { grid-template-columns: minmax(0, 14em) minmax(3em, 1fr) 6.2em auto; align-items: center; padding: 0.12em 0; }
+.strow > b small.w { display: inline !important; }
 .strow:has(> .lean):has(> .lineset) > span:first-child { grid-column: 1; grid-row: 1; white-space: normal; line-height: 1.2; }
 .strow:has(> .lean):has(> .lineset) > .lean { grid-column: 2; grid-row: 1; }
 .strow:has(> .lean):has(> .lineset) > b { grid-column: 3; grid-row: 1; }
