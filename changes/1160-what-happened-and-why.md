@@ -1,0 +1,1 @@
+- **One word for one thing:** the Books, tooltips and codex say aid, as the Market's buttons do, never subsidy.

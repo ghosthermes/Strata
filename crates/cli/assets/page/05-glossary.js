@@ -97,7 +97,7 @@
   const GRAIN = () => Math.max(0, (world.goods || []).findIndex(g => /grain/i.test(g)));
   // what another ruler's hand on goods is doing (0.32: the same five-step hand as yours, at your price)
   const handWords = hand => { if (!hand || !world.goods) return ""; const nm = g => world.goods[g].toLowerCase(), up = hand.map((h, g) => h > 0 ? nm(g) : null).filter(Boolean), dn = hand.map((h, g) => h < 0 ? nm(g) : null).filter(Boolean);
-    return up.length || dn.length ? " Its rulers " + [up.length ? "pay a subsidy on " + up.join(" and ") : "", dn.length ? "levy " + dn.join(" and ") + ", being short of money" : ""].filter(Boolean).join(" and ") + ", on the terms you would." : " Its rulers leave every good alone."; };
+    return up.length || dn.length ? " Its rulers " + [up.length ? "pay aid on " + up.join(" and ") : "", dn.length ? "levy " + dn.join(" and ") + ", being short of money" : ""].filter(Boolean).join(" and ") + ", on the terms you would." : " Its rulers leave every good alone."; };
   const LIVE = {
     line: () => {
       const s = F.seat, A = s.aims, L = s.legacy || [0, 0, 0], cur = realmTotals().line, rows = [];
