@@ -12,24 +12,24 @@
 [lords]
 voice = Engine
 title = Enlarge the estate!
-text = The lords take tribute in grain and labour from people who mostly feed themselves. It is slow and steady and starved of tools. Play it for stability: granaries, forts, a quiet countryside. Or charter the market towns and watch a class grow up that does not need you. The old order here was already old before the Severance.
+text = You take part of every harvest, and the villages live on the rest. There are few tools, so your goal number grows slowly, but this rule lasts. To keep it: fill the granary, build forts and keep the villages calm. Or give the market towns a charter. They grow faster, and so do the traders who can one day overthrow you.
 
 [capital]
 voice = Engine
 title = Accumulate capital!
-text = Capital owns the works and hires everyone else. Your goal number climbs fastest of all: hold wages down, pour the profit into tools. But what the works turn out, low wages cannot buy back, and the unsold pile ends in a crash. Play the squeeze and try to ride each crash, or buy your peace with wages, unions and reform, and grow slower and last longer. This is the hardest seat to keep: even governed well, capital falls sooner than any other order.
+text = Owners hold the works and everyone else works for wages. Your goal number climbs fastest here: keep wages low and spend the profit on tools. But people on low wages cannot buy all that is made, so goods pile up and a crash follows. You can hold wages down and try to ride out each crash. Or you can pay more and allow unions, then grow slower and last longer. This is the hardest seat to keep: even governed well, capital falls sooner than any other order.
 
 [councils]
 voice = Engine
 title = Enough for all!
-text = The councils have no owners over them. Your goal is free time and things of use. You are rich in organisation and poor in arms, surrounded by rulers who want you to fail. Play it for plenty and for defence, keep the delegates honest, and decide whether the revolution stops at your border.
+text = There are no owners here. Your goal number counts what each person has to live on, raised by free time. Your people are well organised but badly armed, and the rulers around you want you to fail. To last: keep everyone supplied, build defences and stop officials from giving themselves privileges. You also decide whether to spread the revolution past your border.
 
 [directorate]
 voice = Engine
 title = Raise output!
-text = The Directorate plans everything in the name of everyone. It can raise tools and armies faster than any market, and it rots from the top: every privilege the cadre take is read in the hostels. Play it for the plan and the forge, and watch what people say when they believe you are not listening.
+text = You plan everything, so you can build tools and armies faster than any market. But your officials take privileges, and everyone who goes without can see it. To last: raise output, and keep the anger from growing into a rising.
 
 [ruin]
 voice = Engine
 title = Fill the hoard!
-text = Nothing rules here. There is salvage, hunger and whoever is strongest this season.
+text = Nobody governs here. People live on what they can scavenge, many go hungry, and the strongest band takes a share.
