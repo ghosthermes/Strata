@@ -1,6 +1,7 @@
 # Strata state, as of 2026-12-27
 
 ## Release
+- 2026-12-27: 0.209.0, cut from 0.208.0's line, for itch.io at Ghosthermes' standing word: items 1148, 1149, 1161 and 1160's last wording. The next small update starts from this line, not from main. Next patch 0.210.0.
 - 2026-12-27: 0.208.0, cut from 0.207.0's line, for itch.io at Ghosthermes' standing word: items 1160 (without the tooltips only Drumian has) and 1147. The next small update starts from this line, not from main. Next patch 0.209.0.
 - 2026-12-27: 0.207.0, cut from 0.206.0's line, for itch.io at Ghosthermes' standing word: items 1100, 1101, 1105, 1150 (its news line) and 1151. The next small update starts from this line, not from main. Next patch 0.208.0.
 - 2026-12-27: 0.206.0, cut from 0.205.0's line, for itch.io at Ghosthermes' standing word: items 1104, 1120 and 1143 to 1145. Page and words only. The next small update starts from this line, not from main. Next patch 0.207.0.

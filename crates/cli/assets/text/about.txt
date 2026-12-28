@@ -20,6 +20,10 @@ text = Four kinds of rule to play: lords, capital, a Directorate, the councils. 
 voice = Engine
 text = Buildings, levers, works, acts, laws, decisions and causes. Every one is tested to change what happens.
 
+[new 0.209]
+voice = Engine
+text = New in 0.209: the first card says in plain words how each kind of rule plays, the Hegemony page starts with the laws in force, and the speed bars by the clock are easier to press. Your saves carry on as they were.
+
 [new 0.208]
 voice = Engine
 text = New in 0.208: the game says what happened after you act, and why it worked or failed. The tooltips and the Market page are rewritten in plain words, and Movements and the Books have a first-look box. Your saves carry on as they were.
