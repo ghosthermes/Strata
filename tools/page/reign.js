@@ -121,7 +121,32 @@ const check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name +
     const mode0 = await p.evaluate(() => window.__strata.frame().seat.mode);
     await p.evaluate(() => { const b = [...document.querySelectorAll('.dil.last [data-opt]')].filter(x => x.getClientRects().length)[2]; b.click(); }); await p.waitForTimeout(200);
     for (let i = 0; i < 3 && !(await p.$eval('#card', x => x.hidden)); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
-    await month(14);
+    // (item 1162) the first reign to end on a device is followed, once, by the card that says the game is free
+    const title = () => p.evaluate(() => { const c = document.getElementById('card'), h = c.querySelector('h2'); return !c.hidden && h ? h.textContent : ''; });
+    let m = 0; for (; m < 14 && (await title()) !== 'Your reign has ended'; m++) await month(1);
+    const ended = await p.$eval('#card', x => x.innerHTML);
+    check('no word of the supporter pack before the reign\'s own card is closed', (await title()) === 'Your reign has ended' && !/supporter pack/.test(ended) && await p.evaluate(() => !localStorage.getItem('strata-support-seen')), await title());
+    await p.evaluate(() => { window.WENT = []; window.open = u => { WENT.push(u); return null; }; });
+    await p.click('#goon'); await p.waitForTimeout(200);
+    check('then one card says the game is free, with three choices', (await title()) === 'Strata is free and stays free' && (await p.$$eval('#card .row button', xs => xs.map(x => x.textContent).join())) === 'Play on,See the pack,Follow for updates', await title());
+    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+    await p.click('#goon');
+    check('one press closes it and opens nothing', (await title()) === '' && (await p.evaluate(() => WENT.length)) === 0, await title());
+    // the same end told again: the card is spent; on a fresh device its two links open their pages; with no storage it is never shown
+    const again = async how => { await p.evaluate(how => { if (how === 'fresh') localStorage.removeItem('strata-support-seen'); window.__strata.reignTest.ended(); }, how); await p.click('#goon'); await p.waitForTimeout(100); return title(); };
+    check('it does not come back', (await again('spent')) === '', await title());
+    for (const how of ['Escape', 'cross']) {
+      await p.evaluate(() => { localStorage.removeItem('strata-support-seen'); window.__strata.reignTest.ended(); }); await p.waitForTimeout(100);
+      if (how === 'Escape') await p.keyboard.press('Escape'); else await p.click('#card .xclose');
+      await p.waitForTimeout(100); const seen = await title(); await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+      check('it follows a reign\'s card closed by ' + how + ', and Escape closes it', seen === 'Strata is free and stays free' && (await title()) === '', seen);
+    }
+    for (const id of ['seepack', 'followus']) { await again('fresh'); await p.click('#' + id); }
+    check('the pack and the studio\'s page open, and the card closes', (await title()) === '' && (await p.evaluate(() => WENT.join(' '))) === 'https://blacklotusreforged.itch.io/strata/purchase https://blacklotusreforged.itch.io/', await p.evaluate(() => WENT));
+    await p.evaluate(() => { localStorage.removeItem('strata-support-seen'); window.SET = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('refused'); }; });
+    check('where nothing can be kept it is not shown', (await again('spent')) === '', await title());
+    await p.evaluate(() => { Storage.prototype.setItem = SET; });
+    await month(14 - m);
     const after = await p.evaluate(() => { const s = window.__strata.frame().seat; return { mode: s.mode, reigns: s.reigns.length, treasury: s.treasury }; });
     check('stepping aside ends the reign and seats the next order', after.mode !== mode0 && after.reigns === before.reigns + 1, after);
     // (811) the line of reigns: a band for each reign of the seat, the newest on top

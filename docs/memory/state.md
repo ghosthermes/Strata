@@ -23,7 +23,7 @@
 ## Updates (since 2026-12-17)
 - The backlog is cut into named Updates (docs/PROCESS.md, "Updates"); column I of the Backlog sheet says which. Shipped: Fortunian (0.147.0), Wuliuan (0.200.0, live as 0.201.0 on 2026-12-24). Next: Drumian (about 21 January), Guzhangian, Paibian, Jiangshanian, Tremadocian, Floian (1.0 candidate), Dapingian = 1.0.0.
 - The old M7 expansions are ordinary backlog now, in Updates after 1.0.
-- Every Update gets a new itch cover (630x500) drawn by the game's code. Item IDs: read the Backlog sheet and the open pull requests before taking one; 1161 and up was free on 2026-12-27.
+- Every Update gets a new itch cover (630x500) drawn by the game's code. Item IDs: read the Backlog sheet and the open pull requests before taking one; 1163 and up was free on 2026-12-28.
 
 ## The ground
 - Generator 6 (item 768, approved by Ghosthermes 2026-12-22): ranges as massifs, continents made in passes, land off the folds. New worlds and the tests run on it (world::GEN and PINNED are 6); generators 1 to 5 stay frozen for saves. Region means held at generator 5's by K6_* in ground.rs. Change note changes/768-generator-6.md. Items 769 to 779 are free for terrain work. `cargo run --release --example terraindump -p strata-sim` (GEN, SEEDS, OUT) writes a world's height, biomes and plates as pictures.
@@ -39,6 +39,7 @@
 - Item 1122: `step()` is one day and a year is 360. `tools/same-engine.sh` plays four worlds from years 0, 80, 160 and 240 for 40 years each.
 
 ## Wording
+- Item 1162 (2026-12-28, Ghosthermes): `supportCard()` in `page/17-cards.js` follows the first ended reign on a device, once (`strata-support-seen`). It says the game is free, so a copy sold elsewhere (Steam) must not carry it. The pack is called "Supporter pack" on itch, $5 or more. Look at follows and pack sales two weeks after it reaches itch.
 - Item 1160 (2026-12-27, Ghosthermes: "rewrite the tutorials, tooltips and event text in plain words, so a new player knows what each action does and why it worked or failed"): results and reasons after an action live in `page/41-outcomes.js` (levers, laws, answers) and `12-politics.js` (movements). A new action needs a result message there. An effect's own tip is a glossary entry named `fx <word>`. On screen a movement has branches, not chapters.
 - Items 1100 and 1101 (2026-12-27, after an itch comment; Ghosthermes: "it doesn't have a story, it's a neutral simulation"): event texts report what the simulation is doing and why, with no invented scene. `because` on a pending event (`because_words`, `crates/web/src/lib.rs`) gives the figures that raised it. The Line is shown as Censorship; `line_effects` and `level_effects` in `superstructure.rs` read the real effect of each setting and institution without changing the world.
 - Item 1104 (2026-12-27, Ghosthermes: "there doesn't need to be all this damn subtitling! leave much more to the imagination"): in-game text is cut, not only reworded. A line stays only if the label, the figures and the mechanics do not already say it; the rest goes behind a hover, a "?" or out. Movements page and crisis box first.
