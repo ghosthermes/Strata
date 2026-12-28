@@ -113,8 +113,8 @@
         makes = rows(lines.map(([h, v]) => [esc(h), sg(v), v > 0 ? "good" : "bad"]).concat([["in all", sg(B[k].reduce((a, x) => a + x, 0)), B[k].reduce((a, x) => a + x, 0) >= 0 ? "good" : "bad"]]));
         const sitesB = (F.build && F.build.sites) || [], toBuild = sitesB.reduce((a, [, gg, done, months]) => a + world.buildings[gg][3] * Math.max(0, months - done), 0);
         const hand = s.hand && world.handK ? s.hand.reduce((a, [l], gg) => a + handYear(gg, l, s), 0) : 0, left = s.treasury + (B[0][0] || 0) + hand - toBuild, claim = hoardClaim(left, s), next = left - claim;
-        whereT = "What is promised"; where = rows([["the realm's take, if next year is like the last", sg(B[0][0] || 0), "good"]].concat(Math.abs(hand) > 0.5 ? [["levies and subsidies on goods, a year", sg(hand), hand > 0 ? "good" : "bad"]] : [], toBuild > 0.5 ? [[esc(sitesB.length + (sitesB.length === 1 ? " building" : " buildings") + " on order, to finish"), sg(-toBuild), "bad"]] : [], claim > 0.5 ? [["claimed from the hoard", sg(-claim), "bad"]] : [], [["a year from now, about", n0(next), next < 0 ? "bad" : ""]]));
-        if (next < 0) sit.push('<b style="color:var(--red-t)">' + esc("At this pace the treasury runs dry within the year. Sites stand idle and subsidies stop when it does.") + "</b>");
+        whereT = "What is promised"; where = rows([["the realm's take, if next year is like the last", sg(B[0][0] || 0), "good"]].concat(Math.abs(hand) > 0.5 ? [["levies and aid on goods, a year", sg(hand), hand > 0 ? "good" : "bad"]] : [], toBuild > 0.5 ? [[esc(sitesB.length + (sitesB.length === 1 ? " building" : " buildings") + " on order, to finish"), sg(-toBuild), "bad"]] : [], claim > 0.5 ? [["claimed from the hoard", sg(-claim), "bad"]] : [], [["a year from now, about", n0(next), next < 0 ? "bad" : ""]]));
+        if (next < 0) sit.push('<b style="color:var(--red-t)">' + esc("At this pace the treasury runs dry within the year. Sites stand idle and aid on goods stops when it does.") + "</b>");
       }
       const cr = s.credit;
       // (item 495: who lends, and what a year of the debt costs, by the bank law in force)
@@ -599,11 +599,11 @@
     if (!none || due) h += '<div class="muted" style="margin-top:0.6em">' + rich("What is promised.") + '</div><table class="goods">' +
       (none ? "" : "<tr><td>" + rich("the realm's take, if next year is like the last") + "</td>" + f(take) + "</tr>") +
       (lev > 0.5 ? "<tr><td>" + rich("levies on goods, over a year at today's prices") + "</td>" + f(lev) + "</tr>" : "") +
-      (hand - lev < -0.5 ? "<tr><td>" + rich("subsidies, over a year at today's prices") + "</td>" + f(hand - lev) + "</tr>" : "") +
+      (hand - lev < -0.5 ? "<tr><td>" + rich("aid on goods, over a year at today's prices") + "</td>" + f(hand - lev) + "</tr>" : "") +
       (toBuild > 0.5 ? "<tr><td>" + esc(sites.length + (sites.length === 1 ? " building" : " buildings") + " on order, to finish") + "</td>" + f(-toBuild) + "</tr>" : "") +
       (claim > 0.5 ? "<tr><td>" + rich("claimed from the hoard") + "</td>" + f(-claim) + "</tr>" : "") +
       (none ? "" : '<tr class="tot"><td>a year from now, about</td><td>' + Math.round(ahead) + "</td></tr>") + "</table>";
-    h += '<div class="muted" style="margin-top:0.4em">' + (dry ? '<b style="color:var(--red-t)">' + esc("At this pace the treasury runs dry within the year.") + "</b> " + esc("Sites stand idle and subsidies stop when it does.") + " " : "") + rich((s.mode !== 0 && s.treasury > hoard ? "You hold more than " + hoard + ": a share of the excess is claimed every year by those around the seat." : "")) + "</div>";
+    h += '<div class="muted" style="margin-top:0.4em">' + (dry ? '<b style="color:var(--red-t)">' + esc("At this pace the treasury runs dry within the year.") + "</b> " + esc("Sites stand idle and aid on goods stops when it does.") + " " : "") + rich((s.mode !== 0 && s.treasury > hoard ? "You hold more than " + hoard + ": a share of the excess is claimed every year by those around the seat." : "")) + "</div>";
     return h + "</div>" + ownersDrewHTML(s);
   }
   // What the owners of the realm's buildings drew last year (under capital): profit that was
@@ -623,7 +623,7 @@
       '<tr class="tot"><td>in all</td>' + n(all) + of(all) + "</tr></table>";
     return h + "</div>";
   }
-  const BOOK = ["the realm's take", "tariffs", "stores sold", "works and buildings", "acts", "decisions, laws, causes and remaking", "war, reparations and tribute", "levies on goods", "subsidies", "claimed from the hoard", "dividends of the realm's own buildings", "interest, and debts written off in a default"];
+  const BOOK = ["the realm's take", "tariffs", "stores sold", "works and buildings", "acts", "decisions, laws, causes and remaking", "war, reparations and tribute", "levies on goods", "aid on goods", "claimed from the hoard", "dividends of the realm's own buildings", "interest, and debts written off in a default"];
   // Juice for the contradictions box (Raven, 4 Dec 12:12 PM PT: "could prolly throw a splotch of
   // visual juice in this box, maybe throw theme color into it too?"). Each figure sits on a
   // dithered lump in its own colour, as the map's chart draws a region: the lump grows with the

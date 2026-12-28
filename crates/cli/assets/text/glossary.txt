@@ -339,17 +339,17 @@ text = If two realms have different rules, the stricter one decides what crosses
 voice = Engine
 title = The state's hand on each good
 text = Tax a good, or pay for more of it.
-text = A subsidy costs your treasury money. More people go to make the good, and your realm gets more of what it does.
+text = Aid costs your treasury money. More people go to make the good, and your realm gets more of what it does.
 text = A levy takes a share of what is made (8%, or 18% for a hard one) and sells it for your treasury. People at home have less of it.
 text = What each good does: grain and fuel keep people from want. Ore and tools make the works produce more. Cloth keeps people calm. Arms strengthen the rulers against the people they rule. Luxuries strengthen the rulers' hold. Data lets them watch people.
-text = A subsidy you cannot pay for stops. Under the lords a levy brings in half as much, because most goods there are never sold for money.
+text = Aid you cannot pay for stops. Under the lords a levy brings in half as much, because most goods there are never sold for money.
 
 [budget]
 voice = Engine
 title = The books
 text = What came into your treasury and what went out.
-text = Last year, and this year so far. The realm's take is added at the end of the year. Levies, subsidies, tariffs and building sites are added as they happen.
-text = Promised is what you have already agreed to pay: your building sites, and a year of your levies and subsidies at today's prices.
+text = Last year, and this year so far. The realm's take is added at the end of the year. Levies, aid, tariffs and building sites are added as they happen.
+text = Promised is what you have already agreed to pay: your building sites, and a year of your levies and aid at today's prices.
 
 [decision]
 voice = Engine
