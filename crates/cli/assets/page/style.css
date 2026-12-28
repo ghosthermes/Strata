@@ -1514,7 +1514,8 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
 .sdetail .sfx, .sdetail .oncredit { clear: left; }
 .sdetail .raise { display: block; width: 100%; text-wrap: balance; }
 /* a doctrine's law in one line: its name, its bar, its figure, its steps. The bar was as wide as the name */
-.strow:has(> .lean):has(> .lineset) { grid-template-columns: minmax(0, 14em) minmax(3em, 1fr) 3.2em auto; align-items: center; padding: 0.12em 0; }
+.strow:has(> .lean):has(> .lineset) { grid-template-columns: minmax(0, 14em) minmax(3em, 1fr) 6.2em auto; align-items: center; padding: 0.12em 0; }
+.strow > b small.w { display: inline !important; }
 .strow:has(> .lean):has(> .lineset) > span:first-child { grid-column: 1; grid-row: 1; white-space: normal; line-height: 1.2; }
 .strow:has(> .lean):has(> .lineset) > .lean { grid-column: 2; grid-row: 1; }
 .strow:has(> .lean):has(> .lineset) > b { grid-column: 3; grid-row: 1; }
@@ -1737,3 +1738,10 @@ body:not(.panelfull) .panelhead > b { flex: 1 1 auto; min-width: 0; }
 /* (item 1142) the one thing a new reign asks first, drawn as Begin is */
 #pane-realm .firstact { background: var(--chrome); color: var(--bg); border-color: var(--chrome); font-size: 1.05em; padding: 0.4em 1em; }
 #pane-realm .firstact:hover { box-shadow: inset 0 0 0 2px var(--bg), inset 0 0 0 3px var(--chrome); }
+/* (item 1161) the speed bars are drawn 9 to 22 px high: each answers a press over the clock's whole height */
+.pips#speed { gap: 3px; }
+.pips#speed button { position: relative; width: 1.1em; }
+.pips#speed button::before { content: ""; position: absolute; left: -2px; right: -2px; bottom: -6px; height: 2.6em; }
+/* a small link in a gauge box takes a press a little above and below its letters */
+.meter .linkish.go { position: relative; }
+.meter .linkish.go::before { content: ""; position: absolute; inset: -5px -4px; }

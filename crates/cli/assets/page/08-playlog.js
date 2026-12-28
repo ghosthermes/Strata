@@ -115,10 +115,10 @@
   // first game runs; it lists what a log holds, and its two buttons weigh the same. The answer is
   // kept on this device and can be changed in Options or the menu.
   const PLOG_HOLDS = [
-    "One line for each year played: the speed, the seconds it took, and your line, treasury, product, tools, want, unrest and regions.",
+    "One line for each year played: the speed, the seconds it took, and your goal number, treasury, product, tools, want, unrest and regions.",
     "The choices you made that year, and the chronicle's line for it.",
     "The save code of the game, so a moment can be played again exactly.",
-    "Any error the page raised.",
+    "Any error the page gave.",
     "How long each set of instruments played.",
     "How smoothly the game ran: frames a second and how long frames took, with the speed, the view, the size of the window and the map, your screen's pixel ratio, and the name of your graphics card as your browser reports it.",
   ];
