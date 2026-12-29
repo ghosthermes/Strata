@@ -1,6 +1,7 @@
 # Strata state, as of 2026-12-27
 
 ## Release
+- 2026-12-28: 0.210.0, cut from 0.209.0's line, for itch.io on Ghosthermes' card ("Ship it as 0.210.0"): item 1162 only. The next small update starts from this line, not from main. Next patch 0.211.0.
 - 2026-12-27: 0.209.0, cut from 0.208.0's line, for itch.io at Ghosthermes' standing word: items 1148, 1149, 1161 and 1160's last wording. The next small update starts from this line, not from main. Next patch 0.210.0.
 - 2026-12-27: 0.208.0, cut from 0.207.0's line, for itch.io at Ghosthermes' standing word: items 1160 (without the tooltips only Drumian has) and 1147. The next small update starts from this line, not from main. Next patch 0.209.0.
 - 2026-12-27: 0.207.0, cut from 0.206.0's line, for itch.io at Ghosthermes' standing word: items 1100, 1101, 1105, 1150 (its news line) and 1151. The next small update starts from this line, not from main. Next patch 0.208.0.
@@ -16,7 +17,7 @@
 - The release must carry an honest AI disclosure on itch and Steam. Nothing in the game is AI art.
 
 ## Work in flight (2026-12-27)
-- On itch.io: 0.207.0 (Wuliuan). Small patches are cut from the released line, not from main.
+- On itch.io: 0.210.0 (Wuliuan). Small patches are cut from the released line, not from main.
 - On main, waiting for Drumian (0.300.0, about 21 January): tiers of government (930), the world market's engine half (715 to 719), long want and movements (1005, 1006), the lords' fall (1098), depth order (733), one history in every build (1121, 1122). Notes in `changes/`.
 - How a shipped item was built is in `docs/memory/built.md`: search it by item number, do not read it whole.
 
