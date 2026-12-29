@@ -301,11 +301,35 @@
     aheadStart();   // (item 866) the other eras of this world and the next new world are made while this card is read
   }
   // Conquered to the last region: there is no realm left to be. The world goes on, and can be watched.
+  // (item 1162, Ghosthermes, 28 Dec 2026) After the first reign to end on this device, and never
+  // again: the game is free, and a supporter pack exists. It follows the reign's own card, where
+  // the clock already stands, and any press closes it. It is marked as seen before it is drawn;
+  // where nothing can be kept, a frame with no storage, it would come back every visit, so there
+  // it is not shown at all. What it says of the pack was read off the page on 28 Dec. A copy sold
+  // somewhere else must not carry it, since there "free" is untrue.
+  const SUPPORT_SEEN = "strata-support-seen", FOLLOW_URL = "https://blacklotusreforged.itch.io/";
+  // (however the reign's card is closed: its button, the cross or Escape; not when another card or a new world takes its place)
+  function supportAfter() {
+    const c = $("card"), box = c.firstElementChild, eye = new MutationObserver(() => {
+      if (!c.hidden && c.firstElementChild === box) return;
+      eye.disconnect(); if (c.hidden && started && c.firstElementChild === box) supportCard();
+    });
+    eye.observe(c, { childList: true, attributes: true, attributeFilter: ["hidden"] });
+  }
+  function supportCard() {
+    try { if (localStorage.getItem(SUPPORT_SEEN)) return; localStorage.setItem(SUPPORT_SEEN, "1"); if (!localStorage.getItem(SUPPORT_SEEN)) return; } catch (e) { return; }
+    const c = $("card"), away = (id, name, tip) => '<button id="' + id + '" title="' + tip + '">' + name + "</button>";
+    c.hidden = false;
+    c.innerHTML = '<div><h2>Strata is free and stays free</h2><div>' + rich("If you want to keep a piece of it, the supporter pack has posters, prints, the soundtrack and a booklet, from $5.") + '</div><div class="row"><button id="goon" aria-pressed="true">Play on</button>' +
+      away("seepack", "See the pack", "Opens the game's itch.io page in a new tab.") + away("followus", "Follow for updates", "Opens the studio's itch.io page in a new tab. Following needs an itch.io account.") + "</div></div>";
+    for (const [id, url] of [["goon", ""], ["seepack", SUPPORT_URL], ["followus", FOLLOW_URL]]) $(id).onclick = () => { c.hidden = true; if (url) window.open(url, "_blank", "noopener"); };
+  }
   function fallCard() {
     const last = events.filter(e => e[2] === 19 && /Your realm is gone/.test(e[3])).pop();
     $("card").hidden = false;
     $("card").innerHTML = '<div><h2>Your realm is gone</h2><div>' + rich(last ? strip(last[3]).replace(/^Your realm is gone\.\s*/, "") : "") + '</div>' + (F.seat && F.seat.reigns.length ? reignSum(F.seat.reigns[F.seat.reigns.length - 1]) + '<div class="ledger"><span>' + tt("legacy", "Legacy") + " of " + F.seat.reigns.length + " reign" + (F.seat.reigns.length === 1 ? "" : "s") + " <b>" + signed(F.seat.legacy[2]) + '</b></span><span class="muted">' + rich("the rulers' account " + Math.round(F.seat.legacy[0]).toLocaleString() + " · the toll on the ruled " + Math.round(F.seat.legacy[1]).toLocaleString()) + "</span></div>" : "") + '<div>' + rich("The world goes on without you. You can watch what becomes of it, or begin again in a new one.") + '</div><div class="row beginrow"><button id="goon" aria-pressed="true">Watch on</button><button id="restart">New world</button></div></div>';
     $("goon").onclick = () => { $("card").hidden = true; showTab("legends"); };
+    supportAfter();
     $("restart").onclick = () => { started = false; seed = rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
   }
   function reignCard() {
@@ -313,6 +337,7 @@
     $("card").hidden = false;
     $("card").innerHTML = '<div><h2>Your reign has ended</h2><div>' + rich(last ? strip(last[3]) : "") + "</div>" + runupHTML(["strain:" + s.region], -1) + (s.reigns.length > 1 ? reignSum(s.reigns[s.reigns.length - 2]) : "") + reignLineHTML(s) + reignAccessionHTML(s) + "<div>" + rich("A fall ends a reign, not the game. You go on as " + s.ruler + ". " + (s.line === "Capital" ? "Your goal now is to raise Capital, the tools and machines for each person." : "Your goal now is to raise " + s.line.toLowerCase() + ".") + " Your legacy so far, over " + (s.reigns.length - 1) + " reign" + (s.reigns.length === 2 ? "" : "s") + ": " + signed(s.legacy[2]) + ".") + '</div><div class="row beginrow"><button id="goon" aria-pressed="true">Carry on</button><button id="restart">New world</button></div></div>';
     $("goon").onclick = () => { $("card").hidden = true; showTab("realm"); };
+    supportAfter();
     $("restart").onclick = () => { started = false; seed = rollSeed(); sel = -1; making("Making a new world", () => { boot(-1); startCard(); render(); }); };
   }
 

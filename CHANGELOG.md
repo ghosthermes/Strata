@@ -3,6 +3,16 @@
 Version numbers: the middle number rises with each push of new features, the last with fixes.
 0.1.0 is the first build meant for someone who has never seen the game.
 
+## 0.210.0
+
+A page patch on 0.209.0: no rule, world or save changes.
+
+### A card after your first reign (item 1162)
+
+- When the first reign on a device ends, and after its own card is closed, one card says that Strata is free and stays free, and that a supporter pack exists. Play on, see the pack, or follow for updates.
+- It is shown once and never again. The clock already stands there, any press closes it, and nothing in the game depends on it.
+- Where the browser keeps nothing between visits, it is not shown.
+
 ## 0.209.0
 
 A page and wording patch on 0.208.0: no rule, world or save changes.
