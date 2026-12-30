@@ -21,6 +21,10 @@
 - On main, waiting for Drumian (0.300.0, about 21 January): tiers of government (930), the world market's engine half (715 to 719), long want and movements (1005, 1006), the lords' fall (1098), depth order (733), one history in every build (1121, 1122). Notes in `changes/`.
 - How a shipped item was built is in `docs/memory/built.md`: search it by item number, do not read it whole.
 
+## Running without an assistant (checked 2026-12-30)
+- `docs/RUNNING-ALONE.md` is checked against 0.210.0. Steps nobody has walked are marked *(untried)*: Windows setup, the browser-only rollback, shipping Drumian, editing the read key. It tells Ghosthermes to cut small fixes on a branch `wuliuan` made from c629b70 and to run the itch workflow from that branch.
+- `release/promo-kit/JANUARY.md` holds seven posts for January with clips, taken from the Wuliuan launch drafts. r/indiegames is out (refuses AI-made games); r/WebGames goes last.
+
 ## Updates (since 2026-12-17)
 - The backlog is cut into named Updates (docs/PROCESS.md, "Updates"); column I of the Backlog sheet says which. Shipped: Fortunian (0.147.0), Wuliuan (0.200.0, live as 0.201.0 on 2026-12-24). Next: Drumian (about 21 January), Guzhangian, Paibian, Jiangshanian, Tremadocian, Floian (1.0 candidate), Dapingian = 1.0.0.
 - The old M7 expansions are ordinary backlog now, in Updates after 1.0.
